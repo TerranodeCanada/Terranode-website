@@ -53,7 +53,7 @@ for (const [file, html] of Object.entries(pages)) {
     assert.ok(/alt="[^"]*"/.test(tag), `${file}: image alt`);
     assert.ok(/width="\d+"/.test(tag) && /height="\d+"/.test(tag), `${file}: image dimensions`);
   }
-  assert.ok(html.includes('href="favicon.svg"'), `${file}: small-screen brand icon`);
+  assert.ok(html.includes('href="favicon-inverse.svg"'), `${file}: small-screen brand icon`);
   assert.ok(!html.includes('<iframe'), `${file}: no embedded form`);
   assert.ok(!html.includes('data-reveal'), `${file}: no scroll reveal`);
   assert.ok(!/spreadsheets\/d\/|drive\.google\.com|forms\/d\/(?!e\/)/.test(html), `${file}: no internal editor links`);
