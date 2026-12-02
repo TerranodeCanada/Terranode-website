@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +14,8 @@ const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath
 const projects = JSON.parse(readFileSync(resolve(root, 'projects.json'), 'utf8'));
 const sources = JSON.parse(readFileSync(resolve(root, 'project-sources.json'), 'utf8'));
 if (manifest) assert.equal(manifest.static.directory, 'dist');
-assert.equal(files.length, 9, 'Homepage, four projects, three contact pages and team gateway');
+assert.equal(files.length, 11, 'Homepage, six projects, three contact pages and team gateway');
+const projectPages = [...projects.map(project => project.key + '.html'), 'royal-rouge.html', 'pickering-basement.html'];
 for (const html of Object.values(pages)) assert.ok(!/chatgpt|openai|siwc/i.test(html), 'Pages have no ChatGPT runtime requirement');
 for (const [file, html] of Object.entries(pages)) {
   const canonical = `https://terranode.ca/${file === 'index.html' ? '' : file}`;
@@ -23,7 +25,7 @@ for (const [file, html] of Object.entries(pages)) {
   assert.equal((html.match(/<title>/g) || []).length, 1, `${file}: one page title`);
   if (file === 'change-request.html' || file === 'team.html') assert.ok(html.includes('<meta name="robots" content="noindex, follow">'), `${file}: private or client-only gateway excluded from search`);
   else assert.ok(!/<meta name="robots" content="[^"]*noindex/.test(html), `${file}: public page indexable`);
-  if (file === 'index.html' || file === 'start.html' || projects.some(p => file === p.key + '.html')) {
+  if (file === 'index.html' || file === 'start.html' || projectPages.includes(file)) {
     assert.ok(html.includes('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry'), `${file}: company email route`);
   }
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${file}: exactly one page heading`);
@@ -37,7 +39,7 @@ for (const [file, html] of Object.entries(pages)) {
     }
     if (url.startsWith('https://')) {
       if (url === canonical) continue;
-      if (file === 'team.html' && url === 'https://script.google.com/a/macros/terranode.ca/s/AKfycbxLgqbngRo91EQhtS1ykQW-PO4HxRUQpigCRibc_Ze1sRJ5Le24M7vfPXU4AijOfy2h2w/exec') continue;
+      if (file === 'team.html' && createHash('sha256').update(url).digest('hex') === '0a2f4cdbd260936e48ba6b3d596bb5e51e1227cdd57c8b39db286cb5049d36ef') continue;
       if (url === 'https://www.instagram.com/terranodecanada/') continue;
       assert.ok(url.startsWith('https://docs.google.com/forms/d/e/'), `${file}: unexpected external URL ${url}`);
       continue;
@@ -58,7 +60,7 @@ for (const [file, html] of Object.entries(pages)) {
   assert.ok(!html.includes('data-reveal'), `${file}: no scroll reveal`);
   assert.ok(!/spreadsheets\/d\/|drive\.google\.com|forms\/d\/(?!e\/)/.test(html), `${file}: no internal editor links`);
   assert.ok(!/Splice|Splyce|Nodera|Hypha|Neuron|Ontario-only|Ushaben|Amar Soni|Hans Sathavara|Sonia Soni|Minna Beliveau|Jack reacher|400\+|12\+/.test(html), `${file}: no obsolete or unverified claims`);
-  if (file === 'index.html' || projects.some(p => file === p.key + '.html')) {
+  if (file === 'index.html' || projectPages.includes(file)) {
     assert.ok(html.includes('Completed under LifeBuild Canada.'), `${file}: historical attribution`);
   }
 }
@@ -77,24 +79,31 @@ for (const file of ['start.html', 'change-request.html', 'trade-partner.html']) 
   assert.ok(html.includes('target="_blank"') && html.includes('rel="noopener"'), `${file}: confirmation opens safely`);
   assert.ok(html.includes('type="submit"') && html.includes('required'), `${file}: usable form`);
 }
-for (const file of ['index.html', ...projects.map(p => p.key+'.html')]) {
+for (const file of ['index.html', ...projectPages]) {
   for (const route of ['start.html','change-request.html','trade-partner.html']) {
     assert.ok(pages[file].includes('href="'+route+'"'), `${file}: route to ${route}`);
   }
 }
-assert.ok(!pages['index.html'].includes('welcome-'), 'Homepage uses real photography');
-assert.ok(pages['index.html'].includes('assets/raju-albion-daylight-1600.jpg'), 'Completed-work hero');
-assert.ok(pages['index.html'].includes('Terranode designs, plans and builds.'), 'Immediate design, planning and construction positioning');
-assert.ok(pages['index.html'].includes('Selected completed work') && pages['index.html'].includes('Shown here as prior project experience'), 'Portfolio presented as prior completed work');
-assert.ok(pages['index.html'].includes('Commercial kitchen built for Jay Bhavani Etobicoke'), 'Homepage includes construction evidence');
-const closingInvitation = pages['index.html'].match(/<section class="invitation"[\s\S]*?<\/section>/)?.[0] ?? '';
-assert.ok(closingInvitation.includes('assets/jay-etobicoke-1-1600.jpg'), 'Closing invitation uses approved Jay Bhavani Etobicoke project photography');
-assert.ok(closingInvitation.includes('assets/jay-etobicoke-1-800.jpg 800w') && closingInvitation.includes('assets/jay-etobicoke-1-1600.jpg 1600w'), 'Closing invitation offers responsive image sizes');
-assert.match(closingInvitation, /width="1600" height="1067" alt="Jay Bhavani Etobicoke’s dining room[^\"]+" loading="lazy" decoding="async"/, 'Closing invitation image has dimensions, descriptive alt text and lazy loading');
+assert.ok(!pages['index.html'].includes('assets/welcome-'), 'Homepage uses real photography');
+const homepage = pages['index.html'];
+assert.ok(homepage.includes('assets/editorial/kitchenHero-2000.jpg'), 'Completed residential-work hero');
+assert.ok(homepage.includes('Terranode designs, plans and builds.'), 'Immediate design, planning and construction positioning');
+assert.ok(homepage.includes('Selected completed work') && homepage.includes('Shown here as prior project experience'), 'Portfolio presented as prior completed work');
+assert.ok(homepage.includes('assets/editorial/kitchenHero-800.jpg 800w') && homepage.includes('assets/editorial/kitchenHero-2000.jpg 2000w'), 'Responsive residential hero');
+const filmTag = homepage.match(/<video\s[^>]+>/)?.[0] ?? '';
+assert.ok(filmTag.includes('preload="none"') && filmTag.includes('controls') && filmTag.includes('playsinline'), 'Film loads deliberately and exposes native playback controls');
+assert.ok(!filmTag.includes('autoplay'), 'Film starts only on visitor intent');
+assert.ok(homepage.includes('stairs-in-the-making.vtt') && homepage.includes('Silent'), 'Silent film has descriptive text track and clear labelling');
+for (const view of ['room-wide', 'room-detail']) {
+  assert.ok(homepage.includes('id="' + view + '"') && homepage.includes('data-room-view="' + view + '"'), 'Both room views and controls are available');
+}
+assert.ok(homepage.includes('aria-pressed="true"') && homepage.includes('aria-pressed="false"'), 'Room controls expose their selected state');
+const closingInvitation = homepage.match(/<section class="closing[^"]*"[\s\S]*?<\/section>/)?.[0] ?? '';
+assert.ok(closingInvitation.includes('href="start.html"') && closingInvitation.includes('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry'), 'Closing invitation offers enquiry form and direct email');
 for (const p of projects) assert.ok(pages[p.key+'.html'].includes('Shown here as prior project experience'), `${p.key}: clear historical attribution`);
 assert.ok(pages['index.html'].includes('id="dipesh-name">Dipesh</h3>') && pages['index.html'].includes('id="manjil-name">Manjil</h3>'), 'Both current people introduced');
-assert.ok(pages['index.html'].includes('<p class="director-title">Director of Operations and Project Coordination</p>'), 'Manjil title matches official business card');
-assert.ok(pages['index.html'].includes('<p class="director-title">Director of Business Development &amp; Strategy</p>'), 'Dipesh title matches official business card');
+assert.ok(pages['index.html'].includes('<p class="person-role">Director of Operations and Project Coordination</p>'), 'Manjil title matches official business card');
+assert.ok(pages['index.html'].includes('<p class="person-role">Director of Business Development &amp; Strategy</p>'), 'Dipesh title matches official business card');
 for (const p of projects) assert.ok(pages[p.key+'.html'].includes(p.name), `${p.key}: named project page`);
 for (const image of sources.images) {
   assert.ok(existsSync(resolve(dist,image.file)), `Source-tracked image missing ${image.file}`);
@@ -104,9 +113,22 @@ for (const image of sources.images) {
 const css = readFileSync(resolve(dist,'styles.css'),'utf8');
 assert.ok(css.includes('prefers-reduced-motion') && css.includes(':focus-visible'), 'Motion and focus support');
 assert.ok(css.includes('--clay:#b66a4e') && css.includes('background:var(--clay-action)'), 'Rustic orange in the design system');
-for (const file of readdirSync(resolve(dist,'assets'))) assert.ok(statSync(resolve(dist,'assets',file)).size<400000, `Image budget ${file}`);
-execFileSync(process.execPath,['--check',resolve(dist,'script.js')]);
-execFileSync(process.execPath,['--check',resolve(dist,'form-accessibility.js')]);
-const sourceBytes=['index.html','styles.css','script.js','appearance.js'].reduce((n,f)=>n+statSync(resolve(dist,f)).size,0);
-assert.ok(sourceBytes<65536,'Homepage HTML, shared CSS and core JS under 64 KiB');
-console.log(`PASS: nine pages, cross-page links, assets, three native form routes, historical attribution, source-tracked photographs, brand and JS syntax. Homepage/shared core: ${sourceBytes} bytes.`);
+function checkAssetBudget(directory) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = resolve(directory, entry.name);
+    if (entry.isDirectory()) {
+      checkAssetBudget(path);
+    } else if (/\.(jpe?g|png|webp)$/i.test(entry.name)) {
+      assert.ok(statSync(path).size < 400000, `Image budget ${path}`);
+    } else if (/\.mp4$/i.test(entry.name)) {
+      assert.ok(statSync(path).size < 8 * 1024 * 1024, `Film budget ${path}`);
+    }
+  }
+}
+checkAssetBudget(resolve(dist, 'assets'));
+for (const file of ['script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js']) {
+  execFileSync(process.execPath, ['--check', resolve(dist, file)]);
+}
+const sourceBytes = ['index.html', 'styles.css', 'script.js', 'appearance.js', 'editorial.css', 'editorial.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);
+assert.ok(sourceBytes < 102400, 'Homepage HTML, shared and editorial CSS and JS under 100 KiB');
+console.log(`PASS: eleven pages, cross-page links, responsive assets, three native form routes, historical attribution, deliberate video, room controls, source-tracked photographs, brand and JS syntax. Homepage/shared core: ${sourceBytes} bytes.`);
