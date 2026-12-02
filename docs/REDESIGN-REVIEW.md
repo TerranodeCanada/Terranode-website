@@ -18,6 +18,12 @@ The 12-second silent film combines verified stair formwork, surface and entrance
 
 ## Validation
 
-All four package check scripts passed using Node 24.22.3. The site check covers eleven HTML pages, cross-page links, responsive assets, three native form routes, historical attribution, deliberate video loading, room controls, source-tracked photography and JavaScript syntax. The homepage and shared/editorial styles and scripts total 73,888 bytes. Still images stay below 400 KB and the film below 8 MiB.
+All four package check scripts passed using Node 24.22.3. The site check covers eleven HTML pages, cross-page links, responsive assets, three native form routes, historical attribution, deliberate video loading, room controls, source-tracked photography and JavaScript syntax. The homepage and shared/editorial styles and scripts total 74,222 bytes. Still images stay below 400 KB and the film below 8 MiB.
 
-Workspace, business-card OCR and workspace-performance checks passed. Visual browser review of the hosted preview is ongoing. Live enquiry submissions are excluded from testing.
+Workspace, business-card OCR and workspace-performance checks passed.
+
+The Render preview is live at https://terranode-website-pr-28.onrender.com/. Hosted browser review verified the homepage at 1440px desktop and 390px mobile widths, room/detail image switching, film playback, mobile menu dismissal after navigation, the basement story, enquiry navigation and the optional enquiry details disclosure. No horizontal overflow was observed on the checked homepage and enquiry views. No live enquiry was submitted.
+
+The browser connection stalled during the optional phone-contact check. Tablet, dark appearance, throttled-network and Lighthouse checks remain unverified. The repository checks cover the existing form mappings and appearance code, but are not a substitute for those outstanding browser checks.
+
+Manual Render pull-request previews were enabled for this review. Production release awaits owner approval. The team-login page was excluded from this change set after automatic approval review rejected re-uploading its embedded private gateway URL. The exact gateway-link validation now compares a SHA-256 digest so the private URL is not repeated in the validation source.
