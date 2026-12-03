@@ -1,4 +1,213 @@
 <script>
-function mediaHtml(){return `<div class="eyebrow">TERRANODE / PROJECT MEDIA</div><h1>Upload original photos & videos</h1><p>Choose where this batch belongs, add an optional note, and select the originals from your phone or computer.</p><div class="mediaform"><div class="eyebrow">START AN UPLOAD</div><h2>Choose a destination</h2><label>Project or general upload folder<select id="mediaDestination" onchange="mediaDestination=this.value">${destinationOptions(mediaDestination)}</select></label><label>Batch note, optional<input id="batchNote" maxlength="60" placeholder="For example: kitchen site visit or photographer's name"></label><button class="primary" onclick="createBatch()">Create upload folder</button><p class="muted">Choose a project to file the batch directly. Choose General upload when the project is unknown. Files over 45 MB open in Drive’s own uploader to preserve the full original.</p></div>${lastBatch?`<div class="batchresult"><strong>Ready: ${esc(lastBatch.name)}</strong><p>Filed under ${esc(lastBatch.destination)}.</p><a target="_blank" href="${esc(lastBatch.url)}">Open this upload folder in Drive ↗</a><label class="wide">Choose several photos or videos<input id="mediaFiles" type="file" accept="image/${'*'},video/${'*'}" multiple onchange="previewMediaSelection(this.files)"></label><label class="wide">Take a photo or video now<input id="cameraCapture" type="file" accept="image/${'*'},video/${'*'}" capture="environment" onchange="previewMediaSelection(this.files,true)"></label><div id="mediaSelection" class="uploadlist">Choose originals or take a new photo to see filenames, sizes, and file dates here.</div><div class="actions"><button id="uploadMediaButton" class="primary" onclick="uploadMediaFiles()">Upload selected originals</button><button class="small-button" onclick="inspectBatch('${esc(lastBatch.id)}')">Check uploaded files</button></div><div id="uploadFeedback" class="feedback"></div><p class="muted">Original filenames and bytes are kept. Exact retries in this batch are skipped; different files with the same name remain side by side. For larger originals, use the Drive folder link above and choose New → File upload.</p></div>`:''}${lastReport?`<div class="notice"><strong>${esc(lastReport.count)} file${lastReport.count===1?'':'s'} in ${esc(lastReport.destination)}</strong> · ${esc((lastReport.bytes/1048576).toFixed(1))} MB.${lastReport.sameNames.length?` Repeated filenames: ${lastReport.sameNames.map(x=>esc(x.name)).join(', ')}. Drive keeps each file as a separate original.`:' No repeated filenames found in this batch.'}</div>`:''}<div class="choicegrid"><div class="choice"><div class="eyebrow">NEW PROJECT</div><h3>Create its folder</h3><p>Choose the existing category, name the project, then select it as the upload destination above.</p><label class="wide">Category<select id="newCategory"><option value="Residential">Residential</option><option value="Commercial">Commercial</option></select></label><label class="wide">Project name<input id="newProjectName" maxlength="120" placeholder="Street address or project name"></label><button class="small-button" onclick="createProject()">Create project folder</button>${lastProject?`<p><a target="_blank" href="${esc(lastProject.url)}">${esc(lastProject.name)} ↗</a></p>`:''}</div><div class="choice"><div class="eyebrow">EXISTING PROJECTS</div><h3>Browse folders</h3><p>Select a project above to start a batch, or open its Drive folder directly.</p><div class="foldergrid">${data.projects.map(p=>`<a class="folder" target="_blank" href="${esc(p.url)}"><small>${esc(p.group)}</small><strong>${esc(p.name)} ↗</strong></a>`).join('')||'<span class="muted">No project folders yet.</span>'}</div><a target="_blank" href="${esc(data.projectsUrl)}">Open 02 — Projects ↗</a></div></div><div class="intake"><div class="eyebrow">PROJECT UNKNOWN?</div><h2>General upload / unsorted intake</h2><p>Choose “General upload” above when the project is unclear. File the whole batch later when you know its project.</p><a target="_blank" href="${esc(data.intakeUrl)}">Open intake in Drive ↗</a></div><h2>File an intake batch</h2>${data.intakeBatches.length?`<div class="mediaform">${data.intakeBatches.map(b=>`<div class="batchrow"><a target="_blank" href="${esc(b.url)}">${esc(b.name)} ↗</a><select id="target-${esc(b.id)}" aria-label="Project for ${esc(b.name)}"><option value="">Choose project</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select><button class="small-button" onclick="fileIntake('${esc(b.id)}')">Move batch</button></div>`).join('')}</div>`:'<div class="empty">No unsorted batches waiting.</div>'}<div class="steps"><div><b>1</b><strong>Choose once</strong><p>Select a project, create a new one, or choose General upload.</p></div><div><b>2</b><strong>Upload originals</strong><p>Use this app’s multi-file picker, or the Drive folder link for files over 45 MB.</p></div><div><b>3</b><strong>Check the batch</strong><p>See the file count, total size, repeated filenames, and where the batch was filed.</p></div></div><p class="muted">Each upload batch has its own folder. If you retry the same file in that batch, the app checks its file hash and skips the duplicate. Drive keeps different files with the same filename.</p>`}
+let mediaDirectory = null;
+let mediaListing = null;
+let mediaLoadNumber = 0;
+let mediaMessage = '';
+let mediaNote = '';
+let batchRequest = null;
+let batchCreating = false;
+let mediaQueue = [];
+let mediaRunning = false;
+let photosSelection = null;
+let photosTimer = 0;
 
+async function loadMediaDirectory() {
+  mediaDirectory = await call('getProjectMediaDirectory');
+}
+function mediaRender() { if (page === 'media') render(); }
+function mediaHtml() {
+  const projects = mediaDirectory?.projects || [];
+  const selected = projects.find(project => project.id === mediaDestination);
+  const destinationName = mediaDestination === 'intake' ? 'General upload intake' : selected?.name;
+  const canUpload = Boolean(destinationName && !selected?.error);
+  const batch = lastBatch && lastBatch.destinationId === (mediaDestination==='intake'?mediaDirectory?.intakeId:mediaDestination) ? lastBatch : null;
+  return `<div class="eyebrow">TERRANODE / PROJECT MEDIA</div>
+    <h1>Project photos & videos</h1>
+    <p>Choose a project to see its media and add photos or videos.</p>
+    <section class="mediaform" aria-label="Project destination">
+      <label>Project<select id="mediaDestination" onchange="selectMediaProject(this.value)">
+        <option value="">Choose a project</option>
+        ${projects.map(project=>`<option value="${esc(project.id)}" ${mediaDestination===project.id?'selected':''}>${esc(project.name)}${project.error?' — mapping needs review':''}</option>`).join('')}
+        <option value="intake" ${mediaDestination==='intake'?'selected':''}>General upload intake — project unknown</option>
+      </select></label>
+      ${destinationName?`<div class="media-destination"><strong>${esc(destinationName)}</strong>${selected?.error?`<p class="error">${esc(selected.error)}</p>`:`<a target="_blank" rel="noopener" href="${esc(selected?.url||mediaDirectory.intakeUrl)}">Open project folder ↗</a>`}</div>`:''}
+      ${canUpload?`<label>Batch note, optional<input id="batchNote" maxlength="60" value="${esc(mediaNote)}" oninput="mediaNote=this.value" placeholder="For example, kitchen site visit"></label>
+      <button class="small-button" ${batchCreating?'disabled':''} onclick="createBatch()">${batchCreating?'Preparing upload folder…':batch?'Start another batch':'Prepare upload folder'}</button>`:''}
+    </section>
+    ${mediaMessage?`<p class="notice" role="status">${esc(mediaMessage)}</p>`:''}
+    ${batch?`<section class="batchresult" aria-label="Add media"><h2>${esc(batch.destination)}</h2>
+      <p>${esc(batch.name)}</p><a href="${esc(batch.url)}" target="_blank" rel="noopener">Open upload folder ↗</a>
+      <div class="media-source-actions">
+        <label class="primary media-file-button">Upload from device<input type="file" accept=".jpg,.jpeg,.png,.heic,.heif,.tif,.tiff,.webp,.avif,.gif,.bmp,.dng,.arw,.cr2,.cr3,.nef,.raf,.orf,.rw2,.mp4,.mov,.m4v,.3gp,.avi,.webm,.mts,.m2ts" multiple onchange="queueDeviceFiles(this.files);this.value=''" aria-label="Upload from device"></label>
+        <button class="small-button" onclick="chooseGooglePhotos()" ${photosSelection?'disabled':''}>Choose from Google Photos</button>
+      </div><p class="muted">Device files keep their original bytes. Google Photos provides downloadable photos and high-quality converted videos. Google removes location metadata from photo downloads.</p>
+    </section>`:''}
+    ${photosSelection?photosSelectionHtml():''}
+    ${mediaQueue.length?`<section class="mediaform" aria-label="Transfers"><h2>Transfers</h2>
+      <div class="media-transfers" id="mediaTransfers">${mediaTransferCardsHtml()}</div></section>`:''}
+    ${canUpload?`<section class="mediaform" aria-label="Project files"><div class="bar"><h2>${esc(mediaListing?.folder.name||destinationName)}</h2><button class="small-button" onclick="loadProjectMedia()">Refresh files</button></div>
+      ${mediaListing?.folder.parentId?`<button class="small-button" onclick="loadProjectMedia('${esc(mediaListing.folder.parentId)}')">Up one folder</button>`:''}
+      ${mediaListing?`<div class="media-files">${mediaListing.items.map(item=>item.mimeType==='application/vnd.google-apps.folder'?`<button class="media-file-row" onclick="loadProjectMedia('${esc(item.id)}')"><span>Folder</span><strong>${esc(item.name)}</strong><span>Open →</span></button>`:`<a class="media-file-row" href="${esc(item.webViewLink||'https://drive.google.com/file/d/'+item.id+'/view')}" target="_blank" rel="noopener"><span>${item.mimeType.startsWith('video/')?'Video':item.mimeType.startsWith('image/')?'Photo':'File'}</span><strong>${esc(item.name)}</strong><span>${prettyBytes(Number(item.size)||0)} ↗</span></a>`).join('')||'<p class="empty">This folder is empty. Add the first photos or videos above.</p>'}</div>${mediaListing.nextPageToken?`<button class="small-button" onclick="loadMoreProjectMedia()">Show more files</button>`:''}`:'<p role="status">Select Refresh files to load this project.</p>'}
+    </section>`:''}
+    <details class="mediaform"><summary>Create a project or file an intake batch</summary>
+      <h2>Create a project</h2><label>Category<select id="newCategory"><option>Residential</option><option>Commercial</option></select></label><label>Project name<input id="newProjectName" maxlength="120"></label><button class="small-button" onclick="createProject()">Create project folder</button>
+      <h2>File an intake batch</h2>${data.intakeBatches.map(batch=>`<div class="batchrow"><a href="${esc(batch.url)}" target="_blank" rel="noopener">${esc(batch.name)}</a><select id="target-${esc(batch.id)}" aria-label="Project for ${esc(batch.name)}"><option value="">Choose project</option>${projects.filter(p=>!p.error).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select><button class="small-button" onclick="fileIntake('${esc(batch.id)}')">Move batch</button></div>`).join('')||'<p>No intake batches waiting.</p>'}
+    </details>
+    ${mediaDirectory?.candidates.length?`<details class="mediaform"><summary>Folder mappings awaiting review (${mediaDirectory.candidates.length})</summary><p>These folders have no official Project Register mapping. The owner can review them before enabling project uploads.</p>${mediaDirectory.candidates.map(project=>`<p><a target="_blank" rel="noopener" href="${esc(project.url)}">${esc(project.name)} ↗</a></p>`).join('')}</details>`:''}`;
+}
+function mediaTransferCardsHtml(){return mediaQueue.map((entry,index)=>`<article class="media-transfer">
+        <strong>${esc(entry.name)}</strong><span>${esc(entry.destination)}</span>
+        <progress max="100" value="${entry.percent||0}" aria-label="${esc(entry.name)} progress"></progress>
+        <span role="status">${esc(entry.message||'Waiting to upload')}</span>
+        <div class="actions">${entry.status==='complete'?`<a href="${esc(entry.url)}" target="_blank" rel="noopener">Open saved file ↗</a>`:entry.status==='error'||entry.status==='cancelled'?`<button class="small-button" onclick="retryMedia(${index})">Retry</button>`:`<button class="small-button" onclick="cancelMedia(${index})">Cancel</button>`}</div>
+      </article>`).join('');}
+function mediaProgressRender(){
+  if(page!=='media')return;
+  const target=$('mediaTransfers');
+  if(target)target.innerHTML=mediaTransferCardsHtml();
+}
+async function createProject(){
+  const category=$('newCategory').value,name=$('newProjectName').value.trim();
+  if(!name)return;
+  try{const result=await call('createProjectFolder',category,name);await loadMediaDirectory();mediaMessage=result.existing?'Existing folder found. Check its Project Register mapping before uploading.':'Project folder created and registered.';await ensureDirectory(true);}catch(error){mediaMessage=error.message||String(error);}mediaRender();
+}
+async function fileIntake(id){
+  const target=$('target-'+id).value;if(!target)return;
+  const project=mediaDirectory.projects.find(p=>p.id===target),batch=data.intakeBatches.find(b=>b.id===id);
+  if(!confirm('Move '+batch.name+' into '+project.name+'?'))return;
+  try{await call('moveIntakeBatch',id,target);await ensureDirectory(true);mediaMessage='Batch moved to '+project.name+'.';}catch(error){mediaMessage=error.message||String(error);}mediaRender();
+}
+function photosSelectionHtml() {
+  const selection = photosSelection;
+  return `<section class="mediaform" aria-label="Google Photos selection"><h2>Google Photos → ${esc(selection.batch.destination)}</h2>
+    <p role="status">${esc(selection.message)}</p>
+    ${selection.pickerUri?`<a href="${esc(selection.pickerUri)}" target="_blank" rel="noopener">Open Google Photos selection ↗</a>`:''}
+    ${selection.items?.length?`<ul>${selection.items.map(item=>`<li>${esc(item.name)}</li>`).join('')}</ul><button class="primary" onclick="importSelectedPhotos()">Import ${selection.items.length} selected items</button>`:''}
+    <button class="small-button" onclick="cancelPhotosSelection()">Cancel selection</button></section>`;
+}
+async function selectMediaProject(value) {
+  mediaDestination = value; mediaNote = ''; lastBatch = null; mediaListing = null; mediaMessage = ''; batchRequest = null;
+  mediaRender();
+  if(value) await loadProjectMedia();
+}
+async function loadProjectMedia(folderId='',append=false) {
+  const selected = mediaDestination;
+  if(!selected)return;
+  const number=++mediaLoadNumber;
+  const destinationId=selected==='intake'?mediaDirectory.intakeId:selected;
+  try {
+    const listing=await call('getProjectMedia',destinationId,folderId,append?mediaListing?.nextPageToken:'');
+    if(number!==mediaLoadNumber||selected!==mediaDestination)return;
+    if(append)listing.items=[...mediaListing.items,...listing.items];
+    mediaListing=listing;
+  }catch(error){if(selected===mediaDestination)mediaMessage=error.message||String(error);}
+  mediaRender();
+}
+function loadMoreProjectMedia(){return loadProjectMedia(mediaListing.folder.id,true);}
+async function createBatch() {
+  if(batchCreating||!mediaDestination)return;
+  const selected=mediaDestination;
+  const destinationId=selected==='intake'?mediaDirectory.intakeId:selected;
+  const note=mediaNote;
+  if(!batchRequest||batchRequest.destinationId!==destinationId||batchRequest.note!==note)batchRequest={id:crypto.randomUUID(),destinationId,note};
+  batchCreating=true;mediaMessage='';mediaRender();
+  try {
+    const batch=await call('createUploadBatch',destinationId,note,batchRequest.id);
+    if(mediaDestination===selected){lastBatch=Object.freeze(batch);batchRequest=null;mediaMessage='Upload folder ready in '+batch.destination+'.';}
+  }catch(error){mediaMessage=error.message||String(error);}
+  finally{batchCreating=false;mediaRender();}
+}
+function prettyBytes(n){if(n<1024)return n+' bytes';if(n<1048576)return(n/1024).toFixed(0)+' KB';if(n<1073741824)return(n/1048576).toFixed(1)+' MB';return(n/1073741824).toFixed(1)+' GB';}
+function queueDeviceFiles(files) {
+  if(!lastBatch)return;
+  const batch=lastBatch;
+  for(const file of files)mediaQueue.push({requestId:crypto.randomUUID(),file,name:file.name,batchId:batch.id,destinationId:batch.destinationId,destination:batch.destination,status:'queued',percent:0});
+  mediaRender();processMediaQueue();
+}
+function chunkBase64(blob) {
+  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('This file could not be read. Select it again.'));reader.readAsDataURL(blob);});
+}
+async function processMediaQueue() {
+  if(mediaRunning)return;
+  mediaRunning=true;
+  try {
+    let entry;
+    while((entry=mediaQueue.find(item=>item.status==='queued'))) {
+      entry.status='uploading';entry.message='Preparing transfer';mediaProgressRender();
+      try {
+        let job=entry.photo?await call('beginPhotoImport',entry.photo.sessionId,entry.photo.id):await call('beginMediaUpload',entry.batchId,{requestId:entry.requestId,name:entry.file.name,mime:entry.file.type,size:entry.file.size});
+        entry.jobId=job.id;
+        while(job.status!=='complete'&&!entry.cancelled) {
+          entry.percent=Math.round(job.offset/job.size*100);entry.message=prettyBytes(job.offset)+' of '+prettyBytes(job.size)+' saved';mediaProgressRender();
+          if(entry.photo)job=await call('advancePhotoImport',job.id);
+          else {
+            const encoded=await chunkBase64(entry.file.slice(job.offset,job.offset+4*1024*1024));
+            if(entry.cancelled)break;
+            job=await call('uploadMediaChunk',job.id,job.offset,encoded);
+          }
+        }
+        if(job.status==='complete'){
+          entry.status='complete';entry.percent=100;entry.url=job.url;entry.message='Saved and verified in '+entry.destination;
+        }else{
+          await call('cancelMediaTransfer',job.id);entry.status='cancelled';entry.message='Cancelled. Retry resumes saved parts.';
+        }
+      }catch(error){entry.status=entry.cancelled?'cancelled':'error';entry.message=error.message||String(error);}
+      mediaProgressRender();
+    }
+  }finally{
+    mediaRunning=false;
+    if(mediaDestination)await loadProjectMedia();
+    if(photosSelection?.imported){
+      const pending=mediaQueue.some(entry=>entry.photo?.sessionId===photosSelection.id&&entry.status!=='complete');
+      if(!pending){try{await call('closePhotosSelection',photosSelection.id);}catch(_){}photosSelection=null;mediaRender();}
+    }
+  }
+}
+function cancelMedia(index){const entry=mediaQueue[index];entry.cancelled=true;if(entry.status==='queued'){entry.status='cancelled';entry.message='Cancelled before upload';}else entry.message='Cancelling after the current part';mediaRender();}
+function retryMedia(index){const entry=mediaQueue[index];entry.cancelled=false;entry.status='queued';mediaRender();processMediaQueue();}
+async function chooseGooglePhotos() {
+  if(!lastBatch||photosSelection)return;
+  const batch=lastBatch;
+  // Open synchronously to satisfy mobile popup policies. Only the Picker URI enters the window.
+  const popup=window.open('about:blank','_blank');
+  photosSelection={batch,message:'Connecting to Google Photos…',items:[]};mediaRender();
+  try {
+    const session=await call('startPhotosSelection',batch.id);
+    if(!photosSelection){await call('closePhotosSelection',session.id);popup?.close();return;}
+    Object.assign(photosSelection,session,{message:'Select photos or videos in Google Photos, then return here.',deadline:Date.now()+photosDuration(session.pollingConfig?.timeoutIn,600000)});
+    if(popup){popup.opener=null;popup.location=session.pickerUri;}
+    schedulePhotosPoll(session.pollingConfig);
+  }catch(error){popup?.close();mediaMessage=error.message||String(error);photosSelection=null;}
+  mediaRender();
+}
+function photosDuration(value,fallback){const seconds=Number(String(value||'').replace(/s$/,''));return seconds>0?seconds*1000:fallback;}
+function schedulePhotosPoll(config){clearTimeout(photosTimer);photosTimer=setTimeout(pollGooglePhotos,Math.max(1000,photosDuration(config?.pollInterval,5000)));}
+async function pollGooglePhotos() {
+  const selection=photosSelection;
+  if(!selection?.id||selection.imported)return;
+  if(Date.now()>selection.deadline){selection.message='Selection timed out. Cancel and choose from Google Photos again.';mediaRender();return;}
+  try {
+    let result=await call('getPhotosSelection',selection.id,'');
+    if(photosSelection!==selection)return;
+    if(!result.ready){schedulePhotosPoll(result.pollingConfig);return;}
+    const items=[...result.items];
+    while(result.nextPageToken){result=await call('getPhotosSelection',selection.id,result.nextPageToken);items.push(...result.items);}
+    if(photosSelection!==selection)return;
+    selection.items=items;selection.message=items.length?'Review your selection before importing to '+selection.batch.destination+'.':'No media selected. Cancel to start again.';
+  }catch(error){selection.message=error.message||String(error);}
+  mediaRender();
+}
+function importSelectedPhotos() {
+  const selection=photosSelection;if(!selection?.items.length||selection.imported)return;
+  selection.imported=true;selection.message='Importing to '+selection.batch.destination+'.';
+  for(const item of selection.items)mediaQueue.push({name:item.name,batchId:selection.batch.id,destinationId:selection.batch.destinationId,destination:selection.batch.destination,photo:{sessionId:selection.id,id:item.id},status:'queued',percent:0});
+  selection.items=[];mediaRender();processMediaQueue();
+}
+async function cancelPhotosSelection() {
+  clearTimeout(photosTimer);const selection=photosSelection;photosSelection=null;
+  for(const entry of mediaQueue)if(entry.photo?.sessionId===selection?.id&&entry.status!=='complete'){entry.cancelled=true;if(entry.status==='queued')entry.status='cancelled';}
+  mediaRender();
+  if(selection?.id){try{await call('closePhotosSelection',selection.id);}catch(error){mediaMessage=error.message||String(error);mediaRender();}}
+}
+window.addEventListener('beforeunload',event=>{if(mediaRunning){event.preventDefault();event.returnValue='';}});
 </script>

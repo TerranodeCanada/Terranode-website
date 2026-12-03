@@ -1,6 +1,6 @@
 <script>
 
-let data=null,page='contacts',filter='all',query='',modal=null,modalOpener=null,method='manual',draft=null,pending=null,fileData=null,companyEdited=false,companyProjectCompanyKey='',mediaDestination='intake',lastBatch=null,lastProject=null,lastReport=null,selectedMedia=[],ocrApiPromise=null,ocrWorkerPromise=null,ocrRecognitionQueue=Promise.resolve(),ocrPreviewUrl='';
+let data=null,page='contacts',filter='all',query='',modal=null,modalOpener=null,method='manual',draft=null,pending=null,fileData=null,companyEdited=false,companyProjectCompanyKey='',mediaDestination='',lastBatch=null,lastProject=null,lastReport=null,selectedMedia=[],ocrApiPromise=null,ocrWorkerPromise=null,ocrRecognitionQueue=Promise.resolve(),ocrPreviewUrl='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const blank=()=>({name:'',company:'',phone:'',email:'',role:'',note:'',projectIds:[],companyProjectIds:[]});
@@ -18,7 +18,7 @@ async function refresh(force=true) {
     try {
       data=await call('getState',force);
       directoryRequest=null;
-      if(page==='media')await ensureDirectory(true);
+      if(page==='media'){await ensureDirectory(true);await loadMediaDirectory();}
       await setPage(page);
     } catch(error) {
       if(data)toast('Could not refresh. Your saved records are unchanged. '+(error.message||error));
@@ -44,7 +44,7 @@ async function setPage(next) {
   render();
   if(!data)return;
   if(next==='media'){
-    try {await ensureDirectory();if(page==='media')render();}
+    try {await ensureDirectory();await loadMediaDirectory();if(page==='media')render();}
     catch(error){if(page==='media')$('app').innerHTML='<div class="error" role="alert">'+esc(error.message||error)+' <button class="small-button" onclick="setPage(\'media\')">Try again</button></div>';}
   }
   if(next==='operations'){
@@ -59,7 +59,7 @@ function toast(msg) {
   toastTimer=setTimeout(()=>{target.hidden=true;target.textContent='';},6000);
 }
 function roles(c){return c.role==='both'?'Client + Vendor':c.role==='vendor'?'Vendor':'Client'}
-function render(){if(!data)return; $('app').innerHTML=(page==='media'?(data.directoryLoaded?mediaHtml():'<div class="empty loading" role="status">Loading project folders…</div>'):page==='operations'?operationsHtml():page==='expenses'?expensesHtml():contactsHtml());if(page==='operations')renderOperations();if(modal)renderModal();}
+function render(){if(!data)return; $('app').innerHTML=(page==='media'?(typeof mediaDirectory!=='undefined'&&mediaDirectory?mediaHtml():'<div class="empty loading" role="status">Loading project folders…</div>'):page==='operations'?operationsHtml():page==='expenses'?expensesHtml():contactsHtml());if(page==='operations')renderOperations();if(modal)renderModal();}
 function contactsHtml(){let list=data.contacts.filter(c=>(filter==='all'||filter==='duplicates'||(filter==='client'&&c.role!=='vendor')||(filter==='vendor'&&c.role!=='client'))&&[c.name,c.company,c.email,c.phone].join(' ').toLowerCase().includes(query.toLowerCase()));
 return '<div class="eyebrow">TERRANODE / RELATIONSHIPS</div><h1>'+({'all':'All contacts','client':'Clients','vendor':'Vendors / Trade Partners','duplicates':'Review duplicates'}[filter])+'</h1><p>People, companies, and the projects you work on together. Find a contact or add someone new.</p><div class="bar"><div class="tabs">'+[['all','All'],['client','Clients'],['vendor','Vendors'],['duplicates','Review duplicates']].map(([id,label])=>'<button aria-pressed="'+(filter===id)+'" class="'+(filter===id?'on':'')+'" onclick="setFilter(&quot;'+id+'&quot;)">'+label+'</button>').join('')+'</div><button class="primary" onclick="openNew()">+ Add contact</button><button class="small-button" onclick="refresh()" type="button">Refresh</button></div>'+(filter==='duplicates'?duplicatesHtml():'<label class="search-label">Find a contact<input class="search" type="search" placeholder="Search name, company, email or phone" value="'+esc(query)+'" oninput="query=this.value;renderListOnly()" list="contactSearchSuggestions" autocomplete="off"></label><datalist id="contactSearchSuggestions">'+[...new Set(data.contacts.flatMap(c=>[c.name,c.company,c.email,c.phone]).filter(Boolean))].map(value=>'<option value="'+esc(value)+'">').join('')+'</datalist><div id="contactList">'+listHtml(list)+'</div>')+'<p class="muted">Checked '+esc(formatOpsDate(data.updatedAt))+' · Use Refresh for latest.</p>'+formsHtml()+'<p class="muted" style="margin-top:20px">Website submissions arrive from the Terranode Operations Hub. <a class="sheet-link" target="_blank" href="'+esc(data.hubUrl)+'">Open response sheet ↗</a></p>';}
 function renderListOnly(){const list=data.contacts.filter(c=>(filter==='all'||(filter==='client'&&c.role!=='vendor')||(filter==='vendor'&&c.role!=='client'))&&[c.name,c.company,c.email,c.phone].join(' ').toLowerCase().includes(query.toLowerCase()));$('contactList').innerHTML=listHtml(list)}
@@ -67,6 +67,6 @@ function listHtml(list){return list.length?'<div class="cards">'+list.map(c=>'<b
 function duplicatesHtml(){return data.duplicates.length?'<div class="cards">'+data.duplicates.map((p,i)=>'<div class="card"><small>Matching '+esc(p.reason)+'</small><div class="cardline"><strong>'+esc(p.first.name)+' &amp; '+esc(p.second.name)+'</strong></div><div class="actions"><button class="small-button" onclick="mergePair('+i+',true)">Keep '+esc(p.first.name)+'</button><button class="small-button" onclick="mergePair('+i+',false)">Keep '+esc(p.second.name)+'</button></div></div>').join('')+'</div>':'<div class="empty">No possible duplicates by email or phone.</div>'}
 function setFilter(v){filter=v;render()}
 function formsHtml(){return '<div class="sectionlabel">WAYS TO ADD CONTACTS</div><div class="choicegrid"><div class="choice"><div class="eyebrow">OUR TEAM</div><h3>Add contact details</h3><p>Enter a person, import a vCard, or photograph a business card. Check the details and choose Client, Vendor, or Both.</p><button class="primary" onclick="openNew()">+ Add contact</button></div><div class="choice"><div class="eyebrow">CLIENTS &amp; TRADE PARTNERS</div><h3>Share a form</h3><p>Send the right Terranode form. Replies join the contact list and keep a link to the original submission.</p><a target="_blank" href="'+esc(data.clientFormUrl)+'">Client inquiry form ↗</a><br><br><a target="_blank" href="'+esc(data.vendorFormUrl)+'">Become a trade partner form ↗</a></div></div>'}
-function destinationOptions(selected){return '<option value="intake" '+(selected==='intake'?'selected':'')+'>General upload / project unknown</option>'+data.projects.map(p=>'<option value="'+esc(p.id)+'" '+(selected===p.id?'selected':'')+'>'+esc(p.group)+' · '+esc(p.name)+'</option>').join('')}
+function destinationOptions(selected){return '<option value="">Choose a project</option><option value="intake" '+(selected==='intake'?'selected':'')+'>General upload / project unknown</option>'+data.projects.map(p=>'<option value="'+esc(p.id)+'" '+(selected===p.id?'selected':'')+'>'+esc(p.group)+' · '+esc(p.name)+'</option>').join('')}
 
 </script>
