@@ -23,3 +23,5 @@ Contacts load without a Drive folder scan. Project choices load on demand; Opera
 
 OCR uses pinned Tesseract.js assets and runs locally in the importing browser. The resulting fields remain editable and the role must be selected by the user.
 
+
+Project Media now uses the Project Register and resumable verified transfers. See [the repair and release runbook](../docs/PROJECT-MEDIA-REVIEW.md) for configuration, Google Photos, preview isolation, tests and rollback. Media.gs and Photos.gs hold the new server flows; ReviewSetup.gs is for isolated test copies only.

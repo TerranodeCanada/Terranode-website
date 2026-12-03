@@ -117,12 +117,13 @@ function projects_() {
 function categoryFolder_(category) {
   const requested = text_(category).trim();
   if (!['Residential', 'Commercial'].includes(requested)) throw new Error('Choose Residential or Commercial.');
-  const folders = DriveApp.getFolderById(T.projects).getFolders();
+  const matches = [], folders = DriveApp.getFolderById(T.projects).getFolders();
   while (folders.hasNext()) {
     const folder = folders.next();
-    if (folder.getName().trim() === requested) return folder;
+    if (folder.getName().trim() === requested) matches.push(folder);
   }
-  throw new Error('The project category is missing in Drive.');
+  if (matches.length !== 1) throw new Error('The project category needs a unique Drive folder mapping.');
+  return matches[0];
 }
 function projectById_(id) { return projects_().find(project => project.id === text_(id)); }
 function intakeBatches_() {
@@ -141,72 +142,35 @@ function createProjectFolder(category, name) {
   }
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    const parent = categoryFolder_(category), folders = parent.getFolders();
+    const parent = categoryFolder_(category), folders = parent.getFolders(), matches = [];
     while (folders.hasNext()) {
       const folder = folders.next();
       if (folder.getName().trim().toLowerCase() === projectName.toLowerCase()) {
-        return {id:folder.getId(), name:folder.getName(), url:folder.getUrl(), existing:true};
+        matches.push(folder);
       }
     }
+    if(matches.length>1)throw new Error('Multiple folders have this project name. Ask the owner to confirm the correct folder ID.');
+    if(matches.length===1){
+      const existing=mediaDestination_(matches[0].getId(),false);
+      return {id:existing.id,name:existing.name,url:existing.url,existing:true};
+    }
+    mediaRegister_();
     const folder = parent.createFolder(projectName);
+    registerNewMediaProject_(folder, projectName);
     invalidateWorkspaceSnapshots_();
     const result={id:folder.getId(), name:folder.getName(), url:folder.getUrl(), existing:false};
     enqueueWorkspaceAlert_({key:'workspace:project:'+folder.getId(),type:'Project folder created',recordId:folder.getId(),url:folder.getUrl(),details:{project:folder.getName()}});
     return result;
   } finally { invalidateWorkspaceSnapshots_(); lock.releaseLock(); }
 }
-function createUploadBatch(destinationId, note) {
+function createUploadBatch(destinationId, note, requestId) {
   checkWebUser_();
-  const project = projectById_(destinationId);
-  if (destinationId !== T.intake && !project) throw new Error('Choose an existing project or the unsorted intake.');
-  const parent = DriveApp.getFolderById(project ? project.id : T.intake);
-  const context = text_(note).trim().replace(/[\/\\\x00-\x1f]/g,' ').replace(/\s+/g,' ').slice(0,60);
-  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HHmmss');
-  const name = stamp + (context ? ' — ' + context : ' — Upload') + ' — ' + Utilities.getUuid().slice(0,6);
-  const folder = parent.createFolder(name);
-  invalidateWorkspaceSnapshots_();
-  if (context) folder.setDescription('Batch note: ' + context);
-  return {id:folder.getId(), name, url:folder.getUrl(), destination:project ? project.name : 'Unsorted intake'};
+  return createVerifiedMediaBatch_(destinationId, note, requestId);
 }
 const MAX_DIRECT_MEDIA_BYTES = 45 * 1024 * 1024;
 function uploadMediaFile(form) {
   checkWebUser_();
-  if (!form) throw new Error('Choose one or more media files.');
-  const batchId = text_(form.batchId), folder = DriveApp.getFolderById(batchId), parent = batchParent_(folder);
-  const blob = form.mediaFile;
-  if (!blob || typeof blob.getBytes !== 'function') throw new Error('Choose a photo or video file.');
-  const size = Number(form.byteSize) || blob.getBytes().length;
-  if (size <= 0) throw new Error('That file is empty.');
-  if (size > MAX_DIRECT_MEDIA_BYTES) throw new Error('This file is over 45 MB. Open the batch folder in Drive and use Drive’s Upload option for this original.');
-  const name = text_(form.originalName || blob.getName()).trim().slice(0, 250);
-  const mime = text_(form.mediaType || blob.getContentType()).toLowerCase();
-  const extension = (name.match(/\.([a-z0-9]+)$/i) || [,''])[1].toLowerCase();
-  const allowedExtensions = ['jpg','jpeg','png','heic','heif','tif','tiff','webp','avif','gif','bmp','dng','arw','cr2','cr3','nef','raf','orf','rw2','mp4','mov','m4v','3gp','avi','webm','mts','m2ts'];
-  if (!mime.startsWith('image/') && !mime.startsWith('video/') && !allowedExtensions.includes(extension)) throw new Error('Choose an image or video file.');
-  const hash = text_(form.sha256).toLowerCase();
-  if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error('The file check did not finish. Select the file again and retry.');
-  const files = folder.getFiles();
-  while (files.hasNext()) {
-    const existing = files.next(), description = text_(existing.getDescription());
-    if (description.includes('Terranode upload SHA-256: ' + hash)) return {duplicate:true,name:existing.getName(),url:existing.getUrl(),size:existing.getSize(),destination:parent.getName()};
-  }
-  blob.setName(name);
-  const file = folder.createFile(blob);
-  const batchNote = text_(folder.getDescription()).replace(/^Batch note: /,'').trim();
-  const uploadedAt = now_(), deviceModified = Number(form.deviceModified) || 0;
-  const metadata = [
-    'Terranode upload SHA-256: ' + hash,
-    'Batch folder: ' + folder.getName(),
-    'Uploaded: ' + uploadedAt,
-    'Original filename: ' + name,
-    'Original MIME type: ' + (mime || 'unknown'),
-    'Original file size: ' + size + ' bytes',
-    deviceModified ? 'File modified on device: ' + new Date(deviceModified).toISOString() : '',
-    batchNote ? 'Batch note: ' + batchNote : ''
-  ].filter(Boolean).join('\n');
-  file.setDescription(metadata);
-  invalidateWorkspaceSnapshots_();
-  return {duplicate:false,id:file.getId(),name:file.getName(),url:file.getUrl(),size:file.getSize(),mime:file.getMimeType(),uploadedAt,destination:parent.getName()};
+  return uploadLegacyMediaFile_(form);
 }
 function batchParent_(folder) {
   const allowed = new Set([T.intake, ...projects_().map(project => project.id)]);
@@ -235,13 +199,20 @@ function moveIntakeBatch(batchId, projectId) {
   checkWebUser_();
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    const project = projectById_(projectId);
-    if (!project) throw new Error('Choose a project folder.');
+    const project = mediaDestination_(text_(projectId),true);
+    if (project.id === T.intake) throw new Error('Choose a registered project.');
+    assertBatchCanMove_(batchId);
     const folder = DriveApp.getFolderById(text_(batchId));
     if (batchParent_(folder).getId() !== T.intake) throw new Error('This batch is no longer in the unsorted intake.');
     const target = DriveApp.getFolderById(project.id), names = target.getFoldersByName(folder.getName());
     if (names.hasNext()) throw new Error('A batch folder with this name already exists in that project. Review it in Drive first.');
     folder.moveTo(target);
+    const description = text_(folder.getDescription());
+    if (description.startsWith(MEDIA_BATCH_PREFIX_)) {
+      const metadata = JSON.parse(description.slice(MEDIA_BATCH_PREFIX_.length));
+      metadata.destinationId = project.id;
+      folder.setDescription(MEDIA_BATCH_PREFIX_ + JSON.stringify(metadata));
+    }
     invalidateWorkspaceSnapshots_();
     return {id:folder.getId(), name:folder.getName(), url:folder.getUrl(), destination:project.name};
   } finally { invalidateWorkspaceSnapshots_(); lock.releaseLock(); }
@@ -293,7 +264,10 @@ function saveCompanyProjects_(sheet,company,projectIds) {
 }
 function sourceFolder_() {
   const parent=DriveApp.getFolderById(T.sourceParent),it=parent.getFoldersByName('Terranode Contact Originals');
-  return it.hasNext()?it.next():parent.createFolder('Terranode Contact Originals');
+  if(!it.hasNext())return parent.createFolder('Terranode Contact Originals');
+  const folder=it.next();
+  if(it.hasNext())throw new Error('Multiple Contact Originals folders exist. Ask the owner to resolve the duplicate before uploading.');
+  return folder;
 }
 function saveSourceFile_(input) {
   if(!input)return null;
@@ -448,6 +422,7 @@ function workspaceActivityDetails_(sheet, row) {
   return parseObject_(sheet.getRange(row,9).getValue());
 }
 function enqueueWorkspaceAlert_(event) {
+  if(T.reviewMode===true)return {status:'Review mode — no email sent'};
   let sheet, row, key = text_(event.key);
   if (!key || !/^workspace:[a-z0-9:_-]{8,180}$/i.test(key)) throw new Error('The workspace alert key is invalid.');
   try {
@@ -575,7 +550,7 @@ function operationRecord_(spec,sheet,row,headers,values,hubUrl) {
 function associateOperationRecords_(records,contacts,projects,companies) {
   const projectById={}, projectByName={},contactsById={},contactsByEmail={},contactsByPhone={},contactsByName={},contactsByCompany={},contactsByProject={};
   const addIndex=function(index,key,contact){if(!key)return;(index[key]||(index[key]=[])).push(contact);};
-  projects.forEach(function(project){projectById[project.id]=project;projectByName[normalizeCrm_(project.name)]=project;});
+  projects.forEach(function(project){projectById[project.id]=project;addIndex(projectByName,normalizeCrm_(project.name),project);});
   contacts.forEach(function(contact){
     contactsById[contact.id]=contact;
     addIndex(contactsByEmail,normalizedEmail_(contact.email),contact);
@@ -613,7 +588,8 @@ function associateOperationRecords_(records,contacts,projects,companies) {
     } else if (record.projectId) {
       record.projectIds=[record.projectId];
     } else if (record.projectText) {
-      const project=projectById[record.projectText]||projectByName[normalizeCrm_(record.projectText)];
+      const named=projectByName[normalizeCrm_(record.projectText)]||[];
+      const project=projectById[record.projectText]||(named.length===1?named[0]:null);
       if (project) {record.projectId=project.id;record.projectIds=[project.id];}
     }
     record.projectIds=uniq_(record.projectIds||[]);

@@ -5,7 +5,8 @@
   "description": "Terranode design and construction website. Static HTML, CSS and JavaScript.",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "check": "node scripts/check-site.mjs && node scripts/check-workspace.mjs && node scripts/check-business-card-ocr.mjs && node scripts/check-workspace-performance.mjs"
+    "check": "node scripts/check-site.mjs && node scripts/check-workspace.mjs && node scripts/check-business-card-ocr.mjs && node scripts/check-workspace-performance.mjs && node scripts/check-media.mjs",
+    "check:media": "node scripts/check-media.mjs"
   },
   "engines": {
     "node": ">=20"
