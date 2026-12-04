@@ -44,7 +44,9 @@ for (const [file, html] of Object.entries(pages)) {
       assert.ok(url.startsWith('https://docs.google.com/forms/d/e/'), `${file}: unexpected external URL ${url}`);
       continue;
     }
-    const [asset, fragment] = url.split('#');
+    const parsed = new URL(url, 'https://terranode.ca/' + file);
+    const asset = decodeURIComponent(parsed.pathname.slice(1));
+    const fragment = parsed.hash.slice(1);
     if (asset) assert.ok(existsSync(resolve(dist, asset)), `${file}: missing asset ${url}`);
     if (fragment) assert.ok(idsFor(pages[asset || file]).includes(fragment), `${file}: missing anchor ${url}`);
   }
@@ -55,7 +57,7 @@ for (const [file, html] of Object.entries(pages)) {
     assert.ok(/alt="[^"]*"/.test(tag), `${file}: image alt`);
     assert.ok(/width="\d+"/.test(tag) && /height="\d+"/.test(tag), `${file}: image dimensions`);
   }
-  assert.ok(html.includes('href="favicon-inverse.svg"'), `${file}: small-screen brand icon`);
+  assert.ok(html.includes('href="favicon-inverse.svg?v=20261203"'), `${file}: small-screen brand icon`);
   assert.ok(!html.includes('<iframe'), `${file}: no embedded form`);
   assert.ok(!html.includes('data-reveal'), `${file}: no scroll reveal`);
   assert.ok(!/spreadsheets\/d\/|drive\.google\.com|forms\/d\/(?!e\/)/.test(html), `${file}: no internal editor links`);
