@@ -59,7 +59,7 @@ The existing checker covers page structure, local links and assets, form destina
 
 ## Brand and content
 
-Basalt `#26352F`, Chalk `#F5F2E9`, Sandstone `#D8C8B5` and Terracotta `#B66A4E`. The homepage uses actual Jay Bhavani Windsor project photography. Completed project profiles are attributed to LifeBuild Canada. Page content scrolls without reveal animation; controls use restrained hover states. The website respects reduced-motion preferences and supports keyboard navigation.
+Basalt `#26352F`, Chalk `#F5F2E9`, Sandstone `#D8C8B5` and Terracotta `#B66A4E`. The homepage uses actual Jay Bhavani Windsor project photography. Project profiles use Terranode branding; original photograph sources remain documented in `project-sources.json`. Page content scrolls without reveal animation; controls use restrained hover states. The website respects reduced-motion preferences and supports keyboard navigation.
 
 Public access to this repository does not grant an open-source licence to its brand, photography or company content. The package is marked UNLICENSED.
 
