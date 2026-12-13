@@ -105,49 +105,142 @@
   }
   function portfolio(params){
     const safe=v=>filterFor(v,['all','residential','restaurants']);
-    const mode=v=>v==='list'?'list':'gallery';
-    const path=(filter,view,at)=>{
+    const mode=v=>v==='index'||v==='list'?'list':v==='gallery'?'gallery':'immersive';
+    const path=(filter,view,slide,at)=>{
       const q=new URLSearchParams();
       if(filter!=='all')q.set('filter',filter);
-      if(view==='list')q.set('view','list');
+      if(view!=='immersive')q.set('view',view);
+      if(slide && /^[a-z-]{1,30}$/.test(slide))q.set('slide',slide);
       if(at>0&&at<1e5)q.set('at',Math.round(at));
-      return 'work.html'+(q.toString()?'?'+q:'');
+      return 'work.html'+(q.size?'?'+q:'');
     };
     const back=$('.return');
-    if(back&&params.has('from'))back.href=path(safe(params.get('from')),mode(params.get('view')),+params.get('at'));
+    if(back&&params.has('from')){
+      const q=new URLSearchParams({from:safe(params.get('from')),view:mode(params.get('view'))});
+      const slide=params.get('slide'),at=+params.get('at');
+      if(slide && /^[a-z-]{1,30}$/.test(slide))q.set('slide',slide);
+      if(at>0&&at<1e5)q.set('at',Math.round(at));
+      back.href=path(q.get('from'),q.get('view'),slide,at);
+      all('.further a').forEach(a=>a.href=a.getAttribute('href')+'?'+q);
+    }
     const grid=$('.work-grid');
     if(!grid)return;
+    const screen=$('.reel'), photos=all('.plate'), picks=all('[data-pick]'), cards=all('.work-grid .card');
+    const filters=all('[data-filter]'), views=all('[data-view]'), pad=n=>String(n).padStart(2,'0');
     let filter=safe(history.state?.filter||params.get('filter'));
     let view=mode(history.state?.view||params.get('view'));
-    const filters=all('[data-filter]'),views=all('[data-view]'),cards=all('.card');
+    let active=photos.findIndex(el=>el.dataset.key===(history.state?.slide||params.get('slide')));
+    let subset=[];
+    const key=()=>photos[active].dataset.key;
+    const state=()=>({filter,view,slide:key()});
+    const makeLink=(el,y=0)=>{
+      const base=el.getAttribute('href').split('?')[0];
+      el.href=base+'?'+new URLSearchParams({from:filter,view,slide:key(),at:y});
+    };
+    function select(idx,change=true){
+      active=subset.includes(idx)?idx:subset[0];
+      const pos=subset.indexOf(active);
+      photos.forEach((slide,i)=>{
+        const live=i===active;
+        slide.classList.toggle('current',live);
+        slide.inert=!live;
+        slide.setAttribute('aria-hidden',String(!live));
+        picks[i].setAttribute('aria-pressed',String(live));
+        if(live){
+          for(const img of slide.querySelectorAll('img')){
+            if(img.dataset.waitSrc){
+              img.srcset=img.dataset.waitSrcset;img.src=img.dataset.waitSrc;delete img.dataset.waitSrc;
+            }
+          }
+          makeLink(slide.querySelector('a'));
+        }
+      });
+      $('.readout').textContent=pad(pos+1)+' / '+pad(subset.length);
+      $('.track').style.setProperty('--fraction',((pos+1)/subset.length*100)+'%');
+      $('#reel-status').textContent=picks[active].getAttribute('aria-label')+', '+(pos+1)+' of '+subset.length;
+      cards.forEach(el=>makeLink(el.querySelector('a')));
+      if(change)remember({...state(),top:0},path(filter,view,key()));
+    }
+    const advance=delta=>select(subset[(subset.indexOf(active)+delta+subset.length)%subset.length]);
     function render(change=false){
+      subset=[];
       filters.forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
       views.forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
       grid.classList.toggle('list',view==='list');
-      let count=0;
-      for(const card of cards){
-        card.hidden=filter!=='all'&&card.dataset.group!==filter;
-        if(!card.hidden) count++;
-        const a=card.querySelector('a');
-        a.href=a.getAttribute('href').split('?')[0]+'?from='+filter+'&view='+view;
-      }
-      $('#result-count').textContent=count+' projects in '+view+' view';
-      if(change){
-        remember({filter,view,top:0},path(filter,view));
-        grid.classList.remove('changing');void grid.offsetWidth;grid.classList.add('changing');
-      }
+      cards.forEach((card,i)=>{
+        const show=filter==='all'||card.dataset.group===filter;
+        card.hidden=picks[i].hidden=!show;
+        if(show)subset.push(i);
+      });
+      $('#result-count').textContent=subset.length+' projects';
+      $('.archive-toggle').textContent=filter==='all'?'Project archive':filter==='restaurants'?'Restaurants':'Residential';
+      select(active,change);
     }
     render();
-    group(filters,b=>{filter=b.dataset.filter;render(true)});
-    group(views,b=>{view=b.dataset.view;render(true)});
-    for(const card of cards)card.querySelector('a').onclick=e=>{
-      const y=Math.round(scrollY);
-      remember({filter,view,top:y});
-      const a=e.currentTarget;
-      a.href=a.getAttribute('href').split('&at=')[0]+'&at='+y;
+    const goSection=(destination)=>{
+      destination.focus({preventScroll:true});
+      destination.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
     };
+    group(filters,b=>{filter=b.dataset.filter;if(view==='immersive')view='gallery';render(true)});
+    group(views,b=>{
+      view=b.dataset.view;render(true);
+      if(view==='immersive')goSection(screen);
+    });
+    $('.archive-toggle').onclick=e=>{
+      e.preventDefault();if(view==='immersive')view='gallery';render(true);goSection($('#work'));
+    };
+    all('[data-move]').forEach(b=>b.onclick=()=>advance(+b.dataset.move));
+    picks.forEach((b,i)=>b.onclick=()=>select(i));
+    screen.addEventListener('keydown',e=>{
+      if(e.altKey||e.metaKey||e.ctrlKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+      e.preventDefault();
+      if(e.key==='Home'||e.key==='End') select(e.key==='Home'?subset[0]:subset.at(-1));
+      else advance(e.key==='ArrowLeft'?-1:1);
+      if(e.target.matches('[data-pick]'))picks[active].focus({preventScroll:true});
+      else if(e.target.closest('.plate'))photos[active].querySelector('a').focus({preventScroll:true});
+    });
+    let start=null;
+    screen.addEventListener('pointerdown',e=>{
+      if(e.target.closest('a,button')||e.button!==0||!e.isPrimary)return;
+      start=[e.clientX,e.clientY,e.pointerId];if(e.isTrusted)screen.setPointerCapture(e.pointerId);
+    });
+    screen.addEventListener('pointermove',e=>{
+      if(start && e.pointerId===start[2])screen.style.setProperty('--pull',Math.min(28,Math.max(-28,(e.clientX-start[0])*.12))+'px');
+    });
+    function release(){start=null;screen.style.removeProperty('--pull')}
+    screen.addEventListener('pointercancel',release);
+    screen.addEventListener('lostpointercapture',release);
+    screen.addEventListener('pointerup',e=>{
+      if(!start||e.pointerId!==start[2])return;
+      const dx=e.clientX-start[0],dy=e.clientY-start[1];release();
+      if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2)advance(dx>0?-1:1);
+    });
+    for(const a of all('.plate a,.work-grid .card a'))a.addEventListener('click',()=>{
+      const y=Math.round(scrollY);if(a.closest('.plate'))view='immersive';
+      else if(view==='immersive')view='gallery';
+      if(a.closest('.card'))active=cards.indexOf(a.closest('.card'));
+      render();makeLink(a,y);remember({...state(),top:y},path(filter,view,key(),y));
+    });
     const top=history.state?.top??Number(params.get('at'));
     if(top>0&&top<1e5)requestAnimationFrame(()=>window.scrollTo(0,top));
+    else if(view!=='immersive'&&!location.hash)requestAnimationFrame(()=>$('#work').scrollIntoView());
+  }
+  function serviceMenu(){
+    const wrap=$('.svc'),btn=$('.svc-toggle'),panel=$('#svc-links');
+    if(!wrap)return;
+    function toggle(open){
+      panel.hidden=!open;
+      btn.setAttribute('aria-expanded',String(open));
+      btn.setAttribute('aria-label',open?'Hide services':'Show services');
+    }
+    btn.onclick=()=>toggle(panel.hidden);
+    document.addEventListener('click',e=>{if(!wrap.contains(e.target))toggle(false)});
+    wrap.addEventListener('focusout',e=>{if(!wrap.contains(e.relatedTarget))toggle(false)});
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&!panel.hidden){e.stopImmediatePropagation();toggle(false);btn.focus()}
+    },true);
+    mobile.addEventListener?.('change',()=>toggle(false));
+    window.addEventListener('pageshow',()=>toggle(false));
   }
   function viewer(){
     const dialog=$('dialog.viewer');
@@ -197,6 +290,19 @@
       back.href=project.dataset.id+'.html';
       back.textContent='Back to '+project.value;
     }
+    const context=$('.service-context');
+    const categories={"restaurant-construction": "Restaurant construction", "commercial-interiors": "Commercial & franchise interiors", "preconstruction": "Design & preconstruction", "project-management": "Project management", "residential-renovations": "Residential renovations"};
+    const choice=params.get('service');
+    let topic=context && Object.hasOwn(categories,choice)?categories[choice]:'';
+    if(topic){
+      context.hidden=false;
+      context.querySelector('strong').textContent=topic;
+      context.querySelector('button').onclick=()=>{
+        context.hidden=true;topic='';
+        const url=new URL(location.href);url.searchParams.delete('service');
+        remember({},url.href);$('#name').focus();
+      };
+    }
     const method=$('#contact-method'), phone=$('#contact-phone');
     if(method&&phone){
       const update=()=>{phone.required=method.value==='Phone';$('label[for=contact-phone] span').textContent=phone.required?'Required':'Optional';if(!phone.required)clear(phone)};
@@ -236,7 +342,8 @@
       const details=input.closest('details');
       if(details)details.open=true;
     }
-    form.addEventListener('formdata',e=>{if(ref)prepare(e.formData,ref.value)});
+    form.addEventListener('formdata',e=>{if(ref)prepare(e.formData,ref.value);
+      if(topic)e.formData.set(entries.idea,e.formData.get(entries.idea)+'\n\nService — '+topic);});
     form.addEventListener('submit',e=>{
       const bad=fields.filter(field=>!isValid(field));
       if(bad.length){
@@ -257,7 +364,7 @@
     button.onclick=()=>menu(button.getAttribute('aria-expanded')!=='true');
     all('[data-theme-set]').forEach(b=>b.onclick=()=>appearance(b.dataset.themeSet));
     $('.system').onclick=()=>appearance('system');
-    appearance();setPosition();home();portfolio(params);viewer();enquiry(params);
+    appearance();setPosition();serviceMenu();home();portfolio(params);viewer();enquiry(params);
     const id=document.body.dataset.page;
     if(id==='start'&&hash){
       const alias={'#project-type':'type','#project-location':'where','#project-idea':'idea','#contact-name':'name','#contact-email':'reply','#project-timing':'when'};

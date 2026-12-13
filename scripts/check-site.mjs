@@ -14,12 +14,12 @@ const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath
 const projects = JSON.parse(readFileSync(resolve(root, 'projects.json'), 'utf8'));
 const sources = JSON.parse(readFileSync(resolve(root, 'project-sources.json'), 'utf8'));
 if (manifest) assert.equal(manifest.static.directory, 'dist');
-assert.equal(files.length, 15, 'Home, portfolio, services, about, seven projects, three contact pages and team gateway');
+assert.equal(files.length, 24, 'Home, portfolio, five service details, Field Notes and three articles, services, about, seven projects, three contact pages and team gateway');
 const projectPages = [...projects.map(project => project.key + '.html'), 'royal-rouge.html', 'pickering-basement.html', 'raju-omlet.html'];
 for (const html of Object.values(pages)) assert.ok(!/chatgpt|openai|siwc/i.test(html), 'Pages have no ChatGPT runtime requirement');
 const shareImage = 'terranode-commercial-preview-c3a0e960.jpg';
 assert.ok(createHash('sha256').update(readFileSync(resolve(dist, shareImage))).digest('hex').startsWith('c3a0e960e6b6568e'));
-const navOrder = ['index.html','work.html','services.html','about.html','team.html','start.html'];
+const navOrder = ['index.html','work.html','services.html','restaurant-construction.html','commercial-interiors.html','preconstruction.html','project-management.html','residential-renovations.html','field-notes.html','about.html','team.html','start.html'];
 const descriptions = new Set();
 const titles = new Set();
 const photos = new Set();
@@ -181,7 +181,7 @@ assert.equal((services.match(/class="service-line"/g)||[]).length,5);
 assert.ok(services.includes('data-shot="drawings"') && about.includes('data-shot="founders"'));
 assert.equal((work.match(/data-group="restaurants"/g)||[]).length,5);
 assert.equal((work.match(/data-group="residential"/g)||[]).length,2);
-for (const v of ['list','gallery']) assert.ok(work.includes('data-view="'+v+'"'));
+for (const v of ['list','gallery','immersive']) assert.ok(work.includes('data-view="'+v+'"'));
 for (const f of ['all','restaurants','residential']) assert.ok(work.includes('data-filter="'+f+'"'));
 for (const page of projectPages) {
   const site=pages[page];
@@ -221,4 +221,16 @@ for (const file of ['rooms.js', 'script.js', 'form-accessibility.js', 'appearanc
 }
 const sourceBytes = ['index.html', 'rooms.css', 'rooms.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);
 assert.ok(sourceBytes < 102400, 'Homepage HTML, shared and editorial CSS and JS under 100 KiB');
-console.log(`PASS: 15 pages, 7 project stories, 26 photographs, cross-page links, responsive assets, three native form routes, Terranode-only public branding, deliberate video, room controls, source-tracked photographs, brand and JS syntax. Homepage/shared core: ${sourceBytes} bytes.`);
+console.log(`PASS: 24 pages, 7 project stories, 26 photographs, cross-page links, responsive assets, three native form routes, Terranode-only public branding, deliberate video, room controls, source-tracked photographs, brand and JS syntax. Homepage/shared core: ${sourceBytes} bytes.`);
+
+assert.equal((work.match(/data-pick="/g)||[]).length, projectPages.length);
+for (const page of indexedPages) {
+ const data=JSON.parse(pages[page].match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+ const node=data['@graph'].find(n=>n['@id']?.endsWith('#page'));
+ assert.equal(node.url, page==='index.html'?'https://terranode.ca/':'https://terranode.ca/'+page);
+ if(node.mainEntity?.['@type']==='Service'){
+   assert.ok(pages[page].includes('start.html?service='+page.slice(0,-5)));
+   assert.ok(runtime.includes(page.slice(0,-5)));
+ }
+}
+console.log('PASS: 22 canonical public page graphs, archive selectors and service routing.');
