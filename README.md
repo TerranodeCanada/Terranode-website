@@ -1,6 +1,6 @@
 # Terranode website
 
-The Terranode Inc. design and construction website. Nine pages, local photography, SVG brand assets, HTML, CSS and JavaScript. No framework, installed dependencies, build step, AI APIs or ChatGPT runtime are required.
+The Terranode Inc. design and construction website. Fifteen pages, local photography, SVG brand assets, HTML, CSS and JavaScript. No framework, installed dependencies, build step, AI APIs or ChatGPT runtime are required.
 
 ## Run locally
 
@@ -16,7 +16,13 @@ Open http://127.0.0.1:4317. No dependency installation is needed. The preview se
 
 | Location | Purpose |
 | --- | --- |
-| `dist/index.html` | Homepage, Directors, projects and contact |
+| `dist/index.html` | Homepage, project highlights and introduction |
+| `dist/work.html` | Seven projects with category filters and gallery or list view |
+| `dist/services.html` | Capabilities, examples and the captioned Markham film |
+| `dist/about.html` | Founders and approach |
+| `dist/raju-omlet.html` | Raju Omlet project |
+| `dist/royal-rouge.html` | Royal Rouge project |
+| `dist/pickering-basement.html` | Pickering basement project |
 | `dist/atithi.html` | Atithi project |
 | `dist/jay-etobicoke.html` | Jay Bhavani Etobicoke project |
 | `dist/jay-windsor.html` | Jay Bhavani Windsor project |
@@ -26,14 +32,14 @@ Open http://127.0.0.1:4317. No dependency installation is needed. The preview se
 | `dist/trade-partner.html` | Trade partner introduction |
 | `dist/team.html` | Private team workspace sign-in gateway |
 | `workspace-app/` | Google Apps Script source for Contacts and Project Media |
-| `dist/styles.css` | Shared design and responsive layout |
-| `dist/script.js` | Navigation, conditional phone requirement and photograph viewer |
-| `dist/assets/` | Local photography and responsive image sizes |
+| `dist/rooms.css` | Shared design and responsive layout |
+| `dist/rooms.js` | Navigation, conditional phone requirement and photograph viewer |
+| `dist/assets/` | Responsive WebP photographs, local WOFF fonts with licences, film and captions |
 | `dist/terranode-*.svg` | Terranode logo and symbol |
 | `dist/favicon.*` | Small-use symbol on a Chalk tile; Basalt structure and Terracotta core |
 | `scripts/` | Local preview and existing website checker |
-| `projects.json` | Project descriptions and captions |
-| `project-sources.json` | Project photographs and public source URLs |
+| `projects.json` | Prior project descriptions and captions retained for reference |
+| `project-sources.json` | Prior image records and source URLs retained for reference |
 
 ## Deploy
 
@@ -55,11 +61,11 @@ For a phone shortcut, open the team gateway in Safari on iPhone/iPad and use **S
 npm run check
 ```
 
-The existing checker covers page structure, local links and assets, form destinations, project image records and JavaScript syntax. Do not submit fictitious enquiries to the live Forms.
+The website checker covers dedicated pages, local links, asset budgets, original and current project records, production form mappings, SEO, branding and JavaScript syntax. The remaining checks cover the existing workspace with simulated services. The optional earlier appearance review used the legacy theme selector and is historical. Do not submit fictitious enquiries to the live Forms.
 
 ## Brand and content
 
-Basalt `#26352F`, Chalk `#F5F2E9`, Sandstone `#D8C8B5` and Terracotta `#B66A4E`. The homepage uses actual Jay Bhavani Windsor project photography. Project profiles use Terranode branding; original photograph sources remain documented in `project-sources.json`. Page content scrolls without reveal animation; controls use restrained hover states. The website respects reduced-motion preferences and supports keyboard navigation.
+Basalt `#26352F`, Chalk `#F5F2E9`, Sandstone `#D8C8B5` and Terracotta `#B66A4E`. The homepage opens with Raju Omlet in Etobicoke. The portfolio describes earlier team experience. The image selection register and source originals are kept separately from the public website. Keep visitor-facing files in the static directory, preserve existing project paths and avoid committing client records or internal album links. The website respects reduced-motion preferences and supports keyboard navigation.
 
 Public access to this repository does not grant an open-source licence to its brand, photography or company content. The package is marked UNLICENSED.
 
