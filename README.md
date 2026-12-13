@@ -1,6 +1,6 @@
 # Terranode website
 
-The Terranode Inc. design and construction website. Fifteen pages, local photography, SVG brand assets, HTML, CSS and JavaScript. No framework, installed dependencies, build step, AI APIs or ChatGPT runtime are required.
+The Terranode Inc. design and construction website. Twenty-four pages, local photography, SVG brand assets, HTML, CSS and JavaScript. No framework, installed dependencies, build step, AI APIs or ChatGPT runtime are required.
 
 ## Run locally
 
@@ -17,8 +17,12 @@ Open http://127.0.0.1:4317. No dependency installation is needed. The preview se
 | Location | Purpose |
 | --- | --- |
 | `dist/index.html` | Homepage, project highlights and introduction |
-| `dist/work.html` | Seven projects with category filters and gallery or list view |
+| `dist/work.html` | Seven prior team projects with a carousel, filters, gallery and index |
 | `dist/services.html` | Capabilities, examples and the captioned Markham film |
+| `dist/restaurant-construction.html`, `dist/commercial-interiors.html` | Restaurant and franchise planning |
+| `dist/preconstruction.html`, `dist/project-management.html`, `dist/residential-renovations.html` | Planning, coordination and residential work |
+| `dist/field-notes.html` | Journal index |
+| `dist/restaurant-layout.html`, `dist/comparing-estimates.html`, `dist/franchise-site-walk.html` | Field Notes for prospective clients |
 | `dist/about.html` | Founders and approach |
 | `dist/raju-omlet.html` | Raju Omlet project |
 | `dist/royal-rouge.html` | Royal Rouge project |
@@ -40,6 +44,12 @@ Open http://127.0.0.1:4317. No dependency installation is needed. The preview se
 | `scripts/` | Local preview and existing website checker |
 | `projects.json` | Prior project descriptions and captions retained for reference |
 | `project-sources.json` | Prior image records and source URLs retained for reference |
+
+## V4 review
+
+The review branch is separate from production. The two production static sites track main. Merging triggers deployment, so leave this branch unmerged until the owners approve release.
+
+The standard release files retain live form endpoints. For demonstrations, use the private review with its locally simulated forms. The review also suppresses indexing. Keep that configuration out of production. A service or project selection is appended to the existing enquiry description, preserving the original field mapping.
 
 ## Deploy
 
