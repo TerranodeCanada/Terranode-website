@@ -1,30 +1,16 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://terranode.ca/</loc>
-  </url>
-  <url>
-    <loc>https://terranode.ca/atithi.html</loc>
-  </url>
-  <url>
-    <loc>https://terranode.ca/jay-etobicoke.html</loc>
-  </url>
-  <url>
-    <loc>https://terranode.ca/jay-windsor.html</loc>
-  </url>
-  <url>
-    <loc>https://terranode.ca/jimmy-johns.html</loc>
-  </url>
-  <url>
-    <loc>https://terranode.ca/start.html</loc>
-  </url>
-  <url>
-    <loc>https://terranode.ca/trade-partner.html</loc>
-  </url>
-  <url>
-    <loc>https://terranode.ca/royal-rouge.html</loc>
-  </url>
-  <url>
-    <loc>https://terranode.ca/pickering-basement.html</loc>
-  </url>
+<url><loc>https://terranode.ca/</loc></url>
+<url><loc>https://terranode.ca/work.html</loc></url>
+<url><loc>https://terranode.ca/services.html</loc></url>
+<url><loc>https://terranode.ca/about.html</loc></url>
+<url><loc>https://terranode.ca/raju-omlet.html</loc></url>
+<url><loc>https://terranode.ca/atithi.html</loc></url>
+<url><loc>https://terranode.ca/jay-windsor.html</loc></url>
+<url><loc>https://terranode.ca/jay-etobicoke.html</loc></url>
+<url><loc>https://terranode.ca/jimmy-johns.html</loc></url>
+<url><loc>https://terranode.ca/royal-rouge.html</loc></url>
+<url><loc>https://terranode.ca/pickering-basement.html</loc></url>
+<url><loc>https://terranode.ca/start.html</loc></url>
+<url><loc>https://terranode.ca/trade-partner.html</loc></url>
 </urlset>

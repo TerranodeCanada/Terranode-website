@@ -1,90 +1,33 @@
-<!doctype html>
-<html lang="en-CA">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f5f2e9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#18251f" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Tell Terranode about your residential, hospitality or commercial design and construction project. Share a few details to start a conversation.">
-  <link rel="canonical" href="https://terranode.ca/start.html">
-  <meta property="og:site_name" content="Terranode">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Start a conversation — Terranode">
-  <meta property="og:description" content="Tell Terranode about the place you imagine. A few simple details are enough to begin.">
-  <meta property="og:url" content="https://terranode.ca/start.html">
-  <meta property="og:locale" content="en_CA">
-  <meta property="og:image" content="https://terranode.ca/terranode-social-brand-2026.png?v=20261203">
-  <meta property="og:image:secure_url" content="https://terranode.ca/terranode-social-brand-2026.png?v=20261203">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Terranode Bespoke Construction logo on a light background.">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Start a conversation — Terranode">
-  <meta name="twitter:description" content="Tell Terranode about the place you imagine. A few simple details are enough to begin.">
-  <meta name="twitter:image" content="https://terranode.ca/terranode-social-brand-2026.png?v=20261203">
-  <meta name="twitter:image:alt" content="Terranode Bespoke Construction logo on a light background.">
-  <title>Start a conversation — Terranode</title>
-  <link rel="icon" href="favicon-inverse.svg?v=20261203" type="image/svg+xml">
-  <link rel="icon" href="favicon-inverse-32.png?v=20261203" type="image/png" sizes="32x32">
-  <link rel="icon" href="favicon-inverse.ico?v=20261203" sizes="any">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261203">
-  <script>
-    (() => {
-      let choice;
-      try { choice = localStorage.getItem('terranode.appearance'); } catch (_) {}
-      const theme = choice === 'light' || choice === 'dark' ? choice : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-      document.querySelectorAll('meta[name="theme-color"]').forEach(meta => { meta.content = theme === 'dark' ? '#18251f' : '#f5f2e9'; });
-    })();
-  </script>
-  <script>document.documentElement.classList.add("js");</script>
-  <script src="appearance.js" defer></script>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editorial.css">
-  <script src="script.js" defer></script><script src="form-accessibility.js" defer></script>
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <a class="brand" href="index.html" aria-label="Terranode home"><img class="brand-logo-light" src="terranode-logo-horizontal.svg?v=20261203" alt="Terranode — Bespoke Construction" width="680" height="168"><img class="brand-logo-dark" src="terranode-logo-dark.svg?v=20261203" alt="Terranode — Bespoke Construction" width="680" height="168"></a>
-    <button class="menu-toggle" type="button" aria-controls="main-nav" aria-expanded="false"><span class="menu-label">Menu</span><span class="menu-icon" aria-hidden="true"><span></span><span></span></span></button><nav id="main-nav" aria-label="Main navigation">
-      <p class="nav-heading">Explore Terranode</p>
-      <div class="nav-links">
-        <a href="index.html#work"><span class="nav-number" aria-hidden="true">01</span><span>Projects</span><span class="nav-arrow" aria-hidden="true">↗</span></a>
-        <a href="index.html#spaces"><span class="nav-number" aria-hidden="true">02</span><span>Services</span><span class="nav-arrow" aria-hidden="true">↗</span></a>
-        <a href="index.html#about"><span class="nav-number" aria-hidden="true">03</span><span>About</span><span class="nav-arrow" aria-hidden="true">↗</span></a>
-      </div>
-      <div class="nav-actions"><a class="button button-small nav-inquiry" href="start.html" aria-current="page">Start a conversation</a><div class="appearance-control"><label for="appearance">Appearance</label><select id="appearance" data-appearance disabled><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div>
-    </nav>
-  </header>
-  <main tabindex="-1" id="main" class="contact-page">
-    <section class="contact-intro" aria-labelledby="contact-title"><p class="eyebrow">A simple beginning</p><h1 id="contact-title">Tell us what<br>you’re imagining.</h1><p>It can be an early idea or a plan already underway. Tell us what you know, and we can talk through what’s still uncertain.</p></section>
-    <div class="contact-layout">
-      <form class="contact-form" action="https://docs.google.com/forms/d/e/1FAIpQLSeyYeLKerKvjm5Hqb99-ON7xEn9RzwuIWFgeDnViCyDsyOydw/formResponse" method="post" target="_blank" rel="noopener" accept-charset="UTF-8" data-native-form>
-        <input type="hidden" name="fvv" value="1"><input type="hidden" name="pageHistory" value="0">
-        <fieldset><legend>01 / The idea</legend>
-          <div class="field"><label for="project-type">What kind of space? <span>Required</span></label><select id="project-type" name="entry.677959212" required><option value="" selected disabled>Choose what is closest</option><option>Residential renovation or improvement</option><option>Restaurant / hospitality buildout</option><option>Commercial / retail renovation</option><option>Commercial kitchen</option><option>Design + project coordination</option><option>Other / not sure</option></select></div>
-          <div class="field"><label for="project-location">Where is it? <span>Required</span></label><input id="project-location" name="entry.1343677549" autocomplete="address-level2" placeholder="City, province or territory" required></div>
-          <div class="field"><label for="project-idea">What are you hoping to create or improve? <span>Required</span></label><textarea id="project-idea" name="entry.442279960" rows="3" placeholder="A sentence or two is enough." required></textarea></div>
-        </fieldset>
-        <fieldset><legend>02 / The conversation</legend>
-          <div class="field-row"><div class="field"><label for="contact-name">Your name <span>Required</span></label><input id="contact-name" name="entry.295311071" autocomplete="name" required></div><div class="field"><label for="contact-email">Email address <span>Required</span></label><input id="contact-email" name="entry.1142741303" type="email" autocomplete="email" required></div></div>
-          <details class="form-optional"><summary>Have more details? <span>Optional</span></summary><p>Share what you know. “Not sure” is a useful answer, too.</p>
-            <div class="field"><label for="project-stage">Where are you in planning? <span>Optional</span></label><select id="project-stage" name="entry.193027526"><option>Other / not sure</option><option>Early planning</option><option>Site secured</option><option>Design underway</option><option>Permits / landlord review</option><option>Ready to build</option><option>Existing space in operation</option></select></div>
-            <div class="field-row"><div class="field"><label for="project-budget">Budget range <span>Optional</span></label><select id="project-budget" name="entry.1278472679"><option>Not sure</option><option>Under CAD 50,000</option><option>CAD 50,000–150,000</option><option>CAD 150,000–500,000</option><option>CAD 500,000+</option><option>Prefer to discuss</option></select></div><div class="field"><label for="project-timing">When might you start? <span>Optional</span></label><select id="project-timing" name="entry.1714427625"><option>Flexible / not sure</option><option>0–3 months</option><option>3–6 months</option><option>6–12 months</option></select></div></div>
-            <div class="field-row"><div class="field"><label for="contact-method">How should we reply? <span>Optional</span></label><select id="contact-method" name="entry.1404432297"><option>Email</option><option>Phone</option></select></div><div class="field"><label for="contact-phone">Phone number <span>Optional</span></label><input id="contact-phone" name="entry.409306845" type="tel" autocomplete="tel"></div></div>
-            <div class="field"><label for="contact-organization">Company or organization <span>Optional</span></label><input id="contact-organization" name="entry.974166007" autocomplete="organization"></div>
-          </details>
-          <label class="consent"><input type="checkbox" name="entry.1192965690" value="I agree that Terranode Inc. may use these details to contact me about this project enquiry." required><span>I agree that Terranode Inc. may use these details to contact me about this project enquiry. <strong>Required</strong></span></label>
-        </fieldset>
-        <div class="form-end"><button class="button" type="submit">Send your idea <span aria-hidden="true">↗</span></button><p>Google opens a confirmation in a new tab. Please share only details needed for this enquiry.</p></div>
-      </form>
-      <aside class="contact-aside"><p class="eyebrow">What happens next</p><p class="aside-thought">We’ll start with what you’ve shared.</p><ol><li>We review the details in your note.</li><li>We get in touch to hear what matters to you and ask about the work.</li><li>If the project is a fit, we explain what needs to be scoped before work begins.</li></ol><p>Sending an enquiry starts a conversation. It does not commit you to a project.</p><p>Prefer email? <a href="mailto:info@terranode.ca?subject=Terranode%20project%20enquiry">info@terranode.ca</a></p><p class="fallback-link">If the confirmation does not open, <a href="https://docs.google.com/forms/d/e/1FAIpQLSeyYeLKerKvjm5Hqb99-ON7xEn9RzwuIWFgeDnViCyDsyOydw/viewform" target="_blank" rel="noopener">use the Google enquiry form</a>.</p></aside>
-    </div>
-  </main>
-  <footer class="site-footer compact-footer"><div class="footer-bottom"><p>© <span id="year">2026</span> Terranode Inc. <span class="footer-location">Canada · terranode.ca</span></p><nav aria-label="Connect with Terranode"><a href="change-request.html">Existing project: request a change</a><a href="trade-partner.html">Become a trade partner</a><a class="footer-social" href="https://www.instagram.com/terranodecanada/" target="_blank" rel="noopener noreferrer" aria-label="TerranodeCanada on Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/></svg><span>@TerranodeCanada</span><span aria-hidden="true">↗</span></a></nav></div></footer>
-</body>
-</html>
+<!doctype html><html lang="en-CA"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project enquiry | Terranode</title><meta name="description" content="Tell us where the space is and what you’d like to do with it. A rough idea is enough to start."><link rel="canonical" href="https://terranode.ca/start.html">
+<meta name="robots" content="index, follow, max-image-preview:large"><meta name="theme-color" content="#26352f">
+<meta name="color-scheme" content="light dark"><meta property="og:locale" content="en_CA"><meta property="og:type" content="website"><meta property="og:site_name" content="Terranode"><meta property="og:title" content="Project enquiry | Terranode"><meta property="og:description" content="Tell us where the space is and what you’d like to do with it. A rough idea is enough to start."><meta property="og:url" content="https://terranode.ca/start.html"><meta property="og:image" content="https://terranode.ca/terranode-commercial-preview-c3a0e960.jpg"><meta property="og:image:secure_url" content="https://terranode.ca/terranode-commercial-preview-c3a0e960.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Architectural rendering with the Terranode wordmark in limestone.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Project enquiry | Terranode"><meta name="twitter:description" content="Tell us where the space is and what you’d like to do with it. A rough idea is enough to start."><meta name="twitter:image" content="https://terranode.ca/terranode-commercial-preview-c3a0e960.jpg"><meta name="twitter:image:alt" content="Terranode wordmark in a rendered commercial interior.">
+<link rel="icon" href="favicon-inverse.svg?v=20261203" type="image/svg+xml"><link rel="icon" href="favicon-inverse-32.png?v=20261203" sizes="32x32"><link rel="icon" href="favicon-inverse.ico?v=20261203" sizes="any"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261203">
+<link rel="preload" href="assets/type/display.woff" as="font" type="font/woff" crossorigin>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('terranode.appearance')||localStorage.getItem('tn-theme')||'system'}catch{}if(!['light','dark'].includes(document.documentElement.dataset.theme))document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="rooms.css"><script defer src="rooms.js"></script></head>
+<body data-page="start" class="contact" data-mode="release"><a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="bar"><a class="logo" href="index.html" aria-label="Terranode home"><img class="logo-horizontal" src="terranode-logo-horizontal.svg" alt="Terranode Bespoke Construction" width="607" height="147"><img class="logo-reverse" src="terranode-logo-reverse.svg" alt="Terranode Bespoke Construction" width="607" height="147"></a>
+<nav id="main-nav" aria-label="Main navigation"><a href="index.html" class="" >Home</a><a href="work.html" class="" >Projects</a><a href="services.html" class="" >Services</a><a href="about.html" class="" >About</a><a href="team.html" class="staff" >Team login</a><a href="start.html" class="menu-ask" aria-current="page">Discuss your space</a></nav>
+<div class="utilities"><div class="themes" role="group" aria-label="Appearance"><button type="button" aria-label="Light appearance" title="Light appearance" data-theme-set="light"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M19 19l-1.5-1.5M5 19l1.5-1.5M19 5l-1.5 1.5"/></svg></button><button type="button" aria-label="Dark appearance" title="Dark appearance" data-theme-set="dark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/></svg></button></div><a href="start.html" class="ask" aria-current="page">Discuss your space</a>
+<button type="button" class="menu" aria-expanded="false" aria-controls="main-nav" aria-label="Open menu"><span></span><span></span></button></div>
+</div></header>
+<main id="main" tabindex="-1"><section class="intake inset"><div class="brief"><p class="label">Project enquiry</p><h1 id="contact-title">What are you <em>planning?</em></h1><p>Tell us where the space is and what you’d like to do with it. A rough idea is enough to start.</p><a class="text-link" href="mailto:info@terranode.ca?subject=Terranode%20project%20enquiry">info@terranode.ca</a><figure class="frame"><img class="photo " data-shot="banquet" src="assets/rooms/banquet-860.webp" srcset="assets/rooms/banquet-540.webp 540w, assets/rooms/banquet-860.webp 860w, assets/rooms/banquet-1280.webp 1280w, assets/rooms/banquet-1680.webp 1680w, assets/rooms/banquet-1800.webp 1800w" sizes="(max-width:700px) 100vw, 38vw" alt="A long table leads from the wall seat to the middle of the restaurant." width="6000" height="4000" style="--point:54% 53%" loading="eager" fetchpriority="high" decoding="async"></figure>
+<h3>What happens next</h3><p>Dipesh or Manjil will review your note and follow up about the space, your priorities and the next decisions.</p><a class="back-project text-link" href="work.html">Back to projects</a></div><div class="form-wrap"><form class="enquiry" action="https://docs.google.com/forms/d/e/1FAIpQLSeyYeLKerKvjm5Hqb99-ON7xEn9RzwuIWFgeDnViCyDsyOydw/formResponse" method="post" target="_blank" rel="noopener" data-native-form accept-charset="UTF-8">
+ <input type="hidden" name="fvv" value="1"><input type="hidden" name="pageHistory" value="0">
+ <div class="field-row"><div class="field"><label for="name">Your name</label><input id="name" autocomplete="name" name="entry.295311071" required maxlength="120"></div>
+ <div class="field"><label for="reply">Reply email</label><input id="reply" autocomplete="email" inputmode="email" type="email" autocapitalize="none" spellcheck="false" name="entry.1142741303" required maxlength="254"></div></div>
+ <div class="field"><label for="idea">What would you like to do?</label><textarea id="idea" name="entry.442279960" rows="4" required maxlength="3000" placeholder="Tell us a little about your space."></textarea></div>
+ <div class="field" id="inspiration"><label for="reference">Project that caught your eye <span>Optional</span></label><input id="reference" list="project-references" maxlength="150" placeholder="Choose a project or write your own note"><datalist id="project-references"><option value="Raju Omlet · Etobicoke" data-id="raju-omlet"></option><option value="Atithi · Scarborough" data-id="atithi"></option><option value="Jay Bhavani · Windsor" data-id="jay-windsor"></option><option value="Jay Bhavani · Etobicoke" data-id="jay-etobicoke"></option><option value="Jimmy John’s · Windsor" data-id="jimmy-johns"></option><option value="Royal Rouge" data-id="royal-rouge"></option><option value="Pickering basement" data-id="pickering-basement"></option></datalist></div>
+ <details><summary>More project details <span>Optional</span></summary>
+ <div class="field"><label for="type">Project type</label><select id="type" name="entry.677959212"><option value="">Choose a type</option><option>Residential renovation or improvement</option><option>Restaurant / hospitality buildout</option><option>Commercial / retail renovation</option><option>Commercial kitchen</option><option>Design + project coordination</option><option>Other / not sure</option></select></div>
+ <div class="field-row"><div class="field"><label for="where">City or region</label><input id="where" autocomplete="address-level2" name="entry.1343677549" maxlength="160"></div>
+ <div class="field"><label for="when">When might you start?</label><select id="when" name="entry.1714427625"><option>Flexible / not sure</option><option>0–3 months</option><option>3–6 months</option><option>6–12 months</option></select></div></div><div class="field-row"><div class="field"><label for="project-stage">Where are you in planning? <span>Optional</span></label><select id="project-stage" name="entry.193027526"><option>Other / not sure</option><option>Early planning</option><option>Site secured</option><option>Design underway</option><option>Permits / landlord review</option><option>Ready to build</option><option>Existing space in operation</option></select></div><div class="field"><label for="project-budget">Budget range <span>Optional</span></label><select id="project-budget" name="entry.1278472679"><option>Not sure</option><option>Under CAD 50,000</option><option>CAD 50,000–150,000</option><option>CAD 150,000–500,000</option><option>CAD 500,000+</option><option>Prefer to discuss</option></select></div></div><div class="field-row"><div class="field"><label for="contact-method">How should we reply? <span>Optional</span></label><select id="contact-method" name="entry.1404432297"><option>Email</option><option>Phone</option></select></div><div class="field"><label for="contact-phone">Phone number <span>Optional</span></label><input id="contact-phone" name="entry.409306845" type="tel" autocomplete="tel"></div></div><div class="field"><label for="contact-organization">Company or organization <span>Optional</span></label><input id="contact-organization" name="entry.974166007" autocomplete="organization"></div>
+</details>
+ <label class="consent"><input id="consent" type="checkbox" name="entry.1192965690" required value="I agree that Terranode Inc. may use these details to contact me about this project enquiry."><span>I agree that Terranode Inc. may use these details to contact me about this project enquiry.</span></label>
+ <p class="fine">Google Forms opens in a new tab. Check that page for confirmation. <a href="https://docs.google.com/forms/d/e/1FAIpQLSeyYeLKerKvjm5Hqb99-ON7xEn9RzwuIWFgeDnViCyDsyOydw/viewform" target="_blank" rel="noopener">Open Google Forms directly</a></p>
+ <button class="action" type="submit">Send enquiry</button>
+ <div id="form-status" role="status" aria-live="polite" tabindex="-1"></div></form></div></section></main><footer><div class="footmain"><a class="logo" href="index.html" aria-label="Terranode home"><img class="logo-horizontal" src="terranode-logo-horizontal.svg" alt="Terranode Bespoke Construction" width="607" height="147"><img class="logo-reverse" src="terranode-logo-reverse.svg" alt="Terranode Bespoke Construction" width="607" height="147"></a><div><a href="mailto:info@terranode.ca?subject=Terranode%20project%20enquiry">info@terranode.ca</a><a href="https://www.instagram.com/terranodecanada/" target="_blank" rel="noopener noreferrer">Instagram</a></div><nav aria-label="Footer"><a href="work.html">Projects</a><a href="services.html">Services</a><a href="about.html">About</a><a href="start.html">Discuss your space</a></nav></div>
+<div class="footline"><span>© 2026 Terranode Inc. &nbsp; Ontario, Canada</span><a href="change-request.html">Request a change</a><a href="trade-partner.html">Trade partners</a><a href="team.html">Team login</a><button type="button" class="system">Use device appearance</button></div></footer></body></html>
