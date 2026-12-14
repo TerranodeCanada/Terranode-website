@@ -46,3 +46,17 @@ html:not(.js) .archive-controls { display: none; }
   .case-navigation .further a[data-project-direction=related] { order: 2; }
   .plate[data-key=jimmy-johns] .panorama img:only-child { display: block; }
 }
+
+.summary-frame { display: grid; align-items: center; padding: clamp(1.15rem, 4vw, 4rem); color: var(--ink); background: var(--sheet); border-block: 1px solid var(--line); }
+.card-summary { max-width: 36ch; margin: 0; font: clamp(1.15rem, 2.1vw, 2.25rem)/1.24 var(--type); }
+.list .summary-frame { display: none; }
+.list .card:has(.summary-frame) .card-line { grid-column: 2; }
+.text-panorama { background: #183b31; }
+.reel-summary { max-width: 48ch; margin: .85rem 0; color: #fff; }
+.picks .pick-title { display: block; width: 100%; padding: .15rem; color: #fff; font-size: .64rem; line-height: 1.05; }
+.project.text-story .project-hero { padding: clamp(4rem, 8vw, 9rem) var(--g) 2rem; }
+.project.text-story .project-head { margin: 0; }
+@media (max-width: 700px) {
+  .list .card:has(.summary-frame) .card-line { grid-column: 1 / -1; }
+  .reel-summary { max-width: 36ch; font-size: .94rem; }
+}

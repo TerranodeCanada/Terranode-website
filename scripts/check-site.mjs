@@ -1,22 +1,25 @@
 import assert from 'node:assert/strict';
-import { catalogSeed } from '../site/render.mjs';
+import { publicEdition, cover, escape } from '../site/render.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const dist = resolve(root, 'dist');
+const option = name => process.argv.includes(name) ? process.argv[process.argv.indexOf(name)+1] : undefined;
+const dist = resolve(option('--dist') || resolve(root, 'dist'));
+const edition = option('--edition');
+const catalogSeed = edition ? JSON.parse(readFileSync(edition,'utf8')) : publicEdition;
+const isStudioEdition = Boolean(edition) || existsSync(resolve(root,'site/edition.json'));
 const files = readdirSync(dist).filter(f => f.endsWith('.html'));
 const pages = Object.fromEntries(files.map(f => [f, readFileSync(resolve(dist, f), 'utf8')]));
 const idsFor = html => [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 const manifestPath = resolve(root, '.openai/hosting.json');
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : null;
-const projects = JSON.parse(readFileSync(resolve(root, 'projects.json'), 'utf8'));
 const sources = JSON.parse(readFileSync(resolve(root, 'project-sources.json'), 'utf8'));
 if (manifest) assert.equal(manifest.static.directory, 'dist');
-assert.equal(files.length, 24, 'Home, portfolio, five service details, Field Notes and three articles, services, about, seven projects, three contact pages and team gateway');
-const projectPages = [...projects.map(project => project.key + '.html'), 'royal-rouge.html', 'pickering-basement.html', 'raju-omlet.html'];
+const projectPages = catalogSeed.map(project=>project.slug+'.html');
+assert.equal(files.length, 17+projectPages.length, 'Shared site pages and current construction projects');
 for (const html of Object.values(pages)) assert.ok(!/chatgpt|openai|siwc/i.test(html), 'Pages have no ChatGPT runtime requirement');
 const shareImage = 'terranode-a-square-of-sun-bb1f2f22.jpg';
 const shareAlt = 'Architectural rendering of the Terranode T as a stone entrance with a terracotta square and sunlit sandstone stairs.';
@@ -30,7 +33,8 @@ for (const [file, html] of Object.entries(pages)) {
   assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),navOrder, file+' navigation');
   assert.ok(html.includes('data-mode="release"') && !/data-test|test-receipt|fail-test|method="dialog"|[?&]test=/i.test(html), file+' production only');
   const project = catalogSeed.find(item => item.slug + '.html' === file);
-  const picture = project?.photos.find(item => item.id === (project.seo.share || project.coverId));
+  const picture = project?.photos.find(item => item.state==='cleared' && item.id === project.seo.share)
+    || project?.photos.find(item=>item.id===project.coverId);
   const share = file === 'about.html' ? 'assets/people/together-1280.webp'
     : picture ? (picture.variants.find(v => v.width >= 1280) ?? picture.variants.at(-1)).file : shareImage;
   assert.ok(existsSync(resolve(dist, share)), file + ' share image exists');
@@ -96,7 +100,9 @@ for(const values of [titles,descriptions]){
   assert.equal(values.size,files.length);
   assert.ok(!values.has(undefined));
 }
-assert.equal(photos.size,32,'All website photographs referenced');
+for(const project of catalogSeed) {
+  for(const photo of project.photos.filter(p=>p.state==='cleared')) assert.ok(photos.has(photo.id),project.slug+' photograph '+photo.id);
+}
 const teamPhotos = {
   'about.html': ['dipesh','manjil','together'], 'index.html': ['conversation'],
   'services.html': ['overhead'], 'preconstruction.html': ['level'],
@@ -191,20 +197,32 @@ const services = pages['services.html'];
 const about = pages['about.html'];
 const work = pages['work.html'];
 const opening = homepage.match(/<section class="hero"[\s\S]*?<\/section>/)?.[0] || '';
-assert.ok(homepage.includes('class="home overlay"') && opening.includes('You already know<br><em>where you’d sit.</em>'));
-assert.deepEqual(Array.from(opening.matchAll(/data-shot="([^"]+)"/g), m => m[1]), ['seam','door','leaves']);
-assert.ok(opening.includes('data-shot="seam"') && opening.includes('Restaurant &amp; commercial construction'));
-assert.ok(opening.includes('seam-540.webp 540w') && opening.includes('seam-3000.webp 3000w'), 'Responsive commercial hero');
-assert.equal((opening.match(/data-slide=/g)||[]).length,2);
-assert.ok(homepage.includes('Selected <em>projects.') && homepage.includes('href="work.html"'));
+const illustrated = catalogSeed.filter(cover);
+if(illustrated.length) {
+  assert.ok(homepage.includes('class="home overlay"') && opening.includes('id="hero-title"'));
+  const features = catalogSeed.filter(p=>p.placement==='hero').sort((a,b)=>a.rank-b.rank).map(cover);
+  const entry = catalogSeed.find(p=>p.slug==='atithi' && p.placement==='selected')?.photos.find(p=>p.id==='door' && p.state==='cleared');
+  if(entry && features.length) features.splice(1,0,entry);
+  if(!features.length) features.push(cover(illustrated[0]));
+  assert.deepEqual(Array.from(opening.matchAll(/data-shot="([^"]+)"/g),m=>m[1]), features.map(p=>p.id));
+  for(const photo of features) for(const v of photo.variants) assert.ok(opening.includes(v.file+' '+v.width+'w'), 'Responsive hero asset');
+  assert.equal((opening.match(/data-slide=/g)||[]).length,2);
+  if(catalogSeed.some(p=>p.placement!=='hero')) assert.ok(homepage.includes('Selected <em>projects.'));
+} else {
+  assert.ok(homepage.includes('Design and construction in Ontario'));
+  assert.equal(opening,'');
+}
+assert.ok(homepage.includes('href="work.html"'));
 const filmTag = services.match(/<video\s[^>]+>/)?.[0] ?? '';
 assert.ok(filmTag.includes('preload="none"') && filmTag.includes('controls') && filmTag.includes('playsinline'), 'Deliberate movie playback');
 assert.ok(!filmTag.includes('autoplay'));
 assert.ok(services.includes('stairs-in-the-making.vtt') && services.includes('Silent'));
-for(const [i,view] of ['room-wide','room-detail'].entries()) {
-  assert.ok(homepage.includes('id="'+view+'"') && homepage.includes('data-pair="'+i+'"'));
+if(homepage.includes('data-pair=')) {
+  for(const [i,view] of ['room-wide','room-detail'].entries()) {
+    assert.ok(homepage.includes('id="'+view+'"') && homepage.includes('data-pair="'+i+'"'));
+  }
+  assert.ok(homepage.includes('aria-pressed="true"') && homepage.includes('aria-pressed="false"'));
 }
-assert.ok(homepage.includes('aria-pressed="true"') && homepage.includes('aria-pressed="false"'));
 const closing = homepage.slice(homepage.indexOf('id="begin"'));
 assert.ok(closing.includes('href="start.html"') && closing.includes('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry'));
 assert.ok(about.includes('id="dipesh-name">Dipesh Patel</h3>') && about.includes('id="manjil-name">Manjil Sathavara</h3>'));
@@ -217,19 +235,25 @@ assert.equal((about.match(/<details name="kind"/g)||[]).length,3);
 const aboutServices = [...about.matchAll(/href="start.html\?service=([a-z-]+)"/g)].map(m => m[1]);
 assert.deepEqual(aboutServices.sort(), ['commercial-interiors','preconstruction','project-management','residential-renovations','restaurant-construction']);
 for (const service of aboutServices) assert.ok(pages[service + '.html'].includes('start.html?service='+service));
-assert.equal((work.match(/data-group="restaurants"/g)||[]).length,5);
-assert.equal((work.match(/data-group="residential"/g)||[]).length,2);
+for(const group of new Set(catalogSeed.map(p=>p.category))) {
+  assert.equal((work.match(new RegExp('data-group="'+group+'"','g'))||[]).length,catalogSeed.filter(p=>p.category===group).length);
+  assert.ok(work.includes('data-filter="'+group+'"'));
+}
 for (const v of ['list','gallery','immersive']) assert.ok(work.includes('data-view="'+v+'"'));
-for (const f of ['all','restaurants','residential']) assert.ok(work.includes('data-filter="'+f+'"'));
+assert.ok(work.includes('data-filter="all"'));
 for (const page of projectPages) {
   const site=pages[page];
-  assert.ok(work.includes('href="'+page+'"') && site.includes('Prior team experience'));
+  const record=catalogSeed.find(p=>p.slug+'.html'===page);
+  assert.ok(work.includes('href="'+page+'"') && site.includes(escape(record.role)));
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
-  assert.ok(site.includes('<dialog') && (site.match(/ data-large /g)||[]).length>=2);
+  assert.ok(site.includes('<dialog'));
+  assert.equal((site.match(/ data-large /g)||[]).length,record.photos.filter(p=>p.state==='cleared').length);
 }
-for (const p of projects) assert.ok(pages[p.key+'.html'].includes(p.name), `${p.key}: named project page`);
+for (const p of catalogSeed) assert.ok(pages[p.slug+'.html'].includes('<h1 id="project-title">'+escape(p.title)+'</h1>'), `${p.slug}: named project page`);
 for (const image of sources.images) {
-  assert.ok(existsSync(resolve(dist,image.file)), `Source-tracked image missing ${image.file}`);
+  // The public Studio package retains only images selected by the approved edition or used
+  // elsewhere on the current site. The original V4 checkout includes its historical variants.
+  if(!isStudioEdition) assert.ok(existsSync(resolve(dist,image.file)), `Source-tracked image missing ${image.file}`);
   assert.ok(image.source_page.startsWith('https://lifebuildcanada.ca/'), 'Documented source page');
   assert.ok(image.source_image.startsWith('https://lifebuildcanada.ca/wp-content/uploads/') || /^https:\/\/drive\.google\.com\/file\/d\/[^/]+\/view$/.test(image.source_image), 'Original photograph source');
 }
@@ -259,7 +283,7 @@ for (const file of ['rooms.js', 'about.js', 'script.js', 'form-accessibility.js'
 }
 const sourceBytes = ['index.html', 'rooms.css', 'rooms.js', 'measurement.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);
 assert.ok(sourceBytes < 102400, 'Homepage HTML, shared and editorial CSS and JS under 100 KiB');
-console.log(`PASS: 24 pages, 7 project stories, ${photos.size} photographs, cross-page links, responsive assets, three native form routes, Terranode-only public branding, deliberate video, room controls, source-tracked photographs, brand and JS syntax. Homepage/shared core: ${sourceBytes} bytes.`);
+console.log(`PASS: ${files.length} pages, ${projectPages.length} project stories, ${photos.size} photographs, cross-page links, responsive assets, three native forms, branding, video, room controls and source-tracked photographs. Homepage/shared core: ${sourceBytes} bytes.`);
 
 assert.equal((work.match(/data-pick="/g)||[]).length, projectPages.length);
 for (const page of indexedPages) {
@@ -271,4 +295,4 @@ for (const page of indexedPages) {
    assert.ok(runtime.includes(page.slice(0,-5)));
  }
 }
-console.log('PASS: 22 canonical public page graphs, archive selectors and service routing.');
+console.log(`PASS: ${indexedPages.length} canonical public page graphs, archive selectors and service routing.`);

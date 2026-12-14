@@ -152,7 +152,11 @@
           if(i<0)return;
           const update=(a,p)=>{
             a.href=p.slug+'.html';carry(a);a.querySelector('span').textContent=p.reference;
-            a.querySelector('img').src=p.cover;a.hidden=false;
+            const thumbnail=a.querySelector('img');
+            thumbnail.hidden=!p.cover;
+            if(p.cover)thumbnail.src=p.cover;
+            else thumbnail.removeAttribute('src');
+            a.hidden=false;
           };
           if(filtered.length>2)update(previous,filtered[(i-1+filtered.length)%filtered.length]);
           if(filtered.length>1)update(next,filtered[(i+1)%filtered.length]);
