@@ -96,12 +96,12 @@ for(const values of [titles,descriptions]){
   assert.equal(values.size,files.length);
   assert.ok(!values.has(undefined));
 }
-assert.equal(photos.size,31,'All website photographs referenced');
+assert.equal(photos.size,32,'All website photographs referenced');
 const teamPhotos = {
   'about.html': ['dipesh','manjil','together'], 'index.html': ['conversation'],
   'services.html': ['overhead'], 'preconstruction.html': ['level'],
   'change-request.html': ['two-helmets'], 'trade-partner.html': ['tools'],
-  'team.html': ['welcome']
+  'team.html': ['welcome'], 'start.html': ['enquiry']
 };
 const gateway = pages['team.html'].match(/<main [^>]*>([\s\S]*?)<\/main>/)[1];
 assert.equal((gateway.match(/href="https:\/\/script\.google\.com\//g) || []).length, 1, 'One workspace sign-in link');

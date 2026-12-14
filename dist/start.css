@@ -1,0 +1,97 @@
+/* Personal introduction on the client enquiry page. */
+.intake {
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  margin-top: clamp(2.5rem, 3.7vw, 6.5rem);
+  margin-bottom: clamp(4rem, 6vw, 8rem);
+}
+.form-shortcut { display: none; }
+.invitation .label {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 0 0 clamp(1rem, 1.35vw, 2rem);
+}
+.invitation .label::before {
+  content: "";
+  background: currentColor;
+  width: 2.5rem;
+  height: 1px;
+}
+.invitation h1 {
+  font-size: clamp(3.25rem, 5.85vw, 10.5rem);
+  letter-spacing: -.054em;
+  line-height: .92;
+}
+.invitation em { color: var(--clay); }
+.invitation h1 em { display: block; }
+.invitation figure { margin-top: clamp(1.5rem, 2.2vw, 3.2rem); }
+.invitation .frame { aspect-ratio: 1.36; }
+.invitation figcaption, .contact-links {
+  display: flex;
+  align-items: center;
+  gap: .5rem 1rem;
+  flex-wrap: wrap;
+}
+.invitation figcaption { margin-top: clamp(.85rem, 1.2vw, 1.75rem); }
+.founder-names {
+  font: clamp(1.65rem, 2.12vw, 3.7rem)/1.1 var(--type);
+  letter-spacing: -.04em;
+}
+.founder-names em { padding-inline: .035em; }
+.invitation figcaption::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.invitation small { order: 1; font-size: clamp(.7rem, .81vw, 1rem); }
+.welcome-note { margin-top: clamp(.7rem, 1vw, 1.4rem); text-wrap: pretty; }
+.contact-links { justify-content: space-between; margin-top: .75rem; }
+.contact-links .text-link { min-height: 44px; margin-top: 0; gap: .65em; }
+.contact-links svg { width: 1em; height: 1em; flex: none; }
+.contact-links .back-project { color: var(--quiet); font-size: var(--small); }
+.contact-links a:hover { color: var(--clay); }
+@media (min-width:701px) and (max-width:940px) {
+  .intake { grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); }
+  .invitation h1 { font-size: 6.45vw; }
+  .invitation figcaption { column-gap: .65rem; }
+}
+@media (max-width:700px) {
+  .intake { margin-top: 1.6rem; gap: 1rem; }
+  .invitation { display: contents; }
+  .enquiry-intro { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+  .invitation .label { margin: 0; gap: .7em; }
+  .invitation .label::before { width: 1.7rem; }
+  .form-shortcut {
+    display: flex;
+    align-items: center;
+    gap: .45em;
+    min-height: 44px;
+    margin-block: -.8rem;
+    font-size: .875rem;
+    white-space: nowrap;
+  }
+  .form-shortcut span { color: var(--clay); font-size: 1.25em; }
+  #name { scroll-margin-top: 2rem; }
+  .invitation h1 { font-size: clamp(2rem, 9.2vw, 4rem); line-height: 1; }
+  .invitation h1 em { display: inline; }
+  .invitation figure { width: 100%; margin: 0; }
+  .invitation figcaption { column-gap: .7rem; }
+  .welcome-note { margin: 0; line-height: 1.48; }
+  .contact-links { width: 100%; order: 1; }
+  .contact-links .text-link { font-size: .95rem; gap: .35rem; }
+  .contact-links .back-project { font-size: .875rem; }
+  .enquiry { padding-top: 0; }
+}
+@media (max-width:375px), (max-width:700px) and (max-height:700px) {
+  .intake { margin-top: 1rem; gap: .75rem; }
+  .invitation figcaption { margin-top: .65rem; }
+}
+@media (max-width:365px) {
+  .invitation small { font-size: .64rem; }
+  .founder-names { font-size: 1.45rem; }
+  .contact-links { column-gap: .6rem; }
+}
+@media (max-width:700px) and (max-height:600px) {
+  .invitation .frame { aspect-ratio: 1.48; }
+}
