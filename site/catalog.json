@@ -1,0 +1,1076 @@
+[
+  {
+    "slug": "raju-omlet",
+    "title": "Raju Omlet",
+    "reference": "Raju Omlet · Etobicoke",
+    "category": "restaurants",
+    "kind": "Restaurant interior",
+    "franchise": false,
+    "location": "Etobicoke, Ontario",
+    "role": "Prior team experience",
+    "scope": "Dining room and service counter. A photographic study from the team’s earlier work.",
+    "headline": "A table on",
+    "emphasis": "the curve.",
+    "narrative": "Daylight comes in from the right. A ring of yellow upholstery catches it first. The tables follow the curve, leaving a route to the counter on either side of the tree.",
+    "coverId": "seam",
+    "placement": "hero",
+    "rank": 1,
+    "seo": {
+      "title": "Raju Omlet · Etobicoke | Restaurant interior | Terranode",
+      "description": "Daylight comes in from the right. A ring of yellow upholstery catches it first. The tables follow the curve, leaving a route to the counter on either side of the tree.",
+      "share": "seam"
+    },
+    "photos": [
+      {
+        "id": "round",
+        "alt": "Yellow banquette around a tree under a chandelier at Raju Omlet.",
+        "caption": "The tree and the chandelier share the centre of the banquette.",
+        "filename": "round-2400.webp",
+        "originalWidth": 3725,
+        "originalHeight": 2483,
+        "desktop": [
+          37,
+          40
+        ],
+        "mobile": [
+          37,
+          40
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/round-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/round-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/round-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/round-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/round-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "seam",
+        "alt": "A pedestal table meets the curve of a yellow banquette beneath a tree at Raju Omlet.",
+        "caption": "A single brass-coloured foot leaves space to slide into the seat.",
+        "filename": "seam-3000.webp",
+        "originalWidth": 3744,
+        "originalHeight": 2496,
+        "desktop": [
+          73,
+          42
+        ],
+        "mobile": [
+          79,
+          48
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/seam-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/seam-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/seam-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/seam-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/seam-2400.webp",
+            "width": 2400
+          },
+          {
+            "file": "assets/rooms/seam-3000.webp",
+            "width": 3000
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "sun",
+        "alt": "Late sunlight falls across two paths to the counter at Raju Omlet.",
+        "caption": "Two routes to the counter, one on either side of the tree.",
+        "filename": "sun-2400.webp",
+        "originalWidth": 6000,
+        "originalHeight": 4000,
+        "desktop": [
+          49,
+          48
+        ],
+        "mobile": [
+          49,
+          48
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/sun-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/sun-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/sun-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/sun-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/sun-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "window",
+        "alt": "White chairs and small tables along the front windows.",
+        "caption": "Small tables follow the line of the windows.",
+        "filename": "window-1800.webp",
+        "originalWidth": 3744,
+        "originalHeight": 2496,
+        "desktop": [
+          45,
+          52
+        ],
+        "mobile": [
+          45,
+          52
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/window-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/window-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/window-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/window-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/window-1800.webp",
+            "width": 1800
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "banquet",
+        "alt": "A long table leads from the wall seat to the middle of the restaurant.",
+        "caption": "The room seen from the long table.",
+        "filename": "banquet-1800.webp",
+        "originalWidth": 6000,
+        "originalHeight": 4000,
+        "desktop": [
+          54,
+          53
+        ],
+        "mobile": [
+          54,
+          53
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/banquet-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/banquet-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/banquet-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/banquet-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/banquet-1800.webp",
+            "width": 1800
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      }
+    ]
+  },
+  {
+    "slug": "atithi",
+    "title": "Atithi",
+    "reference": "Atithi · Scarborough",
+    "category": "restaurants",
+    "kind": "Restaurant interior",
+    "franchise": false,
+    "location": "Scarborough, Ontario",
+    "role": "Prior team experience",
+    "scope": "Interior detailing, furniture layout, lighting and kitchen infrastructure.",
+    "headline": "A booth",
+    "emphasis": "of your own.",
+    "narrative": "From the entrance, you can see the length of the room. Once you sit down, a high upholstered back screens the next table. Along the opposite wall, green tile picks out the service counter.",
+    "coverId": "booths",
+    "placement": "selected",
+    "rank": 1,
+    "seo": {
+      "title": "Atithi · Scarborough | Restaurant interior | Terranode",
+      "description": "From the entrance, you can see the length of the room. Once you sit down, a high upholstered back screens the next table. Along the opposite wall, green tile picks out the service counter.",
+      "share": "booths"
+    },
+    "photos": [
+      {
+        "id": "door",
+        "alt": "A row of timber tables leads towards the glazed entrance of Atithi.",
+        "caption": "The aisle between the booths and the counter.",
+        "filename": "door-2400.webp",
+        "originalWidth": 5933,
+        "originalHeight": 3955,
+        "desktop": [
+          56,
+          48
+        ],
+        "mobile": [
+          56,
+          48
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/door-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/door-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/door-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/door-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/door-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "booths",
+        "alt": "Black high-backed booths beside the timber wall at Atithi.",
+        "caption": "A high back gives each table a little privacy.",
+        "filename": "booths-2400.webp",
+        "originalWidth": 3744,
+        "originalHeight": 2496,
+        "desktop": [
+          53,
+          52
+        ],
+        "mobile": [
+          53,
+          52
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/booths-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/booths-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/booths-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/booths-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/booths-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "counter",
+        "alt": "The row of booths faces a white counter and wooden wheel at Atithi.",
+        "caption": "Seating and service share one long room.",
+        "filename": "counter-2400.webp",
+        "originalWidth": 6000,
+        "originalHeight": 4000,
+        "desktop": [
+          58,
+          48
+        ],
+        "mobile": [
+          58,
+          48
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/counter-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/counter-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/counter-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/counter-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/counter-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "tile",
+        "alt": "Green glazed tiles and the wooden wheel on the Atithi service counter.",
+        "caption": "A strip of light catches the green tile at the serving hatch.",
+        "filename": "tile-1800.webp",
+        "originalWidth": 3720,
+        "originalHeight": 2480,
+        "desktop": [
+          57,
+          61
+        ],
+        "mobile": [
+          57,
+          61
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/tile-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/tile-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/tile-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/tile-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/tile-1800.webp",
+            "width": 1800
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      }
+    ]
+  },
+  {
+    "slug": "jay-windsor",
+    "title": "Jay Bhavani",
+    "reference": "Jay Bhavani · Windsor",
+    "category": "restaurants",
+    "kind": "Fast casual",
+    "franchise": true,
+    "location": "Windsor, Ontario",
+    "role": "Prior team experience",
+    "scope": "Space planning, kitchen flow, service coordination and franchise interiors.",
+    "headline": "From the counter",
+    "emphasis": "to the window.",
+    "narrative": "Stand at the counter and the lines overhead lead your eye to the windows. At the far end, small tables run alongside a wall of greenery. Each has a view back into the room.",
+    "coverId": "leaves",
+    "placement": "hero",
+    "rank": 2,
+    "seo": {
+      "title": "Jay Bhavani · Windsor | Fast casual | Terranode",
+      "description": "Stand at the counter and the lines overhead lead your eye to the windows. At the far end, small tables run alongside a wall of greenery. Each has a view back into the room.",
+      "share": "leaves"
+    },
+    "photos": [
+      {
+        "id": "leaves",
+        "alt": "Blue bench beneath a planted wall near the front windows in Windsor.",
+        "caption": "A bench runs alongside the planted wall.",
+        "filename": "leaves-2400.webp",
+        "originalWidth": 6000,
+        "originalHeight": 4000,
+        "desktop": [
+          61,
+          52
+        ],
+        "mobile": [
+          61,
+          52
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/leaves-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/leaves-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/leaves-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/leaves-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/leaves-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "line",
+        "alt": "View over the Windsor service counter towards the front door.",
+        "caption": "A view from service back to the entrance.",
+        "filename": "line-2400.webp",
+        "originalWidth": 6000,
+        "originalHeight": 4000,
+        "desktop": [
+          52,
+          48
+        ],
+        "mobile": [
+          52,
+          48
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/line-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/line-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/line-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/line-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/line-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "stripes",
+        "alt": "Blue and yellow strips over the counter and dining tables.",
+        "caption": "The ceiling carries the colours of the sign towards the door.",
+        "filename": "stripes-2400.webp",
+        "originalWidth": 6000,
+        "originalHeight": 4000,
+        "desktop": [
+          56,
+          28
+        ],
+        "mobile": [
+          56,
+          28
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/stripes-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/stripes-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/stripes-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/stripes-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/stripes-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      }
+    ]
+  },
+  {
+    "slug": "jay-etobicoke",
+    "title": "Jay Bhavani",
+    "reference": "Jay Bhavani · Etobicoke",
+    "category": "restaurants",
+    "kind": "Franchise buildout",
+    "franchise": true,
+    "location": "Etobicoke, Ontario",
+    "role": "Prior team experience",
+    "scope": "Custom interiors, service area design, brand integration and commercial kitchen installation.",
+    "headline": "A room within",
+    "emphasis": "the room.",
+    "narrative": "A change in ceiling height marks out the tables in an open dining room. Below it, the blue of the loose chairs carries across to the fitted seats. Through the kitchen doors, stainless steel wraps the corner of the cooking line.",
+    "coverId": "ceiling",
+    "placement": "selected",
+    "rank": 2,
+    "seo": {
+      "title": "Jay Bhavani · Etobicoke | Franchise buildout | Terranode",
+      "description": "A change in ceiling height marks out the tables in an open dining room. Below it, the blue of the loose chairs carries across to the fitted seats. Through the kitchen doors, stainless steel wraps the corner of the cooking line.",
+      "share": "ceiling"
+    },
+    "photos": [
+      {
+        "id": "ceiling",
+        "alt": "Faceted blue ceiling over the Etobicoke dining area.",
+        "caption": "The ceiling defines the seating area from above.",
+        "filename": "ceiling-2400.webp",
+        "originalWidth": 3737,
+        "originalHeight": 2491,
+        "desktop": [
+          55,
+          46
+        ],
+        "mobile": [
+          55,
+          46
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/ceiling-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/ceiling-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/ceiling-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/ceiling-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/ceiling-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "blue",
+        "alt": "Blue and white chairs surrounding the tables at Jay Bhavani in Etobicoke.",
+        "caption": "Blue moves from the built-in seats to the loose chairs.",
+        "filename": "blue-2400.webp",
+        "originalWidth": 3646,
+        "originalHeight": 2431,
+        "desktop": [
+          51,
+          52
+        ],
+        "mobile": [
+          51,
+          52
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/blue-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/blue-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/blue-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/blue-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/blue-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "kitchen",
+        "alt": "Stainless worktops and extraction hood in the Etobicoke kitchen.",
+        "caption": "A continuous work surface turns the corner.",
+        "filename": "kitchen-1800.webp",
+        "originalWidth": 6000,
+        "originalHeight": 4000,
+        "desktop": [
+          50,
+          53
+        ],
+        "mobile": [
+          50,
+          53
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/kitchen-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/kitchen-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/kitchen-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/kitchen-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/kitchen-1800.webp",
+            "width": 1800
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      }
+    ]
+  },
+  {
+    "slug": "jimmy-johns",
+    "title": "Jimmy John’s",
+    "reference": "Jimmy John’s · Windsor",
+    "category": "restaurants",
+    "kind": "Quick service",
+    "franchise": true,
+    "location": "Windsor, Ontario",
+    "role": "Prior team experience",
+    "scope": "Service counter, preparation areas, finishes and dine-in layout. These photographs show the storefront.",
+    "headline": "The view",
+    "emphasis": "from the street.",
+    "narrative": "The red awning draws a line across the dark façade. After sunset, light from inside reaches the pavement through the glazed entrance. The sign above it is still visible from across the lot.",
+    "coverId": "street",
+    "placement": "selected",
+    "rank": 3,
+    "seo": {
+      "title": "Jimmy John’s · Windsor | Quick service | Terranode",
+      "description": "The red awning draws a line across the dark façade. After sunset, light from inside reaches the pavement through the glazed entrance. The sign above it is still visible from across the lot.",
+      "share": "street"
+    },
+    "photos": [
+      {
+        "id": "street",
+        "alt": "Red awning and dark storefront at Jimmy John’s in Windsor.",
+        "caption": "A red awning spans the storefront.",
+        "filename": "street-1800.webp",
+        "originalWidth": 3024,
+        "originalHeight": 4032,
+        "desktop": [
+          50,
+          47
+        ],
+        "mobile": [
+          50,
+          47
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/street-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/street-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/street-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/street-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/street-1800.webp",
+            "width": 1800
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "dusk",
+        "alt": "The same storefront illuminated against a dark sky.",
+        "caption": "The entrance lit from within after dark.",
+        "filename": "dusk-1800.webp",
+        "originalWidth": 4284,
+        "originalHeight": 5712,
+        "desktop": [
+          50,
+          49
+        ],
+        "mobile": [
+          50,
+          49
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/dusk-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/dusk-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/dusk-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/dusk-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/dusk-1800.webp",
+            "width": 1800
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      }
+    ]
+  },
+  {
+    "slug": "royal-rouge",
+    "title": "Royal Rouge",
+    "reference": "Royal Rouge",
+    "category": "residential",
+    "kind": "Kitchen renovation",
+    "franchise": false,
+    "location": "Ontario",
+    "role": "Prior team experience",
+    "scope": "Residential kitchen renovation.",
+    "headline": "Breakfast",
+    "emphasis": "at the island.",
+    "narrative": "The island has a working side and a side for company. Curved lines in the glass at the end appear again above the coffee counter. The stone looks quite different as the light moves across it.",
+    "coverId": "island",
+    "placement": "residential",
+    "rank": 1,
+    "seo": {
+      "title": "Royal Rouge | Kitchen renovation | Terranode",
+      "description": "The island has a working side and a side for company. Curved lines in the glass at the end appear again above the coffee counter. The stone looks quite different as the light moves across it.",
+      "share": "island"
+    },
+    "photos": [
+      {
+        "id": "island",
+        "alt": "A stone-topped island and dark stools in the Royal Rouge kitchen.",
+        "caption": "The seating side of the island faces the windows.",
+        "filename": "island-2400.webp",
+        "originalWidth": 5871,
+        "originalHeight": 3913,
+        "desktop": [
+          49,
+          47
+        ],
+        "mobile": [
+          49,
+          47
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/island-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/island-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/island-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/island-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/island-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "coffee",
+        "alt": "Illuminated glass cabinet doors over a coffee station.",
+        "caption": "The pattern from the island appears again above the coffee counter.",
+        "filename": "coffee-1800.webp",
+        "originalWidth": 5749,
+        "originalHeight": 3830,
+        "desktop": [
+          67,
+          50
+        ],
+        "mobile": [
+          67,
+          50
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/coffee-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/coffee-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/coffee-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/coffee-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/coffee-1800.webp",
+            "width": 1800
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "stone",
+        "alt": "Window light falls across the veined stone island and glass doors.",
+        "caption": "Light across the stone reveals the darker veins.",
+        "filename": "stone-2400.webp",
+        "originalWidth": 5897,
+        "originalHeight": 3930,
+        "desktop": [
+          48,
+          57
+        ],
+        "mobile": [
+          48,
+          57
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/stone-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/stone-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/stone-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/stone-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/stone-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      }
+    ]
+  },
+  {
+    "slug": "pickering-basement",
+    "title": "Pickering basement",
+    "reference": "Pickering basement",
+    "category": "residential",
+    "kind": "Basement renovation",
+    "franchise": false,
+    "location": "Pickering, Ontario",
+    "role": "Prior team experience",
+    "scope": "Residential basement renovation.",
+    "headline": "Through",
+    "emphasis": "the glass.",
+    "narrative": "A clear partition keeps the shower in view from the doorway. The dark shower fittings and towel rail stand out against pale tile, while a laundry pair sits behind a separate door opposite the vanity.",
+    "coverId": "glass",
+    "placement": "archive",
+    "rank": 1,
+    "seo": {
+      "title": "Pickering basement | Basement renovation | Terranode",
+      "description": "A clear partition keeps the shower in view from the doorway. The dark shower fittings and towel rail stand out against pale tile, while a laundry pair sits behind a separate door opposite the vanity.",
+      "share": "glass"
+    },
+    "photos": [
+      {
+        "id": "glass",
+        "alt": "Glass shower enclosure and dark fittings in a finished Pickering bathroom.",
+        "caption": "A clear shower screen keeps the whole room in view.",
+        "filename": "glass-2400.webp",
+        "originalWidth": 2748,
+        "originalHeight": 1546,
+        "desktop": [
+          43,
+          48
+        ],
+        "mobile": [
+          43,
+          48
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/glass-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/glass-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/glass-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/glass-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/glass-2400.webp",
+            "width": 2400
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      },
+      {
+        "id": "vanity",
+        "alt": "Pale vanity with a mirror reflecting the laundry recess.",
+        "caption": "The mirror gives a glimpse of the laundry opposite.",
+        "filename": "vanity-1800.webp",
+        "originalWidth": 2749,
+        "originalHeight": 1546,
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "variants": [
+          {
+            "file": "assets/rooms/vanity-540.webp",
+            "width": 540
+          },
+          {
+            "file": "assets/rooms/vanity-860.webp",
+            "width": 860
+          },
+          {
+            "file": "assets/rooms/vanity-1280.webp",
+            "width": 1280
+          },
+          {
+            "file": "assets/rooms/vanity-1680.webp",
+            "width": 1680
+          },
+          {
+            "file": "assets/rooms/vanity-1800.webp",
+            "width": 1800
+          }
+        ],
+        "state": "cleared",
+        "source": "Existing V4 website photography",
+        "credit": "Terranode project archive"
+      }
+    ]
+  }
+]

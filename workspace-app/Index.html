@@ -19,10 +19,12 @@
       <div class="workspace-head">
         <span class="workspace-label">PRIVATE TEAM WORKSPACE</span>
         <nav aria-label="Workspace navigation">
-          <button id="contactsNav" type="button" class="on" aria-pressed="true" onclick="setPage('contacts')">Contacts</button>
+          <button id="todayNav" type="button" class="on" aria-pressed="true" onclick="setPage('today')">Today</button>
+          <button id="contactsNav" type="button" aria-pressed="false" onclick="setPage('contacts')">Contacts</button>
           <button id="mediaNav" type="button" aria-pressed="false" onclick="setPage('media')">Project media</button>
           <button id="operationsNav" type="button" aria-pressed="false" onclick="setPage('operations')">Operations</button>
           <button id="expensesNav" type="button" aria-pressed="false" onclick="setPage('expenses')">Expenses</button>
+          <button id="insightsNav" type="button" aria-pressed="false" onclick="setPage('insights')">Marketing &amp; Insights</button>
         </nav>
       </div>
     </header>
@@ -46,6 +48,7 @@
     <?!= include('WorkspaceClient10') ?>
     <?!= include('WorkspaceClient11') ?>
     <?!= include('WorkspaceExpenses') ?>
-    <script>refresh(false);</script>
+    <?!= include('WorkspaceDesk') ?>
+    <script>page='today';refresh(false);</script>
   </body>
 </html>

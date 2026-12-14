@@ -19,8 +19,8 @@ const context = vm.createContext({
     getScriptTimeZone: () => 'America/Toronto',
   },
 });
-for (const name of ['Code.gs','Expenses.gs']) new vm.Script(readFileSync(resolve(app,name),'utf8'),{filename:name}).runInContext(context);
-for (const file of readdirSync(app).filter(name => /^Workspace(?:Client\d+|Expenses)\.html$/.test(name))) {
+for (const name of ['Code.gs','Expenses.gs','ReviewDesk.gs']) new vm.Script(readFileSync(resolve(app,name),'utf8'),{filename:name}).runInContext(context);
+for (const file of readdirSync(app).filter(name => /^Workspace(?:Client\d+|Expenses|Desk)\.html$/.test(name))) {
   const source = readFileSync(resolve(app, file), 'utf8').replace(/^<script>\s*/, '').replace(/\s*<\/script>\s*$/, '');
   new vm.Script(source, { filename: file });
 }
@@ -33,6 +33,8 @@ assert.doesNotThrow(() => vm.runInContext('checkWebUser_()', context));
 for (const email of ['ms@terranode.ca','dp@terranode.ca','another@terranode.ca','']) {
   activeUser = email;
   assert.throws(() => vm.runInContext('checkWebUser_()', context), /limited to info@terranode\.ca/);
+  assert.throws(() => vm.runInContext('getDeskToday()', context), /limited to info@terranode\.ca/);
+  assert.throws(() => vm.runInContext('getDeskInsights()', context), /limited to info@terranode\.ca/);
   assert.throws(() => vm.runInContext("include('WorkspaceClient11')", context), /limited to info@terranode\.ca/, 'template helper must not be exposed to non-owner accounts');
 }
 activeUser = '';

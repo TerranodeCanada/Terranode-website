@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { catalogSeed } from '../site/render.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -27,10 +28,15 @@ for (const [file, html] of Object.entries(pages)) {
   const nav = html.match(/<nav id="main-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
   assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),navOrder, file+' navigation');
   assert.ok(html.includes('data-mode="release"') && !/data-test|test-receipt|fail-test|method="dialog"|[?&]test=/i.test(html), file+' production only');
-  assert.ok(html.includes('property="og:image" content="https://terranode.ca/'+shareImage+'"'));
-  assert.ok(html.includes('name="twitter:image" content="https://terranode.ca/'+shareImage+'"'));
+  const project = catalogSeed.find(item => item.slug + '.html' === file);
+  const picture = project?.photos.find(item => item.id === (project.seo.share || project.coverId));
+  const share = picture ? (picture.variants.find(v => v.width >= 1280) ?? picture.variants.at(-1)).file : shareImage;
+  assert.ok(existsSync(resolve(dist, share)), file + ' share image exists');
+  assert.ok(html.includes('property="og:image" content="https://terranode.ca/'+share+'"'), file + ' Open Graph photograph');
+  assert.ok(html.includes('name="twitter:image" content="https://terranode.ca/'+share+'"'), file + ' social card photograph');
   assert.ok(html.includes('data-theme-set="dark"') && html.includes('data-theme-set="light"') && html.includes('class="system"'));
   titles.add(html.match(/<title>([^<]+)<\/title>/)?.[1]);
+  assert.equal((html.match(/src="measurement\.js/g)||[]).length,file==='team.html'?0:1);
   descriptions.add(html.match(/<meta name="description" content="([^"]+)"/)?.[1]);
   for(const [,img] of html.matchAll(/data-shot="([\w-]+)"/g))photos.add(img);
   const canonical = `https://terranode.ca/${file === 'index.html' ? '' : file}`;
@@ -160,6 +166,8 @@ const services = pages['services.html'];
 const about = pages['about.html'];
 const work = pages['work.html'];
 const opening = homepage.match(/<section class="hero"[\s\S]*?<\/section>/)?.[0] || '';
+assert.ok(homepage.includes('class="home overlay"') && opening.includes('You already know<br><em>where you’d sit.</em>'));
+assert.deepEqual(Array.from(opening.matchAll(/data-shot="([^"]+)"/g), m => m[1]), ['seam','door','leaves']);
 assert.ok(opening.includes('data-shot="seam"') && opening.includes('Restaurant &amp; commercial construction'));
 assert.ok(opening.includes('seam-540.webp 540w') && opening.includes('seam-3000.webp 3000w'), 'Responsive commercial hero');
 assert.equal((opening.match(/data-slide=/g)||[]).length,2);
@@ -216,10 +224,10 @@ function checkAssetBudget(directory) {
   }
 }
 checkAssetBudget(resolve(dist, 'assets'));
-for (const file of ['rooms.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js']) {
+for (const file of ['rooms.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
   execFileSync(process.execPath, ['--check', resolve(dist, file)]);
 }
-const sourceBytes = ['index.html', 'rooms.css', 'rooms.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);
+const sourceBytes = ['index.html', 'rooms.css', 'rooms.js', 'measurement.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);
 assert.ok(sourceBytes < 102400, 'Homepage HTML, shared and editorial CSS and JS under 100 KiB');
 console.log(`PASS: 24 pages, 7 project stories, 26 photographs, cross-page links, responsive assets, three native form routes, Terranode-only public branding, deliberate video, room controls, source-tracked photographs, brand and JS syntax. Homepage/shared core: ${sourceBytes} bytes.`);
 

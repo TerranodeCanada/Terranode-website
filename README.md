@@ -2,6 +2,8 @@
 
 The Terranode Inc. design and construction website. Twenty-four pages, local photography, SVG brand assets, HTML, CSS and JavaScript. No framework, installed dependencies, build step, AI APIs or ChatGPT runtime are required.
 
+The current homepage opens on the full-screen restaurant overlay. See [Website and Workspace release](docs/WORKSPACE-UPGRADE-REVIEW.md) for the Google editor build, private staging, intake and release workflow.
+
 ## Run locally
 
 Install Node.js 20 or newer and run:

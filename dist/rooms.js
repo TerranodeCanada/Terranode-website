@@ -79,6 +79,7 @@
   function home(){
     if(!$('.hero'))return;
     const shots=all('.slide'),caps=all('.location a');
+    if(!shots.length) return;
     let idx=0;
     const advance=n=>{
       idx=(idx+n+shots.length)%shots.length;
@@ -88,14 +89,17 @@
         delete img.dataset.waitSrc;
       }
       shots.forEach((s,i)=>{s.classList.toggle('active',i===idx);s.setAttribute('aria-hidden',i!==idx);caps[i].hidden=i!==idx});
-      $('.counter span').textContent='0'+(idx+1);
+      $('.counter span').textContent=String(idx+1).padStart(2,'0');
+      $('.counter').style.setProperty('--share',(100/shots.length)+'%');
       $('.counter').style.setProperty('--progress',idx*100+'%');
     };
     advance(0);
     all('[data-slide]').forEach(b=>b.onclick=()=>advance(+b.dataset.slide));
     $('.slide-nav').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();advance(e.key==='ArrowLeft'?-1:1)}};
     swipe($('.hero'),advance);
+    all('[data-slide]').forEach(b=>b.hidden=shots.length<2);
     const toggles=all('[data-pair]');
+    if(!toggles.length) return;
     const pair=el=>{
       const index=+el.dataset.pair;
       toggles.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
@@ -104,13 +108,13 @@
     group(toggles,pair);pair(toggles[0]);
   }
   function portfolio(params){
-    const safe=v=>filterFor(v,['all','residential','restaurants']);
+    const safe=v=>filterFor(v,['all','residential','restaurants','franchise']);
     const mode=v=>v==='index'||v==='list'?'list':v==='gallery'?'gallery':'immersive';
     const path=(filter,view,slide,at)=>{
       const q=new URLSearchParams();
       if(filter!=='all')q.set('filter',filter);
       if(view!=='immersive')q.set('view',view);
-      if(slide && /^[a-z-]{1,30}$/.test(slide))q.set('slide',slide);
+      if(slide && /^[a-z0-9-]{1,64}$/.test(slide))q.set('slide',slide);
       if(at>0&&at<1e5)q.set('at',Math.round(at));
       return 'work.html'+(q.size?'?'+q:'');
     };
@@ -118,10 +122,14 @@
     if(back&&params.has('from')){
       const q=new URLSearchParams({from:safe(params.get('from')),view:mode(params.get('view'))});
       const slide=params.get('slide'),at=+params.get('at');
-      if(slide && /^[a-z-]{1,30}$/.test(slide))q.set('slide',slide);
+      if(slide && /^[a-z0-9-]{1,64}$/.test(slide))q.set('slide',slide);
       if(at>0&&at<1e5)q.set('at',Math.round(at));
       back.href=path(q.get('from'),q.get('view'),slide,at);
-      all('.further a').forEach(a=>a.href=a.getAttribute('href')+'?'+q);
+      all('.further a, a[href^="start.html?project="]').forEach(a=>{
+        const url=new URL(a.href);
+        for(const [key,value] of q) url.searchParams.set(key,value);
+        a.href=url.pathname+url.search;
+      });
     }
     const grid=$('.work-grid');
     if(!grid)return;
@@ -168,12 +176,15 @@
       views.forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
       grid.classList.toggle('list',view==='list');
       cards.forEach((card,i)=>{
-        const show=filter==='all'||card.dataset.group===filter;
+        const show=filter==='all'||card.dataset.group===filter||(filter==='franchise'&&card.hasAttribute('data-franchise'));
         card.hidden=picks[i].hidden=!show;
         if(show)subset.push(i);
       });
       $('#result-count').textContent=subset.length+' projects';
-      $('.archive-toggle').textContent=filter==='all'?'Project archive':filter==='restaurants'?'Restaurants':'Residential';
+      $('.archive-toggle').textContent=({all:'Project archive',restaurants:'Restaurants',residential:'Residential',franchise:'Franchise'})[filter];
+      if(!subset.length){
+        filter='all';render(change);return;
+      }
       select(active,change);
     }
     render();
@@ -287,7 +298,9 @@
     if(project && ref){
       if(!ref.value) ref.value=project.value;
       const back=$('.back-project');
-      back.href=project.dataset.id+'.html';
+      const q=new URLSearchParams();
+      for(const key of ['from','view','slide','at']) if(params.has(key)) q.set(key,params.get(key));
+      back.href=project.dataset.id+'.html'+(q.size?'?'+q:'');
       back.textContent='Back to '+project.value;
     }
     const context=$('.service-context');

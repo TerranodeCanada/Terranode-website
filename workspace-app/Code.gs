@@ -64,8 +64,9 @@ function checkWebUser_() {
   const visitor = (Session.getActiveUser().getEmail() || '').toLowerCase();
   if (visitor !== T.owner.toLowerCase()) throw new Error('This private Terranode workspace is limited to info@terranode.ca.');
 }
-function doGet() {
+function doGet(event) {
   checkWebUser_();
+  if (typeof studioOpen_ === 'function') return studioOpen_(event);
   return HtmlService.createTemplateFromFile('Index').evaluate()
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setTitle('Terranode Workspace');

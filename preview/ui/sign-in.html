@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Open Terranode Workspace</title><link rel="icon" href="/favicon-inverse.svg">
+  <link rel="stylesheet" href="/workspace-ui/workspace.css"><script defer src="/workspace-ui/sign-in.js"></script>
+</head>
+<body class="sign-in">
+  <main class="sign-panel">
+    <a href="/" aria-label="Terranode site preview"><img src="/terranode-logo-horizontal.svg" width="230" height="57" alt="Terranode"></a>
+    <div><p class="eyebrow">Private preview</p><h1>Team Workspace</h1>
+      <p>Enter the local review code to see the publishing and enquiry workflows.</p>
+      <form action="/workspace/session" method="post"><label for="review-code">Review code</label>
+        <input id="review-code" name="code" type="password" autocomplete="off" required>
+        <p role="alert" id="sign-error" hidden>The review code didn’t match. Try again.</p>
+        <button class="button primary">Open Workspace <span aria-hidden="true">↗</span></button>
+      </form><a class="quiet-link" href="/">Back to the site preview</a>
+    </div>
+  </main>
+  <div class="sign-art"><img src="/assets/rooms/seam-1680.webp" alt="The yellow banquette at Raju Omlet" width="1680" height="1120"><span>Raju Omlet · Etobicoke</span></div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+.tn-preview-strip{position:fixed;z-index:28;left:16px;bottom:14px;display:flex;align-items:center;gap:.75rem;max-width:calc(100vw - 32px);font:13px/1.2 Text,Arial,sans-serif;background:#26352f;color:#f5f2e9;border:1px solid #68786a;border-radius:4px;padding:.34rem .65rem .34rem .8rem;box-shadow:0 2px 14px #0002}
+.tn-preview-strip a{color:#fff;border-left:1px solid #879486;padding:.5rem 0 .5rem .75rem;text-decoration:underline;text-underline-offset:.2rem}
+.tn-preview-strip span{overflow-wrap:anywhere}.tn-preview-strip a span{padding-left:.15rem}
+#form-status:not(:empty){padding:1rem;color:var(--ink);background:var(--sheet);border-left:3px solid var(--clay)}
+@media(max-width:540px){.tn-preview-strip{position:relative;left:auto;bottom:auto;justify-content:space-between;width:100%;max-width:none;border-radius:0;padding:.45rem 1.15rem;font-size:.8rem}}

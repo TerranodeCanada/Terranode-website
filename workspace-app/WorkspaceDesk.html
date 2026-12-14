@@ -1,0 +1,58 @@
+<script>
+let deskToday=null, deskInsights=null, deskError='', deskRange=30, deskRequest=0;
+function deskMetric(label, value, note) {
+  return '<article class="crm-metric"><span>'+esc(label)+'</span><strong>'+esc(value==null?'—':value)+'</strong><small>'+esc(note)+'</small></article>';
+}
+function deskHtml() {
+  const today=page==='today';
+  const data=today?deskToday:deskInsights;
+  const heading=today?'Today at Terranode':'Marketing &amp; Insights';
+  const title='<h1>'+heading+'</h1>';
+  if(deskError)return title+'<div class="error" role="alert"><p>'+esc(deskError)+'</p><button class="small-button" type="button" onclick="loadDesk(true)">Retry</button></div>';
+  if(!data)return title+'<p class="empty loading" role="status">Loading from the Operations Hub…</p>';
+  if(today){
+    const rows=data.items.map((item,index)=>'<button class="card" type="button" data-desk-index="'+index+'" onclick="openDeskRecord(this.dataset.deskIndex)"><div class="cardline"><strong>'+esc(item.name||item.id)+'</strong><span class="status-pill neutral">'+esc(item.status||'Received')+'</span></div><small>'+esc([item.location,item.owner,item.next].filter(Boolean).join(' · '))+'</small></button>').join('');
+    return '<p class="eyebrow">'+esc(data.today)+'</p>'+title+
+      '<p>Review new enquiries, follow-ups and photographs from your project folders.</p><div class="actions"><button class="primary" type="button" onclick="setPage(\'media\')">Add project photos</button><button class="small-button" type="button" onclick="reviewDeskEnquiries()">Review enquiries</button><button class="small-button" type="button" onclick="loadDesk(true)">Refresh</button></div>'+
+      (data.ready?'<div class="crm-metrics">'+deskMetric('New enquiries',data.newEnquiries,'Waiting for review')+deskMetric('Follow-ups due',data.followUps,'Due today or earlier')+deskMetric('Open enquiries',data.openEnquiries,'Current in the Hub')+'</div>':'<p class="empty">The enquiry register is unavailable.</p>')+
+      '<h2>Enquiry inbox</h2>'+(rows?'<div class="cards">'+rows+'</div>':'<p class="empty">Open enquiries will appear here.</p>');
+  }
+  const periods=data.metrics.map(metric=>{
+    const period=metric.periods.find(item=>item.days===deskRange);
+    return deskMetric(metric.label,period.current,period.previous==null?'Comparison unavailable':'Previous '+period.days+' days: '+period.previous);
+  }).join('');
+  const sources=data.sources.map(source=>'<div class="card"><div class="cardline"><strong>'+esc(source.name)+'</strong><small>'+esc(source.state||'Unavailable')+'</small></div><small>'+esc([source.checked?'Checked '+source.checked:'',source.through?'Through '+source.through:''].filter(Boolean).join(' · '))+'</small></div>').join('');
+  return title+'<p>Compare registered enquiries, search visibility and measured website activity. A dash indicates an unavailable reading.</p>'+
+    '<div class="bar" aria-label="Reporting period">'+[7,30,90].map(days=>'<button class="small-button" type="button" aria-pressed="'+(days===deskRange)+'" onclick="setDeskRange('+days+')">'+days+' days</button>').join('')+
+    '<button class="small-button" type="button" onclick="loadDesk(true)">Refresh</button></div><div class="crm-metrics">'+periods+'</div>'+
+    '<h2>Sources</h2>'+(sources?'<div class="cards">'+sources+'</div>':'<p class="empty">Source status is unavailable.</p>')+
+    '<p>AI search mentions and citations are recorded separately from identifiable referral visits.</p><div class="actions">'+
+    (data.dashboardUrl?'<a class="sheet-link" target="_blank" rel="noopener" href="'+esc(data.dashboardUrl)+'">Open the private reporting dashboard ↗</a>':'')+
+    (data.evidenceUrl?'<a class="sheet-link" target="_blank" rel="noopener" href="'+esc(data.evidenceUrl)+'">Open AI search evidence ↗</a>':'')+'</div>';
+}
+async function loadDesk(force=false) {
+  const target=page;
+  const payload=target==='today'?deskToday:deskInsights;
+  if(!['today','insights'].includes(target))return;
+  if(!force && payload && Date.now()-Date.parse(payload.updatedAt)<workspaceFreshMs)return;
+  const request=++deskRequest;
+  deskError='';
+  try {
+    const result=await call(target==='today'?'getDeskToday':'getDeskInsights',force);
+    if (request!==deskRequest) return;
+    if(target==='today')deskToday=result;else deskInsights=result;
+  }catch(e){if(request===deskRequest)deskError=e.message||String(e);}
+  if(page===target&&request===deskRequest)render();
+}
+function setDeskRange(days) {if([7,30,90].includes(days)){deskRange=days;render();$('app').querySelector('[aria-pressed="true"]')?.focus();}}
+function reviewDeskEnquiries(id='') {
+  Object.keys(opsFilters).forEach(key=>opsFilters[key]='');
+  opsFilters.type='Inquiry';opsFilters.query=id;opsOffset=0;opsSelectedKey=id?'Inquiry::'+id:'';
+  opsState=null;
+  return setPage('operations');
+}
+function openDeskRecord(index) {
+  const record=deskToday?.items[Number(index)];
+  if(record) reviewDeskEnquiries(record.id);
+}
+</script>
