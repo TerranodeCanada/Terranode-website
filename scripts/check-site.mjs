@@ -90,12 +90,17 @@ for(const values of [titles,descriptions]){
   assert.equal(values.size,files.length);
   assert.ok(!values.has(undefined));
 }
-assert.equal(photos.size,30,'All website photographs referenced');
+assert.equal(photos.size,31,'All website photographs referenced');
 const teamPhotos = {
   'about.html': ['dipesh','manjil','together'], 'index.html': ['conversation'],
   'services.html': ['overhead'], 'preconstruction.html': ['level'],
-  'change-request.html': ['two-helmets'], 'trade-partner.html': ['tools']
+  'change-request.html': ['two-helmets'], 'trade-partner.html': ['tools'],
+  'team.html': ['welcome']
 };
+const gateway = pages['team.html'].match(/<main [^>]*>([\s\S]*?)<\/main>/)[1];
+assert.equal((gateway.match(/href="https:\/\/script\.google\.com\//g) || []).length, 1, 'One workspace sign-in link');
+assert.match(gateway, /href="start\.html">Client enquiry<\/a>/, 'Separate route for clients');
+assert.doesNotMatch(gateway, /<form\b/, 'The team gateway never asks for credentials');
 for (const [file, expected] of Object.entries(teamPhotos)) {
   const shots = [...pages[file].matchAll(/<img [^>]*data-shot="([\w-]+)"[^>]*src="assets\/people\/([\w-]+)-\d+\.webp"/g)];
   assert.deepEqual(shots.map(m => m[1]), expected, file + ' team placements');
