@@ -30,7 +30,8 @@ for (const [file, html] of Object.entries(pages)) {
   assert.ok(html.includes('data-mode="release"') && !/data-test|test-receipt|fail-test|method="dialog"|[?&]test=/i.test(html), file+' production only');
   const project = catalogSeed.find(item => item.slug + '.html' === file);
   const picture = project?.photos.find(item => item.id === (project.seo.share || project.coverId));
-  const share = picture ? (picture.variants.find(v => v.width >= 1280) ?? picture.variants.at(-1)).file : shareImage;
+  const share = file === 'about.html' ? 'assets/people/together-1280.webp'
+    : picture ? (picture.variants.find(v => v.width >= 1280) ?? picture.variants.at(-1)).file : shareImage;
   assert.ok(existsSync(resolve(dist, share)), file + ' share image exists');
   assert.ok(html.includes('property="og:image" content="https://terranode.ca/'+share+'"'), file + ' Open Graph photograph');
   assert.ok(html.includes('name="twitter:image" content="https://terranode.ca/'+share+'"'), file + ' social card photograph');
@@ -89,7 +90,20 @@ for(const values of [titles,descriptions]){
   assert.equal(values.size,files.length);
   assert.ok(!values.has(undefined));
 }
-assert.equal(photos.size,26,'All approved website photographs referenced');
+assert.equal(photos.size,30,'All website photographs referenced');
+const teamPhotos = {
+  'about.html': ['dipesh','manjil','together'], 'index.html': ['conversation'],
+  'services.html': ['overhead'], 'preconstruction.html': ['level'],
+  'change-request.html': ['two-helmets'], 'trade-partner.html': ['tools']
+};
+for (const [file, expected] of Object.entries(teamPhotos)) {
+  const shots = [...pages[file].matchAll(/<img [^>]*data-shot="([\w-]+)"[^>]*src="assets\/people\/([\w-]+)-\d+\.webp"/g)];
+  assert.deepEqual(shots.map(m => m[1]), expected, file + ' team placements');
+  assert.deepEqual(shots.map(m => m[2]), expected, file + ' team assets');
+}
+for (const html of Object.values(pages)) {
+  assert.doesNotMatch(html, /assets\/rooms\/(founders|talk|sticker|drawings)-|photos\.google\.com/, 'No superseded team shots or private album links');
+}
 const sitemap = readFileSync(resolve(dist, 'sitemap.xml'), 'utf8');
 const indexedPages = files.filter(file => !['change-request.html', 'team.html'].includes(file));
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
@@ -186,7 +200,12 @@ assert.ok(about.includes('id="dipesh-name">Dipesh Patel</h3>') && about.includes
 assert.ok(about.includes('Director of Operations and Project Coordination</p>'));
 assert.ok(about.includes('Director of Business Development &amp; Strategy</p>'));
 assert.equal((services.match(/class="service-line"/g)||[]).length,5);
-assert.ok(services.includes('data-shot="drawings"') && about.includes('data-shot="founders"'));
+assert.ok(about.includes('<em class="amp">&amp;</em>'), 'Signature ampersand');
+assert.equal((about.match(/<details class="founder /g)||[]).length,2);
+assert.equal((about.match(/<details name="kind"/g)||[]).length,3);
+const aboutServices = [...about.matchAll(/href="start.html\?service=([a-z-]+)"/g)].map(m => m[1]);
+assert.deepEqual(aboutServices.sort(), ['commercial-interiors','preconstruction','project-management','residential-renovations','restaurant-construction']);
+for (const service of aboutServices) assert.ok(pages[service + '.html'].includes('start.html?service='+service));
 assert.equal((work.match(/data-group="restaurants"/g)||[]).length,5);
 assert.equal((work.match(/data-group="residential"/g)||[]).length,2);
 for (const v of ['list','gallery','immersive']) assert.ok(work.includes('data-view="'+v+'"'));
@@ -224,12 +243,12 @@ function checkAssetBudget(directory) {
   }
 }
 checkAssetBudget(resolve(dist, 'assets'));
-for (const file of ['rooms.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
+for (const file of ['rooms.js', 'about.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
   execFileSync(process.execPath, ['--check', resolve(dist, file)]);
 }
 const sourceBytes = ['index.html', 'rooms.css', 'rooms.js', 'measurement.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);
 assert.ok(sourceBytes < 102400, 'Homepage HTML, shared and editorial CSS and JS under 100 KiB');
-console.log(`PASS: 24 pages, 7 project stories, 26 photographs, cross-page links, responsive assets, three native form routes, Terranode-only public branding, deliberate video, room controls, source-tracked photographs, brand and JS syntax. Homepage/shared core: ${sourceBytes} bytes.`);
+console.log(`PASS: 24 pages, 7 project stories, ${photos.size} photographs, cross-page links, responsive assets, three native form routes, Terranode-only public branding, deliberate video, room controls, source-tracked photographs, brand and JS syntax. Homepage/shared core: ${sourceBytes} bytes.`);
 
 assert.equal((work.match(/data-pick="/g)||[]).length, projectPages.length);
 for (const page of indexedPages) {

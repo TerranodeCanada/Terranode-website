@@ -1,7 +1,7 @@
 // Loopback review service. The Render deployment still serves the generated static files.
 import http from 'node:http';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { cpSync, createReadStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync, rmSync } from 'node:fs';
 import { basename, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderCatalog, siteRoot, escape, validSlug } from '../site/render.mjs';
@@ -126,7 +126,8 @@ export function createPreview({port=4326,dataDirectory,accessCode,clock=()=>new 
   mkdirSync(releasesRoot,{recursive:true,mode:0o700});
   const store=openStore(join(base,'workspace.json'),clock);
   const hash=createHash('sha256');
-  for(const name of ['index.html','work.html','start.html','team.html','rooms.css','rooms.js','atithi.html']) {
+  // Every public template is copied into the cached preview, including About.
+  for(const name of readdirSync(siteRoot).filter(file => /\.(html|css|js)$/.test(file)).sort()) {
     hash.update(readFileSync(join(siteRoot,name)));
   }
   const buildKey=hash.digest('hex').slice(0,10);
