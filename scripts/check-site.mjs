@@ -18,8 +18,9 @@ if (manifest) assert.equal(manifest.static.directory, 'dist');
 assert.equal(files.length, 24, 'Home, portfolio, five service details, Field Notes and three articles, services, about, seven projects, three contact pages and team gateway');
 const projectPages = [...projects.map(project => project.key + '.html'), 'royal-rouge.html', 'pickering-basement.html', 'raju-omlet.html'];
 for (const html of Object.values(pages)) assert.ok(!/chatgpt|openai|siwc/i.test(html), 'Pages have no ChatGPT runtime requirement');
-const shareImage = 'terranode-commercial-preview-c3a0e960.jpg';
-assert.ok(createHash('sha256').update(readFileSync(resolve(dist, shareImage))).digest('hex').startsWith('c3a0e960e6b6568e'));
+const shareImage = 'terranode-a-square-of-sun-bb1f2f22.jpg';
+const shareAlt = 'Architectural rendering of the Terranode T as a stone entrance with a terracotta square and sunlit sandstone stairs.';
+assert.ok(createHash('sha256').update(readFileSync(resolve(dist, shareImage))).digest('hex').startsWith('bb1f2f2205144178'));
 const navOrder = ['index.html','work.html','services.html','restaurant-construction.html','commercial-interiors.html','preconstruction.html','project-management.html','residential-renovations.html','field-notes.html','about.html','team.html','start.html'];
 const descriptions = new Set();
 const titles = new Set();
@@ -35,6 +36,11 @@ for (const [file, html] of Object.entries(pages)) {
   assert.ok(existsSync(resolve(dist, share)), file + ' share image exists');
   assert.ok(html.includes('property="og:image" content="https://terranode.ca/'+share+'"'), file + ' Open Graph photograph');
   assert.ok(html.includes('name="twitter:image" content="https://terranode.ca/'+share+'"'), file + ' social card photograph');
+  if (share === shareImage) {
+    assert.ok(html.includes(`property="og:image:secure_url" content="https://terranode.ca/${share}"`), file + ' secure share image');
+    assert.ok(html.includes(`property="og:image:alt" content="${shareAlt}"`), file + ' Open Graph image description');
+    assert.ok(html.includes(`name="twitter:image:alt" content="${shareAlt}"`), file + ' social card image description');
+  }
   assert.ok(html.includes('data-theme-set="dark"') && html.includes('data-theme-set="light"') && html.includes('class="system"'));
   titles.add(html.match(/<title>([^<]+)<\/title>/)?.[1]);
   assert.equal((html.match(/src="measurement\.js/g)||[]).length,file==='team.html'?0:1);
