@@ -1,19 +1,31 @@
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
 export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
+// The private editor's initial project records also contain internal provenance. A reviewed
+// Drive release stores only its approved public image and project fields in this optional file.
+const editionFile = new URL('edition.json', import.meta.url);
+export const publicEdition = existsSync(editionFile) ? JSON.parse(readFileSync(editionFile,'utf8')) : catalogSeed;
 export const validSlug = value => typeof value === 'string' && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value) && value.length <= 64;
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 const canonical = 'https://terranode.ca/';
-const baselineNames = new Set(catalogSeed.map(project => project.slug));
 const projectUrl = project => project.slug + '.html';
 const src = (photo, width) => photo.variants.find(variant => variant.width >= width) ?? photo.variants.at(-1);
 export const cover = project => project.photos.find(photo => photo.id === project.coverId && photo.state === 'cleared');
 const isPublishedPhoto = photo => photo.state === 'cleared' && photo.variants?.length > 0;
 const photoList = project => project.photos.filter(isPublishedPhoto);
+const categoryLabel = key => ({
+  restaurants:'Restaurants', franchise:'Franchise', residential:'Residential', commercial:'Commercial',
+  hospitality:'Hospitality', retail:'Retail', institutional:'Institutional', other:'Other'
+})[key] || key.replace(/-/g,' ').replace(/^./, letter=>letter.toUpperCase());
+const projectFacet = (project, services=[]) => ({
+  slug:project.slug, reference:project.reference, category:project.category, franchise:project.franchise,
+  location:project.location, services:services.map(s=>s.id), cover:src(cover(project),160).file
+});
+const publicCredit = photo => photo.displayCredit ? ' · ' + escape(photo.displayCredit) : '';
 const number = value => Math.min(100, Math.max(0, Number(value) || 0));
 const point = pair => pair.map(value => number(value) + '%').join(' ');
 const responsiveSizes = '(max-width: 720px) 100vw, (max-width: 1100px) 67vw, 62vw';
@@ -25,11 +37,9 @@ const arrows = (attribute, label) => [-1, 1].map(direction =>
 
 function preload(html, photo, sizes) {
   const srcset = photo.variants.map(item => item.file + ' ' + item.width + 'w').join(', ');
-  const tag = '<link rel="preload" as="image" imagesrcset="' + escape(srcset) + '" imagesizes="' + sizes + '">';
-  if (/<link rel="preload" as="image"[^>]+>/.test(html)) {
-    return html.replace(/<link rel="preload" as="image"[^>]+>/, () => tag);
-  }
-  return html.replace('</head>', () => tag + '</head>');
+  const tag = '<link rel="preload" as="image" fetchpriority="high" imagesrcset="' + escape(srcset) + '" imagesizes="' + sizes + '">';
+  return html.replace(/<link rel="preload" as="image"[^>]+>/g,'')
+    .replace(/<meta name="viewport"[^>]+>/, viewport => viewport + tag);
 }
 
 function image(photo, options = {}) {
@@ -50,30 +60,32 @@ function section(html, name, content) {
 }
 
 function homeOpener(projects) {
+  const restaurants = projects.every(project=>project.category==='restaurants');
   const shots = projects.map((project, index) => image(cover(project), {
     sizes: openingSizes, classes: 'photo slide' + (index === 0 ? ' active' : ''), priority: index === 0, wait: index !== 0
   })).join('');
   const captions = projects.map((project, index) =>
     `<a href="${projectUrl(project)}"${index ? ' hidden' : ''}>${escape(project.title)}<span></span>${escape(project.location.replace(/, Ontario$/, ', ON'))}</a>`).join('');
-  return `<section class="hero" aria-label="Featured restaurants">
+  return `<section class="hero" aria-label="${restaurants ? 'Featured restaurants' : 'Featured construction projects'}">
   <div class="slides">${shots}</div>
-  <div class="opener"><p class="label">Restaurant &amp; commercial construction</p>
-    <h1 id="hero-title">You already know<br><em>where you’d sit.</em></h1>
+  <div class="opener"><p class="label">${restaurants ? 'Restaurant &amp; commercial construction' : 'Construction projects'}</p>
+    <h1 id="hero-title">${restaurants ? 'You already know<br><em>where you’d sit.</em>' : 'See the<br><em>finished work.</em>'}</h1>
     <a class="solid" href="work.html">Explore projects</a>
   </div>
   <div class="hero-base"><div class="location" aria-live="polite">${captions}</div>
-    <div class="slide-nav"><div class="counter" aria-hidden="true"><span>01</span><i></i>${String(projects.length).padStart(2,'0')}</div>${arrows('data-slide','restaurant')}</div>
+    <div class="slide-nav"><div class="counter" aria-hidden="true"><span>01</span><i></i>${String(projects.length).padStart(2,'0')}</div>${arrows('data-slide',restaurants ? 'restaurant' : 'project')}</div>
   </div>
 </section>`;
 }
 
-function projectCard(project, artworkSizes) {
+function projectCard(project, artworkSizes, services = []) {
   const img = image(cover(project), {sizes: artworkSizes});
-  return `<article class="card" data-group="${project.category}"${project.franchise ? ' data-franchise' : ''}>
+  const count = photoList(project).length;
+  return `<article class="card" data-key="${project.slug}" data-group="${escape(project.category)}" data-location="${escape(project.location)}" data-services="${escape(services.map(s=>s.id).join(' '))}"${project.franchise ? ' data-franchise' : ''}>
   <a href="${projectUrl(project)}">
     <div class="frame">${img}</div>
     <div class="card-line"><h3>${escape(project.title)}</h3><span>${escape(project.location)}</span></div>
-    <div class="card-note">${escape(project.kind)}<span class="view-link">View project <span aria-hidden="true">↗</span></span></div>
+    <div class="card-note">${escape(project.kind)}<span class="view-link">${count} ${count === 1 ? 'photograph' : 'photographs'} <span aria-hidden="true">↗</span></span></div>
   </a>
 </article>`;
 }
@@ -98,41 +110,51 @@ function residential(project) {
 }
 
 function workReel(projects) {
-  return `<section class="reel" tabindex="0" aria-label="Project photographs" aria-roledescription="carousel"><h1 class="sr">Projects</h1>
+  return `<section class="reel" tabindex="0" aria-label="Project photographs" aria-roledescription="carousel"><h1 class="portfolio-heading">Projects</h1>
   ${projects.map((project,index) => `<article class="plate${index ? '' : ' current'}" data-key="${project.slug}"${index ? ' inert aria-hidden="true"' : ''}>
     <div class="panorama">${image(cover(project),{sizes:'100vw',wait:index > 0,priority:index === 0,draggable:false})}</div>
     <div class="caption"><p class="kicker">${escape(project.kind)} &nbsp; / &nbsp; ${escape(project.location)}</p>
       <h2>${escape(project.title)}</h2><a class="text-link" href="${projectUrl(project)}">View project <span aria-hidden="true">↗</span></a>
     </div></article>`).join('\n')}
-  <div class="deck"><a class="archive-toggle" href="#work">Project archive</a>
+  <div class="deck"><a class="archive-toggle" href="#work">Browse ${projects.length} ${projects.length===1?'project':'projects'}</a>
     <div class="picks" role="group" aria-label="Choose a project">${projects.map((project,index) =>
-      `<button data-pick="${index}" aria-label="${escape(project.reference)}" title="${escape(project.reference)}" aria-pressed="${index===0}"><img src="${src(cover(project),540).file}" width="108" height="74" alt="" draggable="false" loading="lazy" fetchpriority="low"></button>`).join('')}</div>
+      `<button data-pick="${index}" aria-label="${escape(project.reference)}" title="${escape(project.reference)}" aria-pressed="${index===0}"><img src="${src(cover(project),160).file}" width="108" height="74" alt="" draggable="false" loading="lazy" fetchpriority="low"></button>`).join('')}</div>
     <div class="slide-nav"><span class="readout">01 / ${String(projects.length).padStart(2,'0')}</span>${arrows('data-move','project')}</div><div class="track"></div>
   </div><span class="sr" id="reel-status" role="status" aria-atomic="true"></span>
 </section>`;
 }
 
-function gallery(project) {
+function gallery(project, services = []) {
   const currentCover = cover(project);
   const photos = photoList(project).filter(photo => photo !== currentCover);
-  const figure = (photo, priority = false) => `<figure><a class="frame" href="${escape(photo.variants.at(-1).file)}" data-large aria-label="Enlarge photograph. ${escape(photo.alt)}">${image(photo,{priority,sizes:priority?projectSizes:responsiveSizes})}<span aria-hidden="true">Enlarge ↗</span></a>
-    <figcaption>${escape(photo.caption || photo.alt)}</figcaption></figure>`;
+  const figure = (photo, priority = false) => {
+    return `<figure id="photo-${escape(photo.id)}"><a class="frame" href="${escape(photo.variants.at(-1).file)}" data-large aria-label="Enlarge photograph. ${escape(photo.alt)}">${image(photo,{priority,sizes:priority?projectSizes:responsiveSizes})}<span aria-hidden="true">Enlarge ↗</span></a>
+    <figcaption><span data-caption>${escape(photo.caption || photo.alt)}${publicCredit(photo)}</span></figcaption></figure>`;
+  };
+  const count = photos.length + 1;
+  const serviceLinks = services.map(service=>`<a href="${escape(service.href)}">${escape(service.name)}</a>`).join('');
   return `<section class="project-hero"><div class="project-head"><a href="work.html" class="return text-link">All projects</a><h1 id="project-title">${escape(project.title)}</h1>
     <p>${escape(project.kind)} &nbsp; / &nbsp; ${escape(project.location)}</p></div>${figure(currentCover,true)}</section>
+  <nav class="inset project-contents" aria-label="On this project"><a href="#scope-title">Scope</a><a href="#${photos.length ? 'gallery-title' : 'photo-'+escape(currentCover.id)}">${count} ${count === 1 ? 'photograph' : 'photographs'}</a><a href="#more-projects">More projects</a></nav>
   <section id="scope-title" class="inset narrative"><div><p class="label">${escape(project.role)}</p><p>${escape(project.scope)}</p><a class="text-link" href="start.html?project=${project.slug}">Discuss a similar space</a></div>
-  <div><h2>${escape(project.headline)}${project.emphasis ? ' <em>'+escape(project.emphasis)+'</em>' : ''}</h2><p>${escape(project.narrative)}</p></div></section>
-  <div id="gallery-title" class="inset photo-essay photos-${photos.length}">${photos.map(photo => figure(photo)).join('\n')}</div>`;
+  <div><h2>${escape(project.headline)}${project.emphasis ? ' <em>'+escape(project.emphasis)+'</em>' : ''}</h2><p>${escape(project.narrative)}</p>
+  ${serviceLinks ? '<p class="label service-heading">Related services</p><nav class="project-services" aria-label="Related services">'+serviceLinks+'</nav>' : ''}</div></section>
+  ${photos.length ? '<div id="gallery-title" class="inset photo-essay photos-'+photos.length+'">'+photos.map(photo => figure(photo)).join('\n')+'</div>' : ''}`;
 }
 
-function related(project, projects) {
-  let index = projects.indexOf(project);
-  const previous = projects.at(index - 1);
-  const next = projects[(index + 1) % projects.length];
-  const same = projects.find(candidate => candidate !== project && candidate !== next && candidate !== previous && candidate.category === project.category)
-    ?? projects.find(candidate => candidate !== project && candidate.category === project.category) ?? next;
-  const links = [[previous, 'Previous project'], [same, 'Related project'], [next, 'Next project']];
-  return `<div class="inset further">${links.map(([item,label]) =>
-    `<a href="${projectUrl(item)}"><small>${label}</small>${escape(item.reference)}</a>`).join('')}</div>`;
+function related(project, projects, services = new Map()) {
+  const index = projects.findIndex(candidate => candidate.slug === project.slug);
+  const siblings = projects.slice(index+1).concat(projects.slice(0,index));
+  const ids = new Set((services.get(project.slug)||[]).map(s=>s.id));
+  const score = candidate => (services.get(candidate.slug)||[]).filter(s=>ids.has(s.id)).length * 4
+    + (candidate.category === project.category ? 3 : 0) + (candidate.kind === project.kind ? 2 : 0)
+    + (candidate.location === project.location ? 1 : 0);
+  const relatedProject = siblings.slice(1,-1).filter(candidate=>score(candidate)>0).sort((a,b)=>score(b)-score(a))[0];
+  const jump = (item,label,cell) => `<a data-project-direction="${cell}"${item ? ' href="'+projectUrl(item)+'"' : ' hidden'}><small>${label}</small><span>${item ? escape(item.reference) : ''}</span><img loading="lazy" decoding="async" width="108" height="74" alt=""${item ? ' src="'+escape(src(cover(item),160).file)+'"' : ''}></a>`;
+  return `<section class="inset case-navigation" id="more-projects" aria-label="More projects"><div class="case-nav-head"><h2>Explore more projects</h2><a class="text-link all-work" href="work.html#work">All projects</a></div><nav class="further" aria-label="Project navigation">
+  ${jump(siblings.length>1 ? siblings.at(-1) : null,'Previous project','previous')}
+  ${relatedProject ? jump(relatedProject,'Related project','related') : ''}
+  ${jump(siblings[0],'Next project','next')}</nav></section>`;
 }
 
 function setMeta(html, kind, key, value) {
@@ -166,16 +188,84 @@ function projectMetadata(html, project, templateSlug) {
     if (page) {
       Object.assign(page, {'@id':url+'#page',url,name:title,description:desc,
         primaryImageOfPage:{'@type':'ImageObject',contentUrl:canonical+share.file,description:alt}});
+      if(page.breadcrumb?.itemListElement?.length) Object.assign(page.breadcrumb.itemListElement.at(-1),{name:project.reference,item:url});
+      page.image=photoList(project).map(item=>({'@type':'ImageObject',contentUrl:canonical+item.variants.at(-1).file,
+        description:item.alt,...(item.displayCredit?{creditText:item.displayCredit}:{})}));
     }
     return before + JSON.stringify(doc).replace(/</g,'\\u003c') + after;
   });
   return html;
 }
 
+const publicScript = html => html.replace('rooms.js?v=5','rooms.js?v=6');
+const portfolioRules = readFileSync(new URL('../dist/portfolio.css',import.meta.url),'utf8').trim();
+const withStyles = html => publicScript(html.replace(/<link rel="stylesheet" href="portfolio\.css\?v=1">|<style id="portfolio-style">[\s\S]*?<\/style>/g,'')
+  .replace('</head>',()=>'<style id="portfolio-style">'+portfolioRules+'</style></head>'));
+const htmlJson = value => JSON.stringify(value).replace(/</g,'\\u003c');
+const schema = (html, update) => html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (_, before, json, after)=>{
+  const graph = JSON.parse(json);
+  const page = graph['@graph'].find(item=>item['@id']?.endsWith('#page'));
+  if (page) update(page);
+  return before + htmlJson(graph) + after;
+});
+function verifyCatalog(projects) {
+  const slugs = new Set();
+  for(const project of projects) {
+    if(!validSlug(project.slug) || slugs.has(project.slug) || !cover(project)?.variants?.length) {
+      throw new Error('Check unique project addresses and cleared cover photographs.');
+    }
+    slugs.add(project.slug);
+    for(const photo of photoList(project)) {
+      if(!/^[a-zA-Z0-9_-]{1,100}$/.test(photo.id) || !photo.alt?.trim() ||
+        !photo.variants.every(variant=>/^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(webp|avif|jpe?g|png)$/i.test(variant.file) && Number.isInteger(variant.width) && variant.width>0)) {
+        throw new Error('Check public image details in '+project.slug+'.');
+      }
+    }
+  }
+}
+
+export function portfolioServices(dir = siteRoot) {
+  // These links are the existing, editorially assigned examples on the Services pages.
+  const read = file => readFileSync(join(dir,file),'utf8');
+  const result = new Map();
+  const overview = read('services.html');
+  for(const [,sectionHtml] of overview.matchAll(/<section class="service-line"[^>]*>([\s\S]*?)<\/section>/g)) {
+    const item = sectionHtml.match(/<a class="text-link" href="([a-z-]+\.html)">Explore ([^<]+)<\/a>/);
+    if(!item) continue;
+    const name = item[2].replaceAll('&amp;', '&').replace(/^./,c=>c.toUpperCase());
+    const examples = sectionHtml.match(/<div class="examples">([\s\S]*?)<\/div>/)?.[1] || '';
+    const detail = read(item[1]).match(/<div class="duo inset">([\s\S]*?)<\/div>/)?.[1] || '';
+    const targets = new Set([...((examples+detail).matchAll(/href="([a-z0-9-]+)\.html"/g))].map(m=>m[1]));
+    for(const slug of targets) result.set(slug,[...(result.get(slug)||[]),{id:item[1].slice(0,-5),name,href:item[1]}]);
+  }
+  return result;
+}
+
+function workControls(projects, services) {
+  const categories = new Set(projects.map(project=>project.category));
+  const filters = [...categories].sort().map(value=>[value,categoryLabel(value)]);
+  if(projects.some(p=>p.franchise)) filters.push(['franchise','Franchise']);
+  const categoryButtons = [['all','All projects'], ...filters].map(([id,label])=>
+    `<button data-filter="${escape(id)}" aria-pressed="${id==='all'}">${escape(label)}</button>`).join('');
+  const select = (id,name,options) => `<label for="archive-${id}">${name}<select id="archive-${id}"><option value="">All ${name.toLowerCase()}s</option>${options.map(([value,label])=>`<option value="${escape(value)}">${escape(label)}</option>`).join('')}</select></label>`;
+  const locations = [...new Set(projects.map(p=>p.location).filter(Boolean))].sort();
+  const scopes = new Map(projects.flatMap(p=>(services.get(p.slug)||[]).map(s=>[s.id,s.name])));
+  return `<div class="archive-controls"><div class="tools"><div class="filters" role="group" aria-label="Filter projects">${categoryButtons}</div>
+    <div class="view" role="group" aria-label="Display projects"><button data-view="immersive" aria-pressed="true">Immersive</button><button data-view="gallery" aria-pressed="false">Gallery</button><button data-view="list" aria-pressed="false">Index</button></div></div>
+    <div class="archive-fields">${locations.length>1 ? select('location','Location',locations.map(name=>[name,name])) : ''}${scopes.size>1 ? select('service','Service',[...scopes].sort((a,b)=>a[1].localeCompare(b[1]))) : ''}<button type="button" data-reset-filters hidden>Clear filters</button></div></div>
+    <div id="result-count" class="tally" role="status">${projects.length} ${projects.length===1?'project':'projects'}</div><div id="archive-empty" hidden><p>No projects match this selection.</p><button type="button" class="text-link" data-reset-filters>Show all projects</button></div>`;
+}
+
+export function retiredCatalogFiles(previous,current) {
+  const active = new Set(current.map(projectUrl));
+  return previous.map(projectUrl).filter(file=>!active.has(file));
+}
+
 export function renderCatalog(projects, dir = siteRoot) {
-  if (!projects.length) throw new Error('A portfolio needs at least one project.');
+  verifyCatalog(projects);
   const files = new Map();
   const read = file => readFileSync(join(dir,file),'utf8');
+  const services = portfolioServices(dir);
   const byPlacement = name => projects.filter(project => project.placement === name).sort((a,b) => a.rank-b.rank);
   let home = read('index.html');
   const opening = byPlacement('hero');
@@ -184,36 +274,87 @@ export function renderCatalog(projects, dir = siteRoot) {
   const entry = atithi && photoList(atithi).find(p => p.id === 'door');
   if (entry && opening.length) opening.splice(1, 0, {...atithi, coverId: entry.id});
   const select = byPlacement('selected');
-  home = preload(home,cover(opening[0] || projects[0]),openingSizes);
-  home = home.replace(/("primaryImageOfPage":\{"@type":"ImageObject","contentUrl":")[^"]+(","description":")[^"]*"/,
-    (_, before, divider) => {
-      const art = cover(opening[0] || projects[0]);
-      return before + canonical + art.variants.at(-1).file + divider + JSON.stringify(art.alt).slice(1,-1).replace(/</g,'\\u003c') + '"';
-    });
-  home = section(home,'home-opening',homeOpener(opening.length ? opening : projects.slice(0,1)));
-  home = section(home,'home-selection',selection(select.length ? select : projects.filter(p => p.placement !== 'hero').slice(0,3)));
+  const leadProject = opening[0] || projects[0];
+  const art = leadProject && cover(leadProject);
+  home = art ? preload(home,art,openingSizes) : home.replace(/<link rel="preload" as="image"[^>]+>/g,'');
+  home = home.replace(/class="home(?: overlay)?"/, art ? 'class="home overlay"' : 'class="home"');
+  home = schema(home,page=>{
+    if (art) page.primaryImageOfPage={'@type':'ImageObject',contentUrl:canonical+art.variants.at(-1).file,description:art.alt};
+    else delete page.primaryImageOfPage;
+  });
+  home = section(home,'home-opening',projects.length ? homeOpener(opening.length ? opening : projects.slice(0,1)) :
+    '<section class="inset archive-intro"><h1>Design and construction in Ontario</h1><a class="text-link" href="services.html">Explore our services</a></section>');
+  const selected=select.length ? select : projects.filter(p => p.placement !== 'hero').slice(0,3);
+  home = section(home,'home-selection',selected.length ? selection(selected) : '');
   files.set('index.html',section(home,'home-residential',residential(byPlacement('residential')[0])));
-  let work = section(read('work.html'),'work-reel',workReel(projects));
-  work = section(work,'work-grid',projects.map(project => projectCard(project,'(max-width: 700px) 100vw, 48vw')).join('\n'));
-  files.set('work.html',work.replace(/(<div id="result-count" class="tally" role="status">)\d+ projects/, (_, start) => start + projects.length + ' projects'));
-  files.set('start.html',section(read('start.html'),'references',projects.map(project =>
-    `<option value="${escape(project.reference)}" data-id="${project.slug}"></option>`).join('\n')));
+  let work = withStyles(section(read('work.html'),'work-reel',projects.length ? workReel(projects) : '<div class="inset archive-intro"><h1>Projects</h1></div>'));
+  work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(projects,services)+'\n<!-- /portfolio-controls -->');
+  work = section(work,'work-grid',projects.map(project => projectCard(project,'(max-width: 700px) 100vw, 48vw',services.get(project.slug))).join('\n'));
+  if(projects.length) work=preload(work.replace('class="portfolio"','class="portfolio overlay"'),cover(projects[0]),'100vw');
+  else work=work.replace(/<link rel="preload" as="image"[^>]+>/g,'').replace('class="portfolio overlay"','class="portfolio"');
+  work=schema(work,page=>{
+    page.mainEntity={'@type':'ItemList',itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,name:p.reference,url:canonical+projectUrl(p)}))};
+    if(projects.length) {
+      const first=cover(projects[0]);
+      page.primaryImageOfPage={'@type':'ImageObject',contentUrl:canonical+first.variants.at(-1).file,description:first.alt};
+    } else delete page.primaryImageOfPage;
+  });
+  files.set('work.html',work);
+  const start=section(read('start.html'),'references',projects.map(project =>
+    `<option value="${escape(project.reference)}" data-id="${project.slug}"></option>`).join('\n'));
+  files.set('start.html',publicScript(start));
   for (const project of projects) {
     const own = projectUrl(project);
-    const templateSlug = baselineNames.has(project.slug) ? project.slug : 'atithi';
-    const template = read(templateSlug + '.html');
-    const page = section(section(template,'project-gallery',gallery(project)),'related-projects',related(project,projects));
-    files.set(own,projectMetadata(page,project,templateSlug));
+    const exists = existsSync(join(dir,own));
+    const template = exists ? read(own) : readFileSync(new URL('project-template.html',import.meta.url),'utf8');
+    if(!template.includes('<!-- catalog:project-gallery -->')) throw new Error('Project address is used by a site page: '+project.slug);
+    const templateSlug = template.match(/<body data-page="([^"]+)"/)[1];
+    const page = section(section(template,'project-gallery',gallery(project,services.get(project.slug))),'related-projects',related(project,projects,services));
+    files.set(own,withStyles(projectMetadata(page,project,templateSlug)));
   }
-  const sitemap = read('sitemap.xml').replace(/<\/urlset>/, projects
-    .filter(p => !baselineNames.has(p.slug))
-    .map(project => `  <url><loc>${canonical}${projectUrl(project)}</loc></url>\n`).join('') + '</urlset>');
-  files.set('sitemap.xml',sitemap);
+  files.set('portfolio-index.json',JSON.stringify(projects.map(p=>projectFacet(p,services.get(p.slug)))));
+
+  const knownHtml=readdirSync(dir).filter(file=>file.endsWith('.html'));
+  const currentProjects = new Set(projects.map(projectUrl));
+  const retired = new Set(knownHtml.filter(file=>read(file).includes('<!-- catalog:project-gallery -->') && !currentProjects.has(file)));
+  const activeImages = new Set(projects.flatMap(p=>photoList(p).flatMap(photo=>photo.variants.map(v=>v.file))));
+  const removedImages = new Set(catalogSeed.flatMap(p=>p.photos.flatMap(photo=>photo.variants.map(v=>v.file))).filter(file=>!activeImages.has(file)));
+  const includesRemovedImage = markup => [...markup.matchAll(/(?:src|data-wait-src)="([^"]+)"/g)].some(match=>removedImages.has(match[1]));
+  const indexable=[];
+  for(const file of new Set([...knownHtml,...[...files.keys()].filter(name=>name.endsWith('.html'))])) {
+    if(retired.has(file)) continue;
+    const original=files.get(file) || read(file);
+    let page=original;
+    if(file.endsWith('.html') && page.includes('class="lead-service"')){
+      const scopeId=file.slice(0,-5);
+      const count=projects.filter(p=>(services.get(p.slug)||[]).some(s=>s.id===scopeId)).length;
+      page=page.replace(/<aside class="reading-link inset"><!-- related-work -->[\s\S]*?<!-- \/related-work --><\/aside>/g,'');
+      if(count) page=page.replace('<section class="invite" id="begin">',()=>'<aside class="reading-link inset"><!-- related-work --><a class="text-link" href="work.html?view=gallery&amp;service='+scopeId+'#work">Browse '+count+' related '+(count===1?'project':'projects')+'</a><!-- /related-work --></aside><section class="invite" id="begin">');
+    }
+    if (retired.size || removedImages.size) {
+      // The original public service and editorial pages contain hand-selected examples.
+      page=page.replace(/<a\b[^>]*href="([^"?#]+)(?:[?#][^"]*)?"[^>]*>[\s\S]*?<\/a>/g,(link,href)=>retired.has(href)?'':link);
+      page=page.replace(/<section [^>]*class="[^"]*\bcloser\b[^"]*"[^>]*>[\s\S]*?<\/section>/g,block=>includesRemovedImage(block)?'':block);
+      page=page.replace(/<div class="svc-photo">[\s\S]*?<\/div>|<figure\b[^>]*>[\s\S]*?<\/figure>/g,block=>includesRemovedImage(block)?'':block);
+      page=page.replace(/<img\b[^>]+>/g,tag=>includesRemovedImage(tag)?'':tag);
+      page=page.replace(/<link rel="preload" as="image"[^>]+>/g,tag=>[...removedImages].some(f=>tag.includes(f))?'':tag);
+      page=schema(page,node=>{if(removedImages.has(node.primaryImageOfPage?.contentUrl?.replace(canonical,''))) delete node.primaryImageOfPage;});
+    }
+    if(page!==original) files.set(file,page);
+    if(!/<meta name="robots" content="[^"]*noindex/.test(page)) indexable.push(file);
+  }
+  const byUrl = new Map(projects.map(p=>[projectUrl(p),photoList(p)]));
+  const sitemap=indexable.sort().map(file=>{
+    const pictures = [...new Set((byUrl.get(file)||[]).map(photo=>photo.variants.at(-1).file))];
+    return '<url><loc>'+canonical+(file==='index.html'?'':file)+'</loc>'+pictures.map(path=>'<image:image><image:loc>'+canonical+escape(path)+'</image:loc></image:image>').join('')+'</url>';
+  });
+  files.set('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+sitemap.join('\n')+'\n</urlset>\n');
+  for(const [file,body] of files) if(file.endsWith('.html')) files.set(file,body.replace(/[ \t]+$/gm,''));
   return files;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  for (const [file, html] of renderCatalog(catalogSeed)) {
+  for (const [file, html] of renderCatalog(publicEdition)) {
     const target = join(siteRoot, file);
     if (!process.argv.includes('--check')) writeFileSync(target, html);
     else if (!existsSync(target) || readFileSync(target,'utf8') !== html)

@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 <url><loc>https://terranode.ca/about.html</loc></url>
-<url><loc>https://terranode.ca/atithi.html</loc></url>
+<url><loc>https://terranode.ca/atithi.html</loc><image:image><image:loc>https://terranode.ca/assets/rooms/door-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/booths-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/counter-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/tile-1800.webp</image:loc></image:image></url>
 <url><loc>https://terranode.ca/commercial-interiors.html</loc></url>
 <url><loc>https://terranode.ca/comparing-estimates.html</loc></url>
 <url><loc>https://terranode.ca/field-notes.html</loc></url>
 <url><loc>https://terranode.ca/franchise-site-walk.html</loc></url>
 <url><loc>https://terranode.ca/</loc></url>
-<url><loc>https://terranode.ca/jay-etobicoke.html</loc></url>
-<url><loc>https://terranode.ca/jay-windsor.html</loc></url>
-<url><loc>https://terranode.ca/jimmy-johns.html</loc></url>
-<url><loc>https://terranode.ca/pickering-basement.html</loc></url>
+<url><loc>https://terranode.ca/jay-etobicoke.html</loc><image:image><image:loc>https://terranode.ca/assets/rooms/ceiling-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/blue-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/kitchen-1800.webp</image:loc></image:image></url>
+<url><loc>https://terranode.ca/jay-windsor.html</loc><image:image><image:loc>https://terranode.ca/assets/rooms/leaves-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/line-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/stripes-2400.webp</image:loc></image:image></url>
+<url><loc>https://terranode.ca/jimmy-johns.html</loc><image:image><image:loc>https://terranode.ca/assets/rooms/street-1800.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/dusk-1800.webp</image:loc></image:image></url>
+<url><loc>https://terranode.ca/pickering-basement.html</loc><image:image><image:loc>https://terranode.ca/assets/rooms/glass-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/vanity-1800.webp</image:loc></image:image></url>
 <url><loc>https://terranode.ca/preconstruction.html</loc></url>
 <url><loc>https://terranode.ca/project-management.html</loc></url>
-<url><loc>https://terranode.ca/raju-omlet.html</loc></url>
+<url><loc>https://terranode.ca/raju-omlet.html</loc><image:image><image:loc>https://terranode.ca/assets/rooms/round-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/seam-3000.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/sun-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/window-1800.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/banquet-1800.webp</image:loc></image:image></url>
 <url><loc>https://terranode.ca/residential-renovations.html</loc></url>
 <url><loc>https://terranode.ca/restaurant-construction.html</loc></url>
 <url><loc>https://terranode.ca/restaurant-layout.html</loc></url>
-<url><loc>https://terranode.ca/royal-rouge.html</loc></url>
+<url><loc>https://terranode.ca/royal-rouge.html</loc><image:image><image:loc>https://terranode.ca/assets/rooms/island-2400.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/coffee-1800.webp</image:loc></image:image><image:image><image:loc>https://terranode.ca/assets/rooms/stone-2400.webp</image:loc></image:image></url>
 <url><loc>https://terranode.ca/services.html</loc></url>
 <url><loc>https://terranode.ca/start.html</loc></url>
 <url><loc>https://terranode.ca/trade-partner.html</loc></url>

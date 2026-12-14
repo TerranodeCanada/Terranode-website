@@ -108,94 +108,157 @@
     group(toggles,pair);pair(toggles[0]);
   }
   function portfolio(params){
-    const safe=v=>filterFor(v,['all','residential','restaurants','franchise']);
-    const mode=v=>v==='index'||v==='list'?'list':v==='gallery'?'gallery':'immersive';
-    const path=(filter,view,slide,at)=>{
+    const mode=value=>value==='index'||value==='list'?'list':value==='gallery'?'gallery':'immersive';
+    const slug=value=>typeof value==='string' && /^[a-z][a-z0-9-]{0,63}$/.test(value) ? value : '';
+    const locationValue=value=>typeof value==='string' ? value.slice(0,150) : '';
+    const offset=value=>Number.isFinite(Number(value)) ? Math.max(0,Math.min(Math.round(Number(value)),99999)) : 0;
+    function archivePath(group,view,slide,top,place,service){
       const q=new URLSearchParams();
-      if(filter!=='all')q.set('filter',filter);
+      if(group!=='all')q.set('filter',group);
       if(view!=='immersive')q.set('view',view);
-      if(slide && /^[a-z0-9-]{1,64}$/.test(slide))q.set('slide',slide);
-      if(at>0&&at<1e5)q.set('at',Math.round(at));
+      if(slug(slide))q.set('slide',slide);
+      if(place)q.set('location',place);
+      if(service)q.set('service',service);
+      if(offset(top))q.set('at',offset(top));
       return 'work.html'+(q.size?'?'+q:'');
-    };
+    }
+    const matches=(p,group,place,service)=>(group==='all' || p.category===group || group==='franchise'&&p.franchise)
+      && (!place || p.location===place) && (!service || p.services.includes(service));
     const back=$('.return');
-    if(back&&params.has('from')){
-      const q=new URLSearchParams({from:safe(params.get('from')),view:mode(params.get('view'))});
-      const slide=params.get('slide'),at=+params.get('at');
-      if(slide && /^[a-z0-9-]{1,64}$/.test(slide))q.set('slide',slide);
-      if(at>0&&at<1e5)q.set('at',Math.round(at));
-      back.href=path(q.get('from'),q.get('view'),slide,at);
-      all('.further a, a[href^="start.html?project="]').forEach(a=>{
+    if(back && params.has('from')){
+      const from=slug(params.get('from'))||'all', view=mode(params.get('view'));
+      const place=locationValue(params.get('location')), service=slug(params.get('scopeFilter'));
+      const slide=slug(params.get('slide')), top=offset(params.get('at'));
+      const q=new URLSearchParams({from,view});
+      if(slide)q.set('slide',slide);
+      if(top)q.set('at',top);
+      if(place)q.set('location',place);
+      if(service)q.set('scopeFilter',service);
+      const backPath=archivePath(from,view,slide,top,place,service);
+      for(const a of [back,$('.all-work')].filter(Boolean))a.href=backPath;
+      function carry(a){
         const url=new URL(a.href);
-        for(const [key,value] of q) url.searchParams.set(key,value);
-        a.href=url.pathname+url.search;
-      });
+        for(const [key,value] of q)url.searchParams.set(key,value);
+        a.href=url.pathname+url.search+url.hash;
+      }
+      all('.further a[href], a[href^="start.html?project="]').forEach(carry);
+      if(from!=='all' || place || service){
+        const previous=$('[data-project-direction=previous]'),next=$('[data-project-direction=next]');
+        previous.hidden=next.hidden=true;
+        // The cached index contains only the public project fields needed for navigation.
+        fetch('portfolio-index.json').then(response=>response.ok?response.json():[]).then(rows=>{
+          const filtered=rows.filter(p=>matches(p,from,place,service));
+          const i=filtered.findIndex(p=>p.slug===document.body.dataset.page);
+          if(i<0)return;
+          const update=(a,p)=>{
+            a.href=p.slug+'.html';carry(a);a.querySelector('span').textContent=p.reference;
+            a.querySelector('img').src=p.cover;a.hidden=false;
+          };
+          if(filtered.length>2)update(previous,filtered[(i-1+filtered.length)%filtered.length]);
+          if(filtered.length>1)update(next,filtered[(i+1)%filtered.length]);
+          const related=$('[data-project-direction=related]');
+          if(related){
+            const path=new URL(related.href).pathname.split('/').at(-1);
+            if([previous,next].some(a=>!a.hidden && new URL(a.href).pathname.endsWith('/'+path)))related.hidden=true;
+            else if(!filtered.some(p=>p.slug+'.html'===path))related.href=path;
+          }
+        }).catch(()=>{});
+      }
     }
     const grid=$('.work-grid');
-    if(!grid)return;
-    const screen=$('.reel'), photos=all('.plate'), picks=all('[data-pick]'), cards=all('.work-grid .card');
+    if(!grid || !document.body.matches('[data-page=work]'))return;
+    const screen=$('.reel'), plates=all('.plate'), picks=all('[data-pick]'), cards=all('.work-grid .card');
     const filters=all('[data-filter]'), views=all('[data-view]'), pad=n=>String(n).padStart(2,'0');
-    let filter=safe(history.state?.filter||params.get('filter'));
-    let view=mode(history.state?.view||params.get('view'));
-    let active=photos.findIndex(el=>el.dataset.key===(history.state?.slide||params.get('slide')));
+    const placeField=$('#archive-location'), serviceField=$('#archive-service');
+    const supported=(field,value)=>field && Array.from(field.options).some(o=>o.value===value) ? value : '';
+    let filter=filterFor(params.get('filter'),filters.map(b=>b.dataset.filter));
+    let view=mode(params.get('view'));
+    let place=supported(placeField,params.get('location')), service=supported(serviceField,params.get('service'));
+    let active=plates.findIndex(el=>el.dataset.key===params.get('slide'));
     let subset=[];
-    const key=()=>photos[active].dataset.key;
-    const state=()=>({filter,view,slide:key()});
-    const makeLink=(el,y=0)=>{
+    if((place || service || filter!=='all') && !params.has('view'))view='gallery';
+    const key=()=>plates[active]?.dataset.key||'';
+    const state=()=>({filter,view,slide:key(),location:place,service});
+    const makeLink=(el,top=0)=>{
       const base=el.getAttribute('href').split('?')[0];
-      el.href=base+'?'+new URLSearchParams({from:filter,view,slide:key(),at:y});
+      const q=new URLSearchParams({from:filter,view,slide:base.replace('.html',''),at:offset(top)});
+      if(place)q.set('location',place);
+      if(service)q.set('scopeFilter',service);
+      el.href=base+'?'+q;
     };
+    const empty=$('#archive-empty');
+    if(!screen){
+      empty.hidden=false;empty.querySelector('p').textContent='There are no published projects to browse.';
+      $('.archive-controls').hidden=true;empty.querySelector('button').hidden=true;return;
+    }
     function select(idx,change=true){
+      if(!subset.length)return;
       active=subset.includes(idx)?idx:subset[0];
       const pos=subset.indexOf(active);
-      photos.forEach((slide,i)=>{
+      plates.forEach((plate,i)=>{
         const live=i===active;
-        slide.classList.toggle('current',live);
-        slide.inert=!live;
-        slide.setAttribute('aria-hidden',String(!live));
+        plate.classList.toggle('current',live);
+        plate.inert=!live;plate.setAttribute('aria-hidden',String(!live));
         picks[i].setAttribute('aria-pressed',String(live));
         if(live){
-          for(const img of slide.querySelectorAll('img')){
-            if(img.dataset.waitSrc){
-              img.srcset=img.dataset.waitSrcset;img.src=img.dataset.waitSrc;delete img.dataset.waitSrc;
-            }
+          for(const img of plate.querySelectorAll('[data-wait-src]')){
+            img.loading='eager';img.srcset=img.dataset.waitSrcset;img.src=img.dataset.waitSrc;delete img.dataset.waitSrc;
           }
-          makeLink(slide.querySelector('a'));
+          makeLink(plate.querySelector('a'));
         }
       });
+      const strip=$('.picks'), pick=picks[active];
+      if(strip.scrollWidth>strip.clientWidth)strip.scrollLeft+=pick.getBoundingClientRect().left-strip.getBoundingClientRect().left-(strip.clientWidth-pick.offsetWidth)/2;
       $('.readout').textContent=pad(pos+1)+' / '+pad(subset.length);
       $('.track').style.setProperty('--fraction',((pos+1)/subset.length*100)+'%');
-      $('#reel-status').textContent=picks[active].getAttribute('aria-label')+', '+(pos+1)+' of '+subset.length;
+      $('#reel-status').textContent=pick.getAttribute('aria-label')+', '+(pos+1)+' of '+subset.length;
       cards.forEach(el=>makeLink(el.querySelector('a')));
-      if(change)remember({...state(),top:0},path(filter,view,key()));
+      if(change)remember({...state(),top:0},archivePath(filter,view,key(),0,place,service));
     }
     const advance=delta=>select(subset[(subset.indexOf(active)+delta+subset.length)%subset.length]);
     function render(change=false){
-      subset=[];
+      if(placeField)placeField.value=place;
+      if(serviceField)serviceField.value=service;
       filters.forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
       views.forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
       grid.classList.toggle('list',view==='list');
+      subset=[];
       cards.forEach((card,i)=>{
-        const show=filter==='all'||card.dataset.group===filter||(filter==='franchise'&&card.hasAttribute('data-franchise'));
+        const show=matches({category:card.dataset.group,franchise:card.hasAttribute('data-franchise'),
+          location:card.dataset.location,services:(card.dataset.services||'').split(' ')},filter,place,service);
         card.hidden=picks[i].hidden=!show;
         if(show)subset.push(i);
       });
-      $('#result-count').textContent=subset.length+' projects';
-      $('.archive-toggle').textContent=({all:'Project archive',restaurants:'Restaurants',residential:'Residential',franchise:'Franchise'})[filter];
-      if(!subset.length){
-        filter='all';render(change);return;
-      }
-      select(active,change);
+      empty.hidden=Boolean(subset.length);
+      screen.hidden=!subset.length;
+      document.body.classList.toggle('overlay',!screen.hidden);
+      $('#result-count').textContent=subset.length+' '+(subset.length===1?'project':'projects');
+      $('.archive-fields [data-reset-filters]').hidden=filter==='all' && !place && !service;
+      $('.archive-toggle').textContent='Browse '+subset.length+' '+(subset.length===1?'project':'projects');
+      all('[data-move]').forEach(button=>button.disabled=subset.length<2);
+      if(subset.length)select(active,change);
+      else if(change)remember({...state(),top:0},archivePath(filter,view,'',0,place,service));
     }
     render();
-    const goSection=(destination)=>{
+    const goSection=destination=>{
       destination.focus({preventScroll:true});
       destination.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
     };
-    group(filters,b=>{filter=b.dataset.filter;if(view==='immersive')view='gallery';render(true)});
+    function updateFilters(){
+      const wasEmpty=screen.hidden;
+      if(view==='immersive')view='gallery';
+      render(true);
+      if(wasEmpty || screen.hidden)$('#work').scrollIntoView({behavior:'instant'});
+    }
+    group(filters,b=>{filter=b.dataset.filter;updateFilters()});
+    placeField?.addEventListener('change',()=>{place=placeField.value;updateFilters()});
+    serviceField?.addEventListener('change',()=>{service=serviceField.value;updateFilters()});
+    all('[data-reset-filters]').forEach(b=>b.onclick=()=>{
+      filter='all';place='';service='';updateFilters();filters[0].focus({preventScroll:true});
+    });
     group(views,b=>{
       view=b.dataset.view;render(true);
-      if(view==='immersive')goSection(screen);
+      if(view==='immersive' && subset.length)goSection(screen);
     });
     $('.archive-toggle').onclick=e=>{
       e.preventDefault();if(view==='immersive')view='gallery';render(true);goSection($('#work'));
@@ -205,10 +268,10 @@
     screen.addEventListener('keydown',e=>{
       if(e.altKey||e.metaKey||e.ctrlKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
       e.preventDefault();
-      if(e.key==='Home'||e.key==='End') select(e.key==='Home'?subset[0]:subset.at(-1));
+      if(e.key==='Home'||e.key==='End')select(e.key==='Home'?subset[0]:subset.at(-1));
       else advance(e.key==='ArrowLeft'?-1:1);
       if(e.target.matches('[data-pick]'))picks[active].focus({preventScroll:true});
-      else if(e.target.closest('.plate'))photos[active].querySelector('a').focus({preventScroll:true});
+      else if(e.target.closest('.plate'))plates[active].querySelector('a').focus({preventScroll:true});
     });
     let start=null;
     screen.addEventListener('pointerdown',e=>{
@@ -230,9 +293,9 @@
       const y=Math.round(scrollY);if(a.closest('.plate'))view='immersive';
       else if(view==='immersive')view='gallery';
       if(a.closest('.card'))active=cards.indexOf(a.closest('.card'));
-      render();makeLink(a,y);remember({...state(),top:y},path(filter,view,key(),y));
+      render();makeLink(a,y);remember({...state(),top:y},archivePath(filter,view,key(),y,place,service));
     });
-    const top=history.state?.top??Number(params.get('at'));
+    const top=offset(params.get('at'));
     if(top>0&&top<1e5)requestAnimationFrame(()=>window.scrollTo(0,top));
     else if(view!=='immersive'&&!location.hash)requestAnimationFrame(()=>$('#work').scrollIntoView());
   }
@@ -265,7 +328,8 @@
       photo.alt=link.querySelector('img').alt;
       photo.src=link.href;
       $('.full-frame').replaceChildren(photo);
-      $('.viewer-base p').textContent=(index+1)+' / '+links.length+' · '+link.closest('figure').querySelector('figcaption').textContent;
+      const caption=link.closest('figure').querySelector('figcaption');
+      $('.viewer-base p').textContent=(index+1)+' / '+links.length+' · '+(caption.querySelector('[data-caption]')||caption).textContent;
     }
     swipe(dialog,n=>show(index+n));
     links.forEach((link,i)=>link.addEventListener('click',e=>{
@@ -299,7 +363,7 @@
       if(!ref.value) ref.value=project.value;
       const back=$('.back-project');
       const q=new URLSearchParams();
-      for(const key of ['from','view','slide','at']) if(params.has(key)) q.set(key,params.get(key));
+      for(const key of ['from','view','slide','at','location','scopeFilter']) if(params.has(key)) q.set(key,params.get(key));
       back.href=project.dataset.id+'.html'+(q.size?'?'+q:'');
       back.textContent='Back to '+project.value;
     }
@@ -355,8 +419,10 @@
       const details=input.closest('details');
       if(details)details.open=true;
     }
-    form.addEventListener('formdata',e=>{if(ref)prepare(e.formData,ref.value);
-      if(topic)e.formData.set(entries.idea,e.formData.get(entries.idea)+'\n\nService — '+topic);});
+    form.addEventListener('formdata',e=>{
+      if(ref)prepare(e.formData,ref.value);
+      if(topic)e.formData.set(entries.idea,e.formData.get(entries.idea)+'\n\nService — '+topic);
+    });
     form.addEventListener('submit',e=>{
       const bad=fields.filter(field=>!isValid(field));
       if(bad.length){
