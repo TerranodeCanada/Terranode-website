@@ -105,17 +105,18 @@
       toggles.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
       all('.pair figure').forEach((s,i)=>{s.hidden=i!==index;s.classList.toggle('chosen',i===index)});
     };
-    group(toggles,pair);pair(toggles[0]);
+    group(toggles,pair);
+    pair(toggles.find(b=>b.getAttribute('aria-pressed')==='true')||toggles[0]);
   }
   function portfolio(params){
-    const mode=value=>value==='index'||value==='list'?'list':value==='gallery'?'gallery':'immersive';
+    const mode=value=>value==='index'||value==='list'?'list':value==='immersive'?'immersive':'gallery';
     const slug=value=>typeof value==='string' && /^[a-z][a-z0-9-]{0,63}$/.test(value) ? value : '';
     const locationValue=value=>typeof value==='string' ? value.slice(0,150) : '';
     const offset=value=>Number.isFinite(Number(value)) ? Math.max(0,Math.min(Math.round(Number(value)),99999)) : 0;
     function archivePath(group,view,slide,top,place,service){
       const q=new URLSearchParams();
       if(group!=='all')q.set('filter',group);
-      if(view!=='immersive')q.set('view',view);
+      q.set('view',view);
       if(slug(slide))q.set('slide',slide);
       if(place)q.set('location',place);
       if(service)q.set('service',service);
@@ -180,7 +181,7 @@
     let place=supported(placeField,params.get('location')), service=supported(serviceField,params.get('service'));
     let active=plates.findIndex(el=>el.dataset.key===params.get('slide'));
     let subset=[];
-    if((place || service || filter!=='all') && !params.has('view'))view='gallery';
+    if(params.has('slide') && !params.has('view') && !place && !service && filter==='all')view='immersive';
     const key=()=>plates[active]?.dataset.key||'';
     const state=()=>({filter,view,slide:key(),location:place,service});
     const makeLink=(el,top=0)=>{
@@ -204,7 +205,7 @@
         plate.classList.toggle('current',live);
         plate.inert=!live;plate.setAttribute('aria-hidden',String(!live));
         picks[i].setAttribute('aria-pressed',String(live));
-        if(live){
+        if(live && view==='immersive'){
           for(const img of plate.querySelectorAll('[data-wait-src]')){
             img.loading='eager';img.srcset=img.dataset.waitSrcset;img.src=img.dataset.waitSrc;delete img.dataset.waitSrc;
           }
@@ -234,7 +235,8 @@
         if(show)subset.push(i);
       });
       empty.hidden=Boolean(subset.length);
-      screen.hidden=!subset.length;
+      screen.hidden=!subset.length || view!=='immersive';
+      grid.hidden=!screen.hidden;
       document.body.classList.toggle('overlay',!screen.hidden);
       $('#result-count').textContent=subset.length+' '+(subset.length===1?'project':'projects');
       $('.archive-fields [data-reset-filters]').hidden=filter==='all' && !place && !service;
@@ -249,10 +251,10 @@
       destination.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
     };
     function updateFilters(){
-      const wasEmpty=screen.hidden;
+      const wasImmersive=!screen.hidden;
       if(view==='immersive')view='gallery';
       render(true);
-      if(wasEmpty || screen.hidden)$('#work').scrollIntoView({behavior:'instant'});
+      if(wasImmersive)window.scrollTo(0,0);
     }
     group(filters,b=>{filter=b.dataset.filter;updateFilters()});
     placeField?.addEventListener('change',()=>{place=placeField.value;updateFilters()});
@@ -301,7 +303,7 @@
     });
     const top=offset(params.get('at'));
     if(top>0&&top<1e5)requestAnimationFrame(()=>window.scrollTo(0,top));
-    else if(view!=='immersive'&&!location.hash)requestAnimationFrame(()=>$('#work').scrollIntoView());
+
   }
   function serviceMenu(){
     const wrap=$('.svc'),btn=$('.svc-toggle'),panel=$('#svc-links');
@@ -321,6 +323,20 @@
     window.addEventListener('pageshow',()=>toggle(false));
   }
   function viewer(){
+    const navigation=$('.chapters');
+    if(navigation) {
+      const chapters=all('.chapter');
+      const anchors=all('.chapters a');
+      const mark=()=>{
+        const edge=navigation.getBoundingClientRect().bottom+window.innerHeight*.18;
+        const current=chapters.findLastIndex(el=>el.getBoundingClientRect().top<=edge);
+        anchors.forEach((a,i)=>{
+          if(i===Math.max(0,current))a.setAttribute('aria-current','location');
+          else a.removeAttribute('aria-current');
+        });
+      };
+      mark();addEventListener('scroll',mark,{passive:true});addEventListener('resize',mark);
+    }
     const dialog=$('dialog.viewer');
     if(!dialog || !dialog.showModal)return;
     const links=all('a[data-large]');
@@ -333,7 +349,7 @@
       photo.src=link.href;
       $('.full-frame').replaceChildren(photo);
       const caption=link.closest('figure').querySelector('figcaption');
-      $('.viewer-base p').textContent=(index+1)+' / '+links.length+' · '+(caption.querySelector('[data-caption]')||caption).textContent;
+      $('.viewer-base p').textContent=(index+1)+' / '+links.length+' · '+(link.dataset.stage?link.dataset.stage+' · ':'')+(caption.querySelector('[data-caption]')||caption).textContent;
     }
     swipe(dialog,n=>show(index+n));
     links.forEach((link,i)=>link.addEventListener('click',e=>{

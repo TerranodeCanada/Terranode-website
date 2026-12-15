@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { publicEdition, cover, escape } from '../site/render.mjs';
+import { publicEdition, cover, homePhoto, photoList, escape } from '../site/render.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -193,6 +193,17 @@ for (const file of ['index.html', ...projectPages]) {
 }
 assert.ok(!pages['index.html'].includes('assets/welcome-'), 'Homepage uses real photography');
 const homepage = pages['index.html'];
+// A view switch may use the same cover in the hidden reel and the visible gallery.
+// All other pages should show each photograph at most once.
+for (const [file,html] of Object.entries(pages)) {
+  if (file==='work.html') continue;
+  const shots=Array.from(html.matchAll(/data-shot="([^"]+)"/g),m=>m[1]);
+  assert.equal(shots.length,new Set(shots).size,file+' repeats a photograph');
+}
+const homeSections = [...homepage.matchAll(/<!-- catalog:home-[^>]*-->([\s\S]*?)<!-- \/catalog:home-/g)].map(match=>match[1]);
+for (const p of catalogSeed) {
+  assert.ok(homeSections.filter(html=>html.includes('href="'+p.slug+'.html"')).length<=1,p.slug+' repeated on homepage');
+}
 const services = pages['services.html'];
 const about = pages['about.html'];
 const work = pages['work.html'];
@@ -200,9 +211,7 @@ const opening = homepage.match(/<section class="hero"[\s\S]*?<\/section>/)?.[0] 
 const illustrated = catalogSeed.filter(cover);
 if(illustrated.length) {
   assert.ok(homepage.includes('class="home overlay"') && opening.includes('id="hero-title"'));
-  const features = catalogSeed.filter(p=>p.placement==='hero').sort((a,b)=>a.rank-b.rank).map(cover);
-  const entry = catalogSeed.find(p=>p.slug==='atithi' && p.placement==='selected')?.photos.find(p=>p.id==='door' && p.state==='cleared');
-  if(entry && features.length) features.splice(1,0,entry);
+  const features = catalogSeed.filter(p=>p.placement==='hero').sort((a,b)=>a.rank-b.rank).map(homePhoto);
   if(!features.length) features.push(cover(illustrated[0]));
   assert.deepEqual(Array.from(opening.matchAll(/data-shot="([^"]+)"/g),m=>m[1]), features.map(p=>p.id));
   for(const photo of features) for(const v of photo.variants) assert.ok(opening.includes(v.file+' '+v.width+'w'), 'Responsive hero asset');
@@ -247,7 +256,13 @@ for (const page of projectPages) {
   assert.ok(work.includes('href="'+page+'"') && site.includes(escape(record.role)));
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
-  assert.equal((site.match(/ data-large /g)||[]).length,record.photos.filter(p=>p.state==='cleared').length);
+  assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+  if (site.includes('class="project chronological"')) {
+    const sequence=photoList(record);
+    assert.deepEqual([...site.matchAll(/<figure id="photo-([^"]+)"/g)].map(m=>m[1]),sequence.map(p=>p.id),page+' walks in project order');
+    assert.equal(new Set(sequence.map(p=>p.id)).size,sequence.length,page+' no repeated shots');
+    assert.deepEqual([...site.matchAll(/data-stage="([^"]+)"/g)].map(m=>m[1]),sequence.map(p=>escape(p.chapter)),page+' viewer chapters');
+  }
 }
 for (const p of catalogSeed) assert.ok(pages[p.slug+'.html'].includes('<h1 id="project-title">'+escape(p.title)+'</h1>'), `${p.slug}: named project page`);
 for (const image of sources.images) {

@@ -85,7 +85,7 @@ small{display:block;color:var(--quiet)}
 .closer,.selection,.offering,.narrative,.photo-essay,.archive,.roles,.intake{margin-block:var(--gap)}
 .closer{grid-template-columns: .72fr 1.28fr}
 .pair img{aspect-ratio:1.5;height:auto}
-.js .pair figure:nth-child(2):not(.chosen){display:none}
+.js .pair:has(.chosen) figure:not(.chosen){display:none}
 figcaption{font-size:var(--small);color:var(--quiet);margin-top:.85rem}
 .switch,.filters,.view{gap:clamp(.95rem,2vw,3rem)}
 .switch{margin-top:1.75rem}

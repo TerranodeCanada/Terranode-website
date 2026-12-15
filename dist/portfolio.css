@@ -60,3 +60,89 @@ html:not(.js) .archive-controls { display: none; }
   .list .card:has(.summary-frame) .card-line { grid-column: 1 / -1; }
   .reel-summary { max-width: 36ch; font-size: .94rem; }
 }
+
+/* Photography is the index. The immersive viewer opens only on request. */
+html:not(.js) .reel, .js .portfolio:not(.overlay) .reel { display:none }
+.archive .split-title h1 { font-size:clamp(3rem,6.4vw,10rem) }
+.archive .split-title { margin-bottom:clamp(1.4rem,2.4vw,3rem) }
+.archive .split-title p { width:min(46ch,41%); font-size:var(--small) }
+.archive .archive-controls { margin-block:1rem 0 }
+.archive .archive-fields { align-items:center; gap:.8rem 1.6rem; margin:.85rem 0 .45rem }
+.archive .archive-fields label { display:flex; align-items:center; gap:.75rem; font-size:var(--small) }
+.archive .archive-fields select { background:transparent; color:var(--ink); appearance:auto; min-width:0; border:none; border-bottom:1px solid var(--line); font-size:var(--small); padding:.25rem .6rem .25rem 0 }
+.archive .tally { margin:.4rem 0 1.4rem; font-size:var(--small); color:var(--quiet) }
+.archive .work-grid:not(.list) { grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(2.3rem,4vw,5rem) 2vw }
+.archive .work-grid:not(.list) .card:nth-child(n) { grid-column:auto; margin:0 }
+.archive .work-grid:not(.list) .card:nth-child(n) .frame { aspect-ratio:1.25 }
+.archive .work-grid .card-line { flex-direction:column; gap:.3rem; margin-top:1rem }
+.archive .work-grid .card-line h3 { font-size:clamp(1.68rem,2.3vw,3.5rem); text-wrap:initial }
+.archive .work-grid .card-note { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin-top:.8rem; padding-top:.8rem; border-top:1px solid var(--line); font-size:var(--small) }
+.archive .work-grid .card .view-link { color:var(--clay); white-space:nowrap }
+.archive .list .card-line,.archive .list .card-note { margin:0; padding:0; border:0 }
+.archive .list .card-note { justify-content:flex-end; flex-direction:column }
+.archive .list .card .view-link { justify-content:end }
+.archive .card-line:has(span:empty) span { display:none }
+.archive .card a:hover .view-link { text-decoration:underline; text-underline-offset:.3em }
+@media(max-width:1050px){
+  .archive .work-grid:not(.list) { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:3vw }
+}
+@media(max-width:700px){
+  .archive { margin-top:1.65rem }
+  .archive .split-title p { display:none }
+  .archive .view { margin-top:.1rem }
+  .archive .tools { padding-top:.45rem }
+  .archive .archive-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem .9rem; margin-top:.6rem }
+  .archive .archive-fields label { display:grid; gap:0; font-size:.77rem }
+  .archive .archive-fields select { padding-right:0; font-size:.86rem }
+  .archive .archive-fields button { text-align:left }
+  .archive .tally { margin-bottom:1rem }
+  .archive .work-grid:not(.list) { display:grid; grid-template-columns:100%; row-gap:2.5rem }
+  .archive .list .card a { grid-template-columns:23% minmax(0,1fr); gap:.4rem 1rem }
+  .archive .list .card .frame { grid-row:1/3; aspect-ratio:1 }
+  .archive .list .card-note { grid-column:2; text-align:left; font-size:.8rem; flex-direction:row; justify-content:space-between }
+  .archive .list .card-line h3 { font-size:1.45rem }
+}
+
+/* Each row respects the original photograph's proportions. */
+.story-head { padding-block:clamp(1rem,2.5vw,3.5rem) clamp(1.5rem,2.4vw,3rem) }
+.story-top,.story-top a,.chapters,.chapters a { display:flex; align-items:center }
+.story-top { justify-content:space-between; color:var(--quiet); font-size:var(--small); gap:1rem; margin-bottom:1.45vw }
+.story-top p { text-align:right }
+.story-top a { gap:.5rem; color:var(--clay); white-space:nowrap; min-height:44px }
+.story-head h1 { font-size:clamp(3rem,6.5vw,10rem); line-height:1.02; text-wrap:initial }
+.chapters { position:sticky; top:var(--top); z-index:5; gap:clamp(1rem,4vw,5rem); border-block:1px solid var(--line); background:var(--paper) }
+.chapters a { min-height:3.8rem; gap:.65em; font-size:var(--small); color:var(--quiet); padding:.4rem 0; position:relative }
+.chapters a:last-child { margin-left:auto }
+.chapters a span { color:var(--clay); font-size:.78em; font-variant-numeric:tabular-nums }
+.chapters a[aria-current],.chapters a:hover { color:var(--ink) }
+.chapters a[aria-current]::after,.chapters a:hover::after { content:""; background:var(--clay); position:absolute; inset:auto 0 -1px; height:2px }
+.chapter { margin-top:clamp(1.1rem,2.2vw,2.75rem); scroll-margin-top:3.85rem }
+.chapter + .chapter { margin-top:clamp(3.5rem,6vw,8rem) }
+.chapter:focus { outline:none }
+.story-row { display:flex; align-items:flex-start; gap:2vw; max-width:100%; margin-inline:auto }
+.story-row + .story-row { margin-top:clamp(2rem,4vw,5rem) }
+.story-row figure { min-width:0; flex:var(--ratio) 1 0; max-width:calc(var(--ratio) * 78svh) }
+.story-row { justify-content:center }
+.story-row figure.solo { max-width:min(100%,calc(var(--ratio) * 81svh)) }
+.story-row .frame { aspect-ratio:var(--ratio) }
+.story-row .frame img.photo { height:auto; object-fit:contain }
+.story-row .frame:hover img { transform:none }
+.story-row .frame span { font:1.32rem Text,sans-serif; transition:background .2s }
+.story-row .frame:hover span { background:var(--pine) }
+.story-row figcaption { line-height:1.45; max-width:60ch }
+.story + .narrative { border-top:1px solid var(--line); padding-top:clamp(2.2rem,5vw,5rem); scroll-margin-top:4rem }
+@media(max-width:700px){
+  .story-top { margin-bottom:1rem; font-size:.8rem }
+  .story-head h1 { font-size:clamp(2.65rem,11vw,5rem) }
+  .story { margin-inline:0 }
+  .chapters { justify-content:space-between; padding-inline:var(--g); gap:.55rem }
+  .chapters a { display:block; min-height:3.5rem; padding:.6rem 0; font-size:.85rem; line-height:1.24 }
+  .chapters a span { display:block; margin-bottom:.2rem }
+  .chapters a:last-child { display:none }
+  .story-row { display:block }
+  .story-row figure, .story-row figure.solo { max-width:none }
+  .story-row figure + figure { margin-top:2rem }
+  .story-row figcaption { margin-inline:var(--g) }
+  .story-row .frame span { right:var(--g); bottom:1rem; width:2.75rem; height:2.75rem }
+  .chapter + .chapter { margin-top:2.5rem }
+}
