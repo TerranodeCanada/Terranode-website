@@ -11,8 +11,20 @@ const dist = resolve(option('--dist') || resolve(root, 'dist'));
 const edition = option('--edition');
 const catalogSeed = edition ? JSON.parse(readFileSync(edition,'utf8')) : publicEdition;
 const isStudioEdition = Boolean(edition) || existsSync(resolve(root,'site/edition.json'));
-const files = readdirSync(dist).filter(f => f.endsWith('.html'));
+// Some old bookmarks still reach a cached HTML file if a project simply disappears.
+// Require the retired address to lead directly to the residential archive.
+const retired = 'basement-construction-study.html';
+const entryPages = readdirSync(dist).filter(f => f.endsWith('.html'));
+if (!edition || entryPages.includes(retired)) {
+  const redirect = readFileSync(resolve(dist,retired), 'utf8');
+  assert.match(redirect, /<meta name="robots" content="noindex, follow">/);
+  assert.match(redirect, /<meta http-equiv="refresh" content="0;url=work\.html\?filter=residential">/);
+  assert.ok(redirect.includes('href="work.html?filter=residential"'));
+  assert.doesNotMatch(redirect, /<img|<script|<video|data-shot|catalog:project-gallery/i);
+}
+const files = entryPages.filter(file=>file!==retired);
 const pages = Object.fromEntries(files.map(f => [f, readFileSync(resolve(dist, f), 'utf8')]));
+for (const html of Object.values(pages)) assert.ok(!html.includes(retired),'No public links to the retired page');
 const idsFor = html => [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 const manifestPath = resolve(root, '.openai/hosting.json');
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : null;
