@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { windsorStory } from './windsor.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
 export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
@@ -85,13 +86,15 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
   const picture = onHome ? homePhoto(project) : cover(project);
   const art = picture ? image(picture, {sizes: artworkSizes}) : `<p class="card-summary">${escape(project.narrative)}</p>`;
   const count = photoList(project).length;
+  const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
+    count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
   const title = city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
   return `<article class="card" data-key="${project.slug}" data-group="${escape(project.category)}" data-location="${escape(project.location)}" data-services="${escape(services.map(s=>s.id).join(' '))}"${project.franchise ? ' data-franchise' : ''}>
   <a href="${projectUrl(project)}">
     <div class="frame${picture ? '' : ' summary-frame'}">${art}</div>
     <div class="card-line"><h3>${escape(title)}</h3><span>${escape(project.location)}</span></div>
-    <div class="card-note">${escape(project.storyType || project.kind)}<span class="view-link">${count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview'} <span aria-hidden="true">↗</span></span></div>
+    <div class="card-note">${escape(project.storyType || project.kind)}<span class="view-link">${media} <span aria-hidden="true">↗</span></span></div>
   </a>
 </article>`;
 }
@@ -134,6 +137,10 @@ function workReel(projects) {
 // the printed page and the keyboard / swipe sequence in the full-screen viewer.
 function chapterGallery(project, services) {
   const photos = photoList(project);
+  const scope = projectScope(project, services);
+  if (project.storyLayout === 'windsor' && typeof windsorStory === 'function') {
+    return windsorStory(project, photos, { image, escape, glyph }) + scope;
+  }
   const groups = [];
   for (const photo of photos) {
     if (groups.at(-1)?.title !== photo.chapter) groups.push({title:photo.chapter, images:[]});
@@ -157,7 +164,6 @@ function chapterGallery(project, services) {
     }
     return `<section id="chapter-${i+1}" class="chapter" tabindex="-1" aria-label="${escape(title)}">${rows.join('\n')}</section>`;
   });
-  const relatedServices = services.map(s=>`<a href="${escape(s.href)}">${escape(s.name)}</a>`).join('');
   return `<header class="story-head inset">
     <div class="story-top"><a href="work.html" class="return">${glyph(-1)} All projects</a><p>${projectType(project)}</p></div>
     <h1 id="project-title">${escape(project.title)}</h1>
@@ -166,7 +172,12 @@ function chapterGallery(project, services) {
     <nav class="chapters" aria-label="Photograph chapters">${links}<a href="#scope-title">Scope ↓</a></nav>
     ${sections.join('\n')}
   </div>
-  <section id="scope-title" class="inset narrative"><div><p class="label">${escape(project.role)}</p><p>${escape(project.scope)}</p><a class="text-link" href="start.html?project=${project.slug}">Discuss a similar space</a></div>
+  ${scope}`;
+}
+
+function projectScope(project, services) {
+  const relatedServices = services.map(s=>`<a href="${escape(s.href)}">${escape(s.name)}</a>`).join('');
+  return `<section id="scope-title" class="inset narrative"><div><p class="label">${escape(project.role)}</p><p>${escape(project.scope)}</p><a class="text-link" href="start.html?project=${project.slug}">Discuss a similar space</a></div>
   <div><h2>${escape(project.headline)}${project.emphasis?' <em>'+escape(project.emphasis)+'</em>':''}</h2><p>${escape(project.narrative)}</p>
   ${relatedServices?'<nav class="project-services" aria-label="Related services">'+relatedServices+'</nav>':''}</div></section>`;
 }
@@ -237,7 +248,8 @@ function projectMetadata(html, project, templateSlug) {
   if (photo) {
     const ordered = photoList(project);
     const story = ordered.length && ordered.every(p=>p.chapter);
-    const sizes = ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
+    const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
+      : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
     html = preload(html,story ? ordered[0] : cover(project),story ? sizes : projectSizes);
     if(story) html=html.replace(/class="project (?:text-story|overlay|aside)"/,'class="project chronological"');
     else html=html.replace(/class="project (?:text-story|chronological)"/,'class="project overlay"');
@@ -398,7 +410,13 @@ export function renderCatalog(projects, dir = siteRoot) {
     if(!template.includes('<!-- catalog:project-gallery -->')) throw new Error('Project address is used by a site page: '+project.slug);
     const templateSlug = template.match(/<body data-page="([^"]+)"/)[1];
     const page = section(section(template,'project-gallery',gallery(project,services.get(project.slug))),'related-projects',related(project,projects,services));
-    files.set(own,withStyles(projectMetadata(page,project,templateSlug)));
+    let html = withStyles(projectMetadata(page,project,templateSlug))
+      .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '');
+    if (project.storyLayout === 'windsor') {
+      if (project.slug !== 'jimmy-johns') throw new Error('The Windsor feature belongs to Jimmy John’s only.');
+      html = html.replace('</head>', '<!-- windsor-assets --><link rel="stylesheet" href="windsor.css?v=1"><script defer src="windsor.js?v=1"></script><!-- /windsor-assets --></head>');
+    }
+    files.set(own,html);
   }
   files.set('portfolio-index.json',JSON.stringify(projects.map(p=>projectFacet(p,services.get(p.slug)))));
 

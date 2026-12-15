@@ -269,6 +269,25 @@ for (const page of projectPages) {
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+  if (record.storyLayout==='windsor') {
+    assert.equal(page, 'jimmy-johns.html');
+    assert.deepEqual(photoList(record).map(p=>p.view),
+      ['entrance','before','during','wide','front','pipes','framing','queue','storefront']);
+    assert.deepEqual([...site.matchAll(/data-phase="(\w+)"/g)].map(m=>m[1]),['before','during','after']);
+    assert.equal(cover(record).view,'storefront');
+    assert.doesNotMatch(site, /photos\.google\.com|googleusercontent\.com|\bIMG_\d{4}\b/i);
+    const films = [...site.matchAll(/<video\s([^>]+)>([\s\S]*?)<\/video>/g)];
+    assert.equal(films.length,3);
+    for (const [i,name] of ['entrance','workstation','cashier'].entries()) {
+      const [,attrs,body] = films[i];
+      const base = 'assets/stories/windsor-'+name;
+      assert.ok(attrs.includes('preload="none"') && attrs.includes('controls') && attrs.includes('playsinline') && !attrs.includes('autoplay'));
+      assert.ok(attrs.includes('poster="'+base+'.webp"') && existsSync(resolve(dist,base+'.webp')));
+      assert.ok(body.includes(base+'.mp4') && body.includes(base+'.vtt'));
+      assert.match(readFileSync(resolve(dist,base+'.vtt'),'utf8'),/^WEBVTT\s+00:00\.000 -->/);
+    }
+    execFileSync(process.execPath,['--check',resolve(dist,'windsor.js')]);
+  }
   if (site.includes('class="project chronological"')) {
     const sequence=photoList(record);
     assert.deepEqual([...site.matchAll(/<figure id="photo-([^"]+)"/g)].map(m=>m[1]),sequence.map(p=>p.id),page+' walks in project order');

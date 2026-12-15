@@ -1185,102 +1185,104 @@
     "kind": "Quick service",
     "location": "Windsor, Ontario",
     "role": "Prior team experience",
-    "scope": "Service counter, preparation areas, finishes and dine-in layout.",
-    "headline": "A line of",
-    "emphasis": "red.",
-    "narrative": "The red awning carries through the front doors. Inside, a glossy red bulkhead runs the length of the counter, with the preparation line just behind the glass.",
+    "scope": "Kitchen framing, plumbing reroutes, prep and service counters, tile and interior finishes.",
+    "headline": "One counter,",
+    "emphasis": "two sides.",
+    "narrative": "The red bulkhead follows the counter from the register to pickup. Below it, a glass screen separates the stainless prep stations from the public side while keeping the kitchen in view.",
     "franchise": true,
-    "coverId": "room-3d553704fcd6",
+    "coverId": "room-155604e92bea",
     "placement": "selected",
     "rank": 1,
     "seo": {
-      "title": "Jimmy John’s · Windsor | Quick service | Terranode",
-      "description": "The red awning carries through the front doors. Inside, a glossy red bulkhead runs the length of the counter, with the preparation line just behind the glass.",
-      "share": "room-3d553704fcd6"
+      "title": "Jimmy John’s Windsor | Restaurant fit-out | Terranode",
+      "description": "See the Jimmy John’s Windsor restaurant take shape, from the first pipe runs to the finished kitchen, with before-and-after photos and a walkthrough from the entrance.",
+      "share": "room-155604e92bea"
     },
     "photos": [
       {
-        "id": "room-f25c888419b7",
-        "originalWidth": 4032,
-        "originalHeight": 3024,
-        "variants": [
-          {
-            "file": "assets/stories/room-f25c888419b7-160.webp",
-            "width": 160,
-            "height": 120
-          },
-          {
-            "file": "assets/stories/room-f25c888419b7-540.webp",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/stories/room-f25c888419b7-860.webp",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/stories/room-f25c888419b7-1280.webp",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/stories/room-f25c888419b7-2000.webp",
-            "width": 2000,
-            "height": 1500
-          }
-        ],
-        "alt": "An open floor and patches of the former wall finish remain beneath exposed ducts and steel beams.",
-        "caption": "Stripping the former dining room",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "state": "cleared",
-        "chapter": "Strip-out"
-      },
-      {
-        "id": "room-b672b2d8fa21",
+        "id": "room-475d202e1ca8",
         "originalWidth": 3024,
         "originalHeight": 4032,
         "variants": [
           {
-            "file": "assets/stories/room-b672b2d8fa21-160.webp",
+            "file": "assets/stories/room-475d202e1ca8-160.webp",
             "width": 160,
             "height": 213
           },
           {
-            "file": "assets/stories/room-b672b2d8fa21-540.webp",
+            "file": "assets/stories/room-475d202e1ca8-540.webp",
             "width": 540,
             "height": 720
           },
           {
-            "file": "assets/stories/room-b672b2d8fa21-860.webp",
+            "file": "assets/stories/room-475d202e1ca8-860.webp",
             "width": 860,
             "height": 1147
           },
           {
-            "file": "assets/stories/room-b672b2d8fa21-1280.webp",
+            "file": "assets/stories/room-475d202e1ca8-1280.webp",
             "width": 1280,
             "height": 1707
           }
         ],
-        "alt": "Rows of steel studs reach up to the open ceiling.",
-        "caption": "Laying out the partitions",
+        "alt": "An open concrete floor leads from the entrance to the back wall. Black stripes climb the wall beside the windows.",
+        "caption": "The view from the front doors before the fit-out.",
         "desktop": [
           50,
-          50
+          46
         ],
         "mobile": [
           50,
-          50
+          46
         ],
         "state": "cleared",
-        "chapter": "Strip-out"
+        "chapter": "Entrance · Before",
+        "view": "entrance"
+      },
+      {
+        "id": "room-bf8b2fe9fbcb",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-bf8b2fe9fbcb-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-bf8b2fe9fbcb-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-bf8b2fe9fbcb-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-bf8b2fe9fbcb-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-bf8b2fe9fbcb-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "Pipes rise through a trench in the concrete floor. The back door is visible across the open room.",
+        "caption": "Pipe runs trace the future kitchen across the slab.",
+        "desktop": [
+          42,
+          54
+        ],
+        "mobile": [
+          42,
+          54
+        ],
+        "state": "cleared",
+        "chapter": "Kitchen · Before",
+        "view": "before"
       },
       {
         "id": "room-e6c16b83c372",
@@ -1313,18 +1315,279 @@
             "height": 1500
           }
         ],
-        "alt": "Equipment and protective sheeting surround the new counter beneath a bright red ceiling feature.",
-        "caption": "Fitting the counter below the red bulkhead",
+        "alt": "The new counter is still wrapped for protection. A lift stands beside the black tile wall and the suspended menu boards.",
+        "caption": "The counter takes shape under the red bulkhead.",
         "desktop": [
-          50,
+          45,
+          46
+        ],
+        "mobile": [
+          45,
+          46
+        ],
+        "state": "cleared",
+        "chapter": "Kitchen · In progress",
+        "view": "during"
+      },
+      {
+        "id": "room-5b20d6ec0045",
+        "originalWidth": 8064,
+        "originalHeight": 4536,
+        "variants": [
+          {
+            "file": "assets/stories/room-5b20d6ec0045-160.webp",
+            "width": 160,
+            "height": 90
+          },
+          {
+            "file": "assets/stories/room-5b20d6ec0045-540.webp",
+            "width": 540,
+            "height": 304
+          },
+          {
+            "file": "assets/stories/room-5b20d6ec0045-860.webp",
+            "width": 860,
+            "height": 484
+          },
+          {
+            "file": "assets/stories/room-5b20d6ec0045-1280.webp",
+            "width": 1280,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/room-5b20d6ec0045-2000.webp",
+            "width": 2000,
+            "height": 1125
+          }
+        ],
+        "alt": "A wide view of the counter, glass partition, black tile and pickup area beneath the red bulkhead.",
+        "caption": "The glass follows the counter from the register to pickup.",
+        "desktop": [
+          51,
+          53
+        ],
+        "mobile": [
+          51,
+          53
+        ],
+        "state": "cleared",
+        "chapter": "Kitchen · After",
+        "view": "wide"
+      },
+      {
+        "id": "room-093f33dd9d56",
+        "originalWidth": 4536,
+        "originalHeight": 8064,
+        "variants": [
+          {
+            "file": "assets/stories/room-093f33dd9d56-160.webp",
+            "width": 160,
+            "height": 284
+          },
+          {
+            "file": "assets/stories/room-093f33dd9d56-540.webp",
+            "width": 540,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-093f33dd9d56-860.webp",
+            "width": 860,
+            "height": 1529
+          },
+          {
+            "file": "assets/stories/room-093f33dd9d56-1280.webp",
+            "width": 1280,
+            "height": 2276
+          },
+          {
+            "file": "assets/stories/room-093f33dd9d56-1463.webp",
+            "width": 1463,
+            "height": 2601
+          }
+        ],
+        "alt": "The menu boards hang above the register, with the drinks cooler and shelving fitted into the face of the counter.",
+        "caption": "A closer look at the finished counter.",
+        "desktop": [
+          53,
           50
         ],
         "mobile": [
-          50,
+          53,
           50
         ],
         "state": "cleared",
-        "chapter": "Counter"
+        "chapter": "Kitchen · After",
+        "view": "front"
+      },
+      {
+        "id": "room-987f988b6991",
+        "originalWidth": 3024,
+        "originalHeight": 4032,
+        "variants": [
+          {
+            "file": "assets/stories/room-987f988b6991-160.webp",
+            "width": 160,
+            "height": 213
+          },
+          {
+            "file": "assets/stories/room-987f988b6991-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/room-987f988b6991-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/room-987f988b6991-1280.webp",
+            "width": 1280,
+            "height": 1707
+          },
+          {
+            "file": "assets/stories/room-987f988b6991-1950.webp",
+            "width": 1950,
+            "height": 2600
+          }
+        ],
+        "alt": "An open trench crosses the concrete floor toward the back door. The existing pipework is exposed.",
+        "caption": "Opening the slab to reroute the plumbing.",
+        "desktop": [
+          48,
+          58
+        ],
+        "mobile": [
+          48,
+          58
+        ],
+        "state": "cleared",
+        "chapter": "Details · September 2",
+        "view": "pipes"
+      },
+      {
+        "id": "room-b672b2d8fa21",
+        "originalWidth": 3024,
+        "originalHeight": 4032,
+        "variants": [
+          {
+            "file": "assets/stories/room-b672b2d8fa21-160.webp",
+            "width": 160,
+            "height": 213
+          },
+          {
+            "file": "assets/stories/room-b672b2d8fa21-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/room-b672b2d8fa21-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/room-b672b2d8fa21-1280.webp",
+            "width": 1280,
+            "height": 1707
+          }
+        ],
+        "alt": "Steel framing extends from the slab to the exposed structure above the future kitchen.",
+        "caption": "Steel studs set out the walls around the kitchen.",
+        "desktop": [
+          45,
+          52
+        ],
+        "mobile": [
+          45,
+          52
+        ],
+        "state": "cleared",
+        "chapter": "Details · September 16",
+        "view": "framing"
+      },
+      {
+        "id": "room-5e93bb521603",
+        "originalWidth": 4284,
+        "originalHeight": 5712,
+        "variants": [
+          {
+            "file": "assets/stories/room-5e93bb521603-160.webp",
+            "width": 160,
+            "height": 214
+          },
+          {
+            "file": "assets/stories/room-5e93bb521603-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/room-5e93bb521603-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/room-5e93bb521603-1280.webp",
+            "width": 1280,
+            "height": 1707
+          }
+        ],
+        "alt": "Customers queue between the front windows and the register under the red menu boards.",
+        "caption": "The line forms at the new counter.",
+        "desktop": [
+          50,
+          48
+        ],
+        "mobile": [
+          50,
+          48
+        ],
+        "state": "cleared",
+        "chapter": "Opening · December 12",
+        "view": "queue"
+      },
+      {
+        "id": "room-155604e92bea",
+        "originalWidth": 5712,
+        "originalHeight": 4284,
+        "variants": [
+          {
+            "file": "assets/stories/room-155604e92bea-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-155604e92bea-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-155604e92bea-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-155604e92bea-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-155604e92bea-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "The illuminated Jimmy John’s sign and red awning frame a balloon-lined entrance at dusk in Windsor.",
+        "caption": "Windsor, just after dusk.",
+        "desktop": [
+          51,
+          49
+        ],
+        "mobile": [
+          51,
+          49
+        ],
+        "state": "cleared",
+        "chapter": "Opening · December 12",
+        "view": "storefront"
       },
       {
         "id": "room-dcbb0638a031",
@@ -1368,98 +1631,13 @@
           50
         ],
         "state": "cleared",
-        "chapter": "Counter"
-      },
-      {
-        "id": "room-3d553704fcd6",
-        "originalWidth": 5712,
-        "originalHeight": 3213,
-        "variants": [
-          {
-            "file": "assets/stories/room-3d553704fcd6-160.webp",
-            "width": 160,
-            "height": 90
-          },
-          {
-            "file": "assets/stories/room-3d553704fcd6-540.webp",
-            "width": 540,
-            "height": 303
-          },
-          {
-            "file": "assets/stories/room-3d553704fcd6-860.webp",
-            "width": 860,
-            "height": 484
-          },
-          {
-            "file": "assets/stories/room-3d553704fcd6-1280.webp",
-            "width": 1280,
-            "height": 720
-          },
-          {
-            "file": "assets/stories/room-3d553704fcd6-2000.webp",
-            "width": 2000,
-            "height": 1125
-          }
-        ],
-        "alt": "A high-gloss red bulkhead runs over black tiles, glass screens and the ordering counter at Jimmy John’s.",
-        "caption": "The finished ordering line",
-        "desktop": [
-          53,
-          43
-        ],
-        "mobile": [
-          53,
-          43
-        ],
-        "state": "cleared",
-        "chapter": "After"
-      },
-      {
-        "id": "dusk",
-        "alt": "The same storefront illuminated against a dark sky.",
-        "caption": "The entrance lit from within after dark.",
-        "state": "cleared",
-        "desktop": [
-          50,
-          49
-        ],
-        "mobile": [
-          50,
-          49
-        ],
-        "originalWidth": 4284,
-        "originalHeight": 5712,
-        "variants": [
-          {
-            "file": "assets/rooms/dusk-160.webp",
-            "width": 160,
-            "height": 213
-          },
-          {
-            "file": "assets/rooms/dusk-540.webp",
-            "width": 540
-          },
-          {
-            "file": "assets/rooms/dusk-860.webp",
-            "width": 860
-          },
-          {
-            "file": "assets/rooms/dusk-1280.webp",
-            "width": 1280
-          },
-          {
-            "file": "assets/rooms/dusk-1680.webp",
-            "width": 1680
-          },
-          {
-            "file": "assets/rooms/dusk-1800.webp",
-            "width": 1800
-          }
-        ],
-        "chapter": "After"
+        "chapter": "Counter",
+        "homeOnly": true
       }
     ],
-    "homeId": "room-dcbb0638a031"
+    "homeId": "room-dcbb0638a031",
+    "storyLayout": "windsor",
+    "storyType": "Before & after"
   },
   {
     "slug": "atithi",

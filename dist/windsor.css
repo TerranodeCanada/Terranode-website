@@ -1,0 +1,146 @@
+/* The portrait and the film share a baseline, each in its original proportions. */
+.windsor-head {padding:clamp(.6rem,1.1vw,1.45rem) 0 clamp(1.25rem,2.1vw,2.8rem)}
+.windsor-head .story-top {margin-bottom:.65rem}
+.windsor-title {display:flex;align-items:baseline;gap:1.6vw;flex-wrap:wrap}
+.windsor-title h1 {font-size:clamp(3.45rem,6.45vw,9rem);line-height:1}
+.windsor-title p {margin:0;color:var(--clay);font:italic clamp(1.8rem,3.3vw,4.8rem)/1.04 var(--type);letter-spacing:-.04em}
+@media(min-width:1051px) {
+  .windsor-head {display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;padding:1.12vw 0 1.52vw}
+  .windsor-head .story-top {flex-direction:column;align-items:end;gap:0;margin:0}
+  .windsor-head .story-top p {font-size:var(--label)}
+  .windsor-head .story-top a {min-height:2.75rem}
+  .windsor-title h1 {font-size:min(5.25vw,8.8rem)}
+  .windsor-title p {font-size:min(2.78vw,4.65rem)}
+}
+.windsor {--space:clamp(.6rem,1.1vw,1.6rem)}
+.windsor .chapter {margin-top:clamp(1rem,1.12vw,2.3rem)}
+.windsor .chapter+.chapter {margin-top:clamp(4.8rem,8.4vw,11rem)}
+.windsor .chapters a {min-height:3.3rem}
+.windsor .chapter-intro {display:flex;justify-content:space-between;gap:1.75rem;align-items:end;margin:0 0 clamp(1.5rem,2.25vw,3.25rem)}
+.chapter-intro h2 {font-size:clamp(2.95rem,4.9vw,7.8rem)}
+.chapter-intro em {color:var(--clay)}
+.chapter-intro p {margin:0;max-width:min(43ch,42%);font-size:clamp(1rem,1.18vw,1.42rem);line-height:1.45;color:var(--quiet)}
+#chapter-4 .chapter-intro {align-items:baseline}
+.entrance-pair,.opening-pair,.details-strip {display:grid;gap:var(--space);align-items:start}
+.entrance-pair {grid-template-columns:27fr 64fr}
+.opening-pair {grid-template-columns:9fr 16fr}
+.details-strip {grid-template-columns:4fr 4fr 3fr 3fr}
+@media(min-width:701px) {
+  .opening-pair {max-width:clamp(70%,134svh,100%);margin-inline:auto}
+  .details-strip {max-width:clamp(80%,174svh,100%);margin-inline:auto}
+}
+.windsor :is(figure,.phases>div) {min-width:0}
+.windsor .frame img.photo {height:auto}
+.windsor .frame:hover img {transform:none}
+.windsor .frame span {font-size:1.3rem;width:2.8rem;height:2.8rem;transition:background .25s}
+.windsor .frame:is(:hover,:focus-visible) span {background:var(--pine)}
+.windsor figcaption {line-height:1.42;margin-top:.85rem;max-width:60ch}
+.film-screen {position:relative;background:var(--night);overflow:hidden;color:white}
+.film-screen video {width:100%;height:auto;object-fit:contain;background:#121815}
+.comparison-label {position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:1em;z-index:1;color:#fff;padding:clamp(1rem,1.6vw,2.5rem) clamp(1rem,1.8vw,3rem) 4.1rem;font:clamp(1.6rem,2.35vw,3.85rem)/1.05 var(--type);letter-spacing:-.03em;text-shadow:0 1px .5em #0008;pointer-events:none;background:linear-gradient(#0a120fba,transparent)}
+.comparison-label small {color:white;letter-spacing:.06em;font-size:clamp(.72rem,.88vw,1rem)}
+.start-film {position:absolute;inset:0;width:100%;display:flex;align-items:end;text-align:left;color:white;background:linear-gradient(0deg,#0a1410a6,transparent 34%);gap:.85rem;padding:clamp(1rem,1.8vw,2.9rem);--ring:clamp(3.1rem,4.4vw,6.5rem)}
+.start-film i {border-radius:50%;background:#13201b6b;border:1px solid #fff;display:grid;place-items:center;width:var(--ring);aspect-ratio:1;transition:color .25s,background .25s}
+.start-film b {display:flex;align-items:center;min-height:var(--ring);gap:1rem;font:var(--small)/1.25 Text,sans-serif;text-shadow:0 1px .5em #000}
+.start-film time {font-variant-numeric:tabular-nums}
+.start-film:is(:hover,:focus-visible) i {color:var(--pine);background:#fff}
+.start-film:focus-visible {outline-color:#fff;outline-offset:-5px}
+.site-film[data-started] .comparison-label {display:none}
+@media(min-width:701px) and (min-aspect-ratio:19/10) {
+  .entrance-pair .start-film {align-items:center;justify-content:center;flex-direction:column;gap:.6rem;background:linear-gradient(0deg,#0a141038,transparent 45%)}
+  .entrance-pair .start-film i {background:#13201ba8}
+  .entrance-pair .start-film b {background:#13201be6;min-height:0;padding:.4rem .8rem}
+}
+.details-strip .start-film {--ring:clamp(2.75rem,3.4vw,4.5rem);gap:.55rem;padding:clamp(.6rem,1.05vw,1.7rem)}
+.details-strip .start-film b {gap:.6em}
+
+/* Expand the selected view without combining frames shot from different angles. */
+.build {--columns:1fr 1fr 1fr}
+.build[data-progress=before] {--columns:54fr 23fr 23fr}
+.build[data-progress=during] {--columns:23fr 54fr 23fr}
+.build[data-progress=after] {--columns:24fr 24fr 52fr}
+.build[data-progress=after][data-angle=front] {--columns:38fr 38fr 24fr}
+.phase-switch,.phases {display:grid;grid-template-columns:var(--columns);gap:var(--space);transition:grid-template-columns .55s var(--ease)}
+.phase-switch button {display:flex;min-width:0;align-items:baseline;gap:1.05rem;border-top:1px solid var(--line);color:var(--quiet);padding:.78rem 0;min-height:3.6rem;font-size:clamp(1rem,1.29vw,1.6rem)}
+.phase-switch time {font-size:var(--label);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.phase-switch button[aria-pressed=true] {color:var(--clay);box-shadow:inset 0 1px var(--clay);border-color:var(--clay)}
+.phase-switch button:hover {color:var(--clay);border-color:currentColor}
+.build h3 {font:var(--small)/1.4 Text,sans-serif;margin:.6rem 0}
+.build[data-progress] h3 {display:none}
+.build[data-progress] {--scene-height:min(34vw,51svh)}
+.phases>div {position:relative}
+.build[data-progress] .frame {height:var(--scene-height)}
+.build[data-progress] .frame img.photo {height:100%;object-fit:cover}
+.build[data-progress] [data-viewpoint=front] img {object-position:50% 49%}
+.build[data-progress] [data-viewpoint=wide] img {object-position:52% center}
+.build[data-progress] :is([data-viewpoint=wide],[data-viewpoint=front]) .frame {animation:windsor-fade .38s var(--ease)}
+@keyframes windsor-fade {from {opacity:.5} to {opacity:1}}
+.phases .condensed .frame {cursor:pointer}
+.phases .condensed .frame span {display:none}
+.phases .condensed .frame::before {content:"";position:absolute;inset:0;z-index:1;background:#16231d22;transition:background .3s}
+.phases .condensed .frame:hover::before {background:transparent}
+.phases .condensed .frame::after {content:"+";position:absolute;bottom:1.1rem;right:1.1rem;width:2.8rem;height:2.8rem;display:grid;place-items:center;z-index:1;font-size:1.45rem;line-height:1;color:white;background:#112119cc;border-radius:50%}
+.angle {position:absolute;left:1.1rem;top:calc(var(--scene-height) - 3.9rem);min-height:2.8rem;border:1px solid #ffffff88;background:#112119e0;color:#fff;padding:.45rem .95rem;display:inline-flex;align-items:center;gap:.55rem;font-size:var(--small)}
+.angle::before {content:'⇄';font-size:1.1rem}
+.angle:hover {background:var(--pine)}
+.build[data-angle=front] .angle {left:.7rem;padding-inline:.6rem}
+.build[data-angle=front] [data-viewpoint=front] .frame span {right:.7rem}
+@media(min-width:701px) and (max-width:1140px) {
+  .build[data-progress=after][data-angle=front] {--columns:35fr 35fr 30fr}
+}
+@media(max-width:1050px) {
+  .phase-switch button {align-items:start;flex-direction:column;justify-content:center;gap:.22rem;padding:.7rem 0}
+  .phase-switch time {font-size:.77rem}
+  .details-strip .start-film b {font-size:0}
+  .details-strip .start-film time {font-size:.84rem}
+  .windsor .chapter-intro {align-items:start}
+  .chapter-intro p {font-size:.96rem}
+  .windsor .chapters {gap:3.3vw}
+  .comparison-label {gap:.62rem;align-items:start;flex-direction:column}
+  .windsor figcaption {font-size:.875rem}
+}
+@media(max-width:700px) {
+  .windsor-head {padding:.4rem 0 1.3rem}
+  .windsor-head .story-top {gap:.5rem;margin-bottom:.65rem;font-size:.76rem}
+  .windsor-head .season {display:none}
+  .windsor-head .story-top a {gap:.22rem}
+  .windsor-title {display:block}
+  .windsor-title h1 {font-size:clamp(2.75rem,12.9vw,5rem)}
+  .windsor-title p {font-size:clamp(1.75rem,7.2vw,2.85rem);margin-top:.3rem}
+  .windsor .chapters {gap:.6rem}
+  .windsor .chapters a {font-size:clamp(.77rem,3.3vw,.91rem);min-height:3.6rem}
+  .windsor .chapter {margin-top:.9rem}
+  .windsor .chapter+.chapter {margin-top:3.5rem}
+  .windsor .chapter-intro {display:block;margin:0 var(--g) 1.35rem}
+  .chapter-intro h2 {font-size:clamp(2.35rem,9vw,4.25rem)}
+  .chapter-intro p {max-width:43ch;margin-top:.9rem;font-size:1rem}
+  .windsor figcaption {margin:.65rem var(--g) 0}
+  .entrance-pair,.opening-pair,.details-strip {grid-template-columns:1fr;gap:1.7rem}
+  .entrance-pair {gap:.55rem}
+  .entrance-pair [data-viewpoint=entrance] figcaption {display:none}
+  .entrance-pair .frame {height:min(65vw,32svh)}
+  .entrance-pair .frame img.photo {height:100%;object-position:50% 45%}
+  .comparison-label {flex-direction:row;align-items:center;gap:.85rem;padding:1rem var(--g) 3rem}
+  .windsor .frame span,.phases .condensed .frame::after {bottom:.8rem;right:var(--g)}
+  .start-film {--ring:2.85rem;padding:.8rem var(--g)}
+  .start-film b {font-size:.9rem}
+  .phase-switch {grid-template-columns:1fr 1.2fr 1fr;margin-inline:var(--g)}
+  .phase-switch button {align-items:center;font-size:.965rem}
+  .phases {display:block}
+  .phases h3 {margin:1.5rem var(--g) .65rem}
+  .build[data-progress] {--scene-height:min(82vw,52svh)}
+  .build[data-progress] .phases .condensed {display:none}
+  .build[data-progress=after] [data-viewpoint=wide] img {object-position:46% center}
+  .build[data-progress=after] [data-viewpoint=front] img {object-position:50% 43%}
+  .angle,.build[data-angle=front] .angle {left:var(--g);top:calc(var(--scene-height) - 3.6rem)}
+  .build[data-angle=front] [data-viewpoint=front] .frame span {right:var(--g)}
+  .details-strip {grid-template-columns:1fr 1fr;gap:1.4rem .5rem}
+  .details-strip figcaption {margin-inline:.25rem var(--g)}
+  .details-strip figure:nth-child(odd) figcaption {margin-inline:var(--g) .25rem}
+  .details-strip .frame span {bottom:.65rem;right:.65rem}
+  .opening-pair [data-viewpoint=queue] {margin-inline:var(--g)}
+  .opening-pair [data-viewpoint=queue] figcaption {margin-inline:0}
+}
+@media(prefers-reduced-motion:reduce) {
+  .windsor *, .windsor *::after, .windsor *::before {transition:none!important;animation:none!important}
+}
