@@ -2133,225 +2133,669 @@
   },
   {
     "slug": "mr-puffs-london",
-    "title": "Mr. Puffs, London",
+    "title": "Mr. Puffs",
     "reference": "Mr. Puffs, London",
     "category": "restaurants",
     "kind": "Restaurant fit-out",
     "location": "London, Ontario",
     "role": "Construction by Terranode",
-    "scope": "Retail conversion, slab trenches, metal partitions and service-counter fit-out.",
-    "headline": "A new counter",
-    "emphasis": "from the ground up.",
-    "narrative": "Trenches cut through the old retail floor trace the new services. Metal studs mark the rooms, then a curved bulkhead and a line of light frame the dessert counter.",
+    "scope": "Retail conversion, below-slab plumbing, steel framing, curved bulkhead, service counter and interior finishes.",
+    "headline": "One curve,",
+    "emphasis": "two levels.",
+    "narrative": "At the end of the coffee bar, three tiers of wood shelving turn the corner beneath the curved bulkhead. A smaller version of the hexagons overhead runs across the face of the counter, where a strip of light brings out the texture of the tile.",
     "franchise": false,
-    "coverId": "room-5b265af4a1d7",
+    "coverId": "room-bfa29d3328ab",
     "placement": "archive",
     "rank": 3,
     "seo": {
-      "title": "Mr. Puffs, London | Restaurant fit-out | Terranode",
-      "description": "Trenches cut through the old retail floor trace the new services. Metal studs mark the rooms, then a curved bulkhead and a line of light frame the dessert counter.",
-      "share": "room-5b265af4a1d7"
+      "title": "Mr. Puffs London | Dessert bar construction | Terranode",
+      "description": "Follow Terranode’s conversion of a London, Ontario retail unit into Mr. Puffs, from the first floor cuts to the curved counter and finished seating area.",
+      "share": "room-bfa29d3328ab"
     },
     "photos": [
       {
-        "id": "web-61871fdcc0b90c66c1ba079a",
-        "alt": "A deep, empty retail room has dark walls and chandeliers.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Retail unit before conversion",
-        "state": "cleared",
+        "id": "room-e73d73ec098a",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
         "variants": [
           {
-            "file": "assets/published/mr-puffs-london-web-61871fdcc0b90c66c1ba079a-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-61871fdcc0b90c66c1ba079a-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-61871fdcc0b90c66c1ba079a-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-61871fdcc0b90c66c1ba079a-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Before"
-      },
-      {
-        "id": "web-595286eec6994ea793c9300a",
-        "alt": "An open trench runs across the bare slab toward the storefront.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Service trench through the existing slab",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/published/mr-puffs-london-web-595286eec6994ea793c9300a-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-595286eec6994ea793c9300a-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-595286eec6994ea793c9300a-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-595286eec6994ea793c9300a-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Before"
-      },
-      {
-        "id": "web-6756780571cabe76aeff7a55",
-        "alt": "Metal studs form two intersecting partitions under exposed ceiling framing.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Metal partition framing",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/published/mr-puffs-london-web-6756780571cabe76aeff7a55-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-6756780571cabe76aeff7a55-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-6756780571cabe76aeff7a55-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-6756780571cabe76aeff7a55-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Construction"
-      },
-      {
-        "id": "web-9abeb29350d2e946d90a392a",
-        "alt": "A projecting bulkhead is covered with unfinished joint compound above a lift.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Bulkhead during drywall finishing",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/published/mr-puffs-london-web-9abeb29350d2e946d90a392a-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-9abeb29350d2e946d90a392a-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-9abeb29350d2e946d90a392a-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/mr-puffs-london-web-9abeb29350d2e946d90a392a-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Construction"
-      },
-      {
-        "id": "web-fc1ad35ce5d1f3a68042db67",
-        "alt": "An unfinished white counter runs beneath hexagonal lights and a red lift.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Service counter during lighting installation",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/published/mr-puffs-london-web-fc1ad35ce5d1f3a68042db67-160.jpg",
+            "file": "assets/stories/room-e73d73ec098a-160.webp",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/published/mr-puffs-london-web-fc1ad35ce5d1f3a68042db67-540.jpg",
+            "file": "assets/stories/room-e73d73ec098a-540.webp",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/published/mr-puffs-london-web-fc1ad35ce5d1f3a68042db67-860.jpg",
+            "file": "assets/stories/room-e73d73ec098a-860.webp",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/published/mr-puffs-london-web-fc1ad35ce5d1f3a68042db67-1280.jpg",
+            "file": "assets/stories/room-e73d73ec098a-1280.webp",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/published/mr-puffs-london-web-fc1ad35ce5d1f3a68042db67-1800.jpg",
-            "width": 1800,
-            "height": 1350
+            "file": "assets/stories/room-e73d73ec098a-2000.webp",
+            "width": 2000,
+            "height": 1500
           }
         ],
-        "chapter": "Construction"
+        "alt": "Two rows of track lights run down the long, empty shop toward a mirror-clad column.",
+        "caption": "The view from the front door.",
+        "desktop": [
+          50,
+          52
+        ],
+        "mobile": [
+          50,
+          52
+        ],
+        "state": "cleared",
+        "chapter": "Before · 13 May 2023",
+        "view": "empty",
+        "date": "2023-05-13"
+      },
+      {
+        "id": "room-477ae4cdea54",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-477ae4cdea54-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-477ae4cdea54-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-477ae4cdea54-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-477ae4cdea54-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-477ae4cdea54-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "A lift stands alongside the curved wood shelves. The new Mr. Puffs lettering and hexagonal pendants are in place.",
+        "caption": "The sign goes up above the new counter.",
+        "desktop": [
+          49,
+          45
+        ],
+        "mobile": [
+          49,
+          45
+        ],
+        "state": "cleared",
+        "chapter": "During · 31 Oct 2023",
+        "view": "install",
+        "date": "2023-10-31"
+      },
+      {
+        "id": "room-bfa29d3328ab",
+        "originalWidth": 2048,
+        "originalHeight": 1536,
+        "variants": [
+          {
+            "file": "assets/stories/room-bfa29d3328ab-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-bfa29d3328ab-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-bfa29d3328ab-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-bfa29d3328ab-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-bfa29d3328ab-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "The illuminated Mr. Puffs sign hangs over a curved wood display, glass case and softly lit counter in London, Ontario.",
+        "caption": "The finished dessert bar, seen from the seating area.",
+        "desktop": [
+          46,
+          47
+        ],
+        "mobile": [
+          41,
+          48
+        ],
+        "state": "cleared",
+        "chapter": "After · 21 Mar 2025",
+        "view": "room",
+        "date": "2025-03-21"
+      },
+      {
+        "id": "room-3b93d62eaf9f",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-3b93d62eaf9f-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-3b93d62eaf9f-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-3b93d62eaf9f-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-3b93d62eaf9f-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-3b93d62eaf9f-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "A chandelier hangs over an empty display wall beside a mirrored column in the former retail space.",
+        "caption": "The mirrored column and old display wall.",
+        "desktop": [
+          59,
+          50
+        ],
+        "mobile": [
+          59,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "Before · 13 May 2023",
+        "view": "column",
+        "date": "2023-05-13"
+      },
+      {
+        "id": "room-e64319ea006e",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-e64319ea006e-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-e64319ea006e-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-e64319ea006e-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-e64319ea006e-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-e64319ea006e-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "Daylight falls across the floor and a red scissor lift as work begins in the vacant unit.",
+        "caption": "A lift arrives under the old chandeliers.",
+        "desktop": [
+          54,
+          54
+        ],
+        "mobile": [
+          54,
+          54
+        ],
+        "state": "cleared",
+        "chapter": "Before · 23 Jul 2023",
+        "view": "lift",
+        "date": "2023-07-23"
+      },
+      {
+        "id": "room-dc15770aa3e5",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-dc15770aa3e5-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-dc15770aa3e5-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-dc15770aa3e5-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-dc15770aa3e5-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-dc15770aa3e5-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "Branching trenches cross the concrete floor from the back of the shop towards the storefront.",
+        "caption": "The open slab, looking back towards the windows.",
+        "desktop": [
+          48,
+          58
+        ],
+        "mobile": [
+          48,
+          58
+        ],
+        "state": "cleared",
+        "chapter": "During · 30 Aug 2023",
+        "view": "slab",
+        "date": "2023-08-30"
+      },
+      {
+        "id": "room-e8c45ad308d6",
+        "originalWidth": 3024,
+        "originalHeight": 4032,
+        "variants": [
+          {
+            "file": "assets/stories/room-e8c45ad308d6-160.webp",
+            "width": 160,
+            "height": 213
+          },
+          {
+            "file": "assets/stories/room-e8c45ad308d6-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/room-e8c45ad308d6-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/room-e8c45ad308d6-1280.webp",
+            "width": 1280,
+            "height": 1707
+          },
+          {
+            "file": "assets/stories/room-e8c45ad308d6-1950.webp",
+            "width": 1950,
+            "height": 2600
+          }
+        ],
+        "alt": "New drain lines and vertical pipes meet in a cut through the concrete.",
+        "caption": "The pipework before the floor closes up.",
+        "desktop": [
+          47,
+          58
+        ],
+        "mobile": [
+          47,
+          58
+        ],
+        "state": "cleared",
+        "chapter": "During · 30 Aug 2023",
+        "view": "drains",
+        "date": "2023-08-30"
+      },
+      {
+        "id": "room-fc139008e220",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-fc139008e220-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-fc139008e220-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-fc139008e220-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-fc139008e220-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-fc139008e220-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "Metal partitions divide the open floor behind the kitchen, with a clear aisle on the right.",
+        "caption": "Steel studs mark out the back rooms.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "During · 17 Sept 2023",
+        "view": "walls",
+        "date": "2023-09-17"
+      },
+      {
+        "id": "room-ff28be90d985",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-ff28be90d985-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-ff28be90d985-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-ff28be90d985-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-ff28be90d985-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-ff28be90d985-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "A row of suspended steel studs drops below the exposed ductwork above the kitchen.",
+        "caption": "The framing extends out over the future counter.",
+        "desktop": [
+          48,
+          50
+        ],
+        "mobile": [
+          48,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "During · 26 Sept 2023",
+        "view": "steel",
+        "date": "2023-09-26"
+      },
+      {
+        "id": "room-ff3c4c5c49ee",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-ff3c4c5c49ee-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-ff3c4c5c49ee-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-ff3c4c5c49ee-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-ff3c4c5c49ee-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-ff3c4c5c49ee-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "The new white bulkhead curves over the service opening. Taped joints trace its radius above a red lift.",
+        "caption": "Drywall wraps the corner above the counter.",
+        "desktop": [
+          44,
+          46
+        ],
+        "mobile": [
+          44,
+          46
+        ],
+        "state": "cleared",
+        "chapter": "During · 17 Oct 2023",
+        "view": "curve",
+        "date": "2023-10-17"
+      },
+      {
+        "id": "room-4d533ebb4f12",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-4d533ebb4f12-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-4d533ebb4f12-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-4d533ebb4f12-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-4d533ebb4f12-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-4d533ebb4f12-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "A dark finish on the curved bulkhead contrasts with the white kitchen walls below it.",
+        "caption": "The same curve in charcoal.",
+        "desktop": [
+          47,
+          45
+        ],
+        "mobile": [
+          47,
+          45
+        ],
+        "state": "cleared",
+        "chapter": "During · 26 Oct 2023",
+        "view": "paint",
+        "date": "2023-10-26"
+      },
+      {
+        "id": "room-b3aa96514cd7",
+        "originalWidth": 1980,
+        "originalHeight": 3520,
+        "variants": [
+          {
+            "file": "assets/stories/room-b3aa96514cd7-160.webp",
+            "width": 160,
+            "height": 285
+          },
+          {
+            "file": "assets/stories/room-b3aa96514cd7-540.webp",
+            "width": 540,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-b3aa96514cd7-860.webp",
+            "width": 860,
+            "height": 1529
+          },
+          {
+            "file": "assets/stories/room-b3aa96514cd7-1280.webp",
+            "width": 1280,
+            "height": 2276
+          },
+          {
+            "file": "assets/stories/room-b3aa96514cd7-1463.webp",
+            "width": 1463,
+            "height": 2601
+          }
+        ],
+        "alt": "Rounded wooden shelves turn the end of the counter below the charcoal bulkhead.",
+        "caption": "Three tiers of wood follow the curve overhead.",
+        "desktop": [
+          46,
+          69
+        ],
+        "mobile": [
+          46,
+          69
+        ],
+        "state": "cleared",
+        "chapter": "During · 29 Oct 2023",
+        "view": "shelves",
+        "date": "2023-10-29"
+      },
+      {
+        "id": "room-684fb823c0f3",
+        "originalWidth": 3024,
+        "originalHeight": 4032,
+        "variants": [
+          {
+            "file": "assets/stories/room-684fb823c0f3-160.webp",
+            "width": 160,
+            "height": 213
+          },
+          {
+            "file": "assets/stories/room-684fb823c0f3-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/room-684fb823c0f3-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/room-684fb823c0f3-1280.webp",
+            "width": 1280,
+            "height": 1707
+          },
+          {
+            "file": "assets/stories/room-684fb823c0f3-1950.webp",
+            "width": 1950,
+            "height": 2600
+          }
+        ],
+        "alt": "Glass panels sit on the counter beneath a row of white and red hexagons.",
+        "caption": "Fitting the glass above the serving line.",
+        "desktop": [
+          49,
+          55
+        ],
+        "mobile": [
+          49,
+          55
+        ],
+        "state": "cleared",
+        "chapter": "During · 31 Oct 2023",
+        "view": "glass",
+        "date": "2023-10-31"
+      },
+      {
+        "id": "room-ef93ab8e99bf",
+        "originalWidth": 4032,
+        "originalHeight": 3024,
+        "variants": [
+          {
+            "file": "assets/stories/room-ef93ab8e99bf-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-ef93ab8e99bf-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-ef93ab8e99bf-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-ef93ab8e99bf-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-ef93ab8e99bf-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "The screens and hexagons above the menu are lit while the glass remains under protective sheeting.",
+        "caption": "The first menu boards light up above the covered counter.",
+        "desktop": [
+          56,
+          47
+        ],
+        "mobile": [
+          56,
+          47
+        ],
+        "state": "cleared",
+        "chapter": "During · 4 Nov 2023",
+        "view": "lights",
+        "date": "2023-11-04"
       },
       {
         "id": "room-da39bd8c6884",
@@ -2384,18 +2828,20 @@
             "height": 1500
           }
         ],
-        "alt": "A strip of warm light picks out the patterned counter front below the dessert display.",
-        "caption": "Light beneath the serving ledge",
+        "alt": "Light under the white ledge reveals the relief of the tile across the front of the coffee bar.",
+        "caption": "Warm light picks out the small hexagonal tiles.",
         "desktop": [
-          50,
-          50
+          48,
+          61
         ],
         "mobile": [
-          50,
-          50
+          48,
+          61
         ],
         "state": "cleared",
-        "chapter": "After"
+        "chapter": "After · 17 Nov 2023",
+        "view": "ledge",
+        "date": "2023-11-17"
       },
       {
         "id": "room-5b265af4a1d7",
@@ -2428,20 +2874,254 @@
             "height": 1500
           }
         ],
-        "alt": "The orange Mr. Puffs lettering glows above the London shop windows.",
-        "caption": "The illuminated storefront at night",
+        "alt": "An illuminated Mr. Puffs Dessert Bar sign above the entrance, with counter seating visible through the window.",
+        "caption": "The shop from outside on a November evening.",
         "desktop": [
-          48,
-          46
+          50,
+          49
         ],
         "mobile": [
-          48,
-          46
+          50,
+          49
         ],
         "state": "cleared",
-        "chapter": "After"
+        "chapter": "After · 18 Nov 2023",
+        "view": "front",
+        "date": "2023-11-18"
+      },
+      {
+        "id": "room-c32ad8ea04c5",
+        "originalWidth": 2048,
+        "originalHeight": 1536,
+        "variants": [
+          {
+            "file": "assets/stories/room-c32ad8ea04c5-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-c32ad8ea04c5-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-c32ad8ea04c5-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-c32ad8ea04c5-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-c32ad8ea04c5-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "A pair of stools sits at the illuminated ledge, next to the rounded timber shelves.",
+        "caption": "Two seats at the coffee bar.",
+        "desktop": [
+          50,
+          57
+        ],
+        "mobile": [
+          50,
+          57
+        ],
+        "state": "cleared",
+        "chapter": "After · 21 Mar 2025",
+        "view": "bar",
+        "date": "2025-03-21"
+      },
+      {
+        "id": "room-571300e73a6c",
+        "originalWidth": 2048,
+        "originalHeight": 1536,
+        "variants": [
+          {
+            "file": "assets/stories/room-571300e73a6c-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-571300e73a6c-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-571300e73a6c-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-571300e73a6c-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-571300e73a6c-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "Low chairs and small tables stand beneath two tall wood-framed mirrors, beside a window-height counter.",
+        "caption": "The seating area reflects the lights across the room.",
+        "desktop": [
+          52,
+          54
+        ],
+        "mobile": [
+          52,
+          54
+        ],
+        "state": "cleared",
+        "chapter": "After · 21 Mar 2025",
+        "view": "seating",
+        "date": "2025-03-21"
+      },
+      {
+        "id": "room-60e5ca72f693",
+        "originalWidth": 2048,
+        "originalHeight": 1536,
+        "variants": [
+          {
+            "file": "assets/stories/room-60e5ca72f693-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-60e5ca72f693-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-60e5ca72f693-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-60e5ca72f693-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-60e5ca72f693-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "The long glass service counter leads back to the windows beneath menu boards and a band of hexagons.",
+        "caption": "Looking along the counter towards the front windows.",
+        "desktop": [
+          51,
+          55
+        ],
+        "mobile": [
+          51,
+          55
+        ],
+        "state": "cleared",
+        "chapter": "After · 21 Mar 2025",
+        "view": "line",
+        "date": "2025-03-21"
+      },
+      {
+        "id": "room-9fbd3072b820",
+        "originalWidth": 2048,
+        "originalHeight": 1536,
+        "variants": [
+          {
+            "file": "assets/stories/room-9fbd3072b820-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-9fbd3072b820-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-9fbd3072b820-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-9fbd3072b820-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-9fbd3072b820-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "A clear screen runs the length of the white work surface with a row of inset pans below.",
+        "caption": "A closer look at the glass and inset pans.",
+        "desktop": [
+          56,
+          61
+        ],
+        "mobile": [
+          56,
+          61
+        ],
+        "state": "cleared",
+        "chapter": "After · 21 Mar 2025",
+        "view": "service",
+        "date": "2025-03-21"
+      },
+      {
+        "id": "room-ce8a0f1bd5af",
+        "originalWidth": 2048,
+        "originalHeight": 1536,
+        "variants": [
+          {
+            "file": "assets/stories/room-ce8a0f1bd5af-160.webp",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/room-ce8a0f1bd5af-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/room-ce8a0f1bd5af-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/room-ce8a0f1bd5af-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/room-ce8a0f1bd5af-2000.webp",
+            "width": 2000,
+            "height": 1500
+          }
+        ],
+        "alt": "Open storage beneath the point of sale keeps supplies accessible from the staff side of the counter.",
+        "caption": "The view from behind the register.",
+        "desktop": [
+          52,
+          50
+        ],
+        "mobile": [
+          52,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "After · 21 Mar 2025",
+        "view": "till",
+        "date": "2025-03-21"
       }
-    ]
+    ],
+    "storyLayout": "london",
+    "storyType": "Build timeline"
   },
   {
     "slug": "spice-bar",

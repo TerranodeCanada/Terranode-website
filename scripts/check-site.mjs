@@ -42,6 +42,9 @@ const titles = new Set();
 const photos = new Set();
 for (const [file, html] of Object.entries(pages)) {
   const nav = html.match(/<nav id="main-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
+  const menuPhoto = nav.match(/<div class="svc-photo">([\s\S]*?)<\/div>/)?.[1] || '';
+  assert.match(menuPhoto, /src="assets\/people\/field-team-640\.webp"/, file+' Services team portrait');
+  assert.doesNotMatch(menuPhoto, /Atithi|Scarborough|rooms\/tile-/, file+' no previous project caption in Services');
   assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),navOrder, file+' navigation');
   assert.ok(html.includes('data-mode="release"') && !/data-test|test-receipt|fail-test|method="dialog"|[?&]test=/i.test(html), file+' production only');
   const project = catalogSeed.find(item => item.slug + '.html' === file);
@@ -269,6 +272,21 @@ for (const page of projectPages) {
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+  if (record.storyLayout==='london') {
+    assert.equal(page, 'mr-puffs-london.html');
+    const photos = photoList(record);
+    const scenes = [...site.matchAll(/data-scenes="([^"]+)"/g)].map(m => m[1].split(' '));
+    assert.equal(scenes.length, 7);
+    assert.ok(scenes.every(scene => scene.length === 3));
+    assert.deepEqual(scenes.flat().sort(), photos.map(p => p.view).sort(), 'Each London shot plays once');
+    assert.deepEqual(photos.slice(0,3).map(p => p.view), ['empty','install','room']);
+    assert.equal(cover(record).id, photos[2].id);
+    assert.equal(record.seo.share, cover(record).id);
+    assert.equal(scenes.at(-1)[0], cover(record).view);
+    assert.ok(photos.slice(4).every((p,i) => p.date >= photos[i+3].date), 'London photo essay in date order');
+    assert.doesNotMatch(site, /photos\.google\.com|googleusercontent\.com|\bIMG_\d{4}\b/i);
+    execFileSync(process.execPath,['--check',resolve(dist,'london.js')]);
+  }
   if (record.storyLayout==='windsor') {
     assert.equal(page, 'jimmy-johns.html');
     assert.deepEqual(photoList(record).map(p=>p.view),

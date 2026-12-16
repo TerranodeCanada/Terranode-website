@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { windsorStory } from './windsor.mjs';
+import { londonStory } from './london.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
 export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
@@ -141,6 +142,9 @@ function chapterGallery(project, services) {
   if (project.storyLayout === 'windsor' && typeof windsorStory === 'function') {
     return windsorStory(project, photos, { image, escape, glyph }) + scope;
   }
+  if (project.storyLayout === 'london' && typeof londonStory === 'function') {
+    return londonStory(project, photos, { image, escape, glyph }) + scope;
+  }
   const groups = [];
   for (const photo of photos) {
     if (groups.at(-1)?.title !== photo.chapter) groups.push({title:photo.chapter, images:[]});
@@ -250,7 +254,8 @@ function projectMetadata(html, project, templateSlug) {
     const story = ordered.length && ordered.every(p=>p.chapter);
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
-    html = preload(html,story ? ordered[0] : cover(project),story ? sizes : projectSizes);
+    if (project.storyLayout === 'london') html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
+    else html = preload(html,story ? ordered[0] : cover(project),story ? sizes : projectSizes);
     if(story) html=html.replace(/class="project (?:text-story|overlay|aside)"/,'class="project chronological"');
     else html=html.replace(/class="project (?:text-story|chronological)"/,'class="project overlay"');
   } else {
@@ -411,7 +416,12 @@ export function renderCatalog(projects, dir = siteRoot) {
     const templateSlug = template.match(/<body data-page="([^"]+)"/)[1];
     const page = section(section(template,'project-gallery',gallery(project,services.get(project.slug))),'related-projects',related(project,projects,services));
     let html = withStyles(projectMetadata(page,project,templateSlug))
-      .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '');
+      .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '')
+      .replace(/<!-- london-assets -->[\s\S]*?<!-- \/london-assets -->/g, '');
+    if (project.storyLayout === 'london') {
+      if (project.slug !== 'mr-puffs-london') throw new Error('The London feature belongs to Mr. Puffs only.');
+      html = html.replace('</head>', '<!-- london-assets --><link rel="stylesheet" href="london.css?v=1"><script defer src="london.js?v=1"></script><!-- /london-assets --></head>');
+    }
     if (project.storyLayout === 'windsor') {
       if (project.slug !== 'jimmy-johns') throw new Error('The Windsor feature belongs to Jimmy John’s only.');
       html = html.replace('</head>', '<!-- windsor-assets --><link rel="stylesheet" href="windsor.css?v=1"><script defer src="windsor.js?v=1"></script><!-- /windsor-assets --></head>');
