@@ -4337,49 +4337,44 @@
       },
       {
         "id": "web-915b17353d9a4c0da5fe4a46",
-        "alt": "An illuminated restaurant sign and glass storefront stand above snow at night.",
+        "alt": "Winter evening rendering of Jabbarbhai Biriyani with diners visible through the warmly lit storefront beneath its turquoise and white sign.",
         "desktop": [
-          50,
+          52,
           50
         ],
         "mobile": [
-          50,
+          52,
           50
         ],
-        "originalWidth": 5712,
-        "originalHeight": 4284,
-        "caption": "Illuminated storefront at night",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "caption": "Storefront on a winter evening (rendering)",
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/published/jabbarbhai-biriyani-web-915b17353d9a4c0da5fe4a46-160.jpg",
+            "file": "assets/stories/room-70cb1b2e841c-160.webp",
             "width": 160,
-            "height": 120
+            "height": 90
           },
           {
-            "file": "assets/published/jabbarbhai-biriyani-web-915b17353d9a4c0da5fe4a46-540.jpg",
+            "file": "assets/stories/room-70cb1b2e841c-540.webp",
             "width": 540,
-            "height": 405
+            "height": 304
           },
           {
-            "file": "assets/published/jabbarbhai-biriyani-web-915b17353d9a4c0da5fe4a46-860.jpg",
+            "file": "assets/stories/room-70cb1b2e841c-860.webp",
             "width": 860,
-            "height": 645
+            "height": 484
           },
           {
-            "file": "assets/published/jabbarbhai-biriyani-web-915b17353d9a4c0da5fe4a46-1280.jpg",
+            "file": "assets/stories/room-70cb1b2e841c-1280.webp",
             "width": 1280,
-            "height": 960
+            "height": 720
           },
           {
-            "file": "assets/published/jabbarbhai-biriyani-web-915b17353d9a4c0da5fe4a46-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          },
-          {
-            "file": "assets/atelier/snow-2340.avif",
-            "width": 2340,
-            "height": 1755
+            "file": "assets/stories/room-70cb1b2e841c-1672.webp",
+            "width": 1672,
+            "height": 941
           }
         ],
         "chapter": "Opening"
