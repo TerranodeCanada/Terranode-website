@@ -272,24 +272,47 @@
   .home .opener .label{margin-bottom:2.6svh}
   .home .hero-links{margin-top:3svh}
 }
+.entrance{display:none}
 @media screen and (prefers-reduced-motion:no-preference){
- .home .sequence.moving .hero .passage,.home .passage:before,.home .passage:after{position:absolute;inset:0;pointer-events:none}
- .home .sequence.moving .hero .passage{z-index:4;background:conic-gradient(from 30deg at 32% 51%,#f6ebd9,#b49d83,#9d8265,#f6efdf,#bea488,#fbf7ed,#f6ebd9)}
- .home .passage:before{content:"";clip-path:var(--lip);background:#ac6b49}
- .home .passage svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
- .home .passage:after{content:"";clip-path:var(--edge);background:radial-gradient(ellipse at 36% 47%,var(--wash),transparent 68%),var(--finish)}
- .home .sequence.moving .hero-base,.home .sequence.moving .hero .opener{opacity:var(--hero-copy,1)}
- .home .sequence.moving .hero{position:sticky;top:0;opacity:var(--scene,1)}
- /* Share a sticky origin. The spacer preserves the normal document length. */
- .home .sequence.moving .study{position:sticky;top:0;margin-top:calc(-1 * var(--travel));scroll-margin-top:calc(-1 * (var(--travel) + var(--top) + 1.3rem))}
+ /* The counter stays in normal flow. Its height lets the end of the
+    sticky scene hand off to the next project even on a short screen. */
  .home .sequence.moving:after{content:"";display:block;height:var(--travel)}
- .home .sequence.moving .study:before{opacity:var(--paper-in,0)}
- .home .sequence.moving .study .maquette{opacity:var(--model-in,0);transform:translateY(var(--lift,0px))}
- .home .sequence.moving .study-copy{opacity:var(--copy-in,0);transform:translateY(var(--copy-lift,0px))}
- .home .sequence.moving .model-bar{opacity:var(--bar-in,0)}
- .home .sequence.moving .study-copy:focus-within{opacity:1}
- .home .sequence.moving .hero .slides{transform:scale(var(--dolly,1));transform-origin:34% 52%;opacity:var(--photo-light,1)}
- @media(max-aspect-ratio:1/1){.home .sequence.moving .hero .slides{transform-origin:50% 8%}}
+ .home .moving .walk-stage{position:sticky;top:0;isolation:isolate;overflow:clip}
+ .home .sequence.moving .hero,.home .moving .entrance{position:absolute;inset:0;width:100%;height:100svh;min-height:0}
+ .home .moving .entrance{display:block;z-index:2;pointer-events:none}
+ .home .moving .entrance[hidden]{display:none}
+ .home .sequence.moving .hero{z-index:3;background:transparent}
+ .home .moving .inside .hero{visibility:hidden}
+ .home .sequence.moving .started .slides,.home .sequence.moving:not(.changing) .started .opener{animation:none}
+ .home .moving .hero .slides{background:transparent}
+ .home .moving .hero .slides:before{content:"";position:absolute;inset:0;background:#141914;opacity:var(--photo,1);pointer-events:none}
+ .home .moving .slides img.active{opacity:var(--photo,1)}
+ .home .moving .hero .slides:after{opacity:var(--shade,1)}
+ .home .moving .hero .opener,.home .moving .hero-base{opacity:var(--hero-copy,1)}
+ .home .moving .hero .opener{transform:translateY(calc((var(--hero-copy,1) - 1) * 27px))}
+ .home .mast.touring{opacity:var(--nav-in,1);transform:translateY(calc((var(--nav-in,1) - 1) * 14px))}
+ .home .moving .study{min-height:100svh;z-index:1}
+ .home .moving .study:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 48% 46%,#ffe2aa0c 3%,#ffe2aa45 29%,#ffdc9e 79%);opacity:var(--wash-in,0)}
+ .home .moving .study .model-view{transform:var(--pose,none);transform-origin:50% 50%}
+ .home .moving .walk-stage:not(.arrived) .study{pointer-events:none}
+ .home .moving .study-copy{opacity:var(--copy-in,0);transform:translateY(calc((1 - var(--copy-in,0)) * 17px))}
+ .home .moving .model-bar{opacity:var(--bar-in,0)}
+ @media(max-aspect-ratio:1/1){
+  .home .moving .study{gap:clamp(1rem,3svh,2rem);padding:calc(var(--top) + 2.4svh) var(--g) 2svh}
+  .home .moving .model-view{height:clamp(12rem,39svh,52vw)}
+  .home .moving .model-bar{margin-top:.5rem}
+  .home .moving .study-copy h2{font-size:clamp(2.4rem,6svh,4rem)}
+  .home .moving .study-copy p:not(.label){margin-top:1.5svh;max-width:38ch}
+  .home .moving .study-copy .label{margin-bottom:1.25svh}
+  .home .moving .study-copy .text-link{margin-top:1.5svh}
+ }
+ @media(max-aspect-ratio:1/1) and (max-height:690px){
+  .home .moving .model-view{height:30svh;min-height:0}
+  .home .moving .study-copy p:not(.label){font-size:.88rem}
+  .home .moving .study-copy h2{font-size:2.25rem}
+  .home .moving .model-bar{gap:.35rem;font-size:.75rem}
+ }
+
  .home .sequence .hero .opener{animation:intro-type .9s .1s var(--ease) backwards}
  .home .sequence .hero .slides{animation:intro-space 1.35s var(--ease)}
  .home .sequence .model-link .cube{animation:turn 1.3s var(--ease)}

@@ -1,6 +1,6 @@
 /* Controls and layout stay on the page. Model construction, shader setup
    and drawing use a worker where transferable WebGL is available. */
-const source=new URL('./counter.js?v=3',import.meta.url);
+const source=new URL('./counter.js?v=4',import.meta.url);
 async function connect(image,onLoss){
   const canvas=document.createElement('canvas');
   if(canvas.transferControlToOffscreen && window.Worker && window.createImageBitmap){
@@ -89,7 +89,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     if(!w||!h||retired)return;
     // Bound fill cost on Retina displays without reallocating buffers as
     // scrolling starts and stops. Keep the larger budget for inspection.
-    const pixels=screen.open ? 3500000 : 1500000;
+    const pixels=screen.open ? 3500000 : 1900000;
     const density=Math.min(2.5,Math.max(1.25,devicePixelRatio),2000/w,1750/h,Math.sqrt(pixels/(w*h)));
     const x=Math.round(w*density),y=Math.round(h*density);
     if(width===x&&height===y&&ratio===w/h)return;
