@@ -48,7 +48,7 @@
     root.dataset.theme=mode;
     all('[data-theme-set]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.themeSet===mode));
     $('.system')?.setAttribute('aria-pressed',theme==='system');
-    const tag=$('[name=theme-color]');if(tag)tag.content=mode==='dark'?'#15241e':'#f5f2e9';
+    const tag=$('[name=theme-color]');if(tag)tag.content=mode==='dark'?'#26352f':'#d8c8b5';
   }
   prefers.addEventListener?.('change',()=>appearance());
   const setPosition=()=>$('.mast')?.classList.toggle('scrolled',scrollY>16);

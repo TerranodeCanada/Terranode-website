@@ -330,7 +330,14 @@ for (const image of sources.images) {
 }
 const css = readFileSync(resolve(dist,'rooms.css'),'utf8');
 assert.ok(css.includes('prefers-reduced-motion') && css.includes(':focus-visible'), 'Motion and focus support');
-assert.ok(css.includes('--clay:#93472e') && css.includes('--chalk:#f5f2e9') && css.includes('--pine:#26352f') && css.includes('--clay:#edb298'), 'Light and dark Terranode palette');
+for (const token of ['--chalk:#f5f2e9','--pine:#26352f','--paper:#d8c8b5','--paper:#26352f','--clay:#77321f','--clay:#edb298']) {
+  assert.ok(css.includes(token), 'Terranode palette '+token);
+}
+for (const stone of ['sandstone','basalt']) {
+  const asset = 'assets/limestone-'+stone+'.webp';
+  assert.ok(css.includes(asset) && statSync(resolve(dist,asset)).size < 100000, 'Lightweight limestone surface '+stone);
+}
+assert.match(css, /body\{[^}]*background:var\(--finish\)/, 'Limestone page background');
 for(const [,asset] of css.matchAll(/url\((assets\/[^)]+)\)/g)) assert.ok(existsSync(resolve(dist,asset)), asset);
 const runtime = readFileSync(resolve(dist,'rooms.js'),'utf8');
 assert.ok(!/testReceipt|data-test|terranodeReview|fail-test/.test(runtime));

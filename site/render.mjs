@@ -325,7 +325,7 @@ function projectMetadata(html, project, templateSlug) {
   return html;
 }
 
-const publicScript = html => html.replace(/rooms\.js\?v=(?:5|6|7)\b/g,'rooms.js?v=8');
+const publicScript = html => html.replace(/rooms\.js\?v=[5-9]\b/g,'rooms.js?v=10').replace(/rooms\.css\?v=[56]\b/g,'rooms.css?v=7');
 const portfolioRules = readFileSync(new URL('../dist/portfolio.css',import.meta.url),'utf8').trim();
 const withStyles = html => publicScript(html.replace(/<link rel="stylesheet" href="portfolio\.css\?v=1">|<style id="portfolio-style">[\s\S]*?<\/style>/g,'')
   .replace('</head>',()=>'<style id="portfolio-style">'+portfolioRules+'</style></head>'));

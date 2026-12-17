@@ -3,7 +3,7 @@
 .home{--sienna:#b66a4e;--stage:#161a17;--tray:clamp(4.7rem,9.2svh,10rem)}
 .home .bar{gap:1.5vw}
 .home .mast .ask{transition:background-color .22s}
-.home .sequence{isolation:isolate;position:relative;background:var(--sheet)}
+.home .sequence{isolation:isolate;position:relative;background:var(--finish)}
 .home .hero{isolation:isolate;min-height:max(40rem,100svh);padding:calc(var(--top) + 2rem) var(--g) calc(var(--tray) + 2rem);background:var(--stage);color:var(--chalk);overflow:hidden}
 .home .slides{background:#141914;perspective:130vw;perspective-origin:50% 52%;isolation:isolate}
 .home .slides img{pointer-events:none;user-select:none;backface-visibility:hidden;transition:none;object-position:50% 46%;width:100%;height:100%;object-fit:cover}
@@ -44,7 +44,7 @@
 .home .slide-nav button:active{scale:.95}
 .home .slide-nav svg{width:42%;height:auto}
 .home .study{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:5vw;align-items:center;padding:calc(var(--top) + 2.8rem) var(--g) 6vw;min-height:94svh;outline:none;scroll-margin-top:calc(-1 * var(--top) - 1.3rem)}
-.study:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 36% 40%,var(--paper),transparent 65%),var(--sheet);z-index:-1}
+.study:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 36% 40%,var(--wash),transparent 65%),var(--finish);z-index:-1}
 .study-copy h2,.home .closer h2,.home .selection h2,.home .people h2,.home .offering h2{font-size:clamp(3.55rem,5.95vw,11rem);line-height:.97}
 .study-copy h2 em,.home .closer em,.selection em,.home .people em,.home .offering em{color:var(--clay)}
 .study-copy p:not(.label){max-width:35ch}
@@ -93,7 +93,7 @@
 .home .people .frame img{object-position:50% 91%}
 .home .people>div+div{padding:4.5vw var(--g) 4.5vw 0}
 .home .people>div+div p{max-width:35ch}
-.home .invite,.home footer,.home .word-wrap{background:var(--pine);color:var(--chalk)}
+.home .invite,.home footer,.home .word-wrap{background:var(--inverse);color:var(--chalk)}
 .home .invite{padding:clamp(4rem,7.5vw,12rem) var(--g) clamp(3rem,5.6vw,8rem)}
 .home .invite .solid{background:var(--chalk);color:var(--pine);border-color:transparent}
 .home .invite .solid:hover{background:#914c36;color:white}
@@ -277,7 +277,7 @@
  .home .sequence.moving .hero .passage{z-index:4;background:conic-gradient(from 30deg at 32% 51%,#f6ebd9,#b49d83,#9d8265,#f6efdf,#bea488,#fbf7ed,#f6ebd9)}
  .home .passage:before{content:"";clip-path:var(--lip);background:#ac6b49}
  .home .passage svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
- .home .passage:after{content:"";clip-path:var(--edge);background:radial-gradient(ellipse at 36% 47%,var(--paper),var(--sheet) 68%)}
+ .home .passage:after{content:"";clip-path:var(--edge);background:radial-gradient(ellipse at 36% 47%,var(--wash),transparent 68%),var(--finish)}
  .home .sequence.moving .hero-base,.home .sequence.moving .hero .opener{opacity:var(--hero-copy,1)}
  .home .sequence.moving .hero{position:sticky;top:0;opacity:var(--scene,1)}
  /* Share a sticky origin. The spacer preserves the normal document length. */
@@ -331,7 +331,7 @@
 }
 .home .expand-room{position:absolute;top:0;right:0;z-index:2}
 .expand-room svg,.exit-room svg{fill:none;stroke:currentColor;stroke-width:1.5;width:19px}
-.home .room-inspector{width:100vw;height:100dvh;max-height:none;max-width:none;padding:max(1.15rem,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(1.4rem,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));inset:0;background:radial-gradient(ellipse at 50% 44%,var(--paper) 12%,var(--sheet) 86%);color:var(--ink);border:0;overscroll-behavior:contain;overflow:hidden}
+.home .room-inspector{width:100vw;height:100dvh;max-height:none;max-width:none;padding:max(1.15rem,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(1.4rem,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));inset:0;background:radial-gradient(ellipse at 50% 44%,var(--wash) 12%,transparent 86%),var(--finish);color:var(--ink);border:0;overscroll-behavior:contain;overflow:hidden}
 .home .room-inspector[open]{display:flex;flex-direction:column;gap:.5rem}
 .home .room-inspector::backdrop{background:var(--sheet)}
 .home .room-inspector .maquette{display:flex;flex:1;min-height:0;flex-direction:column;width:100%}
