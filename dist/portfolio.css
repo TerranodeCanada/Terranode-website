@@ -47,7 +47,7 @@ html:not(.js) .archive-controls { display: none; }
   .plate[data-key=jimmy-johns] .panorama img:only-child { display: block; }
 }
 
-.summary-frame { display: grid; align-items: center; padding: clamp(1.15rem, 4vw, 4rem); color: var(--ink); background: var(--sheet); border-block: 1px solid var(--line); }
+.summary-frame { display: grid; align-items: center; padding: clamp(1.15rem, 4vw, 4rem); color: var(--ink); background: var(--panel); border-block: 1px solid var(--line); }
 .card-summary { max-width: 36ch; margin: 0; font: clamp(1.15rem, 2.1vw, 2.25rem)/1.24 var(--type); }
 .list .summary-frame { display: none; }
 .list .card:has(.summary-frame) .card-line { grid-column: 2; }
@@ -110,7 +110,7 @@ html:not(.js) .reel, .js .portfolio:not(.overlay) .reel { display:none }
 .story-top p { text-align:right }
 .story-top a { gap:.5rem; color:var(--clay); white-space:nowrap; min-height:44px }
 .story-head h1 { font-size:clamp(3rem,6.5vw,10rem); line-height:1.02; text-wrap:initial }
-.chapters { position:sticky; top:var(--top); z-index:5; gap:clamp(1rem,4vw,5rem); border-block:1px solid var(--line); background:var(--paper) }
+.chapters { position:sticky; top:var(--top); z-index:5; gap:clamp(1rem,4vw,5rem); border-block:1px solid var(--line); background:var(--finish) }
 .chapters a { min-height:3.8rem; gap:.65em; font-size:var(--small); color:var(--quiet); padding:.4rem 0; position:relative }
 .chapters a:last-child { margin-left:auto }
 .chapters a span { color:var(--clay); font-size:.78em; font-variant-numeric:tabular-nums }

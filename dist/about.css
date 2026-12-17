@@ -127,7 +127,7 @@
   display: grid;
   grid-template-columns: 52% 48%;
   align-items: center;
-  background: var(--sheet);
+  background: var(--panel);
 }
 .conversation .frame { aspect-ratio: 1.22; width: 100%; }
 .conversation-copy { padding: clamp(3rem, 5.25vw, 8rem) var(--g); }
