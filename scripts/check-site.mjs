@@ -34,7 +34,7 @@ const projectPages = catalogSeed.map(project=>project.slug+'.html');
 assert.equal(files.length, 17+projectPages.length, 'Shared site pages and current construction projects');
 for (const html of Object.values(pages)) assert.ok(!/chatgpt|openai|siwc/i.test(html), 'Pages have no ChatGPT runtime requirement');
 const shareImage = 'terranode-a-square-of-sun-bb1f2f22.jpg';
-const shareAlt = 'Architectural rendering of the Terranode T as a stone entrance with a terracotta square and sunlit sandstone stairs.';
+const shareAlt = 'A stone entrance shaped like the Terranode T frames a terracotta square and sunlit sandstone stairs.';
 assert.ok(createHash('sha256').update(readFileSync(resolve(dist, shareImage))).digest('hex').startsWith('bb1f2f2205144178'));
 const navOrder = ['index.html','work.html','services.html','restaurant-construction.html','commercial-interiors.html','preconstruction.html','project-management.html','residential-renovations.html','field-notes.html','about.html','team.html','start.html'];
 const descriptions = new Set();

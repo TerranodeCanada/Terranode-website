@@ -287,7 +287,7 @@ function projectMetadata(html, project, templateSlug) {
   const share = photo ? src(photo,1280) : {file:'terranode-a-square-of-sun-bb1f2f22.jpg',width:1200,height:630};
   const width = share.width;
   const height = share.height || Math.round(width * photo.originalHeight / photo.originalWidth);
-  const alt = photo?.alt || 'Architectural rendering of the Terranode T as a stone entrance with a terracotta square and sunlit sandstone stairs.';
+  const alt = photo?.alt || 'A stone entrance shaped like the Terranode T frames a terracotta square and sunlit sandstone stairs.';
   if (photo) {
     const ordered = photoList(project);
     const story = ordered.length && ordered.every(p=>p.chapter);
