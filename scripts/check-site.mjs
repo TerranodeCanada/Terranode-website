@@ -129,12 +129,19 @@ assert.equal((gateway.match(/href="https:\/\/script\.google\.com\//g) || []).len
 assert.match(gateway, /href="start\.html">Client enquiry<\/a>/, 'Separate route for clients');
 assert.doesNotMatch(gateway, /<form\b/, 'The team gateway never asks for credentials');
 for (const [file, expected] of Object.entries(teamPhotos)) {
-  const shots = [...pages[file].matchAll(/<img [^>]*data-shot="([\w-]+)"[^>]*src="assets\/people\/([\w-]+)-\d+\.webp"/g)];
-  assert.deepEqual(shots.map(m => m[1]), expected, file + ' team placements');
-  assert.deepEqual(shots.map(m => m[2]), expected, file + ' team assets');
+  const shots = [...pages[file].matchAll(/<img [^>]*data-shot="([\w-]+)"[^>]*src="assets\/(people|rooms)\/([\w-]+)-\d+\.webp"/g)];
+  const team = shots.filter(m => m[2] === 'people' || m[3] === 'founders');
+  assert.deepEqual(team.map(m => m[1]), expected, file + ' team placements');
+  const assets = expected.map(name => ['conversation', 'enquiry'].includes(name) ? 'rooms/founders' : 'people/' + name);
+  assert.deepEqual(team.map(m => m[2] + '/' + m[3]), assets, file + ' team assets');
 }
-for (const html of Object.values(pages)) {
-  assert.doesNotMatch(html, /assets\/rooms\/(founders|talk|sticker|drawings)-|photos\.google\.com/, 'No superseded team shots or private album links');
+for (const [file, html] of Object.entries(pages)) {
+  assert.doesNotMatch(html, /assets\/rooms\/(talk|sticker|drawings)-|assets\/people\/(conversation|enquiry)-|photos\.google\.com/, 'No superseded team shots or private album links');
+  if (file === 'index.html' || file === 'start.html') {
+    for (const width of [540, 860, 1280, 1680, 1800]) {
+      assert.ok(html.includes('assets/rooms/founders-' + width + '.webp ' + width + 'w'), file + ' uses the founders with the floor plan at ' + width);
+    }
+  } else assert.ok(!html.includes('assets/rooms/founders-'), file + ' unexpected portrait');
 }
 const sitemap = readFileSync(resolve(dist, 'sitemap.xml'), 'utf8');
 const indexedPages = files.filter(file => !['change-request.html', 'team.html'].includes(file));

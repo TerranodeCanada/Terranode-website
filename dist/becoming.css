@@ -87,8 +87,8 @@
 .home .featured .card-note{font-size:var(--small);margin-top:.56rem}
 .home .chain-link{margin-top:2.2rem}
 .home .people{grid-template-columns:1.14fr .86fr}
-.home .people .frame{height:auto;aspect-ratio:1.19;min-height:0}
-.home .people .frame img{object-position:50% 52%}
+.home .people .frame{height:auto;aspect-ratio:1.08;min-height:0}
+.home .people .frame img{object-position:50% 91%}
 .home .people>div+div{padding:4.5vw var(--g) 4.5vw 0}
 .home .people>div+div p{max-width:35ch}
 .home .invite,.home footer,.home .word-wrap{background:var(--pine);color:var(--chalk)}
@@ -167,7 +167,7 @@
   .home .split-title .text-link{margin:0}
   .home .featured .card-line{margin-top:.8rem}
   .home .people{grid-template-columns:100%;gap:0}
-  .home .people .frame{aspect-ratio:1.22}
+  .home .people .frame{aspect-ratio:1.08}
   .home .people>div+div{padding:3rem var(--g)}
   .home .invite{padding-top:3.75rem}
   .home .offering{gap:2.5rem}

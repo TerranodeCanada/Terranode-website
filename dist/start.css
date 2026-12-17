@@ -25,7 +25,7 @@
 .invitation em { color: var(--clay); }
 .invitation h1 em { display: block; }
 .invitation figure { margin-top: clamp(1.5rem, 2.2vw, 3.2rem); }
-.invitation .frame { aspect-ratio: 1.36; }
+.invitation .frame { aspect-ratio: 1.09; }
 .invitation figcaption, .contact-links {
   display: flex;
   align-items: center;
@@ -93,5 +93,5 @@
   .contact-links { column-gap: .6rem; }
 }
 @media (max-width:700px) and (max-height:600px) {
-  .invitation .frame { aspect-ratio: 1.48; }
+  .invitation .frame { aspect-ratio: 1.12; }
 }
