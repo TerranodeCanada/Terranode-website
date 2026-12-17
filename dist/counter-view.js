@@ -1,0 +1,301 @@
+/* Controls and layout stay on the page. Model construction, shader setup
+   and drawing use a worker where transferable WebGL is available. */
+const source=new URL('./counter.js?v=3',import.meta.url);
+async function connect(image,onLoss){
+  const canvas=document.createElement('canvas');
+  if(canvas.transferControlToOffscreen && window.Worker && window.createImageBitmap){
+    let worker;
+    try{
+      worker=new Worker(source,{type:'module'});
+      const ready=await new Promise((resolve,reject)=>{
+        worker.onerror=e=>{e.preventDefault();reject(e);};
+        worker.onmessage=({data})=>resolve(data.ready);
+        createImageBitmap(image).then(bitmap=>{
+          const surface=canvas.transferControlToOffscreen();
+          worker.postMessage({canvas:surface,image:bitmap},[surface,bitmap]);
+        }).catch(reject);
+      });
+      if(ready){
+        worker.onerror=onLoss;
+        return {canvas,draw(state,done){
+          worker.onmessage=({data})=>data.lost?onLoss():done(data);
+          worker.postMessage(state);
+        },dispose:()=>worker.terminate()};
+      }
+    }catch{ /* A blocked module worker or unsupported canvas can still use local WebGL. */ }
+    worker?.terminate();
+  }
+  // A transferred canvas cannot be reclaimed by the page.
+  const local=document.createElement('canvas');
+  const {createRenderer}=await import(source.href);
+  const render=createRenderer(local,image,onLoss);
+  if(!render)return null;
+  return {canvas:local,draw:(state,done)=>done(render(state))};
+}
+
+export async function createCounter(study,getProgress,motion,onLoss,image,requestPaint){
+  const output=await connect(image,retire);
+  if(!output){onLoss();return;}
+  const {canvas}=output;
+  const pi=Math.PI;
+  const view=study.querySelector('.model-view');
+  const controls=study.querySelector('.model-bar');
+  const unpack=controls.querySelector('.unpack');
+  const kitchenButton=controls.querySelector('.kitchen');
+  canvas.tabIndex=0;
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label','Mr. Puffs London. A curved oak display between the coffee bar and the glazed serving line, with the open kitchen behind. Drag or use arrow keys to rotate. Home returns to the guest view.');
+  const initial=-.817;
+  let angle=initial,target=initial,layers=0,open=0,cut=0,overhead=0;
+  let progress=getProgress(),width,height,ratio;
+  let drag=null,retired=false,last=0,dirty=false;
+  let zoom=1,panX=0,panY=0;
+  let busy=false,pending=false,visible=false;
+
+  function reveal(){
+    visible=true;
+    view.append(canvas);
+    controls.hidden=false;
+    expand.hidden=false;
+    const still=study.querySelector('.model-still');
+    if(motion.matches || !canvas.animate){still.hidden=true;return;}
+    canvas.animate({opacity:[0,1]},140);
+    still.animate({opacity:[1,0]},140).onfinish=()=>{if(!retired)still.hidden=true;};
+  }
+
+  // At most one frame is being drawn and one can be waiting. Slow devices
+  // jump to the latest pose instead of replaying an old scroll or gesture.
+  function render(){
+    if(busy){pending=true;return;}
+    busy=true;
+    output.draw({width,height,ratio,progress,expanded:screen.open,angle,layers,cut,zoom,panX,panY},result=>{
+      busy=false;
+      if(retired)return;
+      if(!pending&&!dirty){
+        panX=result.panX;
+        panY=result.panY;
+      }
+      // A slow renderer may have a newer pose waiting on every reply.
+      // Start the crossfade on its first frame so it cannot stay hidden.
+      if(!visible)reveal();
+      if(pending){
+        pending=false;
+        render();
+      }
+    });
+  }
+  function size(){
+    const {clientWidth:w,clientHeight:h}=view;
+    if(!w||!h||retired)return;
+    // Bound fill cost on Retina displays without reallocating buffers as
+    // scrolling starts and stops. Keep the larger budget for inspection.
+    const pixels=screen.open ? 3500000 : 1500000;
+    const density=Math.min(2.5,Math.max(1.25,devicePixelRatio),2000/w,1750/h,Math.sqrt(pixels/(w*h)));
+    const x=Math.round(w*density),y=Math.round(h*density);
+    if(width===x&&height===y&&ratio===w/h)return;
+    width=x;height=y;ratio=w/h;
+    request();
+  }
+  function request(){
+    if(!dirty&&!retired){
+      dirty=true;
+      last=performance.now();
+      requestPaint();
+    }
+  }
+  function setProgress(next,time){
+    if(retired)return;
+    if(!screen.open && next!==progress){
+      if(next===0&&!motion.matches&&(target!==initial||angle!==initial||open||overhead||layers||cut)){
+        angle=target=initial;
+        layers=cut=0;
+        mode(0,0,false);
+      }
+      progress=next;
+    }else if(!dirty)return;
+    dirty=false;
+    const elapsed=Math.max(0,time-last);
+    const speed=motion.matches?1:1-Math.exp(-elapsed/137);
+    last=time;
+    const tween=(from,to)=>Math.abs(from-to)<.001?to:from+(to-from)*speed;
+    angle=drag?.rotating?target:tween(angle,target);
+    layers=tween(layers,open);
+    cut=tween(cut,overhead);
+    if(width&&height)render();
+    if(layers!==open||angle!==target||cut!==overhead){
+      dirty=true;
+      requestPaint();
+    }
+  }
+  const observer=new ResizeObserver(size);
+  function retire(){
+    if(retired)return;
+    retired=true;
+    observer.disconnect();
+    output.dispose?.();
+    if(screen.open){screen.close();restore();}
+    expand.remove();screen.remove();
+    onLoss();
+  }
+  function rotate(dir){target+=dir*pi/4;request();}
+  for(const button of controls.querySelectorAll('[data-turn]')){
+    button.addEventListener('click',()=>rotate(Number(button.dataset.turn)));
+  }
+  function mode(split,inside,reset){
+    open=split;overhead=inside;
+    if(zoom!==1)magnify(1);
+    if(reset){
+      const view=inside?-.382:initial;
+      target=view+2*pi*Math.round((angle-view)/(2*pi));
+    }
+    unpack.setAttribute('aria-pressed',String(!!open));
+    unpack.textContent=open?'Bring together':'Separate layers';
+    kitchenButton.setAttribute('aria-pressed',String(!!overhead));
+    kitchenButton.textContent=overhead?'Front view':'Kitchen view';
+    caption.textContent=overhead?'The open kitchen':open?'The steel frame':'The curved counter';
+    request();
+  }
+  unpack.addEventListener('click',()=>mode(1-open,0,!!overhead));
+  kitchenButton.addEventListener('click',()=>mode(0,1-overhead,true));
+  canvas.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==='Home')mode(0,0,true);
+    else if(e.key==='ArrowLeft'||e.key==='ArrowRight')rotate(e.key==='ArrowLeft'?-1:1);
+    else return;
+    e.preventDefault();
+  });
+  // Reuse the live model (including its orientation) in the enlarged view.
+  // Zoom the projection itself so lettering and edges stay sharp.
+  const panel=view.parentElement;
+  const expand=document.createElement('button');
+  expand.hidden=true;
+  expand.type='button';
+  expand.className='expand-room';
+  expand.setAttribute('aria-label','Expand 3D view');
+  expand.setAttribute('aria-haspopup','dialog');
+  expand.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>';
+  panel.append(expand);
+  const screen=document.createElement('dialog');
+  screen.className='room-inspector';
+  screen.setAttribute('aria-label','Mr. Puffs London, 3D walkthrough');
+  screen.innerHTML=`<div class="inspector-head">
+    <p class="label">Mr. Puffs <span>/</span> London, ON</p>
+    <button class="exit-room" type="button" aria-label="Close expanded view" autofocus>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    <h2 class="room-title" aria-live="polite">The curved counter</h2>
+    <div class="lens" role="group" aria-label="Magnification">
+      <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="0" aria-label="Fit entire model">100%</button>
+      <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
+    </div>`;
+  const caption=screen.querySelector('.room-title');
+  const anchor=document.createElement('div');
+  anchor.setAttribute('aria-hidden','true');
+  const lens=screen.querySelector('.lens');
+  const zoomReadout=lens.querySelector('[data-zoom="0"]');
+  const hint=controls.querySelector('span');
+  document.body.append(screen);
+  const touches=new Map();
+  let pinch;
+  function clampPan(){
+    const limit=zoom-1;
+    panX=Math.min(limit,Math.max(-limit,panX));
+    panY=Math.min(limit,Math.max(-limit,panY));
+  }
+  function magnify(level,fx=0,fy=0){
+    const next=Math.max(1,Math.min(3,level));
+    panX=fx+(panX-fx)*next/zoom;
+    panY=fy+(panY-fy)*next/zoom;
+    zoom=next;
+    clampPan();
+    zoomReadout.textContent=Math.round(100*zoom)+'%';
+    lens.querySelector('[data-zoom="-1"]').disabled=zoom<=1;
+    lens.querySelector('[data-zoom="1"]').disabled=zoom>=3;
+    hint.textContent=zoom>1?'Drag to pan':'Drag to rotate';
+    canvas.style.cursor=zoom>1?'move':'';
+    request();
+  }
+  function restore(){
+    if(!anchor.isConnected)return;
+    drag=pinch=null;
+    touches.clear();
+    anchor.replaceWith(panel);
+    magnify(1);
+    if(!retired){
+      expand.focus({preventScroll:true});
+      size();
+    }
+  }
+  expand.addEventListener('click',()=>{
+    if(screen.open)return;
+    anchor.style.height=panel.offsetHeight+'px';
+    panel.before(anchor);
+    screen.insertBefore(panel,lens);
+    screen.showModal();
+    magnify(1);
+    size();
+  });
+  screen.querySelector('.exit-room').addEventListener('click',()=>screen.close());
+  screen.addEventListener('close',restore);
+  function step(dir){
+    const fine=dir>0 ? zoom<1.5 : zoom<=1.5;
+    magnify(dir ? zoom+dir*(fine ? .25 : .5) : 1);
+  }
+  lens.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>step(+b.dataset.zoom)));
+  screen.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(['=','+','-','0'].includes(e.key)){
+      e.preventDefault();
+      step(e.key==='0'?0:e.key==='-'?-1:1);
+    }
+  });
+  function distance(){
+    const [a,b]=touches.values();
+    return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || (!screen.open&&!e.isPrimary))return;
+    canvas.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(screen.open && touches.size===2){
+      const [a,b]=touches.values(),r=canvas.getBoundingClientRect();
+      pinch={d:distance(),z:zoom,x:(a.x+b.x-2*r.left)/r.width-1,y:(a.y+b.y-2*r.top)/r.height-1};
+      drag=null;
+    } else if(touches.size===1){
+      drag={x:e.clientX,y:e.clientY,px:panX,py:panY,yaw:angle,id:e.pointerId};
+    }
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!touches.has(e.pointerId))return;
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch && touches.size===2){
+      magnify(pinch.z*distance()/pinch.d,pinch.x,pinch.y);
+    }else if(drag?.id===e.pointerId){
+      // Let the browser take a vertical swipe without nudging the camera
+      // during the touch events that precede pointercancel.
+      if(!screen.open && e.pointerType==='touch' && !drag.rotating){
+        const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
+        if(Math.max(dx,dy)<6)return;
+        if(dy>=dx){drag=null;return;}
+      }
+      if(zoom>1){
+        panX=drag.px+(e.clientX-drag.x)*2/view.clientWidth;
+        panY=drag.py+(e.clientY-drag.y)*2/view.clientHeight;
+        clampPan();
+      }else{
+        drag.rotating=true;
+        target=drag.yaw-(e.clientX-drag.x)/view.clientWidth*5.2;
+      }
+      request();
+    }
+  });
+  function release(e){
+    touches.delete(e.pointerId);
+    if(touches.size<2)pinch=null;
+    if(drag?.id===e.pointerId)drag=null;
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,release);
+  size();
+  observer.observe(view);
+  return {setProgress};
+}
