@@ -13,7 +13,7 @@
     "narrative": "Look at the wall on either side of the hood. In daylight, fine veins run across a pale surface. With the backlighting on, that same pattern glows amber across the wall and the island.",
     "franchise": false,
     "coverId": "room-227ca6b62373",
-    "placement": "archive",
+    "placement": "selected",
     "rank": 3,
     "seo": {
       "title": "Markham home renovation | Backlit stone kitchen | Terranode",
@@ -241,7 +241,8 @@
         "state": "cleared",
         "chapter": "Lights on"
       }
-    ]
+    ],
+    "homeId": "room-227ca6b62373"
   },
   {
     "slug": "chicknville-windsor",
@@ -256,13 +257,13 @@
     "emphasis": "on the wall.",
     "narrative": "The front windows stayed in place as the old floor came up. Inside, an orange counter wraps the kitchen pass. A red duct overhead follows the mural back towards the windows.",
     "franchise": false,
-    "coverId": "room-f2d3a7e9c830",
+    "coverId": "room-e9bdbcd8e0cd",
     "placement": "selected",
-    "rank": 3,
+    "rank": 4,
     "seo": {
       "title": "Chicknville, Windsor | Restaurant fit-out | Terranode",
       "description": "The front windows stayed in place as the old floor came up. Inside, an orange counter wraps the kitchen pass. A red duct overhead follows the mural back towards the windows.",
-      "share": "room-f2d3a7e9c830"
+      "share": "room-e9bdbcd8e0cd"
     },
     "photos": [
       {
@@ -513,9 +514,58 @@
         ],
         "state": "cleared",
         "chapter": "After"
+      },
+      {
+        "id": "room-e9bdbcd8e0cd",
+        "originalWidth": 6000,
+        "originalHeight": 4000,
+        "variants": [
+          {
+            "file": "assets/atelier/windsor-mural-160.webp",
+            "width": 160,
+            "height": 107
+          },
+          {
+            "file": "assets/atelier/windsor-mural-540.webp",
+            "width": 540,
+            "height": 360
+          },
+          {
+            "file": "assets/atelier/windsor-mural-860.webp",
+            "width": 860,
+            "height": 573
+          },
+          {
+            "file": "assets/atelier/windsor-mural-1280.webp",
+            "width": 1280,
+            "height": 853
+          },
+          {
+            "file": "assets/atelier/windsor-mural-1740.avif",
+            "width": 1740,
+            "height": 1160
+          },
+          {
+            "file": "assets/atelier/windsor-mural-2304.avif",
+            "width": 2304,
+            "height": 1536
+          }
+        ],
+        "alt": "Red chairs line the Nashville mural beside the glowing orange counter at Chick’n Ville in Windsor.",
+        "caption": "The street scene wraps around the tables by the window.",
+        "desktop": [
+          58,
+          53
+        ],
+        "mobile": [
+          62,
+          52
+        ],
+        "state": "cleared",
+        "chapter": "After"
       }
     ],
-    "homeId": "web-b10eef28e2b56ac12e7bf674"
+    "homeId": "room-e9bdbcd8e0cd"
   },
   {
     "slug": "jay-windsor",
@@ -532,7 +582,7 @@
     "franchise": true,
     "coverId": "stripes",
     "placement": "hero",
-    "rank": 2,
+    "rank": 3,
     "seo": {
       "title": "Jay Bhavani · Windsor | Fast casual | Terranode",
       "description": "Stand at the counter and the lines overhead lead your eye to the windows. At the far end, small tables run alongside a wall of greenery. Each has a view back into the room.",
@@ -838,6 +888,11 @@
           {
             "file": "assets/rooms/leaves-2400.webp",
             "width": 2400
+          },
+          {
+            "file": "assets/atelier/garden-3200.avif",
+            "width": 3200,
+            "height": 2133
           }
         ],
         "chapter": "After"
@@ -1573,6 +1628,11 @@
             "file": "assets/stories/room-155604e92bea-2000.webp",
             "width": 2000,
             "height": 1500
+          },
+          {
+            "file": "assets/atelier/opening-2660.avif",
+            "width": 2660,
+            "height": 1995
           }
         ],
         "alt": "The illuminated Jimmy John’s sign and red awning frame a balloon-lined entrance at dusk in Windsor.",
@@ -1630,12 +1690,12 @@
           50,
           50
         ],
-        "state": "cleared",
+        "state": "private",
         "chapter": "Counter",
         "homeOnly": true
       }
     ],
-    "homeId": "room-dcbb0638a031",
+    "homeId": "room-155604e92bea",
     "storyLayout": "windsor",
     "storyType": "Before & after"
   },
@@ -1778,6 +1838,11 @@
             "file": "assets/stories/room-ff9dbbed6668-2000.webp",
             "width": 2000,
             "height": 1500
+          },
+          {
+            "file": "assets/atelier/lights-2520.avif",
+            "width": 2520,
+            "height": 1890
           }
         ],
         "alt": "Two ladders flank a grid of lights above the black seat at Atithi.",
@@ -1823,6 +1888,11 @@
             "file": "assets/stories/room-35a8ecb5097a-2000.webp",
             "width": 2000,
             "height": 1500
+          },
+          {
+            "file": "assets/atelier/artwork-2520.avif",
+            "width": 2520,
+            "height": 1890
           }
         ],
         "alt": "A red dancer fills the green panel over the same seat, now set with a table and four chairs.",
@@ -2128,7 +2198,7 @@
         "chapter": "Stone and glass"
       }
     ],
-    "homeId": "coffee",
+    "homeId": "island",
     "storyType": "Kitchen tour"
   },
   {
@@ -2143,10 +2213,10 @@
     "headline": "One curve,",
     "emphasis": "two levels.",
     "narrative": "At the end of the coffee bar, three tiers of wood shelving turn the corner beneath the curved bulkhead. A smaller version of the hexagons overhead runs across the face of the counter, where a strip of light brings out the texture of the tile.",
-    "franchise": false,
+    "franchise": true,
     "coverId": "room-bfa29d3328ab",
-    "placement": "archive",
-    "rank": 3,
+    "placement": "hero",
+    "rank": 1,
     "seo": {
       "title": "Mr. Puffs London | Dessert bar construction | Terranode",
       "description": "Follow Terranode’s conversion of a London, Ontario retail unit into Mr. Puffs, from the first floor cuts to the curved counter and finished seating area.",
@@ -3121,7 +3191,8 @@
       }
     ],
     "storyLayout": "london",
-    "storyType": "Build timeline"
+    "storyType": "Build timeline",
+    "homeId": "room-bfa29d3328ab"
   },
   {
     "slug": "spice-bar",
@@ -3137,7 +3208,7 @@
     "narrative": "A hand-painted road winds past fields and buildings along the dining room wall. Opposite the mural, a timber counter takes shape behind the service area.",
     "franchise": false,
     "coverId": "web-55504de576f6b5be0aeac0eb",
-    "placement": "hero",
+    "placement": "archive",
     "rank": 3,
     "seo": {
       "title": "Spice Bar | Restaurant fit-out | Terranode",
@@ -3674,7 +3745,7 @@
     "narrative": "Daylight comes in from the right. A ring of yellow upholstery catches it first. The tables follow the curve, leaving a route to the counter on either side of the tree.",
     "franchise": false,
     "coverId": "round",
-    "placement": "hero",
+    "placement": "archive",
     "rank": 1,
     "seo": {
       "title": "Raju Omlet · Etobicoke | Restaurant interior | Terranode",
@@ -3950,7 +4021,7 @@
         "id": "seam",
         "alt": "A pedestal table meets the curve of a yellow banquette beneath a tree at Raju Omlet.",
         "caption": "The curved seat wraps around the tree beside the service counter.",
-        "state": "cleared",
+        "state": "private",
         "desktop": [
           73,
           42
@@ -4040,7 +4111,7 @@
         "chapter": "After"
       }
     ],
-    "homeId": "seam"
+    "homeId": "round"
   },
   {
     "slug": "jabbarbhai-biriyani",
@@ -4057,7 +4128,7 @@
     "franchise": false,
     "coverId": "web-915b17353d9a4c0da5fe4a46",
     "placement": "selected",
-    "rank": 2,
+    "rank": 6,
     "seo": {
       "title": "Jabbarbhai Biriyani | Restaurant fit-out | Terranode",
       "description": "The original green counter gives way to vertical timber slats. They continue up the wall behind the dining tables. Outside, the illuminated lettering marks the entrance after dark.",
@@ -4275,8 +4346,8 @@
           50,
           50
         ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
+        "originalWidth": 5712,
+        "originalHeight": 4284,
         "caption": "Illuminated storefront at night",
         "state": "cleared",
         "variants": [
@@ -4304,12 +4375,17 @@
             "file": "assets/published/jabbarbhai-biriyani-web-915b17353d9a4c0da5fe4a46-1800.jpg",
             "width": 1800,
             "height": 1350
+          },
+          {
+            "file": "assets/atelier/snow-2340.avif",
+            "width": 2340,
+            "height": 1755
           }
         ],
         "chapter": "Opening"
       }
     ],
-    "homeId": "web-71fd7379b71f50df7390d4c4"
+    "homeId": "web-915b17353d9a4c0da5fe4a46"
   },
   {
     "slug": "jay-etobicoke",
@@ -4570,8 +4646,8 @@
     "narrative": "A black stair rail rises against white panelling in the foyer. The panelling continues into the living room, where a long window faces the trees. Across the kitchen, a covered deck opens onto the lawn.",
     "franchise": false,
     "coverId": "room-185e266e36a8",
-    "placement": "archive",
-    "rank": 3,
+    "placement": "hero",
+    "rank": 2,
     "seo": {
       "title": "Oshawa residential project | Residential renovations | Terranode",
       "description": "A black stair rail rises against white panelling in the foyer. The panelling continues into the living room, where a long window faces the trees. Across the kitchen, a covered deck opens onto the lawn.",
@@ -4827,6 +4903,11 @@
             "file": "assets/stories/room-9732ad96fce1-2000.webp",
             "width": 2000,
             "height": 1126
+          },
+          {
+            "file": "assets/atelier/terrace-2746.avif",
+            "width": 2746,
+            "height": 1546
           }
         ],
         "alt": "A timber canopy shelters the deck where the house meets the rear lawn.",
@@ -4843,7 +4924,8 @@
         "chapter": "Kitchen and deck"
       }
     ],
-    "storyType": "Home tour"
+    "storyType": "Home tour",
+    "homeId": "room-9732ad96fce1"
   },
   {
     "slug": "pita-pit-uxbridge",
@@ -5434,10 +5516,10 @@
     "headline": "Putting the booths",
     "emphasis": "back together.",
     "narrative": "The work at this Warden Avenue restaurant included a refit of the dining booths. The first interior views show the loose seats and panels. In the later photographs, the upholstered backs divide the tables along the wall.",
-    "franchise": false,
+    "franchise": true,
     "coverId": "room-0f5c9e3b01b8",
-    "placement": "archive",
-    "rank": 3,
+    "placement": "selected",
+    "rank": 2,
     "seo": {
       "title": "Boston Pizza, Warden Avenue | Commercial interiors | Terranode",
       "description": "The work at this Warden Avenue restaurant included a refit of the dining booths. The first interior views show the loose seats and panels. In the later photographs, the upholstered backs divide the tables along the wall.",
@@ -5644,6 +5726,11 @@
             "file": "assets/stories/room-0f5c9e3b01b8-2000.webp",
             "width": 2000,
             "height": 1500
+          },
+          {
+            "file": "assets/atelier/booths-2380.webp",
+            "width": 2380,
+            "height": 1785
           }
         ],
         "alt": "Upholstered booths sit beneath the screens and red trim in the dining room.",
@@ -5659,7 +5746,8 @@
         "state": "cleared",
         "chapter": "Seating"
       }
-    ]
+    ],
+    "homeId": "room-0f5c9e3b01b8"
   },
   {
     "slug": "raju-omlet-kitchener",
@@ -6466,8 +6554,8 @@
     "narrative": "A glass-fronted sandwich counter separates the preparation line from a compact ordering area. Tables run along the dining aisle to make use of the narrow frontage.",
     "franchise": true,
     "coverId": "web-06489ea3c3f308c61fc90408",
-    "placement": "archive",
-    "rank": 3,
+    "placement": "selected",
+    "rank": 5,
     "seo": {
       "title": "Subway | Restaurant fit-out | Terranode",
       "description": "A glass-fronted sandwich counter separates the preparation line from a compact ordering area. Tables run along the dining aisle to make use of the narrow frontage.",
@@ -6524,8 +6612,8 @@
           50,
           50
         ],
-        "originalWidth": 2400,
-        "originalHeight": 1600,
+        "originalWidth": 6000,
+        "originalHeight": 4000,
         "caption": "Service counter and menu boards",
         "state": "cleared",
         "variants": [
@@ -6553,6 +6641,11 @@
             "file": "assets/published/subway-web-06489ea3c3f308c61fc90408-1800.jpg",
             "width": 1800,
             "height": 1200
+          },
+          {
+            "file": "assets/atelier/service-2480.avif",
+            "width": 2480,
+            "height": 1653
           }
         ],
         "chapter": "Arrival"
@@ -6714,7 +6807,8 @@
         "chapter": "Seating"
       }
     ],
-    "storyType": "Restaurant tour"
+    "storyType": "Restaurant tour",
+    "homeId": "web-06489ea3c3f308c61fc90408"
   },
   {
     "slug": "ande-ka-funda-mississauga",

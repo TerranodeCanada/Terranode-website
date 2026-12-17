@@ -82,6 +82,7 @@
     if(!shots.length) return;
     let idx=0;
     const advance=n=>{
+      const from=shots[idx];
       idx=(idx+n+shots.length)%shots.length;
       const img=shots[idx];
       if(img.dataset.waitSrc){
@@ -92,6 +93,7 @@
       $('.counter span').textContent=String(idx+1).padStart(2,'0');
       $('.counter').style.setProperty('--share',(100/shots.length)+'%');
       $('.counter').style.setProperty('--progress',idx*100+'%');
+      if(n) $('.hero').dispatchEvent(new CustomEvent('roomturn',{detail:{from,to:img,n}}));
     };
     advance(0);
     all('[data-slide]').forEach(b=>b.onclick=()=>advance(+b.dataset.slide));

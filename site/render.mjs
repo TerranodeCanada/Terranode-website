@@ -34,7 +34,7 @@ const publicCredit = photo => photo.displayCredit ? ' · ' + escape(photo.displa
 const number = value => Math.min(100, Math.max(0, Number(value) || 0));
 const point = pair => pair.map(value => number(value) + '%').join(' ');
 const responsiveSizes = '(max-width: 720px) 100vw, (max-width: 1100px) 67vw, 62vw';
-const openingSizes = '(max-width: 700px) max(100vw, 75svh), 100vw';
+const openingSizes = '(max-aspect-ratio: 1/1) max(100vw, 92svh), 100vw';
 const projectSizes = '(max-width: 700px) 100vw, 85vw';
 const glyph = (direction = 1) => `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${direction === -1 ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'}"/></svg>`;
 const arrows = (attribute, label) => [-1, 1].map(direction =>
@@ -65,23 +65,56 @@ function section(html, name, content) {
 }
 
 function homeOpener(projects) {
-  const restaurants = projects.every(project=>project.category==='restaurants');
+  const hasStudy = projects.some(p => p.slug === 'mr-puffs-london' && p.storyLayout === 'london');
   const shots = projects.map((project, index) => image(homePhoto(project), {
     sizes: openingSizes, classes: 'photo slide' + (index === 0 ? ' active' : ''), priority: index === 0, wait: index !== 0
   })).join('');
-  const captions = projects.map((project, index) =>
-    `<a href="${projectUrl(project)}"${index ? ' hidden' : ''}>${escape(project.title)}<span></span>${escape(project.location.replace(/, Ontario$/, ', ON'))}</a>`).join('');
-  return `<section class="hero" aria-label="${restaurants ? 'Featured restaurants' : 'Featured construction projects'}">
+  const captions = projects.map((project,index) => {
+    const name = project.slug === 'oshawa-residential-study' ? 'Garden terrace' : project.title;
+    const place = project.location.replace(/, Ontario$/,', ON');
+    return `<a href="${projectUrl(project)}"${index?' hidden':''}>${escape(name)}${place?'<span></span>'+escape(place):''}<b aria-hidden="true">↗</b></a>`;
+  }).join('');
+  const modelLink = hasStudy ? '<a class="model-link" href="#detail" aria-label="Explore the Mr. Puffs counter and kitchen in 3D"><i aria-hidden="true" class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></i>Explore in 3D</a>' : '';
+  return `<div class="sequence">
+<section class="hero" aria-label="Featured projects" aria-roledescription="carousel">
   <div class="slides">${shots}</div>
-  <div class="opener"><p class="label">${restaurants ? 'Restaurant &amp; commercial construction' : 'Construction projects'}</p>
-    <h1 id="hero-title">${restaurants ? 'You already know<br><em>where you’d sit.</em>' : 'See the<br><em>finished work.</em>'}</h1>
-    <a class="solid" href="work.html">Explore projects</a>
+  <div class="opener">
+    <p class="label">Design &amp; construction <span>/</span> Ontario</p>
+    <h1 id="hero-title">Keep <em>becoming.</em></h1>
+    <p class="purpose">Each build informs the next. It’s easier to move a line on a drawing than a wall on site.</p>
+    <div class="hero-links"><a class="solid" href="work.html">Explore projects <span aria-hidden="true">↗</span></a>${modelLink}</div>
   </div>
-  <div class="hero-base"><div class="location" aria-live="polite">${captions}</div>
-    <div class="slide-nav"><div class="counter" aria-hidden="true"><span>01</span><i></i>${String(projects.length).padStart(2,'0')}</div>${arrows('data-slide',restaurants ? 'restaurant' : 'project')}</div>
+  <div class="hero-base"><div class="location" aria-live="polite" aria-atomic="true">${captions}</div>
+    <div class="slide-nav"><div class="counter" aria-hidden="true"><span>01</span><i></i>${String(projects.length).padStart(2,'0')}</div>${arrows('data-slide','project')}</div>
+  </div>
+</section>
+${hasStudy ? counterStudy() : ''}
+</div>`;
+}
+
+// This interpretive model stays with the London story if the editorial order changes.
+function counterStudy() {
+  return `<section class="study" id="detail" aria-labelledby="detail-title" tabindex="-1">
+  <div class="maquette">
+    <div class="model-view">
+      <img class="model-still" src="assets/atelier/counter.webp" width="1440" height="1100" loading="lazy" alt="Mr. Puffs London in 3D. The curve connects the two-seat coffee bar to the glass service counter, with the kitchen behind.">
+    </div>
+    <div class="model-bar" hidden>
+      <button type="button" data-turn="-1" aria-label="Rotate model left">${glyph(-1)}</button>
+      <span>Drag to rotate</span><button type="button" data-turn="1" aria-label="Rotate model right">${glyph(1)}</button>
+      <button type="button" class="kitchen" aria-pressed="false">Kitchen view</button>
+      <button type="button" class="unpack" aria-pressed="false">Separate layers</button>
+    </div>
+  </div>
+  <div class="study-copy">
+    <p class="label">Mr. Puffs &nbsp; / &nbsp; London, ON</p>
+    <h2 id="detail-title">One curve.<br><em>Two trades.</em></h2>
+    <p>At Mr. Puffs, the coffee bar curves into the serving line. The millworkers shaped three shelves to follow the steel frame overhead, keeping the kitchen in view.</p>
+    <a class="text-link" href="mr-puffs-london.html">Follow the build ↗</a>
   </div>
 </section>`;
 }
+
 
 function projectCard(project, artworkSizes, services = [], onHome = false) {
   const picture = onHome ? homePhoto(project) : cover(project);
@@ -91,6 +124,11 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
   const title = city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
+  if (onHome) {
+    const names = {'chicknville-windsor':'Chick’n Ville', 'boston-pizza-warden':'Boston Pizza', 'markham-home-renovation':'Markham residence'};
+    const detail = {'jimmy-johns':'Opening night', 'boston-pizza-warden':'Dining room refit', 'chicknville-windsor':'Kitchen & dining room', 'jabbarbhai-biriyani':'Storefront & interior', 'subway':'Franchise fit-out', 'markham-home-renovation':'Backlit stone'};
+    return `<article class="card" data-key="${project.slug}"><a href="${projectUrl(project)}"><div class="frame">${art}</div><div class="card-line"><h3>${escape(names[project.slug] || title)}</h3><b aria-hidden="true">↗</b></div><div class="card-note">${escape([detail[project.slug] || project.kind,city && !title.startsWith(city)?city:''].filter(Boolean).join(' · '))}</div></a></article>`;
+  }
   return `<article class="card" data-key="${project.slug}" data-group="${escape(project.category)}" data-location="${escape(project.location)}" data-services="${escape(services.map(s=>s.id).join(' '))}"${project.franchise ? ' data-franchise' : ''}>
   <a href="${projectUrl(project)}">
     <div class="frame${picture ? '' : ' summary-frame'}">${art}</div>
@@ -100,10 +138,11 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
 </article>`;
 }
 
-function selection(projects) {
-  return `<section class="inset selection" aria-labelledby="selection-title">
+function selection(projects, franchise) {
+  return `<section id="selected" class="inset selection" aria-labelledby="selection-title">
     <div class="split-title"><h2 id="selection-title">Selected <em>projects.</em></h2><a class="text-link" href="work.html">View all projects</a></div>
-    <div class="featured">${projects.map((project,index) => projectCard(project, '(max-width: 700px) 100vw, ' + (index ? '34vw' : '58vw'), [], true)).join('\n')}</div>
+    <div class="featured">${projects.map((project,index) => projectCard(project, '(max-width: 700px) 100vw, ' + (index%3 === 0 ? '54vw' : '46vw'), [], true)).join('\n')}</div>
+    ${franchise ? '<a class="text-link chain-link" href="work.html?filter=franchise&amp;view=gallery#work">More franchise projects ↗</a>' : ''}
   </section>`;
 }
 
@@ -192,7 +231,7 @@ function comparison(project) {
   if (!pair.every(Boolean)) return '';
   const views = pair.map((photo,i)=>`<figure id="${i ? 'room-detail':'room-wide'}"${i?' class="chosen"':''}>${image(photo, {sizes:'(max-width:700px) 100vw, 57vw'})}<figcaption>${escape(photo.caption)}${publicCredit(photo)}</figcaption></figure>`);
   return `<section id="approach" class="inset closer" aria-labelledby="room-title"><div><p class="label">${escape(project.title)} &nbsp; / &nbsp; ${escape(project.location.split(',')[0])}</p>
-  <h2 id="room-title">Behind <em>the glow.</em></h2><p>At the window table, hundreds of tiny lights sit behind a single image. See how the wall changed in less than an hour.</p>
+  <h2 id="room-title">Behind <em>the glow.</em></h2><p>The light panel sits squarely above the bench. The electrician needed its centreline before the millworker fitted the first slat.</p>
   <div class="switch" role="group" aria-label="Compare the wall installation"><button data-pair="0" aria-controls="room-wide" aria-pressed="false">Before</button><button data-pair="1" aria-controls="room-detail" aria-pressed="true">After</button></div>
   <a class="text-link" href="${projectUrl(project)}">Explore ${escape(project.title)} ↗</a></div>
   <div class="pair" aria-live="polite">${views.join('')}</div></section>`;
@@ -391,7 +430,7 @@ export function renderCatalog(projects, dir = siteRoot) {
   home = section(home,'home-opening',illustrated.length ? homeOpener(opening.length ? opening : illustrated.slice(0,1)) :
     '<section class="inset archive-intro"><h1>Design and construction in Ontario</h1><a class="text-link" href="services.html">Explore our services</a></section>');
   const selected=select.length ? select : projects.filter(p=>p.placement==='archive' && p!==paired && !opening.includes(p)).slice(0,3);
-  home = section(home,'home-selection',selected.length ? selection(selected) : '');
+  home = section(home,'home-selection',selected.length ? selection(selected,projects.some(p=>p.franchise)) : '');
   files.set('index.html',publicScript(section(home,'home-residential',residential(byPlacement('residential')[0]))));
   let work = withStyles(section(read('work.html'),'work-reel',projects.length ? workReel(projects) : ''));
   work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(projects,services)+'\n<!-- /portfolio-controls -->');
