@@ -1,5 +1,5 @@
 /* Keep becoming — a full-bleed room, followed by a working architectural model. */
-@font-face{font-family:TerranodeMark;src:url(assets/type/terranode-wordmark.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:TerranodeMark;src:url(assets/type/terranode-wordmark.woff?v=2) format("woff");font-weight:700;font-display:swap}
 .home{--sienna:#b66a4e;--stage:#161a17;--tray:clamp(4.7rem,9.2svh,10rem)}
 .home .bar{gap:1.5vw}
 .home .mast .ask{transition:background-color .22s}
