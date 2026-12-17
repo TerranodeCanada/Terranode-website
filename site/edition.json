@@ -257,13 +257,13 @@
     "emphasis": "on the wall.",
     "narrative": "The front windows stayed in place as the old floor came up. Inside, an orange counter wraps the kitchen pass. A red duct overhead follows the mural back towards the windows.",
     "franchise": false,
-    "coverId": "room-e9bdbcd8e0cd",
+    "coverId": "room-890195c36e87",
     "placement": "selected",
     "rank": 4,
     "seo": {
       "title": "Chicknville, Windsor | Restaurant fit-out | Terranode",
       "description": "The front windows stayed in place as the old floor came up. Inside, an orange counter wraps the kitchen pass. A red duct overhead follows the mural back towards the windows.",
-      "share": "room-e9bdbcd8e0cd"
+      "share": "room-890195c36e87"
     },
     "photos": [
       {
@@ -472,44 +472,44 @@
         "chapter": "After"
       },
       {
-        "id": "room-f2d3a7e9c830",
-        "originalWidth": 6000,
-        "originalHeight": 4000,
+        "id": "room-890195c36e87",
+        "originalWidth": 1536,
+        "originalHeight": 1024,
         "variants": [
           {
-            "file": "assets/stories/room-f2d3a7e9c830-160.webp",
+            "file": "assets/stories/room-890195c36e87-160.webp",
             "width": 160,
             "height": 107
           },
           {
-            "file": "assets/stories/room-f2d3a7e9c830-540.webp",
+            "file": "assets/stories/room-890195c36e87-540.webp",
             "width": 540,
             "height": 360
           },
           {
-            "file": "assets/stories/room-f2d3a7e9c830-860.webp",
+            "file": "assets/stories/room-890195c36e87-860.webp",
             "width": 860,
             "height": 573
           },
           {
-            "file": "assets/stories/room-f2d3a7e9c830-1280.webp",
+            "file": "assets/stories/room-890195c36e87-1280.webp",
             "width": 1280,
             "height": 853
           },
           {
-            "file": "assets/stories/room-f2d3a7e9c830-2000.webp",
-            "width": 2000,
-            "height": 1333
+            "file": "assets/stories/room-890195c36e87-1536.webp",
+            "width": 1536,
+            "height": 1024
           }
         ],
-        "alt": "A red city mural wraps the dining area beneath a red duct at Chicknville.",
-        "caption": "The mural runs from the windows to the counter",
+        "alt": "Rendering of diners between the Nashville mural and the Chick’n Ville logo on the white brick wall in Windsor.",
+        "caption": "Dining room with guests and wall signage (rendering)",
         "desktop": [
-          50,
+          100,
           50
         ],
         "mobile": [
-          50,
+          100,
           50
         ],
         "state": "cleared",
@@ -565,7 +565,7 @@
         "chapter": "After"
       }
     ],
-    "homeId": "room-e9bdbcd8e0cd"
+    "homeId": "room-890195c36e87"
   },
   {
     "slug": "jay-windsor",
