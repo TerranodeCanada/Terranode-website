@@ -12,13 +12,13 @@
     "emphasis": "the stone.",
     "narrative": "Look at the wall on either side of the hood. In daylight, fine veins run across a pale surface. With the backlighting on, that same pattern glows amber across the wall and the island.",
     "franchise": false,
-    "coverId": "room-227ca6b62373",
+    "coverId": "room-ad796cc80864",
     "placement": "selected",
     "rank": 3,
     "seo": {
       "title": "Markham home renovation | Backlit stone kitchen | Terranode",
       "description": "Look at the wall on either side of the hood. In daylight, fine veins run across a pale surface. With the backlighting on, that same pattern glows amber across the wall and the island.",
-      "share": "room-227ca6b62373"
+      "share": "room-ad796cc80864"
     },
     "photos": [
       {
@@ -198,51 +198,51 @@
         "chapter": "Stonework"
       },
       {
-        "id": "room-227ca6b62373",
-        "originalWidth": 4284,
-        "originalHeight": 5712,
+        "id": "room-ad796cc80864",
+        "originalWidth": 1281,
+        "originalHeight": 1227,
         "variants": [
           {
-            "file": "assets/stories/room-227ca6b62373-160.webp",
+            "file": "assets/stories/room-ad796cc80864-160.webp",
             "width": 160,
-            "height": 214
+            "height": 153
           },
           {
-            "file": "assets/stories/room-227ca6b62373-540.webp",
+            "file": "assets/stories/room-ad796cc80864-540.webp",
             "width": 540,
-            "height": 720
+            "height": 517
           },
           {
-            "file": "assets/stories/room-227ca6b62373-860.webp",
+            "file": "assets/stories/room-ad796cc80864-860.webp",
             "width": 860,
-            "height": 1147
+            "height": 824
           },
           {
-            "file": "assets/stories/room-227ca6b62373-1280.webp",
-            "width": 1280,
-            "height": 1707
+            "file": "assets/stories/room-ad796cc80864-1080.webp",
+            "width": 1080,
+            "height": 1034
           },
           {
-            "file": "assets/stories/room-227ca6b62373-1950.webp",
-            "width": 1950,
-            "height": 2600
+            "file": "assets/stories/room-ad796cc80864-1281.webp",
+            "width": 1281,
+            "height": 1227
           }
         ],
-        "alt": "Amber light shines through the veined island and the stone on either side of the kitchen hood.",
-        "caption": "The island and backsplash illuminated together",
+        "alt": "Rendering of the Markham kitchen with an amber backlit stone island and backsplash beneath three glass pendants.",
+        "caption": "The island and backsplash illuminated together (rendering)",
         "desktop": [
           50,
-          43
+          16
         ],
         "mobile": [
           50,
-          43
+          16
         ],
         "state": "cleared",
         "chapter": "Lights on"
       }
     ],
-    "homeId": "room-227ca6b62373"
+    "homeId": "room-ad796cc80864"
   },
   {
     "slug": "chicknville-windsor",
