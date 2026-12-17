@@ -1861,42 +1861,37 @@
       },
       {
         "id": "room-35a8ecb5097a",
-        "originalWidth": 5712,
-        "originalHeight": 4284,
+        "originalWidth": 1448,
+        "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/room-35a8ecb5097a-160.webp",
+            "file": "assets/stories/room-c8fc5e0100fe-160.webp",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/room-35a8ecb5097a-540.webp",
+            "file": "assets/stories/room-c8fc5e0100fe-540.webp",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/room-35a8ecb5097a-860.webp",
+            "file": "assets/stories/room-c8fc5e0100fe-860.webp",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/room-35a8ecb5097a-1280.webp",
+            "file": "assets/stories/room-c8fc5e0100fe-1280.webp",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/room-35a8ecb5097a-2000.webp",
-            "width": 2000,
-            "height": 1500
-          },
-          {
-            "file": "assets/atelier/artwork-2520.avif",
-            "width": 2520,
-            "height": 1890
+            "file": "assets/stories/room-c8fc5e0100fe-1448.webp",
+            "width": 1448,
+            "height": 1086
           }
         ],
-        "alt": "A red dancer fills the green panel over the same seat, now set with a table and four chairs.",
-        "caption": "The illuminated panel above the window table",
+        "alt": "Daylight rendering of the illuminated Atithi dancer panel above a black banquette and a window table set for four.",
+        "caption": "The illuminated panel above the window table, set for four (rendering)",
         "desktop": [
           50,
           50
