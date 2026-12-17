@@ -44,7 +44,12 @@
   const study = sequence.querySelector('.study');
   if (!study) return;
   const link = hero.querySelector('.model-link');
-  let model, queued = false, progress = 0, previous = -1, previousHeight, previousWidth;
+  const panel = study.querySelector('.maquette');
+  const copy = study.querySelector('.study-copy');
+  const slides = hero.querySelector('.slides');
+  let model, queued = false, progress = 0, previous = -1;
+  let origin, width, height, moving, portrait, offsetX, offsetY;
+  let measure = true;
   const clamp = n => Math.min(1, Math.max(0,n));
   function ease(a,b,t) {
     const u = clamp((t-a)/(b-a));
@@ -70,12 +75,13 @@
   gate.append(rim);
   hero.append(gate);
   const narrow = matchMedia('(max-aspect-ratio: 1/1), (max-width:760px) and (max-aspect-ratio:6/5)');
-  function passage(p,width,height) {
+  function passage(p,lift) {
     const t = ease(.08,.66,p);
-    gate.hidden = p <= .08 || p >= .74;
+    const hidden = p <= .08 || p >= .74;
+    if(gate.hidden !== hidden)gate.hidden = hidden;
     if (gate.hidden) { windowView.style.removeProperty('clip-path'); return; }
-    const x = width*(narrow.matches ? .5 : .319);
-    const y = height*(narrow.matches ? .325 : .514);
+    const x = width*(portrait ? .5 : .319);
+    const y = height*(portrait ? .325 : .514);
     const size = Math.max(width,height);
     const r = size*t*1.19;
     const tilt = .94*(1-t);
@@ -102,67 +108,103 @@
       face.setAttribute('points',[a[i],a[next],b[next],b[i]].join(' '));
     });
     if (p < .58) {
-      const view=windowView.getBoundingClientRect();
-      const origin=hero.getBoundingClientRect();
-      windowView.style.clipPath=polygon(edge,view.left-origin.left,view.top-origin.top);
+      windowView.style.clipPath=polygon(edge,offsetX,offsetY+lift);
     } else windowView.style.removeProperty('clip-path');
     gate.style.clipPath=polygon(project(1,0));
     gate.style.setProperty('--lip',polygon(lip));
     gate.style.setProperty('--edge',polygon(edge));
   }
-  function paint() {
-    queued = false;
-    const moving = !motion.matches && innerHeight >= 510;
-    const height = hero.offsetHeight, width = hero.offsetWidth;
-    const p = moving ? clamp(1-study.getBoundingClientRect().top/height) : 1;
-    if (p === previous && previousWidth === width && previousHeight === height && sequence.classList.contains('moving') === moving) return;
-    previous = p;
-    previousHeight = height;
-    previousWidth = width;
+  // Both sections stick to the same origin. Measure only on a layout
+  // change, before writing transforms, clip paths or SVG points.
+  function layout(){
+    origin = scrollY + sequence.getBoundingClientRect().top;
+    const bounds = hero.getBoundingClientRect();
+    width = bounds.width;
+    height = bounds.height;
+    portrait = narrow.matches;
+    moving = !motion.matches && innerHeight >= 510;
+    offsetX = panel.offsetLeft + windowView.offsetLeft;
+    offsetY = panel.offsetTop + windowView.offsetTop;
+    sequence.style.setProperty('--travel',height+'px');
     sequence.classList.toggle('moving',moving);
-    const set = (key,value) => sequence.style.setProperty('--'+key,value);
-    set('scene', 1-ease(.59,.73,p));
-    set('hero-copy',1-ease(.1,.34,p));
-    set('paper-in',ease(.52,.7,p));
-    set('model-in',ease(.09,.185,p));
-    set('copy-in',narrow.matches ? ease(.405,.65,p) : ease(.49,.77,p));
-    set('bar-in',narrow.matches ? ease(.35,.58,p) : ease(.405,.67,p));
-    set('copy-lift', -height*(1-p)*.74+'px');
-    const align=narrow.matches ? .048*(1-ease(.235,.51,p)) : 0;
-    set('lift',-height*((1-p)*(narrow.matches ? .866 : .94)+align)+'px');
-    passage(p,width,height);
-    // Recede into the dark wall behind the sign as the model comes forward.
-    set('photo-light',1-.67*ease(.105,.268,p));
-    set('dolly',1+ease(0,.66,p)*.33);
-    hero.inert = moving && p > .32;
+    measure = false;
+    previous = -1;
+  }
+  function scene(p){
+    previous = p;
+    const set = (node,key,value) => node.style.setProperty('--'+key,value);
+    set(hero,'scene',1-ease(.59,.73,p));
+    set(hero,'hero-copy',1-ease(.1,.34,p));
+    set(study,'paper-in',ease(.52,.7,p));
+    set(panel,'model-in',ease(.09,.185,p));
+    set(copy,'copy-in',portrait ? ease(.405,.65,p) : ease(.49,.77,p));
+    set(panel,'bar-in',portrait ? ease(.35,.58,p) : ease(.405,.67,p));
+    set(copy,'copy-lift',height*(1-p)*.26+'px');
+    const align=portrait ? .048*(1-ease(.235,.51,p)) : 0;
+    const lift=height*((1-p)*(portrait ? .134 : .06)-align);
+    set(panel,'lift',lift+'px');
+    passage(p,lift);
+    set(slides,'photo-light',1-.67*ease(.105,.268,p));
+    set(slides,'dolly',1+ease(0,.66,p)*.33);
+    const inert = moving && p > .32;
+    if(hero.inert !== inert)hero.inert = inert;
     study.style.pointerEvents = moving && p < .46 ? 'none' : '';
     progress = ease(.18,1,p);
-    model?.setProgress(progress);
+  }
+  // A wheel notch can skip most of the opening in one event. Ease only
+  // isolated steps, starting immediately and finishing within 68 ms. Keep
+  // continuous swipes, keyboard navigation and page restoration direct.
+  let destination, changedAt, step;
+  function follow(target,time){
+    if(previous<0 || target!==destination){
+      const jump=Math.abs(target-destination);
+      const isolated=previous>=0 && time-changedAt>34 && jump>.045 && jump<.35;
+      step=isolated && target>0 && target<1 ? {from:previous,start:time} : null;
+      destination=target;
+      changedAt=time;
+    }
+    if(!step)return target;
+    const remaining=(68-(time-step.start))/80;
+    if(remaining<=0){step=null;return target;}
+    requestPaint();
+    return target+(step.from-target)*remaining*remaining;
+  }
+  function paint(time) {
+    queued = false;
+    if(measure)layout();
+    const p = follow(moving ? clamp((scrollY-origin)/height) : 1,time);
+    if(p!==previous)scene(p);
+    model?.setProgress(progress,time);
   }
   function requestPaint() {
     if (!queued) { queued = true; requestAnimationFrame(paint); }
   }
-  const openDetail = () => {
-    study.focus({preventScroll:true});
-    study.scrollIntoView({behavior:motion.matches?'instant':'smooth',block:'start'});
-  };
+  function remeasure() {
+    measure = true;
+    requestPaint();
+  }
+  function openDetail(behavior) {
+    scrollTo({top:origin+height,behavior});
+  }
   link.addEventListener('click',event => {
     if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    openDetail();
+    study.focus({preventScroll:true});
+    openDetail(motion.matches?'instant':'smooth');
   });
   // A keyboard user can also tab directly into the model.
   study.addEventListener('focusin',e => {
-    if(e.target !== study && study.getBoundingClientRect().top > innerHeight*.52) {
-      study.scrollIntoView({block:'start',behavior:'instant'});
+    if(e.target !== study && origin+height-scrollY > innerHeight*.52) {
+      openDetail('instant');
     }
   });
   addEventListener('scroll',requestPaint,{passive:true});
-  addEventListener('resize',requestPaint);
-  addEventListener('pageshow',requestPaint);
-  motion.addEventListener('change',requestPaint);
-  new ResizeObserver(requestPaint).observe(hero);
-  paint();
+  addEventListener('resize',remeasure);
+  addEventListener('pageshow',remeasure);
+  motion.addEventListener('change',remeasure);
+  const observer=new ResizeObserver(remeasure);
+  for(const node of [hero,study,panel,windowView,copy])observer.observe(node);
+  paint(performance.now());
 
   function showStill() {
     study.querySelector('.model-bar').hidden = true;
@@ -173,23 +215,18 @@
   }
   async function prepareModel() {
     try {
-      const canvas = document.createElement('canvas');
-      const context = canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true});
-      if (!context) return showStill();
       const photo=hero.querySelector('[data-shot="room-bfa29d3328ab"]');
       if (!photo?.naturalWidth) return showStill();
-      const {createCounter} = await import('./counter.js?v=2');
-      model = createCounter(study,context,progress,motion,showStill,photo);
+      const {createCounter} = await import('./counter-view.js?v=1');
+      model = await createCounter(study,()=>progress,motion,showStill,photo,requestPaint);
     } catch (error) { console.warn('The 3D view is unavailable.',error); showStill(); }
   }
   // Prioritize the photograph over the optional renderer.
   const first = hero.querySelector('.slide');
   function start() {
-    if (navigator.connection?.saveData) {
-      const observer = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) { observer.disconnect(); prepareModel(); }
-      });
-      observer.observe(study);
+    if (navigator.connection?.saveData && scrollY<=origin) {
+      // The sticky study overlaps the hero even before it becomes visible.
+      addEventListener('scroll',prepareModel,{once:true,passive:true});
     } else if ('requestIdleCallback' in window) requestIdleCallback(prepareModel,{timeout:1100});
     else setTimeout(prepareModel,150);
   }

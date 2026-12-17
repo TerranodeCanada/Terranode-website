@@ -56,6 +56,8 @@
 .model-view canvas:focus-visible{outline:2px solid var(--clay)}
 .model-view canvas:active{cursor:grabbing}
 .model-bar{display:flex;align-items:center;justify-content:center;gap:.95rem;font-size:var(--small);margin:1.2rem auto 0}
+/* Reserve the controls while the interactive model is being prepared. */
+.home .study .model-bar[hidden]{visibility:hidden;display:var(--controls-layout,flex)!important}
 .model-bar button{display:grid;place-items:center;min-width:46px;height:46px;border:1px solid var(--line);border-radius:100%;transition:background .22s,color .22s}
 .model-bar button:hover,.model-bar button:focus-visible,.model-bar [aria-pressed=true]{color:var(--paper);background:var(--ink);border-color:var(--ink)}
 .model-bar .unpack{border-radius:0;margin-left:.8rem;min-width:10.3em;padding:0 1em}
@@ -270,7 +272,7 @@
   .home .opener .label{margin-bottom:2.6svh}
   .home .hero-links{margin-top:3svh}
 }
-@media(prefers-reduced-motion:no-preference){
+@media screen and (prefers-reduced-motion:no-preference){
  .home .sequence.moving .hero .passage,.home .passage:before,.home .passage:after{position:absolute;inset:0;pointer-events:none}
  .home .sequence.moving .hero .passage{z-index:4;background:conic-gradient(from 30deg at 32% 51%,#f6ebd9,#b49d83,#9d8265,#f6efdf,#bea488,#fbf7ed,#f6ebd9)}
  .home .passage:before{content:"";clip-path:var(--lip);background:#ac6b49}
@@ -278,7 +280,10 @@
  .home .passage:after{content:"";clip-path:var(--edge);background:radial-gradient(ellipse at 36% 47%,var(--paper),var(--sheet) 68%)}
  .home .sequence.moving .hero-base,.home .sequence.moving .hero .opener{opacity:var(--hero-copy,1)}
  .home .sequence.moving .hero{position:sticky;top:0;opacity:var(--scene,1)}
- .home .sequence.moving .study:before{top:-100svh;opacity:var(--paper-in,0)}
+ /* Share a sticky origin. The spacer preserves the normal document length. */
+ .home .sequence.moving .study{position:sticky;top:0;margin-top:calc(-1 * var(--travel));scroll-margin-top:calc(-1 * (var(--travel) + var(--top) + 1.3rem))}
+ .home .sequence.moving:after{content:"";display:block;height:var(--travel)}
+ .home .sequence.moving .study:before{opacity:var(--paper-in,0)}
  .home .sequence.moving .study .maquette{opacity:var(--model-in,0);transform:translateY(var(--lift,0px))}
  .home .sequence.moving .study-copy{opacity:var(--copy-in,0);transform:translateY(var(--copy-lift,0px))}
  .home .sequence.moving .model-bar{opacity:var(--bar-in,0)}
@@ -292,10 +297,10 @@
  .home .selection .card{perspective:1100px}
  .home .selection .card a{transition:transform .5s var(--ease)}
  .home .selection .card a:hover{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
- @keyframes intro-type{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+ @keyframes intro-type{from{opacity:0;transform:translateY(24px)}to{opacity:var(--hero-copy,1);transform:none}}
  @keyframes intro-space{from{scale:1.055}to{scale:1}}
  @keyframes turn{from{transform:rotateX(-28deg) rotateY(-142deg)}to{transform:rotateX(-28deg) rotateY(38deg)}}
- @keyframes next-title{from{opacity:.15;transform:translateY(.7rem)}to{opacity:1;transform:none}}
+ @keyframes next-title{from{opacity:.15;transform:translateY(.7rem)}to{opacity:var(--hero-copy,1);transform:none}}
 }
 @media(prefers-reduced-motion:reduce){.home .hero *,.home .featured *,.home .study *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{.home .study{min-height:0}.home .model-bar{display:none}.home .sequence .hero{position:relative!important;opacity:1!important}.home .sequence .study>*{opacity:1!important;transform:none!important}}
@@ -315,7 +320,7 @@
  .home .maquette .model-bar .kitchen,.home .maquette .model-bar .unpack{padding-inline:.51em}
 }
 @container (max-width: 277px){
- .home .maquette .model-bar{display:grid;grid-template-columns:44px 44px 1fr}
+ .home .maquette .model-bar{--controls-layout:grid;display:grid;grid-template-columns:44px 44px 1fr}
  .home .maquette .model-bar .unpack{grid-row:2;grid-column:1/-1}
 }
 

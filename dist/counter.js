@@ -22,7 +22,7 @@ function tube(g,m,x,y,z,r,h,top=r,n=18){
   return piece(g,new T.CylinderGeometry(top,r,h,n),m,x,y,z);
 }
 function map(w,h,draw){
-  const canvas=document.createElement('canvas');
+  const canvas=typeof document==='undefined' ? new OffscreenCanvas(w,h) : document.createElement('canvas');
   canvas.width=w;
   canvas.height=h;
   draw(canvas.getContext('2d'),w,h);
@@ -146,8 +146,9 @@ function finish(){
       c.fillRect(j*94-(i%2)*47,i*32,92,30);
     }
   });
+  const oak=grain(false);
   return {
-    wood:mat(0xfff8ef,{map:grain(false)}), darker:mat(0x976543,{map:grain(false)}),
+    wood:mat(0xfff8ef,{map:oak}), darker:mat(0x976543,{map:oak}),
     floor:mat(0xfff7ee,{map:grain(true)}), steel,
     graphite:mat(0x24262a,{roughness:.52}), trim:mat(0x121415),
     stone:mat(0xfff9eb,{roughness:.36}), pale:mat(0xdad7cb), wall:mat(0xffffff,{map:subway}),
@@ -605,8 +606,12 @@ function elements(scene,image){
   }};
 }
 
-export function createCounter(study,context,progress,motion,onLoss,image){
-  const canvas=context.canvas;
+// The same renderer runs in a dedicated worker, or locally on browsers
+// without WebGL2 on a transferable canvas. It never reads layout or input.
+export function createRenderer(canvas,image,onLoss){
+  const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
+  if(!context)return null;
+  canvas.addEventListener('webglcontextlost',onLoss,{once:true});
   const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(30,1,.1,76);
@@ -642,23 +647,21 @@ export function createCounter(study,context,progress,motion,onLoss,image){
   piece(scene,new T.PlaneGeometry(10.12,7.35),new T.MeshBasicMaterial({
     transparent:true,map:shadow,depthWrite:false}),.126,-.198,-.021).rotation.x=-half;
   const model=elements(scene,image);
-  const view=study.querySelector('.model-view');
-  const controls=study.querySelector('.model-bar');
-  const unpack=controls.querySelector('.unpack');
-  const kitchenButton=controls.querySelector('.kitchen');
-  canvas.tabIndex=0;
-  canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label','Mr. Puffs London. A curved oak display between the coffee bar and the glazed serving line, with the open kitchen behind. Drag or use arrow keys to rotate. Home returns to the guest view.');
-  const initial=-.817;
-  let angle=initial,target=initial,layers=0,open=0,cut=0,overhead=0;
-  let ratio=1,frame=0,drag=null,retired=false,last=0;
-  let zoom=1,panX=0,panY=0;
   const probe=new T.Vector3(),aim=new T.Vector3(),eye=new T.Vector3();
   const smooth=t=>t*t*(3-2*t);
   // Frame the actual projected floor and fascia, including their perspective
   // at oblique angles. The opening close-up looks down the axis of the photo.
-  function render(){
-    const intro=screen.open ? 0 : 1-smooth(Math.min(1,Math.sqrt(progress)/.281));
+  let lastLayers,lastCut;
+  return function draw({width,height,ratio,progress,expanded,angle,layers,cut,zoom,panX,panY}){
+    if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
+    // Camera movement and resizing do not change light-space geometry.
+    if(layers!==lastLayers||cut!==lastCut){
+      model.update(layers,cut);
+      renderer.shadowMap.needsUpdate=true;
+      lastLayers=layers;
+      lastCut=cut;
+    }
+    const intro=expanded ? 0 : 1-smooth(Math.min(1,Math.sqrt(progress)/.425));
     const yaw=angle-.076*intro+.171*Math.sin(progress*pi)*(1-cut);
     const rear=smooth(Math.max(0,Math.max(Math.sin(yaw),-Math.cos(yaw))));
     const pitch=.122-.116*intro+layers*.056+cut*.582+rear*.46*(1-cut);
@@ -698,212 +701,21 @@ export function createCounter(study,context,progress,motion,onLoss,image){
     camera.projectionMatrix.elements[9]=py/span+panY;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     renderer.render(scene,camera);
+    return {panX,panY};
   }
-  function size(){
-    const {clientWidth:w,clientHeight:h}=view;
-    if(!w||!h||retired)return;
-    ratio=w/h;
-    const density=Math.min(2.5,Math.max(1.25,devicePixelRatio),2000/w,1750/h);
-    if(canvas.width===Math.round(w*density)&&canvas.height===Math.round(h*density))return;
-    renderer.setSize(Math.round(w*density),Math.round(h*density),false);
-    renderer.shadowMap.needsUpdate=true;
-    render();
-  }
-  function move(time){
-    frame=0;
-    if(retired)return;
-    // Use elapsed time on slow hardware. Capping every step at one fast
-    // frame makes the same camera move last several seconds at a low FPS.
-    const elapsed=Math.max(0,time-last);
-    const speed=motion.matches?1:1-Math.exp(-elapsed/137);
-    last=time;
-    const tween=(from,to)=>Math.abs(from-to)<.001?to:from+(to-from)*speed;
-    angle=tween(angle,target);
-    if(layers!==open||cut!==overhead){
-      layers=tween(layers,open);
-      cut=tween(cut,overhead);
-      model.update(layers,cut);
-      renderer.shadowMap.needsUpdate=true;
+}
+
+// Do not add another animation-frame wait here. The page has already
+// sampled the scroll position and coalesced the input for this frame.
+if(typeof document==='undefined'){
+  let draw;
+  self.onmessage=({data})=>{
+    if(data.canvas){
+      draw=createRenderer(data.canvas,data.image,()=>self.postMessage({lost:true}));
+      data.image.close();
+      self.postMessage({ready:!!draw});
+    }else{
+      self.postMessage(draw(data));
     }
-    render();
-    if(layers!==open||angle!==target||cut!==overhead)frame=requestAnimationFrame(move);
-  }
-  function request(){
-    if(!frame&&!retired){
-      last=performance.now();
-      frame=requestAnimationFrame(move);
-    }
-  }
-  const observer=new ResizeObserver(size);
-  canvas.addEventListener('webglcontextlost',()=>{
-    retired=true;
-    observer.disconnect();
-    cancelAnimationFrame(frame);
-    if(screen.open){screen.close();restore();}
-    expand.remove();screen.remove();
-    onLoss();
-  },{once:true});
-  function rotate(dir){target+=dir*pi/4;request();}
-  for(const button of controls.querySelectorAll('[data-turn]')){
-    button.addEventListener('click',()=>rotate(Number(button.dataset.turn)));
-  }
-  function mode(split,inside,reset){
-    open=split;overhead=inside;
-    if(zoom!==1)magnify(1);
-    if(reset){
-      const view=inside?-.382:initial;
-      target=view+2*pi*Math.round((angle-view)/(2*pi));
-    }
-    unpack.setAttribute('aria-pressed',String(!!open));
-    unpack.textContent=open?'Bring together':'Separate layers';
-    kitchenButton.setAttribute('aria-pressed',String(!!overhead));
-    kitchenButton.textContent=overhead?'Front view':'Kitchen view';
-    caption.textContent=overhead?'The open kitchen':open?'The steel frame':'The curved counter';
-    request();
-  }
-  unpack.addEventListener('click',()=>mode(1-open,0,!!overhead));
-  kitchenButton.addEventListener('click',()=>mode(0,1-overhead,true));
-  canvas.addEventListener('keydown',e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey)return;
-    if(e.key==='Home')mode(0,0,true);
-    else if(e.key==='ArrowLeft'||e.key==='ArrowRight')rotate(e.key==='ArrowLeft'?-1:1);
-    else return;
-    e.preventDefault();
-  });
-  // Reuse the live model (including its orientation) in the enlarged view.
-  // Zoom the projection itself so lettering and edges stay sharp.
-  const panel=view.parentElement;
-  const expand=document.createElement('button');
-  expand.type='button';
-  expand.className='expand-room';
-  expand.setAttribute('aria-label','Expand 3D view');
-  expand.setAttribute('aria-haspopup','dialog');
-  expand.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>';
-  panel.append(expand);
-  const screen=document.createElement('dialog');
-  screen.className='room-inspector';
-  screen.setAttribute('aria-label','Mr. Puffs London, 3D walkthrough');
-  screen.innerHTML=`<div class="inspector-head">
-    <p class="label">Mr. Puffs <span>/</span> London, ON</p>
-    <button class="exit-room" type="button" aria-label="Close expanded view" autofocus>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-    <h2 class="room-title" aria-live="polite">The curved counter</h2>
-    <div class="lens" role="group" aria-label="Magnification">
-      <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
-      <button type="button" data-zoom="0" aria-label="Fit entire model">100%</button>
-      <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
-    </div>`;
-  const caption=screen.querySelector('.room-title');
-  const anchor=document.createElement('div');
-  anchor.setAttribute('aria-hidden','true');
-  const lens=screen.querySelector('.lens');
-  const zoomReadout=lens.querySelector('[data-zoom="0"]');
-  const hint=controls.querySelector('span');
-  document.body.append(screen);
-  const touches=new Map();
-  let pinch;
-  function clampPan(){
-    const limit=zoom-1;
-    panX=Math.min(limit,Math.max(-limit,panX));
-    panY=Math.min(limit,Math.max(-limit,panY));
-  }
-  function magnify(level,fx=0,fy=0){
-    const next=Math.max(1,Math.min(3,level));
-    panX=fx+(panX-fx)*next/zoom;
-    panY=fy+(panY-fy)*next/zoom;
-    zoom=next;
-    clampPan();
-    zoomReadout.textContent=Math.round(100*zoom)+'%';
-    lens.querySelector('[data-zoom="-1"]').disabled=zoom<=1;
-    lens.querySelector('[data-zoom="1"]').disabled=zoom>=3;
-    hint.textContent=zoom>1?'Drag to pan':'Drag to rotate';
-    canvas.style.cursor=zoom>1?'move':'';
-    request();
-  }
-  function restore(){
-    if(!anchor.isConnected)return;
-    drag=pinch=null;
-    touches.clear();
-    anchor.replaceWith(panel);
-    magnify(1);
-    if(!retired){
-      expand.focus({preventScroll:true});
-      size();
-    }
-  }
-  expand.addEventListener('click',()=>{
-    if(screen.open)return;
-    anchor.style.height=panel.offsetHeight+'px';
-    panel.before(anchor);
-    screen.insertBefore(panel,lens);
-    screen.showModal();
-    magnify(1);
-    size();
-  });
-  screen.querySelector('.exit-room').addEventListener('click',()=>screen.close());
-  screen.addEventListener('close',restore);
-  function step(dir){
-    const fine=dir>0 ? zoom<1.5 : zoom<=1.5;
-    magnify(dir ? zoom+dir*(fine ? .25 : .5) : 1);
-  }
-  lens.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>step(+b.dataset.zoom)));
-  screen.addEventListener('keydown',e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey)return;
-    if(['=','+','-','0'].includes(e.key)){
-      e.preventDefault();
-      step(e.key==='0'?0:e.key==='-'?-1:1);
-    }
-  });
-  function distance(){
-    const [a,b]=touches.values();
-    return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
-  }
-  canvas.addEventListener('pointerdown',e=>{
-    if(e.button!==0 || (!screen.open&&!e.isPrimary))return;
-    canvas.setPointerCapture(e.pointerId);
-    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(screen.open && touches.size===2){
-      const [a,b]=touches.values(),r=canvas.getBoundingClientRect();
-      pinch={d:distance(),z:zoom,x:(a.x+b.x-2*r.left)/r.width-1,y:(a.y+b.y-2*r.top)/r.height-1};
-      drag=null;
-    } else if(touches.size===1){
-      drag={x:e.clientX,y:e.clientY,px:panX,py:panY,yaw:angle,id:e.pointerId};
-    }
-  });
-  canvas.addEventListener('pointermove',e=>{
-    if(!touches.has(e.pointerId))return;
-    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(pinch && touches.size===2){
-      magnify(pinch.z*distance()/pinch.d,pinch.x,pinch.y);
-    }else if(drag?.id===e.pointerId){
-      if(zoom>1){
-        panX=drag.px+(e.clientX-drag.x)*2/view.clientWidth;
-        panY=drag.py+(e.clientY-drag.y)*2/view.clientHeight;
-        clampPan();
-      }else target=drag.yaw-(e.clientX-drag.x)/view.clientWidth*5.2;
-      request();
-    }
-  });
-  function release(e){
-    touches.delete(e.pointerId);
-    if(touches.size<2)pinch=null;
-    if(drag?.id===e.pointerId)drag=null;
-  }
-  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,release);
-  size();
-  view.append(canvas);
-  controls.hidden=false;
-  study.querySelector('.model-still').hidden=true;
-  observer.observe(view);
-  return {setProgress(next){
-    if(next!==progress&&!screen.open){
-      if(next===0&&!motion.matches){
-        angle=target=initial;
-        layers=cut=0;mode(0,0,false);
-        model.update(0,0);
-        renderer.shadowMap.needsUpdate=true;
-      }
-      progress=next;request();
-    }
-  }};
+  };
 }
