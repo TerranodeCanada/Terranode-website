@@ -4700,36 +4700,36 @@
       },
       {
         "id": "room-185e266e36a8",
-        "originalWidth": 4032,
-        "originalHeight": 3024,
+        "originalWidth": 1448,
+        "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/room-185e266e36a8-160.webp",
+            "file": "assets/stories/room-0d14c4b38a73-160.webp",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/room-185e266e36a8-540.webp",
+            "file": "assets/stories/room-0d14c4b38a73-540.webp",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/room-185e266e36a8-860.webp",
+            "file": "assets/stories/room-0d14c4b38a73-860.webp",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/room-185e266e36a8-1280.webp",
+            "file": "assets/stories/room-0d14c4b38a73-1280.webp",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/room-185e266e36a8-2000.webp",
-            "width": 2000,
-            "height": 1500
+            "file": "assets/stories/room-0d14c4b38a73-1448.webp",
+            "width": 1448,
+            "height": 1086
           }
         ],
-        "alt": "A chandelier hangs in the high, panelled white foyer below the upper landing.",
+        "alt": "A black iron railing overlooks the double-height Oshawa foyer, with white wall panelling and a leather bench beside the windows.",
         "caption": "Looking up to the landing",
         "desktop": [
           51,
