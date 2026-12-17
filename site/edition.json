@@ -5693,39 +5693,39 @@
         "originalHeight": 911,
         "variants": [
           {
-            "file": "assets/stories/room-9c3809034079-160.webp",
+            "file": "assets/stories/room-42d63f836282-160.webp",
             "width": 160,
             "height": 84
           },
           {
-            "file": "assets/stories/room-9c3809034079-540.webp",
+            "file": "assets/stories/room-42d63f836282-540.webp",
             "width": 540,
             "height": 285
           },
           {
-            "file": "assets/stories/room-9c3809034079-860.webp",
+            "file": "assets/stories/room-42d63f836282-860.webp",
             "width": 860,
             "height": 454
           },
           {
-            "file": "assets/stories/room-9c3809034079-1280.webp",
+            "file": "assets/stories/room-42d63f836282-1280.webp",
             "width": 1280,
             "height": 676
           },
           {
-            "file": "assets/stories/room-9c3809034079-1726.webp",
+            "file": "assets/stories/room-42d63f836282-1726.webp",
             "width": 1726,
             "height": 911
           }
         ],
-        "alt": "Diners sit in red and gold booths beneath screens showing hockey at Boston Pizza on Warden Avenue.",
+        "alt": "Two diners share a pizza beside red and gold booths beneath the hockey screens at Boston Pizza on Warden Avenue.",
         "caption": "Dining room with guests",
         "desktop": [
-          40,
+          98,
           50
         ],
         "mobile": [
-          40,
+          98,
           50
         ],
         "state": "cleared",
