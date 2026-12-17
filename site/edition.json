@@ -5689,33 +5689,33 @@
       },
       {
         "id": "room-082f7b9126ab",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "originalWidth": 1726,
+        "originalHeight": 911,
         "variants": [
           {
-            "file": "assets/stories/room-082f7b9126ab-160.webp",
+            "file": "assets/stories/room-9c3809034079-160.webp",
             "width": 160,
-            "height": 90
+            "height": 84
           },
           {
-            "file": "assets/stories/room-082f7b9126ab-540.webp",
+            "file": "assets/stories/room-9c3809034079-540.webp",
             "width": 540,
-            "height": 304
+            "height": 285
           },
           {
-            "file": "assets/stories/room-082f7b9126ab-860.webp",
+            "file": "assets/stories/room-9c3809034079-860.webp",
             "width": 860,
-            "height": 484
+            "height": 454
           },
           {
-            "file": "assets/stories/room-082f7b9126ab-1280.webp",
+            "file": "assets/stories/room-9c3809034079-1280.webp",
             "width": 1280,
-            "height": 720
+            "height": 676
           },
           {
-            "file": "assets/stories/room-082f7b9126ab-1672.webp",
-            "width": 1672,
-            "height": 941
+            "file": "assets/stories/room-9c3809034079-1726.webp",
+            "width": 1726,
+            "height": 911
           }
         ],
         "alt": "Diners sit in red and gold booths beneath screens showing hockey at Boston Pizza on Warden Avenue.",
