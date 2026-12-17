@@ -5517,13 +5517,13 @@
     "emphasis": "back together.",
     "narrative": "The work at this Warden Avenue restaurant included a refit of the dining booths. The first interior views show the loose seats and panels. In the later photographs, the upholstered backs divide the tables along the wall.",
     "franchise": true,
-    "coverId": "room-0f5c9e3b01b8",
+    "coverId": "room-082f7b9126ab",
     "placement": "selected",
     "rank": 2,
     "seo": {
       "title": "Boston Pizza, Warden Avenue | Commercial interiors | Terranode",
       "description": "The work at this Warden Avenue restaurant included a refit of the dining booths. The first interior views show the loose seats and panels. In the later photographs, the upholstered backs divide the tables along the wall.",
-      "share": "room-0f5c9e3b01b8"
+      "share": "room-082f7b9126ab"
     },
     "photos": [
       {
@@ -5698,56 +5698,51 @@
         "chapter": "Seating"
       },
       {
-        "id": "room-0f5c9e3b01b8",
-        "originalWidth": 4032,
-        "originalHeight": 3024,
+        "id": "room-082f7b9126ab",
+        "originalWidth": 1672,
+        "originalHeight": 941,
         "variants": [
           {
-            "file": "assets/stories/room-0f5c9e3b01b8-160.webp",
+            "file": "assets/stories/room-082f7b9126ab-160.webp",
             "width": 160,
-            "height": 120
+            "height": 90
           },
           {
-            "file": "assets/stories/room-0f5c9e3b01b8-540.webp",
+            "file": "assets/stories/room-082f7b9126ab-540.webp",
             "width": 540,
-            "height": 405
+            "height": 304
           },
           {
-            "file": "assets/stories/room-0f5c9e3b01b8-860.webp",
+            "file": "assets/stories/room-082f7b9126ab-860.webp",
             "width": 860,
-            "height": 645
+            "height": 484
           },
           {
-            "file": "assets/stories/room-0f5c9e3b01b8-1280.webp",
+            "file": "assets/stories/room-082f7b9126ab-1280.webp",
             "width": 1280,
-            "height": 960
+            "height": 720
           },
           {
-            "file": "assets/stories/room-0f5c9e3b01b8-2000.webp",
-            "width": 2000,
-            "height": 1500
-          },
-          {
-            "file": "assets/atelier/booths-2380.webp",
-            "width": 2380,
-            "height": 1785
+            "file": "assets/stories/room-082f7b9126ab-1672.webp",
+            "width": 1672,
+            "height": 941
           }
         ],
-        "alt": "Upholstered booths sit beneath the screens and red trim in the dining room.",
-        "caption": "Seating back along the wall",
+        "alt": "Rendering of diners in the red and gold booths beneath screens showing hockey at Boston Pizza on Warden Avenue.",
+        "caption": "Dining room with guests (rendering)",
         "desktop": [
-          50,
+          40,
           50
         ],
         "mobile": [
-          50,
+          40,
           50
         ],
         "state": "cleared",
         "chapter": "Seating"
       }
     ],
-    "homeId": "room-0f5c9e3b01b8"
+    "homeId": "room-082f7b9126ab"
   },
   {
     "slug": "raju-omlet-kitchener",
