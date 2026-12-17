@@ -51,7 +51,10 @@
     const tag=$('[name=theme-color]');if(tag)tag.content=mode==='dark'?'#26352f':'#d8c8b5';
   }
   prefers.addEventListener?.('change',()=>appearance());
-  const setPosition=()=>$('.mast')?.classList.toggle('scrolled',scrollY>16);
+  const setPosition=()=>{
+    const header=$('.mast');
+    if(header && !header.classList.contains('touring'))header.classList.toggle('scrolled',scrollY>16);
+  };
   window.addEventListener('scroll',setPosition,{passive:true});
   function menu(open){
     $('.mast')?.classList.toggle('open',open);

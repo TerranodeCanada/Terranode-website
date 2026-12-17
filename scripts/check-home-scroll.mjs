@@ -13,6 +13,9 @@ const errors = [];
 async function open(viewport, mode = 'worker') {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2, reducedMotion: 'no-preference' });
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (/GL_INVALID_|Shader Error/.test(message.text())) errors.push(message.text());
+  });
   await page.addInitScript(mode => {
     if (mode !== 'worker') window.Worker = undefined;
     if (mode === 'still') {
@@ -31,17 +34,21 @@ try {
     const page = await open(viewport);
     await page.locator('.study canvas').waitFor();
     assert.equal(page.workers().length, 1, 'Expected a dedicated model renderer');
+    await page.locator('.moving .entrance').waitFor();
     const sample = await page.evaluate(async () => {
       const hero = document.querySelector('.hero');
       const study = document.querySelector('.study');
-      const height = hero.getBoundingClientRect().height;
+      const sequence = document.querySelector('.sequence');
+      const height = parseFloat(getComputedStyle(sequence).getPropertyValue('--travel'));
+      const entrance = sequence.querySelector('.entrance');
       const frame = () => new Promise(requestAnimationFrame);
       const times = [];
-      let misalignment = 0;
-      // Cover both directions and a reversal while the model is clipped.
+      let misalignment = 0, entered = false;
+      // Cover both directions and a reversal while the restaurant is in view.
       for (const [from, to, count] of [[0, .95, 80], [.95, .22, 36], [.22, 1, 32]]) {
         for (let i = 1; i <= count; i++) {
           times.push(await frame());
+          if (!entrance.hidden && getComputedStyle(hero).visibility === 'hidden') entered = true;
           if (scrollY < height * .55) {
             misalignment = Math.max(misalignment, Math.abs(
               hero.getBoundingClientRect().top - study.getBoundingClientRect().top
@@ -53,15 +60,20 @@ try {
       await frame();
       await frame();
       return {
-        misalignment,
+        entered, height, misalignment,
         finalTop: study.getBoundingClientRect().top,
         intervals: times.slice(1).map((time, i) => time - times[i]).sort((a,b) => a-b)
       };
     });
+    assert(sample.height > viewport.height*3 && sample.entered, 'The walkthrough did not play');
+    await page.waitForSelector('.arrived .entrance[hidden]', {state:'attached'});
     assert(sample.misalignment < 1, 'The opening and counter moved apart');
     assert(Math.abs(sample.finalTop) < 1, 'The detail did not settle at the top');
     const p95 = sample.intervals[Math.floor(sample.intervals.length * .95)];
     console.log(viewport.width + 'px, p95 frame interval ' + p95.toFixed(1) + ' ms');
+    await page.evaluate(y => scrollTo(0, y + innerHeight), sample.height);
+    await page.waitForFunction(() => document.querySelector('#approach').getBoundingClientRect().top < innerHeight);
+    await page.evaluate(y => scrollTo(0, y), sample.height);
     await page.locator('.kitchen').click();
     await page.locator('.expand-room').click();
     await page.locator('[data-zoom="1"]').click();
@@ -82,10 +94,15 @@ try {
     if (mode === 'local') {
       await page.locator('.study canvas').waitFor();
       assert.equal(page.workers().length, 0);
+      await page.locator('.moving .entrance').waitFor();
       await page.locator('.model-link').click();
-      await page.waitForFunction(() => Math.abs(document.querySelector('.study').getBoundingClientRect().top) < 1);
+      await page.waitForFunction(() => scrollY > 16);
+      await page.keyboard.press('Escape');
+      await page.locator('.model-link').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('.arrived');
       await page.locator('.expand-room').click();
-      await page.locator('canvas').evaluate(canvas => {
+      await page.locator('dialog canvas').evaluate(canvas => {
         canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
       });
       await page.locator('.model-view canvas').waitFor({state: 'detached'});

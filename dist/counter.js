@@ -650,7 +650,7 @@ export function createRenderer(canvas,image,onLoss){
   const probe=new T.Vector3(),aim=new T.Vector3(),eye=new T.Vector3();
   const smooth=t=>t*t*(3-2*t);
   // Frame the actual projected floor and fascia, including their perspective
-  // at oblique angles. The opening close-up looks down the axis of the photo.
+  // at oblique angles. The view through the opening starts nearly head-on.
   let lastLayers,lastCut;
   return function draw({width,height,ratio,progress,expanded,angle,layers,cut,zoom,panX,panY}){
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
@@ -661,10 +661,10 @@ export function createRenderer(canvas,image,onLoss){
       lastLayers=layers;
       lastCut=cut;
     }
-    const intro=expanded ? 0 : 1-smooth(Math.min(1,Math.sqrt(progress)/.425));
-    const yaw=angle-.076*intro+.171*Math.sin(progress*pi)*(1-cut);
+    const approach=expanded ? 0 : 1-progress;
+    const yaw=angle+.56*approach*(1-cut);
     const rear=smooth(Math.max(0,Math.max(Math.sin(yaw),-Math.cos(yaw))));
-    const pitch=.122-.116*intro+layers*.056+cut*.582+rear*.46*(1-cut);
+    const pitch=.122+.102*approach+layers*.056+cut*.582+rear*.46*(1-cut);
     const distance=15.9+layers*.9+cut*1.655;
     aim.set(0,1.899+layers*1.073-.159*cut,.01);
     eye.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
@@ -683,11 +683,8 @@ export function createRenderer(canvas,image,onLoss){
       include(x,3.917+layers*2.227-cut*1.126,z);
     }
     const v=Math.max((maxY-minY)*.555,(maxX-minX)*.535/ratio);
-    const span=v*(1-intro*.38)/zoom;
-    const midX=(minX+maxX)*.5, midY=(minY+maxY)*.5;
-    probe.set(-2.038,1.849,1.306).applyMatrix4(camera.matrixWorldInverse);
-    const px=midX*(1-intro)+intro*probe.x/-probe.z;
-    const py=midY*(1-intro)+intro*probe.y/-probe.z;
+    const span=v/zoom;
+    const px=(minX+maxX)*.5,py=(minY+maxY)*.5;
     // In portrait view the model can fit vertically even at 2x. Restrict
     // the pan on each axis to its occupied area, including after a resize.
     const limitX=Math.max(0,(maxX-minX)/(2*span*ratio)-.84);

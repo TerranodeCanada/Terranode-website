@@ -44,167 +44,176 @@
   const study = sequence.querySelector('.study');
   if (!study) return;
   const link = hero.querySelector('.model-link');
-  const panel = study.querySelector('.maquette');
-  const copy = study.querySelector('.study-copy');
-  const slides = hero.querySelector('.slides');
-  let model, queued = false, progress = 0, previous = -1;
-  let origin, width, height, moving, portrait, offsetX, offsetY;
-  let measure = true;
-  const clamp = n => Math.min(1, Math.max(0,n));
-  function ease(a,b,t) {
-    const u = clamp((t-a)/(b-a));
+  const shot = hero.querySelector('[data-shot="room-bfa29d3328ab"]');
+  const mast = document.querySelector('.mast');
+  const view = study.querySelector('.model-view');
+  const stage = document.createElement('div');
+  const canvas = document.createElement('canvas');
+  stage.className = 'walk-stage';
+  canvas.className = 'entrance';
+  canvas.setAttribute('aria-hidden','true');
+  sequence.prepend(stage);
+  stage.append(hero,canvas,study);
+
+  let counter, entrance, loading, play;
+  let frame = 0, last = 0, speed = 0, value = 0, progress = 1;
+  let width, height, origin, distance, dx, dy;
+  let measure = true, moving = false, previous = -1;
+  const clamp = n => Math.max(0, Math.min(1,n));
+  function ease(a,b,n) {
+    const u = clamp((n-a)/(b-a));
     return u*u*(3-2*u);
   }
-  // The hexagonal pendant in the photograph becomes a passage into the model.
-  // Project the two faces of the ring into viewport coordinates. This avoids a
-  // giant textured surface on high-density phones and ultrawide displays.
-  const windowView = study.querySelector('.model-view');
-  const gate = document.createElement('div');
-  gate.className = 'passage';
-  gate.setAttribute('aria-hidden','true');
-  const svgNS='http://www.w3.org/2000/svg';
-  const rim=document.createElementNS(svgNS,'svg');
-  // Each lit face runs between the same pair of corners on the two rims.
-  // That keeps the bevel attached to the pendant through a tilted projection.
-  const facets=['#bc7652','#db986b','#cf8a5e','#a3593d','#784532','#955339'].map(colour=>{
-    const face=document.createElementNS(svgNS,'polygon');
-    face.setAttribute('fill',colour);
-    rim.append(face);
-    return face;
-  });
-  gate.append(rim);
-  hero.append(gate);
-  const narrow = matchMedia('(max-aspect-ratio: 1/1), (max-width:760px) and (max-aspect-ratio:6/5)');
-  function passage(p,lift) {
-    const t = ease(.08,.66,p);
-    const hidden = p <= .08 || p >= .74;
-    if(gate.hidden !== hidden)gate.hidden = hidden;
-    if (gate.hidden) { windowView.style.removeProperty('clip-path'); return; }
-    const x = width*(portrait ? .5 : .319);
-    const y = height*(portrait ? .325 : .514);
-    const size = Math.max(width,height);
-    const r = size*t*1.19;
-    const tilt = .94*(1-t);
-    const angle = -.39*(1-t);
-    function project(scale, depth) {
-      const points=[];
-      for(let i=0;i<6;i++) {
-        const a=i*Math.PI/3+angle;
-        const u=Math.cos(a)*r*scale, v=Math.sin(a)*r*scale;
-        const z=depth+u*Math.sin(tilt);
-        const k=1/(1+z/(1.65*size));
-        points.push([x+(u*Math.cos(tilt)+depth*Math.sin(tilt))*k, y+v*k]);
-      }
-      return points;
-    }
-    function polygon(points,dx=0,dy=0) {
-      return 'polygon('+points.map(([u,v])=>(u-dx).toFixed(2)+'px '+(v-dy).toFixed(2)+'px').join(',')+')';
-    }
-    const lip=project(.965,.015*r), edge=project(.87,.069*r);
-    const a=lip.map(([u,v])=>u.toFixed(2)+','+v.toFixed(2));
-    const b=edge.map(([u,v])=>u.toFixed(2)+','+v.toFixed(2));
-    facets.forEach((face,i)=>{
-      const next=(i+1)%6;
-      face.setAttribute('points',[a[i],a[next],b[next],b[i]].join(' '));
-    });
-    if (p < .58) {
-      windowView.style.clipPath=polygon(edge,offsetX,offsetY+lift);
-    } else windowView.style.removeProperty('clip-path');
-    gate.style.clipPath=polygon(project(1,0));
-    gate.style.setProperty('--lip',polygon(lip));
-    gate.style.setProperty('--edge',polygon(edge));
-  }
-  // Both sections stick to the same origin. Measure only on a layout
-  // change, before writing transforms, clip paths or SVG points.
-  function layout(){
-    origin = scrollY + sequence.getBoundingClientRect().top;
-    const bounds = hero.getBoundingClientRect();
-    width = bounds.width;
-    height = bounds.height;
-    portrait = narrow.matches;
-    moving = !motion.matches && innerHeight >= 510;
-    offsetX = panel.offsetLeft + windowView.offsetLeft;
-    offsetY = panel.offsetTop + windowView.offsetTop;
-    sequence.style.setProperty('--travel',height+'px');
-    sequence.classList.toggle('moving',moving);
-    measure = false;
-    previous = -1;
-  }
-  function scene(p){
-    previous = p;
-    const set = (node,key,value) => node.style.setProperty('--'+key,value);
-    set(hero,'scene',1-ease(.59,.73,p));
-    set(hero,'hero-copy',1-ease(.1,.34,p));
-    set(study,'paper-in',ease(.52,.7,p));
-    set(panel,'model-in',ease(.09,.185,p));
-    set(copy,'copy-in',portrait ? ease(.405,.65,p) : ease(.49,.77,p));
-    set(panel,'bar-in',portrait ? ease(.35,.58,p) : ease(.405,.67,p));
-    set(copy,'copy-lift',height*(1-p)*.26+'px');
-    const align=portrait ? .048*(1-ease(.235,.51,p)) : 0;
-    const lift=height*((1-p)*(portrait ? .134 : .06)-align);
-    set(panel,'lift',lift+'px');
-    passage(p,lift);
-    set(slides,'photo-light',1-.67*ease(.105,.268,p));
-    set(slides,'dolly',1+ease(0,.66,p)*.33);
-    const inert = moving && p > .32;
-    if(hero.inert !== inert)hero.inert = inert;
-    study.style.pointerEvents = moving && p < .46 ? 'none' : '';
-    progress = ease(.18,1,p);
-  }
-  // A wheel notch can skip most of the opening in one event. Ease only
-  // isolated steps, starting immediately and finishing within 68 ms. Keep
-  // continuous swipes, keyboard navigation and page restoration direct.
-  let destination, changedAt, step;
-  function follow(target,time){
-    if(previous<0 || target!==destination){
-      const jump=Math.abs(target-destination);
-      const isolated=previous>=0 && time-changedAt>34 && jump>.045 && jump<.35;
-      step=isolated && target>0 && target<1 ? {from:previous,start:time} : null;
-      destination=target;
-      changedAt=time;
-    }
-    if(!step)return target;
-    const remaining=(68-(time-step.start))/80;
-    if(remaining<=0){step=null;return target;}
-    requestPaint();
-    return target+(step.from-target)*remaining*remaining;
-  }
-  function paint(time) {
-    queued = false;
-    if(measure)layout();
-    const p = follow(moving ? clamp((scrollY-origin)/height) : 1,time);
-    if(p!==previous)scene(p);
-    model?.setProgress(progress,time);
+  function eligible() {
+    return !motion.matches && innerHeight >= 510 && !navigator.connection?.saveData;
   }
   function requestPaint() {
-    if (!queued) { queued = true; requestAnimationFrame(paint); }
+    if (!frame) frame = requestAnimationFrame(paint);
   }
   function remeasure() {
     measure = true;
     requestPaint();
   }
-  function openDetail(behavior) {
-    scrollTo({top:origin+height,behavior});
+  function stop() { play = null; }
+  function setMoving(active) {
+    if (active === moving) return;
+    const below = !active && scrollY>origin+distance;
+    const next = below && sequence.nextElementSibling;
+    const anchor = next && next.getBoundingClientRect().top;
+    moving = active;
+    sequence.classList.toggle('moving',active);
+    mast.classList.toggle('touring',active);
+    if (!active) {
+      stop();
+      mast.classList.toggle('scrolled',scrollY > 16);
+      mast.inert = hero.inert = false;
+      progress = 1;
+      speed = 0;
+      if (next) scrollBy({top:next.getBoundingClientRect().top-anchor,behavior:'instant'});
+    }
+  }
+  function layout() {
+    measure = false;
+    previous = -1;
+    origin = scrollY + sequence.getBoundingClientRect().top;
+    // A slow connection or a restored page must never push content away
+    // from somebody already reading the lower half of the site.
+    const nearTop = scrollY <= origin + innerHeight*.2;
+    setMoving(!!entrance && eligible() && (moving || nearTop));
+    if (!moving) return;
+    height = hero.offsetHeight;
+    width = hero.offsetWidth;
+    distance = Math.round(height * 3.85);
+    sequence.style.setProperty('--travel',distance+'px');
+    // offset measurements ignore the current transform. A dialog moves
+    // the model out of the stage and restores it on close.
+    if (study.contains(view)) {
+      const panel = view.parentElement;
+      dx = (width-view.offsetWidth)/2-panel.offsetLeft-view.offsetLeft;
+      dy = (height-view.offsetHeight)/2-panel.offsetTop-view.offsetTop;
+    }
+    entrance.size(width,height);
+    value = clamp((scrollY-origin)/distance);
+  }
+  function scene() {
+    previous = value;
+    const {t,p} = entrance.timing(value);
+    const title = 1-ease(.001,.083,t);
+    const finish = ease(.914,.995,p);
+    const dock = 1-ease(.773,.974,p);
+    const copy = ease(.912,.998,p);
+    const scale = 1 + (width>height ? .38 : .087)*dock
+        - (width>height ? .64 : .47)*(1-ease(.607,.806,p));
+    const opacity = Math.max(title,finish);
+
+    mast.classList.toggle('scrolled',p>.5);
+    mast.inert = t>.072 && p<.934;
+    mast.style.setProperty('--nav-in',opacity);
+    hero.inert = t>=.104;
+    hero.style.setProperty('--photo',1-ease(.001,.041,t));
+    hero.style.setProperty('--shade',1-ease(.011,.127,t));
+    hero.style.setProperty('--hero-copy',title);
+    if (value>0) stage.classList.add('started');
+    stage.classList.toggle('inside',t>=.19);
+    stage.classList.toggle('arrived',p>=.925);
+    study.style.setProperty('--pose','translate3d('+dx*dock+'px,'+dy*dock+'px,0) scale('+scale+')');
+    study.style.setProperty('--copy-in',copy);
+    study.style.setProperty('--bar-in',finish);
+    study.style.setProperty('--wash-in',.42*ease(.595,.717,p)*(1-ease(.717,.856,p)));
+    progress = ease(.642,.997,p);
+    canvas.hidden = t>=.9;
+    if (!canvas.hidden) entrance.draw(t,p);
+  }
+  // Real scroll owns the destination. Smooth individual wheel notches and
+  // clear velocity on reversal. Do not queue old poses or delay scrolling
+  // into the next section when someone flings past the walkthrough.
+  function follow(time) {
+    const target = clamp((scrollY-origin)/distance);
+    const gap = target-value;
+    const dt = !last || time-last>85 ? 16.67 : Math.min(36,time-last);
+    last = time;
+    if (Math.abs(gap)<.000055 || scrollY>origin+distance+height*.08) {
+      value = target;
+      speed = 0;
+      return;
+    }
+    const dir = Math.sign(gap);
+    if (speed*dir<0) speed = 0;
+    const limit = 1.03-.25*ease(.40,.57,value)*(1-ease(.81,.90,value));
+    speed = dir*Math.min(limit, Math.abs(speed)+dt*.017);
+    const delta = Math.min(Math.abs(gap)*(1-Math.exp(-dt/47)),Math.abs(speed)*dt*.001);
+    value += dir*Math.max(delta,Math.max(0,Math.abs(gap)-.09));
+    requestPaint();
+  }
+  function paint(time) {
+    frame = 0;
+    if (measure || (!moving && entrance && eligible() && scrollY<=origin)) layout();
+    if (moving) {
+      if (play) {
+        const r = clamp((time-play.start)/play.duration);
+        const u = r<.14 ? r*r/.28 : r>.86 ? .86-(1-r)*(1-r)/.28 : r-.07;
+        value = play.from+(1-play.from)*u/.86;
+        scrollTo({top:origin+Math.round(value*distance),behavior:'instant'});
+        if (r===1) {
+          stop();
+          study.focus({preventScroll:true});
+        } else requestPaint();
+      } else follow(time);
+      if (value!==previous) scene();
+    }
+    counter?.setProgress(progress,time);
+  }
+  function jumpToDetail() {
+    stop();
+    if (moving) {
+      scrollTo({top:origin+distance,behavior:'instant'});
+      value = 1;
+      requestPaint();
+    } else {
+      scrollTo({top:scrollY+study.getBoundingClientRect().top,behavior:'instant'});
+    }
+    study.focus({preventScroll:true});
   }
   link.addEventListener('click',event => {
-    if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    study.focus({preventScroll:true});
-    openDetail(motion.matches?'instant':'smooth');
+    if (measure) layout();
+    if (!moving || motion.matches || event.detail===0) return jumpToDetail();
+    play = {from:value,start:performance.now(),duration:13600*(1-value)};
+    requestPaint();
   });
-  // A keyboard user can also tab directly into the model.
-  study.addEventListener('focusin',e => {
-    if(e.target !== study && origin+height-scrollY > innerHeight*.52) {
-      openDetail('instant');
-    }
+  study.addEventListener('focusin',event => {
+    if (moving && event.target!==study && value<.99) jumpToDetail();
   });
+  addEventListener('hashchange',()=>{ if (location.hash==='#detail') jumpToDetail(); });
+  for (const event of ['wheel','pointerdown','touchstart','keydown']) {
+    addEventListener(event,stop,{passive:true});
+  }
   addEventListener('scroll',requestPaint,{passive:true});
-  addEventListener('resize',remeasure);
+  addEventListener('resize',()=>{ remeasure(); prepareEntrance(); });
   addEventListener('pageshow',remeasure);
-  motion.addEventListener('change',remeasure);
-  const observer=new ResizeObserver(remeasure);
-  for(const node of [hero,study,panel,windowView,copy])observer.observe(node);
-  paint(performance.now());
+  const observer = new ResizeObserver(remeasure);
+  for (const node of [hero,study,view]) observer.observe(node);
 
   function showStill() {
     study.querySelector('.model-bar').hidden = true;
@@ -213,23 +222,52 @@
     link.lastChild.nodeValue = 'View detail';
     link.setAttribute('aria-label','View the Mr. Puffs counter detail');
   }
-  async function prepareModel() {
+  function retireEntrance() {
+    const wasInside = moving && value>.1 && scrollY<=origin+distance;
+    entrance = null;
+    setMoving(false);
+    if (wasInside) jumpToDetail();
+    remeasure();
+  }
+  async function prepareEntrance() {
+    if (!shot?.naturalWidth || !eligible() || loading) return;
+    loading = true;
     try {
-      const photo=hero.querySelector('[data-shot="room-bfa29d3328ab"]');
-      if (!photo?.naturalWidth) return showStill();
-      const {createCounter} = await import('./counter-view.js?v=1');
-      model = await createCounter(study,()=>progress,motion,showStill,photo,requestPaint);
+      const {buildEntry} = await import('./walkthrough.js?v=1');
+      const scene = await buildEntry(canvas,shot,retireEntrance);
+      if (!scene) return;
+      // Compile the materials while the photo still covers the stage.
+      scene.size(hero.offsetWidth,hero.offsetHeight);
+      scene.draw(0,.15);
+      entrance = scene;
+      remeasure();
+    } catch (error) {
+      console.warn('Using the standard project view.',error);
+      retireEntrance();
+    }
+  }
+  motion.addEventListener('change',()=>{ remeasure(); prepareEntrance(); });
+  async function prepareCounter() {
+    try {
+      if (!shot?.naturalWidth) return showStill();
+      const {createCounter} = await import('./counter-view.js?v=2');
+      counter = await createCounter(study,()=>progress,motion,showStill,shot,requestPaint);
+      requestPaint();
     } catch (error) { console.warn('The 3D view is unavailable.',error); showStill(); }
   }
-  // Prioritize the photograph over the optional renderer.
-  const first = hero.querySelector('.slide');
+  // The opening photograph stays the priority on first load. No extra
+  // scene downloads for reduced motion, Save-Data or short viewports.
   function start() {
-    if (navigator.connection?.saveData && scrollY<=origin) {
-      // The sticky study overlaps the hero even before it becomes visible.
-      addEventListener('scroll',prepareModel,{once:true,passive:true});
-    } else if ('requestIdleCallback' in window) requestIdleCallback(prepareModel,{timeout:1100});
-    else setTimeout(prepareModel,150);
+    prepareEntrance();
+    if (navigator.connection?.saveData && !scrollY) {
+      addEventListener('scroll',prepareCounter,{once:true,passive:true});
+    } else prepareCounter();
   }
-  if (first.complete) start();
-  else { first.addEventListener('load',start,{once:true}); first.addEventListener('error',start,{once:true}); }
+  if (!shot || shot.complete) start();
+  else {
+    shot.addEventListener('load',start,{once:true});
+    shot.addEventListener('error',showStill,{once:true});
+  }
+  if (location.hash==='#detail') jumpToDetail();
+  requestPaint();
 })();
