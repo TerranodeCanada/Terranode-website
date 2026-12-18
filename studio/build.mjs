@@ -33,6 +33,7 @@ function studioLibrary_() {
 const preview=`
 const studioPreviewStyle=document.getElementById('preview-styles').textContent;
 function studioPreviewMarkup(project,projects,place){
+  ${read('dist/counter-studies.js').replace('export const studies','const studies')}
   ${shared}
   ${cut(render,'function image','function section')}
   ${cut(render,'function homeOpener','function related')}

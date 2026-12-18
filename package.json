@@ -2,6 +2,7 @@
   "name": "terranode-website",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Terranode design and construction website. Static HTML, CSS and JavaScript.",
   "scripts": {
     "start": "node scripts/serve.mjs",

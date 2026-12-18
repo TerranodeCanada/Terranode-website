@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { studies } from '../dist/counter-studies.js';
 import { windsorStory } from './windsor.mjs';
 import { serviceAssignments, renderServicePages } from './service-pages.mjs';
 import { markhamStory } from './markham.mjs';
@@ -74,7 +75,7 @@ function image(photo, options = {}) {
   const file = src(photo, 860).file;
   const srcset = photo.variants.map(variant => `${variant.file} ${variant.width}w`).join(', ');
   const attribute = wait ? 'data-wait-' : '';
-  return `<img class="${classes}" data-shot="${escape(photo.id)}" ${attribute}src="${escape(file)}" ${attribute}srcset="${escape(srcset)}" sizes="${sizes}" width="${photo.originalWidth}" height="${photo.originalHeight}" alt="${escape(photo.alt)}" style="--point:${point(photo.desktop)};--portrait:${point(photo.mobile)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${draggable ? '' : ' draggable="false"'}>`;
+  return `<img class="${classes}" data-shot="${escape(photo.id)}"${options.counter ? ` data-counter="${escape(options.counter)}"` : ''} ${attribute}src="${escape(file)}" ${attribute}srcset="${escape(srcset)}" sizes="${sizes}" width="${photo.originalWidth}" height="${photo.originalHeight}" alt="${escape(photo.alt)}" style="--point:${point(photo.desktop)};--portrait:${point(photo.mobile)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${draggable ? '' : ' draggable="false"'}>`;
 }
 
 function section(html, name, content) {
@@ -87,15 +88,17 @@ function section(html, name, content) {
 }
 
 function homeOpener(projects) {
-  const hasStudy = projects.some(p => p.slug === 'mr-puffs-london' && p.storyLayout === 'london');
+  const keys = projects.map(p => studies[p.slug]?.shot === homePhoto(p)?.id ? p.slug : '');
+  const first = keys.find(Boolean);
+  const entry = studies[first];
   const shots = projects.map((project, index) => image(homePhoto(project), {
-    sizes: openingSizes, classes: 'photo slide' + (index === 0 ? ' active' : ''), priority: index === 0, wait: index !== 0
+    counter: keys[index], sizes: openingSizes, classes: 'photo slide' + (index === 0 ? ' active' : ''), priority: index === 0, wait: index !== 0
   })).join('');
   const captions = projects.map((project,index) => {
     const place = project.location.replace(/, Ontario$/,', ON');
     return `<a href="${projectUrl(project)}"${index?' hidden':''}>${escape(place || 'View project')}<b aria-hidden="true">↗</b></a>`;
   }).join('');
-  const modelLink = hasStudy ? '<a class="model-link" href="#detail" aria-label="Explore the Mr. Puffs counter and kitchen in 3D"><i aria-hidden="true" class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></i>Explore in 3D</a>' : '';
+  const modelLink = entry ? `<a class="model-link" href="#detail"${keys[0] ? '' : ' hidden'} aria-label="Explore the ${escape(entry.name)} counter and kitchen in 3D"><i aria-hidden="true" class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></i>Explore in 3D</a>` : '';
   return `<div class="sequence">
 <section class="hero" aria-label="Featured projects" aria-roledescription="carousel">
   <div class="slides">${shots}</div>
@@ -109,16 +112,16 @@ function homeOpener(projects) {
     <div class="slide-nav"><div class="counter" aria-hidden="true"><span>01</span><i></i>${String(projects.length).padStart(2,'0')}</div>${arrows('data-slide','project')}</div>
   </div>
 </section>
-${hasStudy ? counterStudy() : ''}
+${entry ? counterStudy(first, !keys[0]) : ''}
 </div>`;
 }
 
-// This interpretive model stays with the London story if the editorial order changes.
-function counterStudy() {
-  return `<section class="study" id="detail" aria-labelledby="detail-title" tabindex="-1">
+function counterStudy(key, hidden) {
+  const info = studies[key];
+  return `<section class="study"${hidden ? ' hidden' : ''} id="detail" aria-labelledby="detail-title" tabindex="-1">
   <div class="maquette">
     <div class="model-view">
-      <img class="model-still" src="assets/atelier/counter.webp" width="1440" height="1100" loading="lazy" alt="Mr. Puffs London in 3D. The curve connects the two-seat coffee bar to the glass service counter, with the kitchen behind.">
+      <img class="model-still" src="${info.poster}" width="1440" height="1100" loading="lazy" alt="${escape(info.name)} ${escape(info.city)} in 3D. ${escape(info.alt)}">
     </div>
     <div class="model-bar" hidden>
       <button type="button" data-turn="-1" aria-label="Rotate model left">${glyph(-1)}</button>
@@ -128,10 +131,10 @@ function counterStudy() {
     </div>
   </div>
   <div class="study-copy">
-    <p class="label">Mr. Puffs &nbsp; / &nbsp; London, ON</p>
-    <h2 id="detail-title">One curve.<br><em>Two trades.</em></h2>
-    <p>At Mr. Puffs, the coffee bar curves into the serving line. The millworkers shaped three shelves to follow the steel frame overhead, keeping the kitchen in view.</p>
-    <a class="text-link" href="mr-puffs-london.html">Follow the build ↗</a>
+    <p class="label">${escape(info.name)} &nbsp; / &nbsp; ${escape(info.city)}, ON</p>
+    <h2 id="detail-title">${escape(info.title[0])}<br><em>${escape(info.title[1])}</em></h2>
+    <p>${escape(info.copy)}</p>
+    <a class="text-link" href="${key}.html">Follow the build ↗</a>
   </div>
 </section>`;
 }
