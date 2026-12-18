@@ -336,6 +336,29 @@ for (const page of projectPages) {
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+
+  if (record.storyLayout==='jimmy') {
+    const views=photoList(record), clips=views.filter(p=>p.video);
+    assert.equal(page,'jimmy-johns.html');
+    assert.equal(views.filter(p=>!p.video).length,21);
+    assert.equal(new Set(views.map(p=>p.view)).size,25);
+    assert.deepEqual(clips.map(p=>[p.view,p.video.seconds]),[['walk',6],['cashier',5],['prepclip',5],['guestclip',8]]);
+    const players=[...site.matchAll(/<video ([^>]+)>/g)].map(m=>m[1]);
+    assert.equal(players.length,4);
+    clips.forEach((p,i)=>{
+      assert.ok(existsSync(resolve(dist,p.video.file))&&players[i].includes(p.video.file));
+      assert.ok(players[i].includes('controls playsinline muted')&&!players[i].includes('autoplay'));
+    });
+    const scenes=[...site.matchAll(/data-clip="([^"]+)" data-time="([0-9]+)"/g)];
+    assert.deepEqual(scenes.flatMap(m=>m[1].split(' ')).sort(),views.map(p=>p.view).sort());
+    assert.equal(scenes.reduce((sum,m)=>sum+Number(m[2]),0),66);
+    assert.deepEqual(Array.from(site.matchAll(/data-pose="([^"]+)"/g),m=>m[1]),['order','prep','pickup']);
+    for(const name of ['order','prep','pickup'])assert.ok(existsSync(resolve(dist,'assets/stories/jj-'+name+'.webp')));
+    const card=work.split('<article class="card" data-key="jimmy-johns"')[1]?.split('</article>')[0];
+    assert.ok(card?.includes('21 photos · 4 videos · 3D model'));
+    assert.doesNotMatch(site,/photos\.google|drive\.google|googleusercontent|\/Users\/|IMG_\d+|_DSC\d+/i);
+    for(const file of ['jimmy.js','jimmy-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
   if (record.storyLayout==='pickering') {
     assert.equal(page,'pickering-basement.html');
     const views=photoList(record), clips=views.filter(p=>p.video);

@@ -1,0 +1,1021 @@
+{
+  "slug": "jimmy-johns",
+  "storyLayout": "jimmy",
+  "headline": "Follow the red line.",
+  "emphasis": "",
+  "narrative": "From a stripped interior to the first customers. Explore how the ordering counter turns into a glass-fronted sandwich line at Jimmy John’s in Windsor.",
+  "seo": {
+    "title": "Jimmy John’s Windsor | From shell to service | Terranode",
+    "description": "Follow Jimmy John’s Windsor from demolition, plumbing and steel framing to the finished counter and opening day. Explore both sides of the counter in 3D.",
+    "share": "room-5b20d6ec0045"
+  },
+  "photos": [
+    {
+      "id": "room-5b20d6ec0045",
+      "originalWidth": 8064,
+      "originalHeight": 4536,
+      "variants": [
+        {
+          "file": "assets/stories/room-5b20d6ec0045-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/stories/room-5b20d6ec0045-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/stories/room-5b20d6ec0045-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/room-5b20d6ec0045-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-5b20d6ec0045-2000.webp",
+          "width": 2000,
+          "height": 1125
+        }
+      ],
+      "alt": "A wide view of the counter, glass partition, black tile and pickup area beneath the red bulkhead.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        51,
+        53
+      ],
+      "mobile": [
+        51,
+        53
+      ],
+      "state": "cleared",
+      "chapter": "After · December 2025",
+      "view": "wide"
+    },
+    {
+      "id": "room-475d202e1ca8",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-475d202e1ca8-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/room-475d202e1ca8-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-475d202e1ca8-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-475d202e1ca8-1280.webp",
+          "width": 1280,
+          "height": 1707
+        }
+      ],
+      "alt": "An open concrete floor leads from the entrance to the back wall. Black stripes climb the wall beside the windows.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        46
+      ],
+      "state": "cleared",
+      "chapter": "Before · July 2025",
+      "view": "entrance"
+    },
+    {
+      "id": "jj-empty",
+      "view": "empty",
+      "chapter": "Before · July 2025",
+      "alt": "The former interior with a high open ceiling, old counters and a striped wall beside the front windows.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "date": "2025-07-16",
+      "variants": [
+        {
+          "file": "assets/stories/jj-empty-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/jj-empty-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jj-empty-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jj-empty-2080.webp",
+          "width": 1720,
+          "height": 2293
+        }
+      ]
+    },
+    {
+      "id": "jj-demolition",
+      "view": "demolition",
+      "chapter": "During · August 2025",
+      "alt": "The cleared floor and stripped walls under the original open ceiling.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "date": "2025-08-24",
+      "variants": [
+        {
+          "file": "assets/stories/jj-demolition-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/jj-demolition-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jj-demolition-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jj-demolition-2080.webp",
+          "width": 2080,
+          "height": 1560
+        }
+      ]
+    },
+    {
+      "id": "room-bf8b2fe9fbcb",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "variants": [
+        {
+          "file": "assets/stories/room-bf8b2fe9fbcb-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-bf8b2fe9fbcb-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-bf8b2fe9fbcb-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-bf8b2fe9fbcb-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-bf8b2fe9fbcb-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ],
+      "alt": "Pipes rise through a trench in the concrete floor. The back door is visible across the open room.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        42,
+        54
+      ],
+      "mobile": [
+        42,
+        54
+      ],
+      "state": "cleared",
+      "chapter": "During · August–September 2025",
+      "view": "before"
+    },
+    {
+      "id": "room-987f988b6991",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-987f988b6991-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/room-987f988b6991-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-987f988b6991-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-987f988b6991-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/room-987f988b6991-1950.webp",
+          "width": 1950,
+          "height": 2600
+        }
+      ],
+      "alt": "An open trench crosses the concrete floor toward the back door. The existing pipework is exposed.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        48,
+        58
+      ],
+      "mobile": [
+        48,
+        58
+      ],
+      "state": "cleared",
+      "chapter": "During · August–September 2025",
+      "view": "pipes"
+    },
+    {
+      "id": "jj-floor",
+      "view": "floor",
+      "chapter": "During · September 2025",
+      "alt": "New concrete follows the plumbing trenches, with pipes projecting through the slab.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "date": "2025-09-08",
+      "variants": [
+        {
+          "file": "assets/stories/jj-floor-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/jj-floor-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jj-floor-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jj-floor-2080.webp",
+          "width": 2080,
+          "height": 1560
+        }
+      ]
+    },
+    {
+      "id": "room-b672b2d8fa21",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-b672b2d8fa21-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/room-b672b2d8fa21-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-b672b2d8fa21-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-b672b2d8fa21-1280.webp",
+          "width": 1280,
+          "height": 1707
+        }
+      ],
+      "alt": "Steel framing extends from the slab to the exposed structure above the future kitchen.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        45,
+        52
+      ],
+      "mobile": [
+        45,
+        52
+      ],
+      "state": "cleared",
+      "chapter": "During · August–September 2025",
+      "view": "framing"
+    },
+    {
+      "id": "jj-framework",
+      "view": "framework",
+      "chapter": "During · September 2025",
+      "alt": "Galvanized metal studs and horizontal channels define the new walls below the high roof.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "date": "2025-09-16",
+      "variants": [
+        {
+          "file": "assets/stories/jj-framework-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/jj-framework-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jj-framework-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jj-framework-2080.webp",
+          "width": 2080,
+          "height": 2773
+        }
+      ]
+    },
+    {
+      "id": "jj-walk",
+      "view": "walk",
+      "chapter": "During · September 2025",
+      "alt": "A short walk past the new steel framing and the open ceiling.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/jj-walk-720.webp",
+          "width": 720,
+          "height": 1280
+        }
+      ],
+      "video": {
+        "file": "assets/stories/jj-walk.mp4",
+        "seconds": 6
+      }
+    },
+    {
+      "id": "room-e6c16b83c372",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "variants": [
+        {
+          "file": "assets/stories/room-e6c16b83c372-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-e6c16b83c372-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-e6c16b83c372-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-e6c16b83c372-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-e6c16b83c372-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ],
+      "alt": "The new counter is still wrapped for protection. A lift stands beside the black tile wall and the suspended menu boards.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        45,
+        46
+      ],
+      "mobile": [
+        45,
+        46
+      ],
+      "state": "cleared",
+      "chapter": "During · November 2025",
+      "view": "during"
+    },
+    {
+      "id": "jj-red",
+      "view": "red",
+      "chapter": "During · November 2025",
+      "alt": "Glossy red cladding returns around the bulkhead above a black tiled wall.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "date": "2025-11-19",
+      "variants": [
+        {
+          "file": "assets/stories/jj-red-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/jj-red-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jj-red-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jj-red-2080.webp",
+          "width": 2080,
+          "height": 2773
+        }
+      ]
+    },
+    {
+      "id": "room-093f33dd9d56",
+      "originalWidth": 4536,
+      "originalHeight": 8064,
+      "variants": [
+        {
+          "file": "assets/stories/room-093f33dd9d56-160.webp",
+          "width": 160,
+          "height": 284
+        },
+        {
+          "file": "assets/stories/room-093f33dd9d56-540.webp",
+          "width": 540,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-093f33dd9d56-860.webp",
+          "width": 860,
+          "height": 1529
+        },
+        {
+          "file": "assets/stories/room-093f33dd9d56-1280.webp",
+          "width": 1280,
+          "height": 2276
+        },
+        {
+          "file": "assets/stories/room-093f33dd9d56-1463.webp",
+          "width": 1463,
+          "height": 2601
+        }
+      ],
+      "alt": "The menu boards hang above the register, with the drinks cooler and shelving fitted into the face of the counter.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        53,
+        50
+      ],
+      "mobile": [
+        53,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "After · December 2025",
+      "view": "front"
+    },
+    {
+      "id": "jj-cashier",
+      "view": "cashier",
+      "chapter": "After · December 2025",
+      "alt": "The view from the cashier’s side back towards the entrance and window seating.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/jj-cashier-720.webp",
+          "width": 720,
+          "height": 1280
+        }
+      ],
+      "video": {
+        "file": "assets/stories/jj-cashier.mp4",
+        "seconds": 5
+      }
+    },
+    {
+      "id": "room-dcbb0638a031",
+      "originalWidth": 8064,
+      "originalHeight": 4536,
+      "variants": [
+        {
+          "file": "assets/stories/room-dcbb0638a031-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/stories/room-dcbb0638a031-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/stories/room-dcbb0638a031-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/room-dcbb0638a031-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-dcbb0638a031-2000.webp",
+          "width": 2000,
+          "height": 1125
+        }
+      ],
+      "alt": "A white worktop turns toward stainless equipment and black tile behind the counter.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "After · December 2025",
+      "view": "prep"
+    },
+    {
+      "id": "jj-prepclip",
+      "view": "prepclip",
+      "chapter": "After · December 2025",
+      "alt": "A close view along the stainless steel preparation line behind the glass.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/jj-prepclip-720.webp",
+          "width": 720,
+          "height": 1280
+        }
+      ],
+      "video": {
+        "file": "assets/stories/jj-prepclip.mp4",
+        "seconds": 5
+      }
+    },
+    {
+      "id": "jj-pickup",
+      "view": "pickup",
+      "chapter": "After · December 2025",
+      "alt": "A long glass screen separates the customer counter from the sandwich preparation line beneath the red bulkhead.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 3213,
+      "date": "2025-12-05",
+      "variants": [
+        {
+          "file": "assets/stories/jj-pickup-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/jj-pickup-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/jj-pickup-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jj-pickup-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "jj-guestclip",
+      "view": "guestclip",
+      "chapter": "After · December 2025",
+      "alt": "An approach to the finished counter from the guest side.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1280,
+      "originalHeight": 720,
+      "variants": [
+        {
+          "file": "assets/stories/jj-guestclip-720.webp",
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "video": {
+        "file": "assets/stories/jj-guestclip.mp4",
+        "seconds": 8
+      }
+    },
+    {
+      "id": "jj-light",
+      "view": "light",
+      "chapter": "After · December 2025",
+      "alt": "Parallel light strips under the red bulkhead illuminate the glass and stainless steel sandwich line.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 3213,
+      "date": "2025-12-05",
+      "variants": [
+        {
+          "file": "assets/stories/jj-light-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/jj-light-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/jj-light-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jj-light-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "jj-equipment",
+      "view": "equipment",
+      "chapter": "During · November 2025",
+      "alt": "Wrapped stainless equipment and a ladder sit in front of the new black tiled wall.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "date": "2025-11-25",
+      "variants": [
+        {
+          "file": "assets/stories/jj-equipment-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/jj-equipment-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jj-equipment-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jj-equipment-2080.webp",
+          "width": 2080,
+          "height": 1560
+        }
+      ]
+    },
+    {
+      "id": "jj-store",
+      "view": "store",
+      "chapter": "During · December 2025",
+      "alt": "The tiled back corridor is fitted with white wall panels, with final materials still stacked along the side.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "date": "2025-12-05",
+      "variants": [
+        {
+          "file": "assets/stories/jj-store-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/jj-store-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jj-store-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jj-store-2080.webp",
+          "width": 2080,
+          "height": 2773
+        }
+      ]
+    },
+    {
+      "id": "jj-hall",
+      "view": "hall",
+      "chapter": "After · December 2025",
+      "alt": "Black tile continues down the hall beneath patterned white wallcovering and recessed ceiling lights.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "date": "2025-12-01",
+      "variants": [
+        {
+          "file": "assets/stories/jj-hall-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/jj-hall-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jj-hall-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jj-hall-2080.webp",
+          "width": 2080,
+          "height": 2773
+        }
+      ]
+    },
+    {
+      "id": "jj-wash",
+      "view": "wash",
+      "chapter": "After · December 2025",
+      "alt": "The washroom mirror and sink are set into black subway tile beneath patterned white wallcovering.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "date": "2025-12-01",
+      "variants": [
+        {
+          "file": "assets/stories/jj-wash-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/jj-wash-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jj-wash-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jj-wash-2080.webp",
+          "width": 2080,
+          "height": 2773
+        }
+      ]
+    },
+    {
+      "id": "room-5e93bb521603",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/room-5e93bb521603-160.webp",
+          "width": 160,
+          "height": 214
+        },
+        {
+          "file": "assets/stories/room-5e93bb521603-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-5e93bb521603-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-5e93bb521603-1280.webp",
+          "width": 1280,
+          "height": 1707
+        }
+      ],
+      "alt": "Customers queue between the front windows and the register under the red menu boards.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        48
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "chapter": "After · December 2025",
+      "view": "queue"
+    },
+    {
+      "id": "room-155604e92bea",
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/room-155604e92bea-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-155604e92bea-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-155604e92bea-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-155604e92bea-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-155604e92bea-2000.webp",
+          "width": 2000,
+          "height": 1500
+        },
+        {
+          "file": "assets/atelier/opening-2660.avif",
+          "width": 2660,
+          "height": 1995
+        }
+      ],
+      "alt": "The illuminated Jimmy John’s sign and red awning frame a balloon-lined entrance at dusk in Windsor.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        51,
+        49
+      ],
+      "mobile": [
+        51,
+        49
+      ],
+      "state": "cleared",
+      "chapter": "After · December 2025",
+      "view": "storefront"
+    }
+  ]
+}
