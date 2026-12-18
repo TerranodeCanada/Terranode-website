@@ -1,0 +1,801 @@
+{
+  "slug": "jay-windsor",
+  "storyLayout": "jayWindsor",
+  "scope": "Space planning, kitchen flow, service coordination and franchise interiors.",
+  "headline": "A room in",
+  "emphasis": "two directions.",
+  "narrative": "From the door, the herringbone floor leads to the counter. Turn around and the view changes. Above the tables, the blue and yellow panels lead back to the windows.",
+  "seo": {
+    "title": "Jay Bhavani, Windsor | Restaurant construction | Terranode",
+    "description": "Follow the Windsor restaurant from the first cuts in the slab to the stainless kitchen and suspended ceiling. Explore the dining room in a 3D cutaway.",
+    "share": "jb-room"
+  },
+  "photos": [
+    {
+      "view": "room",
+      "chapter": "After · 16 Nov 2024",
+      "id": "jb-room",
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/stories/jb-room-500.webp",
+          "width": 500,
+          "height": 333
+        },
+        {
+          "file": "assets/stories/jb-room-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/jb-room-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/jb-room-2560.webp",
+          "width": 2560,
+          "height": 1707
+        }
+      ],
+      "alt": "The finished Windsor dining room from the entrance. Two groups of blue and yellow baffles hang above pale tables, a planted wall and the white counter.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        49,
+        15
+      ],
+      "mobile": [
+        41,
+        42
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "cut",
+      "chapter": "Before · Open slab",
+      "id": "jb-cut",
+      "originalWidth": 768,
+      "originalHeight": 1024,
+      "variants": [
+        {
+          "file": "assets/stories/jb-cut-500.webp",
+          "width": 500,
+          "height": 667
+        },
+        {
+          "file": "assets/stories/jb-cut-768.webp",
+          "width": 768,
+          "height": 1024
+        }
+      ],
+      "alt": "Concrete rubble beside a narrow trench cut through the floor of the retail unit.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "pipes",
+      "chapter": "Rough-in · 26 Oct 2023",
+      "id": "jb-pipes",
+      "originalWidth": 1800,
+      "originalHeight": 2400,
+      "variants": [
+        {
+          "file": "assets/stories/jb-pipes-500.webp",
+          "width": 500,
+          "height": 667
+        },
+        {
+          "file": "assets/stories/jb-pipes-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jb-pipes-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jb-pipes-1470.webp",
+          "width": 1470,
+          "height": 1960
+        }
+      ],
+      "alt": "Capped pipes of different diameters rise from the trench before the concrete is closed.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    },
+    {
+      "id": "room-5b4116eda38a",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "variants": [
+        {
+          "file": "assets/stories/room-5b4116eda38a-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-5b4116eda38a-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-5b4116eda38a-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-5b4116eda38a-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-5b4116eda38a-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ],
+      "alt": "Steel studs and new drywall divide the deep retail unit.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Framing · 11 Dec 2023",
+      "view": "studs"
+    },
+    {
+      "view": "duct",
+      "chapter": "During · Mechanical rough-in",
+      "id": "jb-duct",
+      "originalWidth": 768,
+      "originalHeight": 1024,
+      "variants": [
+        {
+          "file": "assets/stories/jb-duct-500.webp",
+          "width": 500,
+          "height": 667
+        },
+        {
+          "file": "assets/stories/jb-duct-768.webp",
+          "width": 768,
+          "height": 1024
+        }
+      ],
+      "alt": "A rectangular metal duct crosses an open steel partition before the kitchen walls are closed.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "hood",
+      "chapter": "During · 4 Mar 2024",
+      "id": "jb-hood",
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/jb-hood-500.webp",
+          "width": 500,
+          "height": 889
+        },
+        {
+          "file": "assets/stories/jb-hood-720.webp",
+          "width": 720,
+          "height": 1280
+        }
+      ],
+      "alt": "The camera follows the filters under the kitchen hood and passes unpacked equipment on the floor.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        48,
+        49
+      ],
+      "mobile": [
+        48,
+        49
+      ],
+      "state": "cleared",
+      "video": {
+        "file": "assets/stories/jb-hood.mp4",
+        "seconds": 6
+      }
+    },
+    {
+      "view": "line",
+      "chapter": "After · 16 Nov 2024",
+      "id": "jb-line",
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/stories/jb-line-500.webp",
+          "width": 500,
+          "height": 333
+        },
+        {
+          "file": "assets/stories/jb-line-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/jb-line-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/jb-line-2100.webp",
+          "width": 2100,
+          "height": 1400
+        }
+      ],
+      "alt": "Flat cooking plates and burners sit beneath the stainless hood, with supplies on the shelves below.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "floor",
+      "chapter": "During · 4 Mar 2024",
+      "id": "jb-floor",
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/jb-floor-500.webp",
+          "width": 500,
+          "height": 889
+        },
+        {
+          "file": "assets/stories/jb-floor-720.webp",
+          "width": 720,
+          "height": 1280
+        }
+      ],
+      "alt": "A close view follows the herringbone floor around the corner of a partition.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        45
+      ],
+      "mobile": [
+        50,
+        45
+      ],
+      "state": "cleared",
+      "video": {
+        "file": "assets/stories/jb-floor.mp4",
+        "seconds": 6
+      }
+    },
+    {
+      "view": "joinery",
+      "chapter": "During · 27 Mar 2024",
+      "id": "jb-joinery",
+      "originalWidth": 2400,
+      "originalHeight": 1350,
+      "variants": [
+        {
+          "file": "assets/stories/jb-joinery-500.webp",
+          "width": 500,
+          "height": 281
+        },
+        {
+          "file": "assets/stories/jb-joinery-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/jb-joinery-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jb-joinery-2100.webp",
+          "width": 2100,
+          "height": 1181
+        }
+      ],
+      "alt": "Tools rest on a black worktop above the new patterned white counter front.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        38
+      ],
+      "mobile": [
+        50,
+        38
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "counter",
+      "chapter": "After · 16 Nov 2024",
+      "id": "jb-counter",
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/stories/jb-counter-500.webp",
+          "width": 500,
+          "height": 333
+        },
+        {
+          "file": "assets/stories/jb-counter-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/jb-counter-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/jb-counter-2100.webp",
+          "width": 2100,
+          "height": 1400
+        }
+      ],
+      "alt": "An illuminated shield centres the white counter. Menu screens line the wall behind the till.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        53
+      ],
+      "mobile": [
+        50,
+        53
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "first",
+      "chapter": "During · 1 Apr 2024",
+      "id": "jb-first",
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/jb-first-500.webp",
+          "width": 500,
+          "height": 375
+        },
+        {
+          "file": "assets/stories/jb-first-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jb-first-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jb-first-2100.webp",
+          "width": 2100,
+          "height": 1575
+        }
+      ],
+      "alt": "A single yellow baffle hangs on slender wires below exposed ductwork and beside black track lighting.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "rig",
+      "chapter": "During · 6 May 2024",
+      "id": "jb-rig",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/jb-rig-500.webp",
+          "width": 500,
+          "height": 667
+        },
+        {
+          "file": "assets/stories/jb-rig-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jb-rig-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jb-rig-1470.webp",
+          "width": 1470,
+          "height": 1960
+        }
+      ],
+      "alt": "Curved blue and yellow baffles above a yellow scaffold at the back of the dining room.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        38
+      ],
+      "mobile": [
+        50,
+        38
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "crew",
+      "chapter": "During · 6 May 2024",
+      "id": "jb-crew",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/jb-crew-500.webp",
+          "width": 500,
+          "height": 667
+        },
+        {
+          "file": "assets/stories/jb-crew-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jb-crew-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jb-crew-1470.webp",
+          "width": 1470,
+          "height": 1960
+        }
+      ],
+      "alt": "A worker on the scaffold reaches up to the suspended panels. A second set is taking shape by the windows.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        35
+      ],
+      "mobile": [
+        50,
+        35
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "pan",
+      "chapter": "During · 6 May 2024",
+      "id": "jb-pan",
+      "originalWidth": 1600,
+      "originalHeight": 900,
+      "variants": [
+        {
+          "file": "assets/stories/jb-pan-500.webp",
+          "width": 500,
+          "height": 281
+        },
+        {
+          "file": "assets/stories/jb-pan-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/jb-pan-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jb-pan-1600.webp",
+          "width": 1600,
+          "height": 900
+        }
+      ],
+      "alt": "The camera tilts up from the planted wall and moves across two separate groups of blue and yellow ceiling baffles.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        45
+      ],
+      "mobile": [
+        50,
+        45
+      ],
+      "state": "cleared",
+      "video": {
+        "file": "assets/stories/jb-pan.mp4",
+        "seconds": 8
+      }
+    },
+    {
+      "view": "walk",
+      "chapter": "During · 6 May 2024",
+      "id": "jb-walk",
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/jb-walk-500.webp",
+          "width": 500,
+          "height": 889
+        },
+        {
+          "file": "assets/stories/jb-walk-720.webp",
+          "width": 720,
+          "height": 1280
+        }
+      ],
+      "alt": "A walk from the windows towards the counter under the newly hung baffles, before the blue seats arrive.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "video": {
+        "file": "assets/stories/jb-walk.mp4",
+        "seconds": 8
+      }
+    },
+    {
+      "id": "leaves",
+      "alt": "Blue bench beneath a planted wall near the front windows in Windsor.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        61,
+        52
+      ],
+      "mobile": [
+        61,
+        52
+      ],
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/rooms/leaves-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/rooms/leaves-540.webp",
+          "width": 540
+        },
+        {
+          "file": "assets/rooms/leaves-860.webp",
+          "width": 860
+        },
+        {
+          "file": "assets/rooms/leaves-1280.webp",
+          "width": 1280
+        },
+        {
+          "file": "assets/rooms/leaves-1680.webp",
+          "width": 1680
+        },
+        {
+          "file": "assets/rooms/leaves-2400.webp",
+          "width": 2400
+        },
+        {
+          "file": "assets/atelier/garden-3200.avif",
+          "width": 3200,
+          "height": 2133
+        }
+      ],
+      "chapter": "After · 16 Nov 2024",
+      "view": "window"
+    },
+    {
+      "view": "tables",
+      "chapter": "After · 16 Nov 2024",
+      "id": "jb-tables",
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/stories/jb-tables-500.webp",
+          "width": 500,
+          "height": 333
+        },
+        {
+          "file": "assets/stories/jb-tables-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/jb-tables-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/jb-tables-2100.webp",
+          "width": 2100,
+          "height": 1400
+        }
+      ],
+      "alt": "Pale tables and blue chairs sit in front of dark chevron panelling and a lit illustration on the opposite wall.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        49,
+        54
+      ],
+      "mobile": [
+        49,
+        54
+      ],
+      "state": "cleared"
+    },
+    {
+      "view": "shell",
+      "chapter": "Before · Retail shell",
+      "id": "jb-shell",
+      "originalWidth": 1200,
+      "originalHeight": 1600,
+      "variants": [
+        {
+          "file": "assets/stories/jb-shell-500.webp",
+          "width": 500,
+          "height": 667
+        },
+        {
+          "file": "assets/stories/jb-shell-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jb-shell-1200.webp",
+          "width": 1200,
+          "height": 1600
+        }
+      ],
+      "alt": "A green lift stands beside a bare slab. Ductwork leads towards the front glazing.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        48,
+        55
+      ],
+      "mobile": [
+        48,
+        55
+      ],
+      "state": "cleared"
+    },
+    {
+      "id": "room-005dbe63c1e0",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-005dbe63c1e0-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/room-005dbe63c1e0-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-005dbe63c1e0-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-005dbe63c1e0-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/room-005dbe63c1e0-1950.webp",
+          "width": 1950,
+          "height": 2600
+        }
+      ],
+      "alt": "The wood-patterned floor runs the length of an unfurnished room beneath a dark ceiling.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "During · 8 Mar 2024",
+      "view": "pattern"
+    },
+    {
+      "id": "stripes",
+      "alt": "Blue and yellow strips over the counter and dining tables.",
+      "caption": "Windsor, Ontario",
+      "state": "cleared",
+      "desktop": [
+        56,
+        28
+      ],
+      "mobile": [
+        56,
+        28
+      ],
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/rooms/stripes-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/rooms/stripes-540.webp",
+          "width": 540
+        },
+        {
+          "file": "assets/rooms/stripes-860.webp",
+          "width": 860
+        },
+        {
+          "file": "assets/rooms/stripes-1280.webp",
+          "width": 1280
+        },
+        {
+          "file": "assets/rooms/stripes-1680.webp",
+          "width": 1680
+        },
+        {
+          "file": "assets/rooms/stripes-2400.webp",
+          "width": 2400
+        }
+      ],
+      "chapter": "After · 16 Nov 2024",
+      "view": "street"
+    }
+  ]
+}

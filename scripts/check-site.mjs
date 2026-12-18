@@ -328,6 +328,29 @@ for (const page of projectPages) {
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+  if (record.storyLayout==='jayWindsor') {
+    assert.equal(page,'jay-windsor.html');
+    const shots=photoList(record), clips=shots.filter(p=>p.video);
+    assert.equal(shots.length-clips.length,16);
+    assert.deepEqual(clips.map(p=>[p.view,p.video.seconds]),[['hood',6],['floor',6],['pan',8],['walk',8]]);
+    const players=[...site.matchAll(/<video ([^>]+)>/g)].map(m=>m[1]);
+    assert.equal(players.length,clips.length);
+    clips.forEach((p,i)=>{
+      assert.ok(existsSync(resolve(dist,p.video.file))&&players[i].includes(p.video.file));
+      assert.ok(players[i].includes('controls playsinline muted')&&!players[i].includes('autoplay'));
+    });
+    const scenes=Array.from(site.matchAll(/data-clip="([^"]+)" data-time="([0-9]+)"/g),m=>[m[1],Number(m[2])]);
+    assert.equal(scenes.length,10);
+    assert.equal(scenes.reduce((sum,row)=>sum+row[1],0),51);
+    for(const [keys] of scenes)for(const key of keys.split(' '))assert.ok(shots.some(p=>p.view===key));
+    assert.deepEqual(Array.from(site.matchAll(/data-pose="([^"]+)"/g),m=>m[1]),['room','plan','roof']);
+    assert.deepEqual(Array.from(site.matchAll(/data-expand="([0-9])"/g),m=>m[1]),['0','1','2']);
+    const card=work.split('<article class="card" data-key="jay-windsor"')[1]?.split('</article>')[0];
+    assert.ok(card?.includes('16 photos · 4 videos · 3D model'));
+    for(const name of ['cutaway','plan','baffles'])assert.ok(existsSync(resolve(dist,'assets/stories/jb-'+name+'.webp')));
+    assert.doesNotMatch(site,/photos\.google|drive\.google|googleusercontent|\/Users\/|IMG_\d+|_Z7A\d+/i);
+    for(const file of ['jay-windsor.js','jay-windsor-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
   if (record.storyLayout==='chicknville') {
     const views=photoList(record), keys=views.map(item=>item.view);
     assert.equal(page,'chicknville-windsor.html');
