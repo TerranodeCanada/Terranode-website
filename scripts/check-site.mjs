@@ -224,10 +224,18 @@ for (const file of ['index.html', ...projectPages]) {
 assert.ok(!pages['index.html'].includes('assets/welcome-'), 'Homepage uses real photography');
 const homepage = pages['index.html'];
 // A view switch may use the same cover in the hidden reel and the visible gallery.
-// All other pages should show each photograph at most once.
+// Markham previews the finished island on the cover, with one gallery entry
+// in the lighting sequence. Every other photo should appear only once.
 for (const [file,html] of Object.entries(pages)) {
   if (file==='work.html') continue;
   const shots=Array.from(html.matchAll(/data-shot="([^"]+)"/g),m=>m[1]);
+  if (file==='markham-home-renovation.html') {
+    const id=cover(catalogSeed.find(p=>p.slug==='markham-home-renovation')).id;
+    assert.equal(shots.filter(shot=>shot===id).length,2);
+    assert.ok(html.includes('data-cover-preview') && shots[2]===id);
+    assert.equal((html.match(new RegExp('id="photo-'+id+'"','g'))||[]).length,1);
+    shots.splice(2,1);
+  }
   assert.equal(shots.length,new Set(shots).size,file+' repeats a photograph');
 }
 const homeSections = [...homepage.matchAll(/<!-- catalog:home-[^>]*-->([\s\S]*?)<!-- \/catalog:home-/g)].map(match=>match[1]);
@@ -334,6 +342,54 @@ for (const page of projectPages) {
     assert.ok(photos.slice(4).every((p,i) => p.date >= photos[i+3].date), 'London photo essay in date order');
     assert.doesNotMatch(site, /photos\.google\.com|googleusercontent\.com|\bIMG_\d{4}\b/i);
     execFileSync(process.execPath,['--check',resolve(dist,'london.js')]);
+  }
+  if (record.storyLayout==='markham') {
+    assert.equal(page,'markham-home-renovation.html');
+    const photos=photoList(record);
+    const scenes=[...site.matchAll(/data-scenes="([^"]+)"/g)].map(m=>m[1].split(' '));
+    assert.equal(scenes.length,9);
+    assert.deepEqual(photos.slice(0,2).map(p=>p.view),['kitchen','install']);
+    assert.equal(photos.find(p=>p.view==='room').id,cover(record).id);
+    assert.ok(site.includes('data-cover-preview href="'+cover(record).variants.at(-1).file+'"'));
+    assert.equal(record.seo.share,cover(record).id);
+    // Several trades overlap. Each subject has its own chronology in the gallery and player.
+    const spreads = [
+      ['protection','covered'], ['forms','stair','suite'], ['hood','grid','edge','test','room'],
+      ['excavation','formwork','landing'], ['framing','lift','junction'], ['complete']
+    ];
+    const dates = new Map(photos.map(p=>[p.view,p.date]));
+    assert.deepEqual(photos.slice(2).map(p=>p.view),spreads.flat(),'Markham gallery by subject');
+    assert.deepEqual(scenes[3],['edge','test','room'],'Show the December island beside the lighting test');
+    assert.doesNotMatch(site,/Facing the <em>garden|data-view="(atrium|deck)"/);
+    for(const [scene,spread] of [[0,0],[1,1],[4,3]]) {
+      assert.deepEqual(scenes[scene],spreads[spread],'Match gallery and player order');
+    }
+    assert.deepEqual(scenes.slice(5,8),spreads[4].map(k=>[k]),'Canopy clips in installation order');
+    for(const views of [...spreads,...scenes,['kitchen','forms','excavation','hood','protection','framing','complete']]) {
+      const order=views.map(view=>dates.get(view));
+      assert.deepEqual(order,[...order].sort(),'Markham chronology for '+views.join(', '));
+    }
+    assert.deepEqual(scenes.flat().sort(),photos.map(p=>p.view).sort(),'Each Markham view plays once');
+    assert.deepEqual(scenes.at(-1),['kitchen','complete']);
+    assert.equal((site.match(/class="work-status">Work in progress</g)||[]).length,2);
+    assert.equal((site.match(/data-phase="Work in progress"/g)||[]).length,4);
+    assert.ok(photos.slice(12,18).every(p=>p.chapter.startsWith('Work in progress · ')));
+    assert.doesNotMatch(site,/finished garden steps|finished porch|finished canopy/i);
+    const clips=[...site.matchAll(/<video\s([^>]+)>/g)];
+    assert.equal(clips.length,4);
+    clips.forEach(([,attrs],i)=>{
+      const key=['protection',...spreads[4]][i];
+      assert.ok(attrs.includes('data-seconds="'+(i?6:9)+'"'));
+      assert.ok(attrs.includes('preload="none"') && attrs.includes('controls muted playsinline') && !attrs.includes('autoplay'));
+      const file='assets/stories/markham-'+key+'.mp4';
+      assert.ok(attrs.includes('src="'+file+'"') && existsSync(resolve(dist,file)));
+      assert.ok(attrs.includes('poster="'+photos.find(p=>p.view===key).variants.at(-1).file+'"'));
+    });
+    assert.ok(site.includes('<span data-caption>Markham, Ontario</span>'));
+    assert.ok(site.includes('aria-label="Markham, Ontario"'));
+    assert.doesNotMatch(site,/photos\.google\.com|googleusercontent\.com|photos\.app\.goo\.gl|\bIMG_\d+/i);
+    for (const file of ['markham.js','markham-island.js','markham-player.js']) execFileSync(process.execPath,['--check',resolve(dist,file)]);
+    assert.ok(existsSync(resolve(dist,'assets/vendor/three-170.js')));
   }
   if (record.storyLayout==='windsor') {
     assert.equal(page, 'jimmy-johns.html');

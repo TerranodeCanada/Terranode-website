@@ -23,8 +23,28 @@ const server = createServer(async (request, response) => {
     }
     if ((await stat(file)).isDirectory()) file = resolve(file, 'index.html');
     const content = await readFile(file);
-    response.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' });
-    response.end(request.method === 'HEAD' ? undefined : content);
+    const headers = { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' };
+    let body = content;
+    // The native video controls request individual byte ranges when seeking.
+    if (extname(file) === '.mp4') {
+      headers['Accept-Ranges'] = 'bytes';
+      const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range || '');
+      if (request.method === 'GET' && range && (range[1] || range[2])) {
+        const size = content.length;
+        const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+        if (start > end) {
+          response.writeHead(416, { 'Content-Range': 'bytes */' + size });
+          response.end();
+          return;
+        }
+        body = content.subarray(start, end + 1);
+        headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+      }
+    }
+    headers['Content-Length'] = body.length;
+    response.writeHead(headers['Content-Range'] ? 206 : 200, headers);
+    response.end(request.method === 'HEAD' ? undefined : body);
   } catch (error) {
     response.writeHead(error instanceof URIError ? 400 : 404);
     response.end(error instanceof URIError ? 'Bad request' : 'Not found');

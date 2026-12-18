@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { windsorStory } from './windsor.mjs';
 import { serviceAssignments, renderServicePages } from './service-pages.mjs';
+import { markhamStory } from './markham.mjs';
 import { londonStory } from './london.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -10,7 +11,17 @@ export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', impor
 // The private editor's initial project records also contain internal provenance. A reviewed
 // Drive release stores only its approved public image and project fields in this optional file.
 const editionFile = new URL('edition.json', import.meta.url);
-export const publicEdition = existsSync(editionFile) ? JSON.parse(readFileSync(editionFile,'utf8')) : catalogSeed;
+// Keep the Markham story separate from the shared Studio export. The export
+// still controls project placement and the homepage cover. A later Studio
+// edition with its own story layout takes precedence over this feature.
+function readPublicEdition() {
+  if (!existsSync(editionFile)) return catalogSeed;
+  const projects = JSON.parse(readFileSync(editionFile, 'utf8'));
+  const markham = JSON.parse(readFileSync(new URL('markham.json', import.meta.url), 'utf8'));
+  return projects.map(project => project.slug === markham.slug && !project.storyLayout
+    ? { ...project, ...markham } : project);
+}
+export const publicEdition = readPublicEdition();
 export const validSlug = value => typeof value === 'string' && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value) && value.length <= 64;
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
@@ -122,6 +133,7 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
   const art = picture ? image(picture, {sizes: artworkSizes}) : `<p class="card-summary">${escape(project.narrative)}</p>`;
   const count = photoList(project).length;
   const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
+    project.storyLayout === 'markham' ? count + ' views · 3D study' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
   const title = city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
@@ -181,6 +193,9 @@ function chapterGallery(project, services) {
   const scope = projectScope(project, services);
   if (project.storyLayout === 'windsor' && typeof windsorStory === 'function') {
     return windsorStory(project, photos, { image, escape, glyph }) + scope;
+  }
+  if (project.storyLayout === 'markham' && typeof markhamStory === 'function') {
+    return markhamStory(project, photos, { image, escape, glyph }) + scope;
   }
   if (project.storyLayout === 'london' && typeof londonStory === 'function') {
     return londonStory(project, photos, { image, escape, glyph }) + scope;
@@ -294,7 +309,7 @@ function projectMetadata(html, project, templateSlug) {
     const story = ordered.length && ordered.every(p=>p.chapter);
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
-    if (project.storyLayout === 'london') html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
+    if (['london','markham'].includes(project.storyLayout)) html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
     else html = preload(html,story ? ordered[0] : cover(project),story ? sizes : projectSizes);
     if(story) html=html.replace(/class="project (?:text-story|overlay|aside)"/,'class="project chronological"');
     else html=html.replace(/class="project (?:text-story|chronological)"/,'class="project overlay"');
@@ -436,7 +451,12 @@ export function renderCatalog(projects, dir = siteRoot) {
     const page = section(section(template,'project-gallery',gallery(project,services.get(project.slug))),'related-projects',related(project,projects,services));
     let html = withStyles(projectMetadata(page,project,templateSlug))
       .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '')
+      .replace(/<!-- markham-assets -->[\s\S]*?<!-- \/markham-assets -->/g, '')
       .replace(/<!-- london-assets -->[\s\S]*?<!-- \/london-assets -->/g, '');
+    if (project.storyLayout === 'markham') {
+      if (project.slug !== 'markham-home-renovation') throw new Error('The Markham layout belongs to the home renovation only.');
+      html = html.replace('</head>', '<!-- markham-assets --><link rel="stylesheet" href="london.css?v=1"><link rel="stylesheet" href="markham.css?v=4"><script defer src="markham-player.js?v=2"></script><script defer src="markham.js?v=1"></script><!-- /markham-assets --></head>');
+    }
     if (project.storyLayout === 'london') {
       if (project.slug !== 'mr-puffs-london') throw new Error('The London feature belongs to Mr. Puffs only.');
       html = html.replace('</head>', '<!-- london-assets --><link rel="stylesheet" href="london.css?v=1"><script defer src="london.js?v=1"></script><!-- /london-assets --></head>');
