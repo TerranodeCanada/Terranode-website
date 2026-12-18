@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { windsorStory } from './windsor.mjs';
 import { serviceAssignments, renderServicePages } from './service-pages.mjs';
 import { markhamStory } from './markham.mjs';
+import { chicknvilleStory } from './chicknville.mjs';
 import { londonStory } from './london.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -11,15 +12,23 @@ export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', impor
 // The private editor's initial project records also contain internal provenance. A reviewed
 // Drive release stores only its approved public image and project fields in this optional file.
 const editionFile = new URL('edition.json', import.meta.url);
-// Keep the Markham story separate from the shared Studio export. The export
+// Keep individual stories separate from the shared Studio export. The export
 // still controls project placement and the homepage cover. A later Studio
 // edition with its own story layout takes precedence over this feature.
 function readPublicEdition() {
   if (!existsSync(editionFile)) return catalogSeed;
   const projects = JSON.parse(readFileSync(editionFile, 'utf8'));
-  const markham = JSON.parse(readFileSync(new URL('markham.json', import.meta.url), 'utf8'));
-  return projects.map(project => project.slug === markham.slug && !project.storyLayout
-    ? { ...project, ...markham } : project);
+  const stories = ['markham', 'chicknville'].map(name =>
+    JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
+  return projects.map(project => {
+    const story = stories.find(record => record.slug === project.slug);
+    if (!story || project.storyLayout) return project;
+    // Windsor is a project-page release. Keep the Studio listing for shared
+    // directories until the next portfolio edition supplies its own story.
+    const page = { ...project, ...story };
+    if (story.storyLayout === 'chicknville') page.directoryEntry = project;
+    return page;
+  });
 }
 export const publicEdition = readPublicEdition();
 export const validSlug = value => typeof value === 'string' && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value) && value.length <= 64;
@@ -133,6 +142,7 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
   const art = picture ? image(picture, {sizes: artworkSizes}) : `<p class="card-summary">${escape(project.narrative)}</p>`;
   const count = photoList(project).length;
   const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
+    project.storyLayout === 'chicknville' ? '15 photos · 3 films · 3D study' :
     project.storyLayout === 'markham' ? count + ' views · 3D study' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
@@ -191,6 +201,9 @@ function workReel(projects) {
 function chapterGallery(project, services) {
   const photos = photoList(project);
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'chicknville') {
+    return chicknvilleStory(project, photos, { image, escape, glyph }) + scope;
+  }
   if (project.storyLayout === 'windsor' && typeof windsorStory === 'function') {
     return windsorStory(project, photos, { image, escape, glyph }) + scope;
   }
@@ -309,7 +322,8 @@ function projectMetadata(html, project, templateSlug) {
     const story = ordered.length && ordered.every(p=>p.chapter);
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
-    if (['london','markham'].includes(project.storyLayout)) html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
+    if (project.storyLayout === 'chicknville') html = preload(html,ordered[2],'(max-width:700px) 100vw, 60vw');
+    else if (['london','markham'].includes(project.storyLayout)) html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
     else html = preload(html,story ? ordered[0] : cover(project),story ? sizes : projectSizes);
     if(story) html=html.replace(/class="project (?:text-story|overlay|aside)"/,'class="project chronological"');
     else html=html.replace(/class="project (?:text-story|chronological)"/,'class="project overlay"');
@@ -404,8 +418,9 @@ export function renderCatalog(projects, dir = siteRoot) {
   }));
   const files = new Map();
   const read = file => readFileSync(join(dir,file),'utf8');
+  const listings = projects.map(project => project.directoryEntry ?? project);
   const services = portfolioServices(dir,projects);
-  for (const [key,body] of renderServicePages(projects,services,{read,image,preload,escape})) files.set(key,body);
+  for (const [key,body] of renderServicePages(listings,services,{read,image,preload,escape})) files.set(key,body);
   const byPlacement = name => projects.filter(project => project.placement === name).sort((a,b) => a.rank-b.rank);
   let home = read('index.html');
   const opening = byPlacement('hero');
@@ -427,9 +442,9 @@ export function renderCatalog(projects, dir = siteRoot) {
   const selected=select.length ? select : projects.filter(p=>p.placement==='archive' && p!==paired && !opening.includes(p)).slice(0,3);
   home = section(home,'home-selection',selected.length ? selection(selected,projects.some(p=>p.franchise)) : '');
   files.set('index.html',publicScript(section(home,'home-residential',residential(byPlacement('residential')[0]))));
-  let work = withStyles(section(read('work.html'),'work-reel',projects.length ? workReel(projects) : ''));
+  let work = withStyles(section(read('work.html'),'work-reel',listings.length ? workReel(listings) : ''));
   work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(projects,services)+'\n<!-- /portfolio-controls -->');
-  work = section(work,'work-grid',projects.map(project => projectCard(project,'(max-width: 700px) 100vw, (max-width: 1050px) 46vw, 30vw',services.get(project.slug))).join('\n'));
+  work = section(work,'work-grid',listings.map(project => projectCard(project,'(max-width: 700px) 100vw, (max-width: 1050px) 46vw, 30vw',services.get(project.slug))).join('\n'));
   work=work.replace('class="portfolio overlay"','class="portfolio"').replace(/<link rel="preload" as="image"[^>]+>/g,'');
   work=schema(work,page=>{
     page.mainEntity={'@type':'ItemList',itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,name:p.reference,url:canonical+projectUrl(p)}))};
@@ -451,8 +466,13 @@ export function renderCatalog(projects, dir = siteRoot) {
     const page = section(section(template,'project-gallery',gallery(project,services.get(project.slug))),'related-projects',related(project,projects,services));
     let html = withStyles(projectMetadata(page,project,templateSlug))
       .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '')
+      .replace(/<!-- chicknville-assets -->[\s\S]*?<!-- \/chicknville-assets -->/g, '')
       .replace(/<!-- markham-assets -->[\s\S]*?<!-- \/markham-assets -->/g, '')
       .replace(/<!-- london-assets -->[\s\S]*?<!-- \/london-assets -->/g, '');
+    if (project.storyLayout === 'chicknville') {
+      if (project.slug !== 'chicknville-windsor') throw new Error('Check the restaurant address');
+      html = html.replace('</head>', '<!-- chicknville-assets --><link rel="stylesheet" href="london.css?v=1"><link rel="stylesheet" href="chicknville.css?v=1"><script defer src="chicknville.js?v=1"></script><!-- /chicknville-assets --></head>');
+    }
     if (project.storyLayout === 'markham') {
       if (project.slug !== 'markham-home-renovation') throw new Error('The Markham layout belongs to the home renovation only.');
       html = html.replace('</head>', '<!-- markham-assets --><link rel="stylesheet" href="london.css?v=1"><link rel="stylesheet" href="markham.css?v=4"><script defer src="markham-player.js?v=2"></script><script defer src="markham.js?v=1"></script><!-- /markham-assets --></head>');

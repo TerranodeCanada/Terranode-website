@@ -328,6 +328,31 @@ for (const page of projectPages) {
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+  if (record.storyLayout==='chicknville') {
+    const views=photoList(record), keys=views.map(item=>item.view);
+    assert.equal(page,'chicknville-windsor.html');
+    assert.deepEqual(keys.slice(0,3),['empty','fitting','room']);
+    assert.deepEqual(views.slice(0,3).map(v=>v.chapter.split(' · ')[0]),['Before','During','After']);
+    assert.equal(record.seo.share,views[2].id);
+    assert.equal(views.at(-1).chapter,'Staged rendering');
+    assert.equal(keys.length,19);
+    const films=views.filter(p=>p.video);
+    assert.deepEqual(films.map(p=>[p.view,p.video.seconds]),[['survey',7],['strip',5],['pass',7]]);
+    const players=Array.from(site.matchAll(/<video ([^>]+)>/g),m=>m[1]);
+    assert.equal(players.length,films.length);
+    for(const [i,p] of films.entries()) {
+      assert.ok(existsSync(resolve(dist,p.video.file)));
+      assert.ok(players[i].includes(p.video.file)&&players[i].includes(p.variants.at(-1).file));
+      assert.ok(players[i].includes('controls playsinline muted')&&!players[i].includes('autoplay'));
+    }
+    const scenes=Array.from(site.matchAll(/data-scenes="([^"]+)"/g),m=>m[1].split(' '));
+    assert.equal(scenes.length,8);
+    assert.deepEqual(scenes.flat().sort(),keys.slice(0,-1).sort());
+    assert.deepEqual(Array.from(site.matchAll(/data-compare="([^"]+)"/g),m=>m[1]),['empty','layout','windows']);
+    assert.equal((site.match(/data-layer=/g)||[]).length,3);
+    assert.doesNotMatch(site,/photos\.google|drive\.google|googleusercontent|\/Users\/|IMG_\d+|_Z7A\d+/i);
+    for(const file of ['chicknville.js','chicknville-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
   if (record.storyLayout==='london') {
     assert.equal(page, 'mr-puffs-london.html');
     const photos = photoList(record);

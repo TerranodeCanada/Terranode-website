@@ -1,0 +1,769 @@
+{
+  "slug": "chicknville-windsor",
+  "storyLayout": "chicknville",
+  "title": "Chick’n Ville",
+  "scope": "Restaurant fit-out in Windsor, Ontario. Terranode built the dining room, ordering counter and kitchen pass.",
+  "headline": "A clear view",
+  "emphasis": "of the kitchen.",
+  "narrative": "Stand at the front door and you can see where to order. The red duct runs towards the menus, the orange counter catches the light and the kitchen stays in view through the opening behind it.",
+  "coverId": "room-890195c36e87",
+  "seo": {
+    "title": "Chick’n Ville, Windsor | Restaurant fit-out | Terranode",
+    "description": "Follow a Windsor shop from strip-out to a finished restaurant. See how the cooking line, open pass, illuminated counter and dining room fit together.",
+    "share": "cv-room"
+  },
+  "photos": [
+    {
+      "id": "room-ba6cd71599ea",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "variants": [
+        {
+          "file": "assets/stories/room-ba6cd71599ea-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-ba6cd71599ea-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-ba6cd71599ea-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-ba6cd71599ea-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-ba6cd71599ea-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ],
+      "alt": "The empty shop facing the front windows, with wood-look flooring and a suspended tile ceiling.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        57,
+        49
+      ],
+      "mobile": [
+        57,
+        49
+      ],
+      "state": "cleared",
+      "chapter": "Before · 17 Mar 2024",
+      "view": "empty"
+    },
+    {
+      "id": "room-03c3aeb98032",
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/room-03c3aeb98032-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-03c3aeb98032-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-03c3aeb98032-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-03c3aeb98032-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-03c3aeb98032-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ],
+      "alt": "Tables and wrapped chairs in front of the illuminated orange counter. The kitchen is visible through the unfinished pass.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        51,
+        49
+      ],
+      "mobile": [
+        51,
+        49
+      ],
+      "state": "cleared",
+      "chapter": "During · 27 Aug 2024",
+      "view": "fitting"
+    },
+    {
+      "id": "cv-room",
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/stories/cv-room-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/stories/cv-room-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/cv-room-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/cv-room-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/cv-room-2280.webp",
+          "width": 2280,
+          "height": 1520
+        }
+      ],
+      "alt": "The finished Windsor dining room, with a red overhead duct, Nashville street mural, orange counter and central high table.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        49,
+        46
+      ],
+      "mobile": [
+        49,
+        46
+      ],
+      "state": "cleared",
+      "chapter": "After · 16 Nov 2024",
+      "view": "room"
+    },
+    {
+      "id": "cv-facade",
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/cv-facade-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/cv-facade-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/cv-facade-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/cv-facade-1678.webp",
+          "width": 1678,
+          "height": 1259
+        }
+      ],
+      "alt": "The former boutique with a glazed door between two sections of storefront glass.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        51,
+        49
+      ],
+      "mobile": [
+        51,
+        49
+      ],
+      "state": "cleared",
+      "chapter": "Before · 17 Mar 2024",
+      "view": "facade"
+    },
+    {
+      "id": "cv-survey",
+      "originalWidth": 810,
+      "originalHeight": 1440,
+      "variants": [
+        {
+          "file": "assets/stories/cv-survey-540.webp",
+          "width": 540,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/cv-survey-810.webp",
+          "width": 810,
+          "height": 1440
+        }
+      ],
+      "alt": "Walk from a rear room through a narrow doorway towards the shop windows.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Before · 17 Mar 2024",
+      "view": "survey",
+      "video": {
+        "file": "assets/stories/cv-survey.mp4",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "cv-strip",
+      "originalWidth": 478,
+      "originalHeight": 850,
+      "variants": [
+        {
+          "file": "assets/stories/cv-strip-478.webp",
+          "width": 478,
+          "height": 850
+        }
+      ],
+      "alt": "Workers scrape the bare floor below exposed ceiling supports.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "During · March 2024",
+      "view": "strip",
+      "video": {
+        "file": "assets/stories/cv-strip.mp4",
+        "seconds": 5
+      }
+    },
+    {
+      "id": "cv-deck",
+      "originalWidth": 1500,
+      "originalHeight": 2000,
+      "variants": [
+        {
+          "file": "assets/stories/cv-deck-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/cv-deck-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/cv-deck-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/cv-deck-1500.webp",
+          "width": 1500,
+          "height": 2000
+        }
+      ],
+      "alt": "Light falls across the stripped floor. Ceiling panels have come down around the suspended lights.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        44
+      ],
+      "mobile": [
+        50,
+        44
+      ],
+      "state": "cleared",
+      "chapter": "During · Strip-out",
+      "view": "deck"
+    },
+    {
+      "id": "web-b063b99fc5a69cc91c5e40b8",
+      "originalWidth": 1131,
+      "originalHeight": 636,
+      "variants": [
+        {
+          "file": "assets/published/chicknville-windsor-web-b063b99fc5a69cc91c5e40b8-540.jpg",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/published/chicknville-windsor-web-b063b99fc5a69cc91c5e40b8-860.jpg",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/published/chicknville-windsor-web-b063b99fc5a69cc91c5e40b8-1131.jpg",
+          "width": 1131,
+          "height": 636
+        }
+      ],
+      "alt": "Red and green lines mark the slab in front of the original doors.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        49,
+        60
+      ],
+      "mobile": [
+        49,
+        60
+      ],
+      "state": "cleared",
+      "chapter": "During · Setting out",
+      "view": "layout"
+    },
+    {
+      "id": "cv-pass",
+      "originalWidth": 810,
+      "originalHeight": 1440,
+      "variants": [
+        {
+          "file": "assets/stories/cv-pass-540.webp",
+          "width": 540,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/cv-pass-810.webp",
+          "width": 810,
+          "height": 1440
+        }
+      ],
+      "alt": "Walk from the stainless kitchen worktop around the opening into the dining room, below the red duct.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        45,
+        49
+      ],
+      "mobile": [
+        45,
+        49
+      ],
+      "state": "cleared",
+      "chapter": "During · 14 Aug 2024",
+      "view": "pass",
+      "video": {
+        "file": "assets/stories/cv-pass.mp4",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "cv-joinery",
+      "originalWidth": 1200,
+      "originalHeight": 1600,
+      "variants": [
+        {
+          "file": "assets/stories/cv-joinery-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/cv-joinery-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/cv-joinery-1200.webp",
+          "width": 1200,
+          "height": 1600
+        }
+      ],
+      "alt": "A white counter surround and unfinished front below the red duct, with the pass behind.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        48,
+        51
+      ],
+      "mobile": [
+        48,
+        51
+      ],
+      "state": "cleared",
+      "chapter": "During · Counter installation",
+      "view": "joinery"
+    },
+    {
+      "id": "cv-lit",
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/cv-lit-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/cv-lit-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/cv-lit-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/cv-lit-2020.webp",
+          "width": 2020,
+          "height": 1515
+        }
+      ],
+      "alt": "A line of warm light across the orange front panel and down both ends of the counter.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        55
+      ],
+      "mobile": [
+        50,
+        55
+      ],
+      "state": "cleared",
+      "chapter": "During · 27 Aug 2024",
+      "view": "lit"
+    },
+    {
+      "id": "cv-line",
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/stories/cv-line-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/cv-line-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/cv-line-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/cv-line-2020.webp",
+          "width": 2020,
+          "height": 1347
+        }
+      ],
+      "alt": "A stainless cooking line and extraction hood face the preparation benches in the kitchen.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        45,
+        53
+      ],
+      "mobile": [
+        45,
+        53
+      ],
+      "state": "cleared",
+      "chapter": "After · 16 Nov 2024",
+      "view": "line"
+    },
+    {
+      "id": "web-b10eef28e2b56ac12e7bf674",
+      "originalWidth": 2400,
+      "originalHeight": 1600,
+      "variants": [
+        {
+          "file": "assets/published/chicknville-windsor-web-b10eef28e2b56ac12e7bf674-160.jpg",
+          "width": 160,
+          "height": 106
+        },
+        {
+          "file": "assets/published/chicknville-windsor-web-b10eef28e2b56ac12e7bf674-540.jpg",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/published/chicknville-windsor-web-b10eef28e2b56ac12e7bf674-860.jpg",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/published/chicknville-windsor-web-b10eef28e2b56ac12e7bf674-1280.jpg",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/published/chicknville-windsor-web-b10eef28e2b56ac12e7bf674-1800.jpg",
+          "width": 1800,
+          "height": 1200
+        }
+      ],
+      "alt": "An orange counter wraps the open service pass beneath overhead menus.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "After · 16 Nov 2024",
+      "view": "order"
+    },
+    {
+      "id": "cv-mural",
+      "originalWidth": 1600,
+      "originalHeight": 1200,
+      "variants": [
+        {
+          "file": "assets/stories/cv-mural-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/cv-mural-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/cv-mural-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/cv-mural-1600.webp",
+          "width": 1600,
+          "height": 1200
+        }
+      ],
+      "alt": "A Nashville street scene behind red chairs and square wood tables, with a row of spotlights above.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        49,
+        48
+      ],
+      "mobile": [
+        49,
+        48
+      ],
+      "state": "cleared",
+      "chapter": "After · Dining room",
+      "view": "mural"
+    },
+    {
+      "id": "cv-wall",
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/stories/cv-wall-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/cv-wall-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/cv-wall-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/cv-wall-2020.webp",
+          "width": 2020,
+          "height": 1347
+        }
+      ],
+      "alt": "Pairs of red metal chairs and square tables against the opposite wall with a pale wood base.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        50,
+        57
+      ],
+      "mobile": [
+        50,
+        57
+      ],
+      "state": "cleared",
+      "chapter": "After · 16 Nov 2024",
+      "view": "wall"
+    },
+    {
+      "id": "cv-windows",
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "variants": [
+        {
+          "file": "assets/stories/cv-windows-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/cv-windows-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/cv-windows-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/cv-windows-2020.webp",
+          "width": 2020,
+          "height": 1347
+        }
+      ],
+      "alt": "The view back to the shop windows across the completed dining room and central table.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        53,
+        50
+      ],
+      "mobile": [
+        53,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "After · 16 Nov 2024",
+      "view": "windows"
+    },
+    {
+      "id": "cv-sign",
+      "originalWidth": 2048,
+      "originalHeight": 1536,
+      "variants": [
+        {
+          "file": "assets/stories/cv-sign-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/cv-sign-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/cv-sign-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/cv-sign-2020.webp",
+          "width": 2020,
+          "height": 1515
+        }
+      ],
+      "alt": "A lift reaches the red fascia as the new Chick’n Ville letters go up above the door.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        52,
+        49
+      ],
+      "mobile": [
+        52,
+        49
+      ],
+      "state": "cleared",
+      "chapter": "During · Sign installation",
+      "view": "sign"
+    },
+    {
+      "id": "cv-street",
+      "originalWidth": 8064,
+      "originalHeight": 6048,
+      "variants": [
+        {
+          "file": "assets/stories/cv-street-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/cv-street-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/cv-street-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/cv-street-2020.webp",
+          "width": 2020,
+          "height": 1515
+        }
+      ],
+      "alt": "The finished storefront with the Chick’n Ville sign spanning the original window bays.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        49,
+        51
+      ],
+      "mobile": [
+        49,
+        51
+      ],
+      "state": "cleared",
+      "chapter": "After · 16 Nov 2024",
+      "view": "street"
+    },
+    {
+      "id": "room-890195c36e87",
+      "originalWidth": 1536,
+      "originalHeight": 1024,
+      "variants": [
+        {
+          "file": "assets/stories/room-890195c36e87-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/stories/room-890195c36e87-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/room-890195c36e87-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/room-890195c36e87-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/room-890195c36e87-1536.webp",
+          "width": 1536,
+          "height": 1024
+        }
+      ],
+      "alt": "Diners sit between the Nashville mural and the Chick’n Ville logo on the white brick wall in Windsor.",
+      "caption": "Windsor, Ontario",
+      "desktop": [
+        100,
+        50
+      ],
+      "mobile": [
+        100,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Staged rendering",
+      "view": "staged"
+    }
+  ]
+}
