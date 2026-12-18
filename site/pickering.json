@@ -1,0 +1,1233 @@
+{
+  "slug": "pickering-basement",
+  "storyLayout": "pickering",
+  "seo": {
+    "title": "Pickering basement renovation | Kitchenette and bath | Terranode",
+    "description": "Follow a Pickering basement renovation from open framing and plumbing to the finished kitchen, glass shower, laundry and bedrooms. Explore the kitchen in 3D.",
+    "share": "pk-room"
+  },
+  "photos": [
+    {
+      "id": "pk-room",
+      "view": "room",
+      "chapter": "After · The main room",
+      "alt": "White cabinets step around a high window above the black kitchen tap. A second window and a wider one at the end light the open room.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        39,
+        50
+      ],
+      "originalWidth": 2400,
+      "originalHeight": 1350,
+      "variants": [
+        {
+          "file": "assets/stories/pk-room-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-room-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/pk-room-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-room-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "pk-walk",
+      "view": "walk",
+      "chapter": "Before · The first walk",
+      "alt": "A June walkthrough follows the exposed insulation and ceiling joists to the first timber partitions.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/pk-walk-480.webp",
+          "width": 480,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/pk-walk-720.webp",
+          "width": 720,
+          "height": 1280
+        }
+      ],
+      "date": "2025-06-16",
+      "video": {
+        "file": "assets/stories/pk-walk.mp4",
+        "seconds": 6
+      }
+    },
+    {
+      "id": "room-312f5d638f8a",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-312f5d638f8a-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/room-312f5d638f8a-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-312f5d638f8a-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-312f5d638f8a-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/room-312f5d638f8a-1950.webp",
+          "width": 1950,
+          "height": 2600
+        }
+      ],
+      "alt": "A framed basement wall runs under a high window beside a stack of lumber.",
+      "caption": "Pickering, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Before · The open floor",
+      "view": "shell",
+      "date": "2025-06-22"
+    },
+    {
+      "id": "room-eef4e34cbb1f",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-eef4e34cbb1f-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/room-eef4e34cbb1f-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-eef4e34cbb1f-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-eef4e34cbb1f-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/room-eef4e34cbb1f-1950.webp",
+          "width": 1950,
+          "height": 2600
+        }
+      ],
+      "alt": "Sunlight falls across timber partitions beneath exposed basement ductwork.",
+      "caption": "Pickering, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Before · The first partitions",
+      "view": "studs",
+      "date": "2025-06-18"
+    },
+    {
+      "id": "pk-well",
+      "view": "well",
+      "chapter": "Before · Outside the window",
+      "alt": "A corrugated metal well surrounds a tall, narrow basement window below the brickwork.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/pk-well-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/pk-well-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/pk-well-1080.webp",
+          "width": 1080,
+          "height": 1440
+        }
+      ],
+      "date": "2025-06-18"
+    },
+    {
+      "id": "pk-reveal",
+      "view": "reveal",
+      "chapter": "Before · Inside the window",
+      "alt": "A single pane between deep timber studs looks out over the ribbed edge of the well.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/pk-reveal-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/pk-reveal-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/pk-reveal-1080.webp",
+          "width": 1080,
+          "height": 1440
+        }
+      ],
+      "date": "2025-06-18"
+    },
+    {
+      "id": "pk-opening",
+      "view": "opening",
+      "chapter": "During · A window opening",
+      "alt": "Studs and a header frame the return around a short basement window.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/pk-opening-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/pk-opening-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/pk-opening-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/pk-opening-1530.webp",
+          "width": 1530,
+          "height": 2040
+        }
+      ],
+      "date": "2025-06-18"
+    },
+    {
+      "id": "pk-beam",
+      "view": "beam",
+      "chapter": "During · Framing the living space",
+      "alt": "A line of partitions takes shape below a steel beam opposite the windows.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/pk-beam-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/pk-beam-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/pk-beam-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/pk-beam-1530.webp",
+          "width": 1530,
+          "height": 2040
+        }
+      ],
+      "date": "2025-06-22"
+    },
+    {
+      "id": "pk-turn",
+      "view": "turn",
+      "chapter": "During · Following the beam",
+      "alt": "The camera turns from a framed window to the run of partitions under the steel beam.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/pk-turn-480.webp",
+          "width": 480,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/pk-turn-720.webp",
+          "width": 720,
+          "height": 1280
+        }
+      ],
+      "date": "2025-06-22",
+      "video": {
+        "file": "assets/stories/pk-turn.mp4",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "pk-supply",
+      "view": "supply",
+      "chapter": "During · Laundry connections",
+      "alt": "Red and white supply lines turn up beside a black drain to meet the washer connections.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2500,
+      "originalHeight": 1875,
+      "variants": [
+        {
+          "file": "assets/stories/pk-supply-480.webp",
+          "width": 480,
+          "height": 359
+        },
+        {
+          "file": "assets/stories/pk-supply-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/pk-supply-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/pk-supply-2080.webp",
+          "width": 2080,
+          "height": 1560
+        }
+      ],
+      "date": "2025-06-22"
+    },
+    {
+      "id": "pk-drain",
+      "view": "drain",
+      "chapter": "During · Opening the floor",
+      "alt": "The camera follows the open wall down to black drain lines in a trench cut into the floor.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 720,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/pk-drain-480.webp",
+          "width": 480,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/pk-drain-720.webp",
+          "width": 720,
+          "height": 1280
+        }
+      ],
+      "date": "2025-06-22",
+      "video": {
+        "file": "assets/stories/pk-drain.mp4",
+        "seconds": 8
+      }
+    },
+    {
+      "id": "pk-trench",
+      "view": "trench",
+      "chapter": "During · Below the slab",
+      "alt": "A black drain runs along the opened slab and branches beside the doorway.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1875,
+      "originalHeight": 2500,
+      "variants": [
+        {
+          "file": "assets/stories/pk-trench-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/pk-trench-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/pk-trench-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/pk-trench-1530.webp",
+          "width": 1530,
+          "height": 2040
+        }
+      ],
+      "date": "2025-06-22"
+    },
+    {
+      "id": "room-dda43be54585",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-dda43be54585-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/room-dda43be54585-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-dda43be54585-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-dda43be54585-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/room-dda43be54585-1950.webp",
+          "width": 1950,
+          "height": 2600
+        }
+      ],
+      "alt": "Pale tile lines the shower alcove while the base remains exposed.",
+      "caption": "Pickering, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "During · Setting out the shower",
+      "view": "tile",
+      "date": "2025-08-26"
+    },
+    {
+      "id": "pk-return",
+      "view": "return",
+      "chapter": "During · The shower curb",
+      "alt": "The shower curb and unfinished base with floor tiles running towards the vanity.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/pk-return-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/pk-return-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/pk-return-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/pk-return-1530.webp",
+          "width": 1530,
+          "height": 2040
+        }
+      ],
+      "date": "2025-08-26"
+    },
+    {
+      "id": "glass",
+      "alt": "Glass shower enclosure and dark fittings in a finished Pickering bathroom.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        43,
+        48
+      ],
+      "mobile": [
+        43,
+        48
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/rooms/glass-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/glass-540.webp",
+          "width": 540
+        },
+        {
+          "file": "assets/rooms/glass-860.webp",
+          "width": 860
+        },
+        {
+          "file": "assets/rooms/glass-1280.webp",
+          "width": 1280
+        },
+        {
+          "file": "assets/rooms/glass-1680.webp",
+          "width": 1680
+        },
+        {
+          "file": "assets/rooms/glass-2400.webp",
+          "width": 2400
+        }
+      ],
+      "chapter": "After · The shower",
+      "view": "glass"
+    },
+    {
+      "id": "pk-tap",
+      "view": "tap",
+      "chapter": "During · The kitchen wall",
+      "alt": "Cabinetry and a black tap sit below the small window. A ladder stands against the wall at the far end.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1875,
+      "originalHeight": 2500,
+      "variants": [
+        {
+          "file": "assets/stories/pk-tap-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/pk-tap-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/pk-tap-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/pk-tap-1530.webp",
+          "width": 1530,
+          "height": 2040
+        }
+      ],
+      "date": "2025-09-14"
+    },
+    {
+      "id": "room-313511aed38b",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-313511aed38b-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/room-313511aed38b-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-313511aed38b-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-313511aed38b-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/room-313511aed38b-1950.webp",
+          "width": 1950,
+          "height": 2600
+        }
+      ],
+      "alt": "Dark base cabinets and white upper cupboards surround an empty appliance opening.",
+      "caption": "Pickering, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "During · Fitting the kitchen",
+      "view": "casework",
+      "date": "2025-09-14"
+    },
+    {
+      "id": "room-3a7c5014b825",
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/room-3a7c5014b825-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/stories/room-3a7c5014b825-540.webp",
+          "width": 540,
+          "height": 303
+        },
+        {
+          "file": "assets/stories/room-3a7c5014b825-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/room-3a7c5014b825-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-3a7c5014b825-2000.webp",
+          "width": 2000,
+          "height": 1125
+        }
+      ],
+      "alt": "A stainless range and white upper cabinets face a light oak-toned basement floor beneath high windows.",
+      "caption": "Pickering, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "After · Cooking and dining",
+      "view": "range"
+    },
+    {
+      "id": "pk-long",
+      "view": "long",
+      "chapter": "After · Towards the windows",
+      "alt": "Looking along the stove towards a high window, with two doorways on the opposite wall.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/pk-long-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-long-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/pk-long-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-long-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "pk-back",
+      "view": "back",
+      "chapter": "After · Looking back",
+      "alt": "The reverse view from the living space, with a pair of doorways at left and the kitchen return at right.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2400,
+      "originalHeight": 1350,
+      "variants": [
+        {
+          "file": "assets/stories/pk-back-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-back-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/pk-back-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-back-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "room-816dde50291c",
+      "originalWidth": 2749,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/room-816dde50291c-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/stories/room-816dde50291c-540.webp",
+          "width": 540,
+          "height": 303
+        },
+        {
+          "file": "assets/stories/room-816dde50291c-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/room-816dde50291c-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-816dde50291c-2000.webp",
+          "width": 2000,
+          "height": 1125
+        }
+      ],
+      "alt": "A stacked washer and dryer stand in a narrow white alcove.",
+      "caption": "Pickering, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "After · Laundry",
+      "view": "laundry"
+    },
+    {
+      "id": "pk-bath",
+      "view": "bath",
+      "chapter": "After · The bathroom",
+      "alt": "A black shower column stands behind a glass screen. The washer and dryer sit across the room.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2400,
+      "originalHeight": 1350,
+      "variants": [
+        {
+          "file": "assets/stories/pk-bath-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-bath-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/pk-bath-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-bath-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "pk-rough",
+      "view": "rough",
+      "chapter": "During · A bedroom opening",
+      "alt": "A narrow sliding window between studs, loose insulation below it and an exposed red supply line beside it.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/pk-rough-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/pk-rough-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/pk-rough-1080.webp",
+          "width": 1080,
+          "height": 1440
+        }
+      ],
+      "date": "2025-06-18"
+    },
+    {
+      "id": "pk-alcove",
+      "view": "alcove",
+      "chapter": "After · The bedroom window",
+      "alt": "Two sliding panes beside white closet doors at the end of a long bedroom.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/pk-alcove-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-alcove-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/pk-alcove-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-alcove-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "pk-closet",
+      "view": "closet",
+      "chapter": "After · Bedroom storage",
+      "alt": "White sliding closet doors beside a high window and a narrow wall recess.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/pk-closet-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-closet-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/pk-closet-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-closet-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "pk-bedroom",
+      "view": "bedroom",
+      "chapter": "After · Bedroom",
+      "alt": "The empty bedroom has two recessed lights, a boxed ceiling edge and a high window on the left.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/pk-bedroom-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-bedroom-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/pk-bedroom-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-bedroom-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "pk-rest",
+      "view": "rest",
+      "chapter": "Virtual staging · Bedroom",
+      "alt": "Virtually staged bedroom with ivory bedding, an olive throw and a bedside lamp.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1672,
+      "originalHeight": 941,
+      "variants": [
+        {
+          "file": "assets/stories/pk-rest-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-rest-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/pk-rest-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-rest-1672.webp",
+          "width": 1672,
+          "height": 941
+        }
+      ],
+      "staged": true
+    },
+    {
+      "id": "pk-basin",
+      "view": "basin",
+      "chapter": "After · Vanity",
+      "alt": "The finished vanity has a black tap, pale counter and mirror reflecting the laundry cupboard.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2749,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/pk-basin-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-basin-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/pk-basin-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-basin-2080.webp",
+          "width": 2080,
+          "height": 1170
+        }
+      ]
+    },
+    {
+      "id": "pk-linen",
+      "view": "linen",
+      "chapter": "Virtual staging · Vanity",
+      "alt": "Virtual staging adds folded towels, a basket and a vase to the finished vanity.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1672,
+      "originalHeight": 940,
+      "variants": [
+        {
+          "file": "assets/stories/pk-linen-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/pk-linen-860.webp",
+          "width": 860,
+          "height": 483
+        },
+        {
+          "file": "assets/stories/pk-linen-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/pk-linen-1672.webp",
+          "width": 1672,
+          "height": 940
+        }
+      ],
+      "staged": true
+    },
+    {
+      "id": "pk-table",
+      "view": "table",
+      "chapter": "Virtual staging · Kitchen",
+      "alt": "Virtual staging adds a small breakfast table, chairs, kitchen accessories and a woven runner.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1295,
+      "originalHeight": 1215,
+      "variants": [
+        {
+          "file": "assets/stories/pk-table-480.webp",
+          "width": 480,
+          "height": 450
+        },
+        {
+          "file": "assets/stories/pk-table-860.webp",
+          "width": 860,
+          "height": 807
+        },
+        {
+          "file": "assets/stories/pk-table-1280.webp",
+          "width": 1280,
+          "height": 1201
+        },
+        {
+          "file": "assets/stories/pk-table-1295.webp",
+          "width": 1295,
+          "height": 1215
+        }
+      ],
+      "staged": true
+    }
+  ],
+  "scope": "Basement framing, plumbing, flooring and trim, fitted kitchen cabinets, a tiled shower and a laundry alcove."
+}

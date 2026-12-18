@@ -5,6 +5,7 @@ import { studies } from '../dist/counter-studies.js';
 import { windsorStory } from './windsor.mjs';
 import { serviceAssignments, renderServicePages } from './service-pages.mjs';
 import { markhamStory } from './markham.mjs';
+import { pickeringStory } from './pickering.mjs';
 import { royalStory } from './royal-rouge.mjs';
 import { jayStory } from './jay-windsor.mjs';
 import { chicknvilleStory } from './chicknville.mjs';
@@ -21,7 +22,7 @@ const editionFile = new URL('edition.json', import.meta.url);
 function readPublicEdition() {
   if (!existsSync(editionFile)) return catalogSeed;
   const projects = JSON.parse(readFileSync(editionFile, 'utf8'));
-  const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge'].map(name =>
+  const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
   return projects.map(project => {
     const story = stories.find(record => record.slug === project.slug);
@@ -142,8 +143,8 @@ function counterStudy(key, hidden) {
 
 
 function featureMedia(views) {
-  // The lightbox includes the video posters and a staged rendering.
-  const photos = views.filter(p => !p.video && p.view !== 'staged').length;
+  // The lightbox includes the video posters and any virtual staging.
+  const photos = views.filter(p => !p.video && !p.staged && p.view !== 'staged').length;
   const videos = views.filter(p => p.video).length;
   return photos + (photos === 1 ? ' photo' : ' photos') + ' · ' +
     videos + (videos === 1 ? ' video' : ' videos') + ' · 3D model';
@@ -155,7 +156,7 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
   const views = photoList(project);
   const count = views.length;
   const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
-    ['chicknville','jayWindsor','royalRouge'].includes(project.storyLayout) ? featureMedia(views) :
+    ['chicknville','jayWindsor','royalRouge','pickering'].includes(project.storyLayout) ? featureMedia(views) :
     project.storyLayout === 'markham' ? count + ' views · 3D study' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
@@ -214,6 +215,9 @@ function workReel(projects) {
 function chapterGallery(project, services) {
   const photos = photoList(project);
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'pickering') {
+    return pickeringStory(project, photos, { image, escape, glyph }) + scope;
+  }
   if (project.storyLayout === 'royalRouge') {
     return royalStory(project, photos, { image, escape, glyph }) + scope;
   }
@@ -341,7 +345,7 @@ function projectMetadata(html, project, templateSlug) {
     const story = ordered.length && ordered.every(p=>p.chapter);
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
-    if (['jayWindsor','royalRouge'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
+    if (['jayWindsor','royalRouge','pickering'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
     else if (project.storyLayout === 'chicknville') html = preload(html,ordered[2],'(max-width:700px) 100vw, 60vw');
     else if (['london','markham'].includes(project.storyLayout)) html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
     else html = preload(html,story ? ordered[0] : cover(project),story ? sizes : projectSizes);
@@ -486,11 +490,16 @@ export function renderCatalog(projects, dir = siteRoot) {
     const page = section(section(template,'project-gallery',gallery(project,services.get(project.slug))),'related-projects',related(project,projects,services));
     let html = withStyles(projectMetadata(page,project,templateSlug))
       .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '')
+      .replace(/<!-- pickering-assets -->[\s\S]*?<!-- \/pickering-assets -->/g, '')
       .replace(/<!-- royal-assets -->[\s\S]*?<!-- \/royal-assets -->/g, '')
       .replace(/<!-- jay-assets -->[\s\S]*?<!-- \/jay-assets -->/g, '')
       .replace(/<!-- chicknville-assets -->[\s\S]*?<!-- \/chicknville-assets -->/g, '')
       .replace(/<!-- markham-assets -->[\s\S]*?<!-- \/markham-assets -->/g, '')
       .replace(/<!-- london-assets -->[\s\S]*?<!-- \/london-assets -->/g, '');
+    if (project.storyLayout === 'pickering') {
+      if (project.slug !== 'pickering-basement') throw new Error('The basement study belongs to Pickering.');
+      html = html.replace('</head>', '<!-- pickering-assets --><link rel="stylesheet" href="pickering.css?v=1"><script defer src="pickering.js?v=1"></script><!-- /pickering-assets --></head>');
+    }
     if (project.storyLayout === 'royalRouge') {
       if (project.slug !== 'royal-rouge') throw new Error('The kitchen study belongs to Royal Rouge.');
       html = html.replace('</head>', '<!-- royal-assets --><link rel="stylesheet" href="royal-rouge.css?v=1"><script defer src="royal-rouge.js?v=1"></script><!-- /royal-assets --></head>');

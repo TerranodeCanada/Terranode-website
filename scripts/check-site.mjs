@@ -336,6 +336,31 @@ for (const page of projectPages) {
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+  if (record.storyLayout==='pickering') {
+    assert.equal(page,'pickering-basement.html');
+    const views=photoList(record), clips=views.filter(p=>p.video);
+    assert.equal(views.filter(p=>!p.video&&!p.staged).length,24);
+    assert.deepEqual(views.filter(p=>p.staged).map(p=>p.view),['rest','linen','table']);
+    assert.ok(views.filter(p=>p.staged).every(p=>p.chapter.startsWith('Virtual staging · ')));
+    assert.equal(new Set(views.map(p=>p.view)).size,30);
+    assert.deepEqual(clips.map(p=>[p.view,p.video.seconds]),[['walk',6],['turn',7],['drain',8]]);
+    const players=[...site.matchAll(/<video ([^>]+)>/g)].map(m=>m[1]);
+    assert.equal(players.length,clips.length);
+    clips.forEach((p,i)=>{
+      assert.ok(existsSync(resolve(dist,p.video.file))&&players[i].includes(p.video.file));
+      assert.ok(players[i].includes('controls playsinline muted')&&!players[i].includes('autoplay'));
+    });
+    const scenes=[...site.matchAll(/data-clip="([^"]+)" data-time="([0-9]+)"/g)];
+    assert.deepEqual(scenes.flatMap(m=>m[1].split(' ')).sort(),views.map(p=>p.view).sort());
+    assert.equal(scenes.reduce((sum,m)=>sum+Number(m[2]),0),70);
+    const poses=Array.from(site.matchAll(/data-pose="([^"]+)"/g),m=>m[1]);
+    assert.deepEqual(poses,['shell','frame','room']);
+    for(const name of poses)assert.ok(existsSync(resolve(dist,'assets/stories/pk-'+name+'.webp')));
+    const card=work.split('<article class="card" data-key="pickering-basement"')[1]?.split('</article>')[0];
+    assert.ok(card?.includes('24 photos · 3 videos · 3D model'));
+    assert.doesNotMatch(site,/photos\.google|drive\.google|googleusercontent|\/Users\/|IMG_\d+|_DSC\d+/i);
+    for(const file of ['pickering.js','pickering-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
   if (record.storyLayout==='royalRouge') {
     assert.equal(page,'royal-rouge.html');
     const views=photoList(record), clips=views.filter(p=>p.video);
