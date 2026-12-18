@@ -35,6 +35,19 @@ try {
     await page.locator('.study canvas').waitFor();
     assert.equal(page.workers().length, 1, 'Expected a dedicated model renderer');
     await page.locator('.moving .entrance').waitFor();
+    // Measure from the actual click to the handoff to the interactive model.
+    await page.evaluate(() => {
+      document.querySelector('.model-link').addEventListener('click', () => performance.mark('tour-start'), {once:true});
+      document.querySelector('.study').addEventListener('focus', () => performance.mark('tour-end'), {once:true});
+    });
+    await page.locator('.model-link').click();
+    await page.waitForFunction(() => document.activeElement.id === 'detail', null, {timeout:10500});
+    const elapsed = await page.evaluate(() => performance.measure('guided tour', 'tour-start', 'tour-end').duration);
+    assert(elapsed >= 7000 && elapsed <= 9000, 'Guided tour took ' + elapsed + ' ms');
+    assert(await page.locator('.arrived .model-bar').isVisible(), 'Counter should be interactive on arrival');
+    console.log(viewport.width + 'px, guided tour ' + (elapsed/1000).toFixed(2) + ' s');
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForFunction(() => document.querySelector('.hero').style.getPropertyValue('--hero-copy') === '1');
     const sample = await page.evaluate(async () => {
       const hero = document.querySelector('.hero');
       const study = document.querySelector('.study');
@@ -43,7 +56,11 @@ try {
       const entrance = sequence.querySelector('.entrance');
       const frame = () => new Promise(requestAnimationFrame);
       const times = [];
-      let misalignment = 0, entered = false;
+      let misalignment = 0, entered = false, bufferResets = 0;
+      // Mobile address bars can dispatch resize repeatedly while the sticky
+      // scene keeps the same dimensions. Resetting the buffer erases its frame.
+      const observer = new MutationObserver(records => { bufferResets += records.length; });
+      observer.observe(entrance, { attributeFilter: ['width','height'] });
       // Cover both directions and a reversal while the restaurant is in view.
       for (const [from, to, count] of [[0, .95, 80], [.95, .22, 36], [.22, 1, 32]]) {
         for (let i = 1; i <= count; i++) {
@@ -55,17 +72,21 @@ try {
             ));
           }
           scrollTo(0, height * (from + (to - from) * i / count));
+          if (i === Math.floor(count/2)) window.dispatchEvent(new Event('resize'));
         }
       }
       await frame();
       await frame();
+      observer.disconnect();
       return {
-        entered, height, misalignment,
+        entered, height, misalignment, bufferResets,
         finalTop: study.getBoundingClientRect().top,
         intervals: times.slice(1).map((time, i) => time - times[i]).sort((a,b) => a-b)
       };
     });
-    assert(sample.height > viewport.height*3 && sample.entered, 'The walkthrough did not play');
+    assert(sample.entered, 'The walkthrough did not play');
+    assert(sample.height > viewport.height*2.3 && sample.height < viewport.height*2.5, 'Unexpected walkthrough length');
+    assert.equal(sample.bufferResets, 0, 'Same-size viewport events cleared the entrance canvas');
     await page.waitForSelector('.arrived .entrance[hidden]', {state:'attached'});
     assert(sample.misalignment < 1, 'The opening and counter moved apart');
     assert(Math.abs(sample.finalTop) < 1, 'The detail did not settle at the top');
@@ -98,6 +119,11 @@ try {
       await page.locator('.model-link').click();
       await page.waitForFunction(() => scrollY > 16);
       await page.keyboard.press('Escape');
+      const stoppedAt = await page.evaluate(() => scrollY);
+      await page.evaluate(async () => {
+        for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+      });
+      assert.equal(await page.evaluate(() => scrollY), stoppedAt, 'Guided tour kept scrolling after Escape');
       await page.locator('.model-link').focus();
       await page.keyboard.press('Enter');
       await page.waitForSelector('.arrived');
