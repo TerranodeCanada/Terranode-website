@@ -313,7 +313,10 @@ assert.ok(work.includes('data-filter="all"'));
 for (const page of projectPages) {
   const site=pages[page];
   const record=catalogSeed.find(p=>p.slug+'.html'===page);
-  assert.ok(work.includes('href="'+page+'"') && site.includes(escape(record.role)));
+  assert.ok(work.includes('href="'+page+'"') && site.includes('<p class="label">Project scope</p>'));
+  for (const [,text] of site.matchAll(/<span data-caption>(.*?)<\/span>/g)) {
+    assert.equal(text, escape(record.location?.trim() || ''), page + ' location label');
+  }
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);

@@ -354,7 +354,8 @@
       photo.src=link.href;
       $('.full-frame').replaceChildren(photo);
       const caption=link.closest('figure').querySelector('figcaption');
-      $('.viewer-base p').textContent=(index+1)+' / '+links.length+' · '+(link.dataset.stage?link.dataset.stage+' · ':'')+(caption.querySelector('[data-caption]')||caption).textContent;
+      const location = (caption?.querySelector('[data-caption]') || caption)?.textContent.trim();
+      $('.viewer-base p').textContent = [(index+1)+' / '+links.length, location].filter(Boolean).join(' · ');
     }
     swipe(dialog,n=>show(index+n));
     links.forEach((link,i)=>link.addEventListener('click',e=>{

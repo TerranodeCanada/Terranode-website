@@ -1,4 +1,4 @@
-import { labels, services, overview, renderings } from './services.mjs';
+import { services, overview } from './services.mjs';
 import shares from './service-shares.json' with { type: 'json' };
 
 const root = 'https://terranode.ca/';
@@ -9,13 +9,7 @@ const lookup = (projects, slug, id) => {
   const project = projects.find(p=>p.slug === slug);
   const photo = project?.photos.find(p=>p.state==='cleared' && p.variants?.length && p.id===(id||project.coverId));
   if (!photo) return null;
-  const prior = project.role?.startsWith('Prior');
-  const credit = [prior && 'Prior team experience',renderings.has(photo.id) && 'Rendering'].filter(Boolean).join(' · ');
-  const city = project.location?.split(',')[0];
-  const name = labels[slug] || project.title;
-  const place = city && !name.startsWith(city) ? name+' · '+city : name;
-  const alt = renderings.has(photo.id) ? 'Rendering. '+photo.alt : photo.alt;
-  return { project, photo:{...photo,alt}, credit, place };
+  return { project, photo, place: project.location?.trim() || '' };
 };
 
 // Use the same relationships for portfolio filters, case-study links and
@@ -90,8 +84,8 @@ export function renderServicePages(projects, assignments, {read, image, preload,
   const files = new Map();
   const find = (slug,id)=>lookup(projects,slug,id);
   function credit(entry){
-    const {project,place,credit:badge}=entry;
-    return `<a class="place-link" href="${project.slug}.html"><span>${esc(place)}${badge ? `<small>${badge}</small>` : ''}</span>${arrow}</a>`;
+    const {project,place}=entry;
+    return `<a class="place-link" href="${project.slug}.html"><span>${esc(place || 'View project')}</span>${arrow}</a>`;
   }
   function cta(s) {
     const route = s===overview?'start.html':'start.html?service='+s.id;
@@ -109,7 +103,7 @@ export function renderServicePages(projects, assignments, {read, image, preload,
     const lines = services.map((s,i)=>{
       const shot = find(...s.card);
       const label = esc(s.name);
-      const names = [...new Set([s.hero,s.preview,s.card[0],...s.examples.map(r=>r[0])])].map(slug=>slug&&find(slug)?.place).filter(Boolean);
+      const names = [...new Set([s.hero,s.preview,s.card[0],...s.examples.map(r=>r[0])])].map(slug=>slug&&find(slug)?.project.title).filter(Boolean);
       const terms = esc([s.terms,...names,...s.scope.map(r=>r[0])].join(' '));
       return `<section class="service-line" id="${s.anchor}" data-terms="${terms}">
         ${shot ? `<figure><a class="frame" href="${shot.project.slug}.html">${image(shot.photo,{sizes:i===2?'(max-width:800px) 100vw, 54vw':wideSizes})}</a><figcaption>${credit(shot)}</figcaption></figure>` : ''}
@@ -168,7 +162,7 @@ export function renderServicePages(projects, assignments, {read, image, preload,
       if(!entry) return '';
       return `<article class="evidence">
         <a href="${slug}.html"><figure class="frame">${image(entry.photo,{sizes:wideSizes})}</figure>
-        <small>${esc(entry.place)}${entry.credit?' · '+entry.credit:''}</small>
+        ${entry.place ? `<small>${esc(entry.place)}</small>` : ''}
         <h3>${headline} ${arrow}</h3></a><p>${copy}</p></article>`;
     }).join('\n');
     const count=projects.filter(p=>assignments.get(p.slug)?.some(a=>a.id===s.id)).length;

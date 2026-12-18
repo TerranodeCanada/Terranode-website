@@ -31,7 +31,8 @@ const projectFacet = (project, services=[]) => ({
   slug:project.slug, reference:project.reference, category:project.category, franchise:project.franchise,
   location:project.location, services:services.map(s=>s.id), cover:thumbnail(project)
 });
-const publicCredit = photo => photo.displayCredit ? ' · ' + escape(photo.displayCredit) : '';
+// Only a verified location belongs on a project photo. Never substitute alt text.
+const locationLabel = project => escape(project.location?.trim() || '');
 const number = value => Math.min(100, Math.max(0, Number(value) || 0));
 const point = pair => pair.map(value => number(value) + '%').join(' ');
 const responsiveSizes = '(max-width: 720px) 100vw, (max-width: 1100px) 67vw, 62vw';
@@ -71,9 +72,8 @@ function homeOpener(projects) {
     sizes: openingSizes, classes: 'photo slide' + (index === 0 ? ' active' : ''), priority: index === 0, wait: index !== 0
   })).join('');
   const captions = projects.map((project,index) => {
-    const name = project.slug === 'oshawa-residential-study' ? 'Garden terrace' : project.title;
     const place = project.location.replace(/, Ontario$/,', ON');
-    return `<a href="${projectUrl(project)}"${index?' hidden':''}>${escape(name)}${place?'<span></span>'+escape(place):''}<b aria-hidden="true">↗</b></a>`;
+    return `<a href="${projectUrl(project)}"${index?' hidden':''}>${escape(place || 'View project')}<b aria-hidden="true">↗</b></a>`;
   }).join('');
   const modelLink = hasStudy ? '<a class="model-link" href="#detail" aria-label="Explore the Mr. Puffs counter and kitchen in 3D"><i aria-hidden="true" class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></i>Explore in 3D</a>' : '';
   return `<div class="sequence">
@@ -163,7 +163,7 @@ function workReel(projects) {
   return `<section class="reel" tabindex="0" aria-label="Project photographs" aria-roledescription="carousel">
   ${projects.map((project,index) => `<article class="plate${index ? '' : ' current'}" data-key="${project.slug}"${index ? ' inert aria-hidden="true"' : ''}>
     <div class="panorama${cover(project) ? '' : ' text-panorama'}">${cover(project) ? image(cover(project),{sizes:'100vw',wait:true,draggable:false}) : ''}</div>
-    <div class="caption"><p class="kicker">${projectType(project)}</p>
+    <div class="caption"><p class="kicker">${locationLabel(project)}</p>
       <h2>${escape(project.title)}</h2>${cover(project) ? '' : '<p class="reel-summary">'+escape(project.narrative)+'</p>'}<a class="text-link" href="${projectUrl(project)}">View project <span aria-hidden="true">↗</span></a>
     </div></article>`).join('\n')}
   <div class="deck"><a class="archive-toggle" href="#work">Browse ${projects.length} ${projects.length===1?'project':'projects'}</a>
@@ -198,7 +198,7 @@ function chapterGallery(project, services) {
     const sizes = wide ? '(max-width:700px) 100vw, 76vw' : '(max-width:700px) 100vw, 52vw';
     return `<figure id="photo-${escape(photo.id)}" style="--ratio:${ratio}"${wide?' class="solo"':''}>
     <a class="frame" href="${escape(photo.variants.at(-1).file)}" data-large data-stage="${escape(photo.chapter)}" aria-label="Enlarge photograph. ${escape(photo.alt)}">${image(photo,{sizes,priority:photo===photos[0]})}<span aria-hidden="true">↗</span></a>
-    <figcaption><span data-caption>${escape(photo.caption || photo.alt)}${publicCredit(photo)}</span></figcaption></figure>`;
+    <figcaption><span data-caption>${locationLabel(project)}</span></figcaption></figure>`;
   };
   const sections = groups.map(({title, images},i) => {
     const rows = [];
@@ -221,7 +221,7 @@ function chapterGallery(project, services) {
 
 function projectScope(project, services) {
   const relatedServices = services.map(s=>`<a href="${escape(s.href)}">${escape(s.name)}</a>`).join('');
-  return `<section id="scope-title" class="inset narrative"><div><p class="label">${escape(project.role)}</p><p>${escape(project.scope)}</p><a class="text-link" href="start.html?project=${project.slug}">Discuss a similar space</a></div>
+  return `<section id="scope-title" class="inset narrative"><div><p class="label">Project scope</p><p>${escape(project.scope)}</p><a class="text-link" href="start.html?project=${project.slug}">Discuss a similar space</a></div>
   <div><h2>${escape(project.headline)}${project.emphasis?' <em>'+escape(project.emphasis)+'</em>':''}</h2><p>${escape(project.narrative)}</p>
   ${relatedServices?'<nav class="project-services" aria-label="Related services">'+relatedServices+'</nav>':''}</div></section>`;
 }
@@ -230,7 +230,7 @@ function comparison(project) {
   if (!project) return '';
   const pair = ['before','after'].map(stage=>photoList(project).find(photo=>photo.compare===stage));
   if (!pair.every(Boolean)) return '';
-  const views = pair.map((photo,i)=>`<figure id="${i ? 'room-detail':'room-wide'}"${i?' class="chosen"':''}>${image(photo, {sizes:'(max-width:700px) 100vw, 57vw'})}<figcaption>${escape(photo.caption)}${publicCredit(photo)}</figcaption></figure>`);
+  const views = pair.map((photo,i)=>`<figure id="${i ? 'room-detail':'room-wide'}"${i?' class="chosen"':''}>${image(photo, {sizes:'(max-width:700px) 100vw, 57vw'})}<figcaption>${locationLabel(project)}</figcaption></figure>`);
   return `<section id="approach" class="inset closer" aria-labelledby="room-title"><div><p class="label">${escape(project.title)} &nbsp; / &nbsp; ${escape(project.location.split(',')[0])}</p>
   <h2 id="room-title">Behind <em>the glow.</em></h2><p>The light panel sits squarely above the bench. The electrician needed its centreline before the millworker fitted the first slat.</p>
   <div class="switch" role="group" aria-label="Compare the wall installation"><button data-pair="0" aria-controls="room-wide" aria-pressed="false">Before</button><button data-pair="1" aria-controls="room-detail" aria-pressed="true">After</button></div>
@@ -245,7 +245,7 @@ function gallery(project, services = []) {
   const photos = photoList(project).filter(photo => photo !== currentCover);
   const figure = (photo, priority = false) => {
     return `<figure id="photo-${escape(photo.id)}"><a class="frame" href="${escape(photo.variants.at(-1).file)}" data-large aria-label="Enlarge photograph. ${escape(photo.alt)}">${image(photo,{priority,sizes:priority?projectSizes:responsiveSizes})}<span aria-hidden="true">Enlarge ↗</span></a>
-    <figcaption><span data-caption>${escape(photo.caption || photo.alt)}${publicCredit(photo)}</span></figcaption></figure>`;
+    <figcaption><span data-caption>${locationLabel(project)}</span></figcaption></figure>`;
   };
   const count = photoList(project).length;
   const pictureLink = currentCover ? `<a href="#${photos.length ? 'gallery-title' : 'photo-'+escape(currentCover.id)}">${count} ${count === 1 ? 'photograph' : 'photographs'}</a>` : '';
@@ -253,7 +253,7 @@ function gallery(project, services = []) {
   return `<section class="project-hero"><div class="project-head"><a href="work.html" class="return text-link">All projects</a><h1 id="project-title">${escape(project.title)}</h1>
     <p>${projectType(project)}</p></div>${currentCover ? figure(currentCover,true) : ''}</section>
   <nav class="inset project-contents" aria-label="On this project"><a href="#scope-title">Scope</a>${pictureLink}<a href="#more-projects">More projects</a></nav>
-  <section id="scope-title" class="inset narrative"><div><p class="label">${escape(project.role)}</p><p>${escape(project.scope)}</p><a class="text-link" href="start.html?project=${project.slug}">Discuss a similar space</a></div>
+  <section id="scope-title" class="inset narrative"><div><p class="label">Project scope</p><p>${escape(project.scope)}</p><a class="text-link" href="start.html?project=${project.slug}">Discuss a similar space</a></div>
   <div><h2>${escape(project.headline)}${project.emphasis ? ' <em>'+escape(project.emphasis)+'</em>' : ''}</h2><p>${escape(project.narrative)}</p>
   ${serviceLinks ? '<p class="label service-heading">Related services</p><nav class="project-services" aria-label="Related services">'+serviceLinks+'</nav>' : ''}</div></section>
   ${photos.length ? '<div id="gallery-title" class="inset photo-essay photos-'+photos.length+'">'+photos.map(photo => figure(photo)).join('\n')+'</div>' : ''}`;
@@ -319,7 +319,7 @@ function projectMetadata(html, project, templateSlug) {
       if(page.breadcrumb?.itemListElement?.length) Object.assign(page.breadcrumb.itemListElement.at(-1),{name:project.reference,item:url});
       if (!photo) delete page.primaryImageOfPage;
       page.image=photoList(project).map(item=>({'@type':'ImageObject',contentUrl:canonical+item.variants.at(-1).file,
-        description:item.alt,...(item.displayCredit?{creditText:item.displayCredit}:{})}));
+        description:item.alt}));
     }
     return before + JSON.stringify(doc).replace(/</g,'\\u003c') + after;
   });
@@ -383,6 +383,10 @@ export function retiredCatalogFiles(previous,current) {
 
 export function renderCatalog(projects, dir = siteRoot) {
   verifyCatalog(projects);
+  // A new export from the studio may still carry historic project notes.
+  projects = projects.map(project => ({
+    ...project, scope: project.scope?.replace(/ A photographic study from the team’s earlier work\./g, '')
+  }));
   const files = new Map();
   const read = file => readFileSync(join(dir,file),'utf8');
   const services = portfolioServices(dir,projects);

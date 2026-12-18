@@ -37,7 +37,7 @@ export function windsorStory(project, photos, {image, escape, glyph}) {
         ${image(p, {sizes, priority:view==='entrance', draggable:false})}
         ${label}<span aria-hidden="true">↗</span>
       </a>
-      <figcaption><span data-caption>${escape(p.caption)}</span>${p.displayCredit ? ' · '+escape(p.displayCredit) : ''}</figcaption>
+      <figcaption><span data-caption>${escape(project.location || '')}</span></figcaption>
     </figure>`;
   };
   const film = (name, label = '') => {
@@ -57,10 +57,9 @@ export function windsorStory(project, photos, {image, escape, glyph}) {
           <b>${name==='entrance'?'Play walkthrough':'Play'} <time>${f.length}</time></b>
         </button>
       </div>
-      <figcaption>${f.caption}<span class="sr" id="description-${name}"> ${f.description}</span></figcaption>
+      <figcaption>${escape(project.location || '')}<span class="sr" id="description-${name}"> ${f.description}</span></figcaption>
     </figure>`;
   };
-  const stamp = (label, date) => `<div class="comparison-label">${label}<small>${date}</small></div>`;
   const nav = chapters.map((name,i) => `<a href="#chapter-${i+1}"${i===0?' aria-current="location"':''}><span>0${i+1}</span> ${name}</a>`);
   const phaseButtons = phases.map(([id, name, date, iso]) =>
     `<button type="button" aria-controls="phase-${id}" data-phase="${id}">${name}<time datetime="${iso}">${date}</time></button>`);
@@ -72,8 +71,8 @@ export function windsorStory(project, photos, {image, escape, glyph}) {
     <nav class="chapters" aria-label="Project chapters">${nav.join('')}<a href="#scope-title">Scope ↓</a></nav>
     <section id="chapter-1" class="chapter" tabindex="-1" aria-label="From the entrance">
       <div class="entrance-pair">
-        ${photo('entrance',28,stamp('Before','24 Aug 2025'))}
-        ${film('entrance',stamp('After','11 Dec 2025'))}
+        ${photo('entrance',28)}
+        ${film('entrance')}
       </div>
     </section>
     <section id="chapter-2" class="chapter" tabindex="-1" aria-label="The kitchen">

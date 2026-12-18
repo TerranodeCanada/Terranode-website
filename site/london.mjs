@@ -24,12 +24,10 @@ export function londonStory(project, photos, {image, escape, glyph}) {
     if (!p) throw new Error('Missing London photograph for ' + view);
     ordered.push(p.id);
     const sizes = `(max-width:700px) ${narrow}vw, ${wide}vw`;
-    const date = p.chapter.split(' · ')[1];
-    const text = escape(p.caption) + (p.displayCredit ? ' · ' + escape(p.displayCredit) : '');
+    const text = escape(project.location || '');
     return `<figure id="photo-${escape(p.id)}" data-view="${view}">
       <a class="frame" href="${escape(p.variants.at(-1).file)}" data-large data-stage="${escape(p.chapter)}" aria-label="Enlarge photograph. ${escape(p.chapter)}. ${escape(p.alt)}">
         ${image(p, {sizes, priority:Boolean(label), draggable:false})}
-        ${label ? `<b aria-hidden="true"><em>${label}</em><time datetime="${p.date}">${date}</time></b>` : ''}
         <span aria-hidden="true">↗</span>
       </a>
       <figcaption class="sr"><span data-caption>${text}</span></figcaption>
