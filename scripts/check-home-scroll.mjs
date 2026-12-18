@@ -92,6 +92,37 @@ try {
     assert(Math.abs(sample.finalTop) < 1, 'The detail did not settle at the top');
     const p95 = sample.intervals[Math.floor(sample.intervals.length * .95)];
     console.log(viewport.width + 'px, p95 frame interval ' + p95.toFixed(1) + ' ms');
+    // A single coarse wheel notch can cross the end of the sticky scene.
+    // The camera and following section must move together, with no snap,
+    // overshoot, additional scroll distance or residual translation.
+    const handoff = await page.evaluate(async travel => {
+      const frame = () => new Promise(requestAnimationFrame);
+      const stage = document.querySelector('.walk-stage');
+      const next = document.querySelector('#approach');
+      scrollTo({top: travel-80, behavior:'instant'});
+      await new Promise(resolve => setTimeout(resolve, 250));
+      const gap = next.getBoundingClientRect().top - stage.getBoundingClientRect().bottom - (travel-scrollY);
+      const positions = [];
+      let drift = 0;
+      const start = await frame();
+      // Register the sample after the scroll handler has requested its paint.
+      const scrolled = new Promise(resolve => addEventListener('scroll', resolve, {once:true}));
+      scrollTo({top: travel+160, behavior:'instant'});
+      await scrolled;
+      let now;
+      do {
+        now = await frame();
+        const rect = stage.getBoundingClientRect();
+        drift = Math.max(drift, Math.abs(next.getBoundingClientRect().top-rect.bottom-gap));
+        positions.push(-rect.top);
+      } while (now-start < 250);
+      return {positions, drift, y:scrollY, released:!stage.style.translate && !next.style.translate};
+    }, sample.height);
+    assert(handoff.positions.some(y => y>1 && y<159), 'Coarse step snapped past the model');
+    assert(handoff.positions.every((y,i,a) => y >= (a[i-1] ?? 0)-1 && y <= 161), 'Handoff overshot or reversed');
+    assert(handoff.drift < 1, 'The model separated from the next section');
+    assert(handoff.released && Math.abs(handoff.positions.at(-1)-160) < 1, 'Handoff did not settle');
+    assert.equal(handoff.y, sample.height+160, 'Native scroll position changed');
     await page.evaluate(y => scrollTo(0, y + innerHeight), sample.height);
     await page.waitForFunction(() => document.querySelector('#approach').getBoundingClientRect().top < innerHeight);
     await page.evaluate(y => scrollTo(0, y), sample.height);
