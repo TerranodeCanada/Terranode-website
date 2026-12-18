@@ -283,7 +283,6 @@
  .home .moving .entrance[hidden]{display:none}
  .home .sequence.moving .hero{z-index:3;background:transparent}
  .home .moving .inside .hero{visibility:hidden}
- .home .sequence.moving .started .slides,.home .sequence.moving:not(.changing) .started .opener{animation:none}
  .home .moving .hero .slides{background:transparent}
  .home .moving .hero .slides:before{content:"";position:absolute;inset:0;background:#141914;opacity:var(--photo,1);pointer-events:none}
  .home .moving .slides img.active{opacity:var(--photo,1)}
@@ -320,7 +319,8 @@
  .home .selection .card{perspective:1100px}
  .home .selection .card a{transition:transform .5s var(--ease)}
  .home .selection .card a:hover{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
- @keyframes intro-type{from{opacity:0;transform:translateY(24px)}to{opacity:var(--hero-copy,1);transform:none}}
+ /* The live scroll pose supplies the end keyframe, even during the intro. */
+ @keyframes intro-type{from{opacity:0;transform:translateY(24px)}}
  @keyframes intro-space{from{scale:1.055}to{scale:1}}
  @keyframes turn{from{transform:rotateX(-28deg) rotateY(-142deg)}to{transform:rotateX(-28deg) rotateY(38deg)}}
  @keyframes next-title{from{opacity:.15;transform:translateY(.7rem)}to{opacity:var(--hero-copy,1);transform:none}}

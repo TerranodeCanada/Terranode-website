@@ -57,7 +57,7 @@
 
   const guidedDuration = 8000; // milliseconds of visible playback
   let counter, entrance, loading, play;
-  let frame = 0, last = 0, speed = 0, value = 0, progress = 1;
+  let frame = 0, value = 0, progress = 1;
   let width, height, origin, distance, dx, dy;
   let measure = true, moving = false, previous = -1;
   const clamp = n => Math.max(0, Math.min(1,n));
@@ -75,9 +75,14 @@
     measure = true;
     requestPaint();
   }
-  function stop() { play = null; }
+  function stop() {
+    if (!play) return;
+    play = null;
+    resetFollow(value);
+  }
   function setMoving(active) {
     if (active === moving) return;
+    if (!active) resetFollow(value);
     const below = !active && scrollY>origin+distance;
     const next = below && sequence.nextElementSibling;
     const anchor = next && next.getBoundingClientRect().top;
@@ -89,7 +94,6 @@
       mast.classList.toggle('scrolled',scrollY > 16);
       mast.inert = hero.inert = false;
       progress = 1;
-      speed = 0;
       if (next) scrollBy({top:next.getBoundingClientRect().top-anchor,behavior:'instant'});
     }
   }
@@ -118,8 +122,13 @@
     // Browser chrome and a newly mounted counter can trigger layout mid-swipe.
     // Re-measuring must not skip the remaining movement of the camera.
     if (!wasMoving) {
-      value = clamp((scrollY-origin)/distance);
-      speed = last = 0;
+      resetFollow(clamp((scrollY-origin)/distance));
+      // During an early scroll the photograph and WebGL plate crossfade
+      // while the opening zoom is still running. Share its original clock.
+      const zoom = shot.parentElement.getAnimations?.().find(a => a.animationName==='intro-space');
+      if (zoom?.startTime != null) {
+        canvas.animate(zoom.effect.getKeyframes(),zoom.effect.getTiming()).startTime = zoom.startTime;
+      }
     }
   }
   function scene() {
@@ -140,7 +149,6 @@
     hero.style.setProperty('--photo',1-ease(.001,.041,t));
     hero.style.setProperty('--shade',1-ease(.011,.127,t));
     hero.style.setProperty('--hero-copy',title);
-    if (value>0) stage.classList.add('started');
     stage.classList.toggle('inside',t>=.19);
     stage.classList.toggle('arrived',p>=.925);
     study.style.setProperty('--pose','translate3d('+dx*dock+'px,'+dy*dock+'px,0) scale('+scale+')');
@@ -151,33 +159,75 @@
     canvas.hidden = t>=.9;
     if (!canvas.hidden) entrance.draw(t,p);
   }
-  // Integrate a critically damped spring exactly for this frame. A quick
-  // swipe gets a shorter response time. Never replay scroll events or
-  // move past the actual page position, even on reversal.
+  // Blend actual page displacements, so wheel units, OS settings and touch
+  // all use the browser's scroll distance. Each step finishes on its own
+  // clock, even if a second notch arrives before the first has settled.
+  const steps = [];
+  const following = sequence.nextElementSibling;
+  let target = 0, position = 0, offset = 0;
+  let lastInput = -Infinity, lastFrame = -Infinity, continuous = 0;
+  function align(shift) {
+    if (offset === shift) return;
+    offset = shift;
+    // A notch can straddle the sticky boundary. Keep the detail and the
+    // following section together until the rest of that notch is visible.
+    const translate = shift ? '0 '+shift+'px' : '';
+    stage.style.translate = translate;
+    if (following) following.style.translate = translate;
+  }
+  function resetFollow(to) {
+    steps.length = 0;
+    lastInput = lastFrame = -Infinity;
+    continuous = 0;
+    position = target = to;
+    value = clamp(to);
+    align(0);
+  }
   function follow(time) {
-    const target = clamp((scrollY-origin)/distance);
-    const gap = target-value;
-    const elapsed = time-last;
-    const dt = !last || elapsed>50 ? 1000/60 : Math.min(32,elapsed);
-    last = time;
-    if (speed*gap < 0) speed = 0;
-    const rate = .046 + .014*ease(.012,.05,Math.abs(gap));
-    const decay = Math.exp(-rate*dt);
-    const slope = rate*gap-speed;
-    const remaining = (gap+slope*dt)*decay;
-    if (remaining*gap<=0 || Math.abs(remaining)*distance<.25 || scrollY>origin+distance+height*.08) {
-      value = target;
-      speed = 0;
+    const y = Math.max(0,scrollY-origin);
+    if (y >= distance+height || (y >= distance && target >= 1 && !steps.length)) {
+      resetFollow(1);
       return;
     }
-    speed = (speed+rate*slope*dt)*decay;
-    value = target-remaining;
+    const next = y/distance;
+    if (next !== target) {
+      // On reversal discard outstanding travel and start at the visible pose.
+      if ((next-target)*(target-position) < 0) {
+        steps.length = 0;
+        target = position;
+      }
+      const delta = next-target;
+      const pixels = Math.abs(delta)*distance;
+      // A 144 ms step with 31% ramps blends notches about 100 ms apart.
+      // For continuous input, taper down to a short, consistent window.
+      const interval = time-lastInput;
+      continuous = clamp(continuous + (interval < 30 ? interval : -interval)/240);
+      const extra = 48*ease(3,54,pixels) + 16*ease(120,300,pixels);
+      const duration = 96 + extra*(1-continuous);
+      const start = time-Math.min(1000/60,time-lastFrame);
+      steps.push({delta, start, duration});
+      lastInput = time;
+      target = next;
+    }
+    lastFrame = time;
+    let remaining = 0;
+    for (let i=steps.length-1; i>=0; i--) {
+      const {delta,start,duration} = steps[i];
+      const age = (time-start)/duration;
+      if (age >= 1) steps.splice(i,1);
+      else remaining += delta*(1-travelProgress(age,.31));
+    }
+    if (Math.abs(remaining)*distance < .1) {
+      resetFollow(target);
+      return;
+    }
+    position = target-remaining;
+    value = clamp(position);
+    align((Math.max(0,target-1)-Math.max(0,position-1))*distance);
     requestPaint();
   }
-  // Match the middle of the guided tour at constant speed with a smooth
-  // acceleration and deceleration at the two ends.
-  function guidedProgress(r) {
-    const ramp = .1;
+  // Integrate an eased velocity ramp at each end of a constant-speed move.
+  function travelProgress(r, ramp = .1) {
     const edge = Math.min(r,1-r);
     const u = edge/ramp;
     const travel = edge<ramp ? ramp*u*u*u*(1-u/2) : edge-ramp/2;
@@ -192,7 +242,7 @@
         // Frame drops should not extend the tour. Only pause in a hidden tab.
         if (play.pausedAt != null) return;
         const r = clamp((time-play.start)/play.duration);
-        value = play.from+(1-play.from)*guidedProgress(r);
+        value = play.from+(1-play.from)*travelProgress(r);
         scrollTo({top:origin+Math.round(value*distance),behavior:'instant'});
         if (r===1) {
           stop();
@@ -207,7 +257,7 @@
     stop();
     if (moving) {
       scrollTo({top:origin+distance,behavior:'instant'});
-      value = 1;
+      resetFollow(1);
       requestPaint();
     } else {
       scrollTo({top:scrollY+study.getBoundingClientRect().top,behavior:'instant'});
@@ -219,7 +269,7 @@
     event.preventDefault();
     if (measure) layout();
     if (!moving || motion.matches || event.detail===0 || value===1) return jumpToDetail();
-    speed = last = 0;
+    resetFollow(value);
     play = {from:value,start:performance.now(),duration:guidedDuration*(1-value)};
     requestPaint();
   });
