@@ -1,0 +1,26 @@
+{
+  "services": {
+    "file": "assets/services/services-2646f96d.jpg",
+    "source": "assets/stories/room-890195c36e87-1536.webp"
+  },
+  "restaurant-construction": {
+    "file": "assets/services/restaurant-construction-da6cb634.jpg",
+    "source": "assets/stories/room-04224939d26e-1726.webp"
+  },
+  "commercial-interiors": {
+    "file": "assets/services/commercial-interiors-4f6748d2.jpg",
+    "source": "assets/atelier/opening-2660.avif"
+  },
+  "preconstruction": {
+    "file": "assets/services/preconstruction-9789791f.jpg",
+    "source": "assets/stories/room-bfa29d3328ab-2000.webp"
+  },
+  "project-management": {
+    "file": "assets/services/project-management-0271d929.jpg",
+    "source": "assets/stories/room-ad796cc80864-1281.webp"
+  },
+  "residential-renovations": {
+    "file": "assets/services/residential-renovations-565d3434.jpg",
+    "source": "assets/stories/room-0d14c4b38a73-1448.webp"
+  }
+}

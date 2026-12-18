@@ -1,0 +1,240 @@
+/* Services shares the limestone, masthead and typography of the portfolio. */
+:is(.services,.service-detail) main { --rule:1px solid color-mix(in srgb,var(--ink) 32%, transparent); overflow-wrap:anywhere; }
+:is(.services,.service-detail) main :is(h1,h2,h3) em { color: var(--clay); }
+.mineral { display:flex; align-items:center; gap:.95em; font:var(--label)/1.5 Text,Arial,sans-serif; letter-spacing:.115em; text-transform:uppercase; }
+.mineral::before {content:""; width:.56em; height:.56em; background:#b65c3d; flex:none;}
+.ordinal { font:var(--label)/1.5 Text,Arial,sans-serif; letter-spacing:.085em; font-variant-numeric:tabular-nums; color:var(--clay); }
+.service-arrow { display:inline-block; font:1.2em/1 Arial,sans-serif; margin-left:.55em; transform:translateY(-.04em); transition:transform .35s var(--ease); }
+a:is(:hover,:focus-visible) .service-arrow { transform:translate(.12em,-.17em); }
+:where(.services,.service-detail) .frame img {transition:transform .85s var(--ease)}
+@media (hover:hover) {
+  .service-stories a.frame:hover img, .evidence a:hover img {transform:scale(1.04)}
+}
+.directory { display:grid; grid-template-columns:46% 54%; grid-template-rows:auto auto; min-height:clamp(39rem,calc(100svh - var(--top)),67vw); border-bottom:var(--rule); }
+.directory-copy,.directory-links {margin:0 4.25vw 0 var(--g);min-width:0}
+.directory-copy {align-self:end; padding:clamp(2.35rem,4vw,6rem) 0 clamp(2rem,3.2vw,5rem)}
+.directory-copy h1 {font-size:clamp(4.25rem,7.85vw,14rem); letter-spacing:-.061em; line-height:.95;}
+.directory-copy h1+p {max-width:43ch;margin-top:clamp(1rem,1.75vw,3rem);font-size:clamp(1rem,1.27vw,1.56rem)}
+.directory-links {align-self:start;padding-bottom:clamp(2.6rem,4.15vw,7.5rem)}
+.directory-links a {display:grid;align-items:center;grid-template-columns:1.1rem minmax(0,1fr) auto;gap:clamp(.75rem,1.45vw,2.2rem);border-top:var(--rule);padding:.58em 0;font:clamp(1.6rem,2.24vw,4rem)/1.05 var(--type);letter-spacing:-.036em;transition:color .24s;position:relative}
+.directory-links a:last-child {border-bottom:var(--rule)}
+.directory-links .ordinal {color:var(--quiet);letter-spacing:.02em}
+.directory-links .service-arrow {margin:0 .12em 0 0;font-size:.74em}
+.directory-links a::before {content:"";position:absolute;top:-1px;height:1px;width:100%;transform:scaleX(0);transform-origin:left;background:currentColor;transition:transform .42s var(--ease)}
+.directory-links a:is(.selected,:hover,:focus-visible),.directory-links a:is(.selected,:hover,:focus-visible) .ordinal {color:var(--clay)}
+.directory-links a:is(.selected,:focus-visible)::before {transform:scaleX(1)}
+.directory-photos {position:relative;isolation:isolate;grid-column:2;grid-row:1/3;min-height:100%;background:var(--pine);color:white;overflow:hidden}
+.directory-view,.directory-view::after,.directory-view img,.cover-picture,.cover-picture::after,.cover-picture img {position:absolute;inset:0}
+.directory-view::after {content:"";background:linear-gradient(0deg,#0a120ff2,rgba(6,12,9,.62) 10%,transparent 32%);pointer-events:none}
+.directory-view[data-view="restaurant-construction"] img {object-position:100% 50%}
+.directory-view[data-view="commercial-interiors"] img {object-position:53% 50%}
+.directory-view[data-view="project-management"] img {object-position:50% 54%}
+.directory-view figcaption {color:#fff;text-shadow:0 1px 5px #0008;position:absolute;left:3vw;bottom:2.85vw;right:27%;z-index:1}
+.place-link {display:inline-flex;align-items:baseline;font-size:clamp(1rem,1.22vw,1.54rem);line-height:1.32}
+.place-link small {color:inherit;font-size:.72em;margin-top:.48rem;letter-spacing:.1em}
+.entry-controls {display:flex;gap:.65rem;position:absolute;right:3vw;bottom:2.85vw;z-index:3}
+.entry-controls button {border-radius:50%;border:1px solid #ffffffb3;width:clamp(2.85rem,3.5vw,4.8rem);aspect-ratio:1;display:grid;place-items:center;line-height:1;font-family:Arial,sans-serif;font-size:1.44rem;transition:background .24s,color .24s}
+.entry-controls button:hover {background:var(--chalk);color:var(--pine)}
+.directory-photos :is(a,button):focus-visible,.service-cover a:focus-visible {outline-color:white;box-shadow:none}
+.casebook {margin-block:var(--gap)}
+.casebook-head,.service-examples>h2 {margin-bottom:clamp(2rem,4vw,6rem)}
+.casebook-head {display:flex;align-items:flex-end;justify-content:space-between;gap:1.5rem;}
+.casebook-head h2,.service-examples h2 {font-size:clamp(3.25rem,6.5vw,11rem)}
+.trade-finder {width:min(30vw,26rem);font-size:var(--small)}
+.trade-finder label {color:var(--clay)}
+.trade-finder div {display:flex;align-items:center;gap:1rem;border-bottom:1px solid var(--quiet)}
+.trade-finder input {background:none;min-width:0;min-height:2.8rem;flex:1;border:0;padding:.45rem 0;font-size:max(1rem,var(--small));border-radius:0;appearance:none;}
+.trade-finder input::placeholder {color:var(--quiet);opacity:1}
+.trade-finder input::-webkit-search-cancel-button {display:none}
+.trade-finder button,.no-match a {color:var(--clay);text-decoration:underline;text-underline-offset:.22em;min-height:2.75rem}
+.casebook .matches:not(:empty) {margin-block:0 1.4rem;color:var(--quiet)}
+.no-match {font-size:1.2em;max-width:55ch}
+.service-stories,.work-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(3.75rem,7vw,10rem) 6vw;align-items:start}
+.service-stories .service-line {display:flex;flex-direction:column;align-items:stretch;gap:clamp(1.2rem,2vw,3.5rem);min-height:0;border:0;padding:0}
+.service-stories .service-line .frame,.work-pair .frame {aspect-ratio:1.45}
+.service-stories .service-line figure {order:0}
+.service-stories .line-body .label {margin-bottom:.9rem}
+.scope-preview {display:flex;flex-wrap:wrap;gap:.4em 1em;margin-top:1rem;color:var(--quiet);font-size:var(--small)}
+.scope-preview span {display:flex;gap:.5em;align-items:baseline}
+.scope-preview span::before {content:"";background:var(--clay);width:.36em;height:.36em;flex:none;align-self:center}
+.service-stories:not(.filtered) .scope-preview {display:none}
+.line-body h3 {font-size:clamp(2.6rem,4.18vw,7rem);line-height:1.02}
+.line-body :is(h3+p,.text-link),.evidence p {margin-top:1rem}
+.service-line figcaption {margin-top:.85rem}
+.service-line .place-link {font-size:var(--small);color:var(--quiet);width:100%;justify-content:space-between}
+.service-line .place-link small {display:inline;font-size:.94em;text-transform:none;letter-spacing:0}
+.service-line .place-link small::before {content:'  /  ';white-space:pre}
+.service-line:target {scroll-margin-top:2rem}
+@media(min-width:801px) {
+  .service-stories:not(.filtered) .service-line:is(:nth-child(2),:nth-child(5)), .work-pair .evidence:nth-child(2){margin-top:5vw;}
+  .service-stories:not(.filtered) .service-line:nth-child(2) .frame {aspect-ratio:1.76}
+  .service-stories:not(.filtered) .service-line:nth-child(4) .frame {aspect-ratio:1.12}
+  .service-stories:not(.filtered) .service-line:nth-child(5) .frame {aspect-ratio:1.31}
+  .service-stories:not(.filtered) #planning {grid-column:1/-1;display:grid;grid-template-columns:1fr 1.5fr;gap:6vw;align-items:center;border-block:var(--rule);padding-block:5vw}
+  .service-stories:not(.filtered) #planning .frame {aspect-ratio:1.5}
+  .service-stories:not(.filtered) #planning .line-body {order:-1}
+}
+#hospitality .frame img {object-position:72% 45%}
+#residential .frame img {object-position:center 53%}
+.services .movie {background:var(--pine) var(--basalt-grain);gap:8vw}
+.services .movie h2 em {color:#edb298}
+.services .movie h2 {font-size:clamp(3.6rem,6.6vw,10rem)}
+.services .movie video {width:auto;max-width:100%;margin:auto}
+.service-cover {display:flex;flex-direction:column;position:relative;isolation:isolate;padding:calc(var(--top) + clamp(3.5rem,7.7vw,11rem)) var(--g) clamp(1.55rem,2.45vw,4rem);min-height:clamp(42rem,92svh,75vw);color:white;background:var(--pine)}
+.cover-picture {overflow:hidden;z-index:-1}
+.cover-picture::after {content:"";background:linear-gradient(180deg,#090e0dd1,transparent 25%,transparent 74%,#09120eda),linear-gradient(90deg,#0b1411e6 1%,#101914ba 32%,#0e171131 66%,transparent 100%)}
+.cover-picture img.photo {object-position:center var(--focus,50%)}
+[data-page=preconstruction] .cover-picture img {object-position:50% 37%}
+[data-page=project-management] .cover-picture {--focus:48%}
+[data-page=commercial-interiors] .cover-picture {--focus:10%}
+.cover-copy {margin:auto 0;max-width:62vw;padding-bottom:3.4vw}
+.cover-copy nav {margin:0 0 clamp(1.6rem,2.5vw,4rem)}
+.cover-copy .mineral::before {background:#edb298}
+.cover-copy nav a:hover,.service-actions a:last-child:hover {text-decoration:underline;text-underline-offset:.28em}
+.cover-copy h1 {font-size:clamp(4.6rem,8.7vw,15rem);letter-spacing:-.056em;line-height:.89}
+.service-detail .service-cover h1 em {display:block;color:var(--chalk)}
+.cover-copy h1+p {font-size:clamp(1.04rem,1.28vw,1.55rem);max-width:41ch;line-height:1.48;margin-top:clamp(1.5rem,2.3vw,3.6rem);text-shadow:0 1px 8px #0c100c9c}
+[data-page=project-management] .cover-copy h1 {font-size:7.5vw}
+.service-actions {display:flex;gap:1.95em;flex-wrap:wrap;align-items:center;margin-top:clamp(1.65rem,2.65vw,4rem);font-size:var(--small)}
+.service-actions .solid {background:var(--chalk);color:var(--pine);padding:1.05em 1.45em}
+.service-actions .solid:hover {background:#edb298;color:#14251f;border-color:transparent}
+.service-actions a:last-child {display:inline-flex;align-items:center;gap:1em;min-height:44px}
+.cover-base {display:flex;justify-content:flex-end;border-top:1px solid #ffffff6e;padding-top:1.5rem;min-height:2rem}
+.cover-base .place-link {text-align:right}
+.scope,.faq {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:9vw;align-items:start;margin-block:var(--gap)}
+.scope h2,.faq h2,.sequence-study h2 {font-size:clamp(3.3rem,5.6vw,9.5rem)}
+.scope h2+p {max-width:40ch}
+.trade {border-top:var(--rule);padding-block:clamp(1.3rem,2.2vw,4rem);display:grid;grid-template-columns:2em 1fr;gap:1em}
+.trade:last-child {border-bottom:var(--rule)}
+.trade .ordinal {padding-top:.68em}
+.trade h3,.faq summary {font:clamp(1.9rem,2.65vw,4.6rem)/1.06 var(--type);letter-spacing:-.036em}
+.trade p,.faq details p {margin-top:.85rem;max-width:49ch}
+.plan-visit {margin-top:2.2rem;width:84%;aspect-ratio:1.25}
+.plan-visit img.photo {object-position:50% 65%}
+.sequence-study {display:grid;grid-template-columns:42% 1fr;gap:6vw;padding:5vw var(--g);align-items:center;background:var(--panel)}
+.build-steps {margin-top:2rem;border-bottom:var(--rule)}
+.build-steps h3,.build-steps button {font:clamp(1.7rem,2.35vw,4.3rem)/1.15 var(--type);letter-spacing:-.03em;display:flex;gap:1.2rem;align-items:center;text-align:left;width:100%;padding:.52em 0;border-top:var(--rule)}
+.build-steps button:is([aria-pressed=true],:hover) {color:var(--clay)}
+.build-steps button::after {content:"+";font:1.3rem/1 Text,Arial,sans-serif;margin-left:auto}
+.build-steps [aria-pressed=true]::after {content:"−"}
+.build-steps p {margin-bottom:1.35rem;font-size:var(--small)}
+.build-photos .frame {aspect-ratio:1.08}
+.service-examples {margin-block:var(--gap)}
+.scope+.service-examples {border-top:var(--rule);padding-top:6vw}
+.evidence small {margin:1.45rem 0 .65rem}
+.evidence h3 {display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;font-size:clamp(2.25rem,3.3vw,6rem)}
+.evidence .service-arrow {font-size:.6em}
+.evidence a:is(:hover,:focus-visible) {color:var(--clay)}
+.evidence a {display:block}
+.faq {padding-top:5vw;border-top:var(--rule);margin-bottom:5vw}
+.faq details {border-bottom:var(--rule)}
+.faq details p {padding-bottom:1.6rem}
+.faq summary {list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1.2em;min-height:3.4rem;padding:.63em 0;font-size:clamp(1.6rem,2.15vw,3.5rem)}
+.faq summary::-webkit-details-marker {display:none}
+.faq summary::after {content:"+";font:1.8rem/1 Text,Arial,sans-serif;color:var(--clay)}
+.faq details[open] summary::after {content:"−"}
+.faq summary:hover,.faq details[open] summary {color:var(--clay)}
+.library {display:flex;justify-content:space-between;gap:2rem;align-items:center;border-top:var(--rule);padding-block:2.3rem}
+.library a {display:flex;gap:.5rem;justify-content:space-between;align-items:baseline;font:clamp(1.65rem,2.4vw,4.4rem)/1.1 var(--type);letter-spacing:-.035em}
+.library a:hover {color:var(--clay)}
+.library .service-arrow {font-size:.7em}
+:is(.services,.service-detail) .invite {background:var(--panel)}
+@media (prefers-reduced-motion:reduce) {
+  :is(.services,.service-detail) main *,:is(.services,.service-detail) main *::before {transition:none!important}
+}
+@media (max-width:1080px) {
+  .directory {grid-template-columns:48% 52%;min-height:clamp(35rem,80svh,58rem)}
+  .directory-copy,.directory-links {margin-inline:var(--g) 3.2vw}
+  .directory-links a {font-size:2.56vw;padding-block:.73em}
+  .directory-photos figcaption {left:2.4vw;right:34%}
+  .directory-copy .mineral {font-size:.71rem;letter-spacing:.08em}
+  .entry-controls {right:2.35vw}
+  .scope,.faq {gap:6vw}
+  .cover-copy {max-width:72vw}
+  .service-actions {gap:1.5em}
+  .trade {gap:.5rem;grid-template-columns:1.85rem 1fr}
+  .trade-finder {width:32vw}
+}
+@media (max-width:800px) {
+  .directory {display:flex;flex-direction:column;min-height:auto;border:0}
+  .directory-copy,.directory-links {margin-inline:var(--g)}
+  .directory-copy {align-self:stretch;padding:2rem 0 1.5rem}
+  .directory-copy .label {margin-bottom:.7rem}
+  .cover-copy nav.mineral {flex-wrap:wrap;letter-spacing:.075em}
+  .cover-copy nav.mineral a {white-space:nowrap}
+  .service-stories .line-body :is(.text-link,.place-link),.service-detail main :is(.solid,.text-link) {max-width:100%}
+  :is(.services,.service-detail) :is(.footmain,.footline) {overflow-wrap:anywhere}
+  :is(.services,.service-detail) .footmain .logo {max-width:100%}
+  :is(.services,.service-detail) .bar .logo {max-width:43vw}
+  :is(.services,.service-detail) .utilities {gap:min(2vw,10px)}
+  :is(.services,.service-detail) :is(.menu,.themes button) {width:clamp(40px,12vw,44px);height:44px}
+  :is(.services,.service-detail) .themes button::after {width:36px;height:36px}
+  :is(.services,.service-detail) #main-nav a:not(.menu-ask) {white-space:normal}
+  :is(.services,.service-detail) main .solid {max-width:100%}
+  .directory-copy h1 {font-size:min(22vw,clamp(3.6rem,13vw,5.8rem))}
+  .directory-copy h1+p {max-width:50ch;margin-top:.9rem;line-height:1.44;}
+  .directory-photos {order:1;width:100%;min-height:min(14rem,92vw);aspect-ratio:1.67;max-height:25rem}
+  .directory-view figcaption {left:var(--g);right:calc(var(--g) + 112px);bottom:min(1.25rem,24px)}
+  .directory-view .place-link {font-size:min(1rem,5.1vw)}
+  .directory-view .place-link small {letter-spacing:.07em}
+  .directory-view::after {background:linear-gradient(0deg,#0a120feb,#09100ec4 18%,transparent 47%)}
+  .entry-controls {right:var(--g);bottom:min(1.15rem,24px);gap:8px}
+  .entry-controls button {width:44px;font-size:min(1.28rem,25px)}
+  .directory-links {align-self:stretch;order:2;padding:1.2rem 0 0}
+  .directory-links a {font-size:clamp(1.43rem,5.7vw,2.3rem);min-height:3.45rem;letter-spacing:-.03em;padding:.52em 0;gap:.8rem}
+  .casebook-head {display:block}
+  .trade-finder {width:100%;max-width:30rem;margin-top:1.5rem}
+  .casebook-head h2,.service-examples h2,.scope h2,.faq h2,.sequence-study h2 {font-size:clamp(2.85rem,11.6vw,5rem)}
+  .service-stories,.scope,.faq,.work-pair,.sequence-study {grid-template-columns:100%;gap:2.25rem}
+  .service-stories,.work-pair {gap:3.5rem}
+  .service-stories .service-line .frame,.work-pair .frame {aspect-ratio:1.32}
+  .service-stories .service-line {gap:1.5rem}
+  .service-line figcaption {margin-top:.65rem}
+  .line-body h3 {font-size:clamp(2.3rem,9.5vw,3.8rem)}
+  .service-cover {--start:clamp(17rem,80vw,29rem);padding-top:var(--start);min-height:auto;background:#14241e}
+  .cover-picture {height:calc(var(--start) + 6rem);bottom:auto}
+  [data-page=project-management] .cover-copy h1 {font-size:min(10.9vw,5.5rem)}
+  .cover-copy {width:100%;max-width:none;margin:auto 0 0;padding-bottom:2.3rem}
+  .cover-copy nav {font-size:.75rem;gap:.4rem;margin-bottom:1.3rem}
+  .cover-copy h1 {font-size:clamp(3.3rem,13.2vw,6.4rem);line-height:.94}
+  .cover-copy h1+p {font-size:1rem;margin-top:1.3rem;max-width:35ch}
+  .cover-picture::after {background:linear-gradient(180deg,#0c130fe0 0,transparent 29%,transparent 49%,#0d1a16c7 75%,#14241e 100%)}
+  .service-actions {margin-top:1.25rem;gap:1.1em}
+  .service-actions .solid {min-height:3rem;padding:.9em 1em}
+  .cover-base {padding-top:1rem;justify-content:flex-start}
+  .cover-base .place-link {text-align:left}
+  .cover-picture img.photo {object-position:var(--portrait)}
+  [data-page=restaurant-construction] .cover-picture img.photo {object-position:79% 50%}
+  [data-page=commercial-interiors] .cover-picture img.photo {object-position:49% 50%}
+  [data-page=preconstruction] .cover-picture img.photo {object-position:48% 49%}
+  [data-page=project-management] .cover-picture img {object-position:65% 50%}
+  .scope h2+p {margin-top:1.2rem}
+  .scope .label,.faq .label,.study-copy .label {margin-bottom:1rem}
+  .plan-visit {width:100%;margin-top:1.6rem}
+  .faq,.scope+.service-examples {padding-top:3rem}
+  .sequence-study {padding:3rem var(--g);gap:1.5rem}
+  .build-photos .frame {aspect-ratio:1.35}
+  .build-steps h3,.build-steps button {min-height:3.2rem}
+  .library {align-items:stretch;flex-direction:column;gap:1.35rem;padding-block:2rem}
+  .library a {min-height:2.6rem}
+  .services .movie {grid-template-columns:1fr;padding:3rem var(--g);gap:2.25rem}
+  .services .movie video {max-height:30rem}
+  :is(.services,.service-detail) .invite {flex-direction:column;align-items:flex-start;gap:1.8rem}
+  :is(.services,.service-detail) .invite h2 {font-size:clamp(2.8rem,10vw,4.2rem)}
+}
+@media(max-width:380px) {
+  .directory-links a {font-size:1.28rem;gap:.55rem}
+  .directory-copy .mineral {font-size:.66rem}
+  .directory-photos {aspect-ratio:1.4}
+  .trade {grid-template-columns:min(1.85rem,12vw) minmax(0,1fr)}
+  .service-actions {gap:.7rem;font-size:.83rem}
+  .service-actions .solid {padding-inline:.8rem}
+  .service-actions a:last-child {gap:.35rem}
+  .cover-copy h1 {font-size:13vw}
+}
+@media (forced-colors:active) {
+  .mineral::before {border:1px solid}
+  .entry-controls button,.trade-finder input {border:1px solid}
+}
+.build-photos {display:grid;isolation:isolate}
+.build-photos .frame {grid-area:1 / 1}

@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { windsorStory } from './windsor.mjs';
+import { serviceAssignments, renderServicePages } from './service-pages.mjs';
 import { londonStory } from './london.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -356,34 +357,8 @@ function verifyCatalog(projects) {
   }
 }
 
-export function portfolioServices(dir = siteRoot, projects = []) {
-  // These links are the existing, editorially assigned examples on the Services pages.
-  const read = file => readFileSync(join(dir,file),'utf8');
-  const result = new Map();
-  const definitions = new Map();
-  const overview = read('services.html');
-  for(const [,sectionHtml] of overview.matchAll(/<section class="service-line"[^>]*>([\s\S]*?)<\/section>/g)) {
-    const item = sectionHtml.match(/<a class="text-link" href="([a-z-]+\.html)">Explore ([^<]+)<\/a>/);
-    if(!item) continue;
-    const name = item[2].replaceAll('&amp;', '&').replace(/^./,c=>c.toUpperCase());
-    const examples = sectionHtml.match(/<div class="examples">([\s\S]*?)<\/div>/)?.[1] || '';
-    const detail = read(item[1]).match(/<div class="duo inset">([\s\S]*?)<\/div>/)?.[1] || '';
-    const targets = new Set([...((examples+detail).matchAll(/href="([a-z0-9-]+)\.html"/g))].map(m=>m[1]));
-    const service = {id:item[1].slice(0,-5),name,href:item[1]};
-    definitions.set(service.id,service);
-    for(const slug of targets) result.set(slug,[...(result.get(slug)||[]),service]);
-  }
-  const serviceForType = new Map([
-    ['Restaurant fit-out','restaurant-construction'],
-    ['Basement renovation','residential-renovations'],
-    ['Home renovation','residential-renovations'],
-    ['Residential addition','residential-renovations']
-  ]);
-  for (const project of projects) {
-    const service = definitions.get(serviceForType.get(project.kind) || project.kind.toLowerCase().replaceAll(' ','-'));
-    if (service && !result.has(project.slug)) result.set(project.slug,[service]);
-  }
-  return result;
+export function portfolioServices(_dir = siteRoot, projects = []) {
+  return serviceAssignments(projects);
 }
 
 function workControls(projects, services) {
@@ -411,6 +386,7 @@ export function renderCatalog(projects, dir = siteRoot) {
   const files = new Map();
   const read = file => readFileSync(join(dir,file),'utf8');
   const services = portfolioServices(dir,projects);
+  for (const [key,body] of renderServicePages(projects,services,{read,image,preload,escape})) files.set(key,body);
   const byPlacement = name => projects.filter(project => project.placement === name).sort((a,b) => a.rank-b.rank);
   let home = read('index.html');
   const opening = byPlacement('hero');
@@ -480,12 +456,6 @@ export function renderCatalog(projects, dir = siteRoot) {
     if(retired.has(file)) continue;
     const original=files.get(file) || read(file);
     let page=original;
-    if(file.endsWith('.html') && page.includes('class="lead-service"')){
-      const scopeId=file.slice(0,-5);
-      const count=projects.filter(p=>(services.get(p.slug)||[]).some(s=>s.id===scopeId)).length;
-      page=page.replace(/<aside class="reading-link inset"><!-- related-work -->[\s\S]*?<!-- \/related-work --><\/aside>/g,'');
-      if(count) page=page.replace('<section class="invite" id="begin">',()=>'<aside class="reading-link inset"><!-- related-work --><a class="text-link" href="work.html?view=gallery&amp;service='+scopeId+'#work">Browse '+count+' related '+(count===1?'project':'projects')+'</a><!-- /related-work --></aside><section class="invite" id="begin">');
-    }
     if (retired.size || removedImages.size) {
       // The original public service and editorial pages contain hand-selected examples.
       page=page.replace(/<a\b[^>]*href="([^"?#]+)(?:[?#][^"]*)?"[^>]*>[\s\S]*?<\/a>/g,(link,href)=>retired.has(href)?'':link);

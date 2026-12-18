@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { publicEdition, cover, homePhoto, photoList, escape } from '../site/render.mjs';
+import { services as serviceList, overview } from '../site/services.mjs';
+import { serviceShare } from '../site/service-pages.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -50,12 +52,18 @@ for (const [file, html] of Object.entries(pages)) {
   const project = catalogSeed.find(item => item.slug + '.html' === file);
   const picture = project?.photos.find(item => item.state==='cleared' && item.id === project.seo.share)
     || project?.photos.find(item=>item.id===project.coverId);
-  const share = file === 'about.html' ? 'assets/people/together-1280.webp'
+  const service = [overview,...serviceList].find(entry=>file===entry.id+'.html');
+  const card = service && serviceShare(service,catalogSeed);
+  const share = card ? card.file : file === 'about.html' ? 'assets/people/together-1280.webp'
     : picture ? (picture.variants.find(v => v.width >= 1280) ?? picture.variants.at(-1)).file : shareImage;
   assert.ok(existsSync(resolve(dist, share)), file + ' share image exists');
   assert.ok(html.includes('property="og:image" content="https://terranode.ca/'+share+'"'), file + ' Open Graph photograph');
   assert.ok(html.includes('name="twitter:image" content="https://terranode.ca/'+share+'"'), file + ' social card photograph');
-  if (share === shareImage) {
+  if (card) {
+    for (const key of ['og:image:alt','twitter:image:alt']) assert.ok(html.includes(key+'" content="'+escape(card.alt)+'"'),file+' image description');
+    assert.ok(html.includes('property="og:image:secure_url" content="https://terranode.ca/'+share+'"'));
+    assert.ok(html.includes('property="og:image:width" content="'+card.width+'"') && html.includes('property="og:image:height" content="'+card.height+'"'));
+  } else if (share === shareImage) {
     assert.ok(html.includes(`property="og:image:secure_url" content="https://terranode.ca/${share}"`), file + ' secure share image');
     assert.ok(html.includes(`property="og:image:alt" content="${shareAlt}"`), file + ' Open Graph image description');
     assert.ok(html.includes(`name="twitter:image:alt" content="${shareAlt}"`), file + ' social card image description');
@@ -120,7 +128,7 @@ for(const project of catalogSeed) {
 }
 const teamPhotos = {
   'about.html': ['dipesh','manjil','together'], 'index.html': ['conversation'],
-  'services.html': ['overhead'], 'preconstruction.html': ['level'],
+  'services.html': [], 'preconstruction.html': ['level'],
   'change-request.html': ['two-helmets'], 'trade-partner.html': ['tools'],
   'team.html': ['welcome'], 'start.html': ['enquiry']
 };
@@ -263,6 +271,36 @@ assert.equal((services.match(/class="service-line"/g)||[]).length,5);
 assert.ok(about.includes('<em class="amp">&amp;</em>'), 'Signature ampersand');
 assert.equal((about.match(/<details class="founder /g)||[]).length,2);
 assert.equal((about.match(/<details name="kind"/g)||[]).length,3);
+const serviceIndex = JSON.parse(readFileSync(resolve(dist,'portfolio-index.json'),'utf8'));
+const serviceCards = new Set();
+for (const service of [overview,...serviceList]) {
+  const file = service.id+'.html';
+  const page = pages[file];
+  const data = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const node = data['@graph'].find(n=>n['@id']?.endsWith('#page'));
+  const card = serviceShare(service,catalogSeed);
+  assert.equal(node.name,service.title,file+' search title');
+  assert.equal(node.description,service.description,file+' page summary');
+  assert.ok(page.includes('property="og:title" content="'+escape(service.social)+'"'),file+' sharing headline');
+  if (card.file.startsWith('assets/services/')) {
+    assert.ok(!serviceCards.has(card.file),file+' distinct service photo');
+    serviceCards.add(card.file);
+    const hash = createHash('sha256').update(readFileSync(resolve(dist,card.file))).digest('hex').slice(0,8);
+    assert.ok(card.file.endsWith('-'+hash+'.jpg'),file+' versioned share image');
+  }
+  if (service===overview) {
+    assert.equal(node.mainEntity['@type'],'ItemList');
+    assert.deepEqual(node.mainEntity.itemListElement.map(item=>item.url),serviceList.map(s=>'https://terranode.ca/'+s.id+'.html'));
+    continue;
+  }
+  assert.ok(services.includes('data-preview="'+service.id+'" href="'+file+'"'),file+' directory link');
+  assert.equal(node.mainEntity['@type'],'Service',file+' service schema');
+  assert.equal(node.mainEntity.areaServed.name,'Ontario, Canada');
+  assert.equal(node.mainEntity.image,node.primaryImageOfPage.contentUrl);
+  assert.equal((page.match(/<details><summary>/g)||[]).length,service.questions.length,file+' planning questions');
+  const count = serviceIndex.filter(item=>item.services.includes(service.id)).length;
+  if (count) assert.ok(page.includes('service='+service.id+'#work">Browse '+count+' related'),file+' archive count');
+}
 const aboutServices = [...about.matchAll(/href="start.html\?service=([a-z-]+)"/g)].map(m => m[1]);
 assert.deepEqual(aboutServices.sort(), ['commercial-interiors','preconstruction','project-management','residential-renovations','restaurant-construction']);
 for (const service of aboutServices) assert.ok(pages[service + '.html'].includes('start.html?service='+service));
@@ -356,7 +394,7 @@ function checkAssetBudget(directory) {
   }
 }
 checkAssetBudget(resolve(dist, 'assets'));
-for (const file of ['rooms.js', 'becoming.js', 'walkthrough.js', 'walkthrough-material.js', 'counter-view.js', 'counter.js', 'about.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
+for (const file of ['rooms.js', 'services.js', 'becoming.js', 'walkthrough.js', 'walkthrough-material.js', 'counter-view.js', 'counter.js', 'about.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
   execFileSync(process.execPath, ['--check', resolve(dist, file)]);
 }
 const sourceBytes = ['index.html', 'rooms.css', 'rooms.js', 'measurement.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);
