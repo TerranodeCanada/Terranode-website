@@ -313,7 +313,7 @@
     if (!shot?.naturalWidth || !eligible() || loading) return;
     loading = true;
     try {
-      const {buildEntry} = await import('./walkthrough.js?v=2');
+      const {buildEntry} = await import('./walkthrough.js?v=3');
       const scene = await buildEntry(canvas,shot,retireEntrance);
       if (!scene) return;
       // Compile the materials while the photo still covers the stage.

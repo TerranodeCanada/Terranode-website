@@ -36,24 +36,6 @@ function pathThrough(keys) {
       1][j] - u * slopes[i][j])).slice(1)
   }
 }
-const aim = pathThrough([
-  [0, 0, 0],
-  [0.14, 0, 0],
-  [0.2, -0.004, 0],
-  [0.253, -0.016, -0.002],
-  [0.312, -0.043, -0.012],
-  [0.39, -0.098, -0.032],
-  [0.455, -0.15, -0.048],
-  [0.518, -0.195, -0.063],
-  [0.572, -0.185, -0.073],
-  [0.627, -0.098, -0.073],
-  [0.687, -0.001, -0.049],
-  [0.74, 0.004, -0.017],
-  [0.795, 0.001, -0.003],
-  [0.824, 0, 0],
-  [0.865, 0, 0],
-  [0.94, 0, 0]
-])
 // A repeatable pair of filtered textures for limestone porosity, sediment
 // and the soft shadow of branches cast through the upper light well.
 async function grainMap() {
@@ -196,7 +178,6 @@ export async function buildEntry(canvas, shot, onLoss) {
   }
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(42, 1, .4, 5000)
-  camera.rotation.order = 'YXZ'
   const pos = [],
     surfaces = [],
     marks = []
@@ -457,35 +438,41 @@ export async function buildEntry(canvas, shot, onLoss) {
     }
     const [ox, oy] = getComputedStyle(shot).objectPosition.split(' ').map(v => parseFloat(v) * .01)
     const scale = Math.max(rect.width / 2000, rect.height / 1500)
+    const centerU = (w * .5 - (rect.width - 2000 * scale) * ox) / scale
+    const centerV = (h * .5 - (rect.height - 1500 * scale) * oy) / scale
+    const origV = h / (2 * f0 * scale)
+    // Project the landing in the original photograph's framing, including
+    // the different photo crops on narrow and wide screens.
     plateLayout = {
-      scale,
-      centerU: (w * .5 - (rect.width - 2000 * scale) * ox) / scale,
-      centerV: (h * .5 - (rect.height - 1500 * scale) * oy) / scale
+      origV,
+      startX: ((exitX - ex) / (shopDepth - back) - (centerU - px) / f0) / origV,
+      startY: ((exitY - ey) / (shopDepth - back) - (py - centerV) / f0) / origV
     }
   }
+
+  // The camera travels forward throughout the transition. One sightline
+  // runs from the centre of the T's stem to the opening above the stairs.
+  const exitX = (L + R) / 2, exitY = (B + U) / 2
+  const stairRay = (exitX - (left + right) / 2) / -back
   const tracking = pathThrough([
-    // scroll, camera centre, vertical offset, distance, look offset, lens ratio
-    [0, ex, ey, shopDepth, 0, 1],
-    [.041, ex, ey, shopDepth, 0, 1],
-    [.082, ex - 1, ey + 2, 1511, .076, .995],
-    [.126, ex - 10, ey + 6, 1409, .22, .985],
-    [.173, ex - 15, ey + 8, 1231, .521, .987],
-    [.21, ex + 47, ey + 4, 1104, .716, 1.0],
-    [.264, -251, 6, 993, .87, 1.0],
-    [.329, -55, 1, 898, .973, 1.0],
-    [.376, -6, 0, 840, 1, 1.0],
-    [.41, -3, -5, 766, 1, 1.0],
-    [.456, -8, -20, 620, 1, 1.015],
-    [.515, -14, -48, 378, 1, 1.055],
-    [.569, -12, -72, 174, 1, 1.10],
-    [.615, -8, -85, 13, 1, 1.17],
-    [.661, 0, -87, -99, 1, 1.20],
-    [.706, 11, -73, -184, 1, 1.19],
-    [.758, 23, -46, -261, 1, 1.16],
-    [.80, 27.2, -35, -309, 1, 1.13],
-    [.844, 28.8, -33.4, -336, 1, 1.10],
-    [.875, 29, -33, -362, 1, 1.074],
-    [.921, 29, -33, -408, 1, 1.06]
+    // time, depth, lens ratio
+    [.041, shopDepth, 1],
+    [.104, 1448, 1],
+    [.165, 1278, 1],
+    [.239, 1090, 1],
+    [.31, 953, 1],
+    [.376, 818, 1],
+    [.456, 570, 1.017],
+    [.515, 354, 1.055],
+    [.569, 154, 1.105],
+    [.615, 9, 1.164],
+    [.661, -101, 1.20],
+    [.706, -184, 1.19],
+    [.758, -261, 1.16],
+    [.80, -309, 1.13],
+    [.844, -336, 1.10],
+    [.875, -362, 1.074],
+    [.921, -408, 1.06]
   ])
   const schedule = pathThrough([
     [0, .15],
@@ -506,7 +493,7 @@ export async function buildEntry(canvas, shot, onLoss) {
     [.935, .913],
     [1, 1]
   ])
-  // Redistribute travel along the existing camera path. Keep time for
+  // Control the pacing along the camera path. Keep time for
   // the sign and the whole T, then pick up speed on the stairs. Ease
   // back into the reveal before the counter fills the opening.
   const sequenceTime = pathThrough([
@@ -538,23 +525,26 @@ export async function buildEntry(canvas, shot, onLoss) {
 
   function cameraAt(t, p) {
     const ratio = w / h
-    const [x, y, z, turn, lens] = tracking(t)
-    const [angle, yaw] = aim(p)
-    const {
-      scale,
-      centerU,
-      centerV
-    } = plateLayout
-    const origV = h / (2 * f0 * scale)
+    const [z, lens] = tracking(t)
+    const {origV, startX, startY} = plateLayout
     const frame = Math.max(294, Math.min(315, 600 / ratio), 315 / ratio)
     const viewport = mix(frame, Math.max(322, Math.min(466, 346 / Math.pow(ratio, .62))), fade(.245, .518,
       p))
     const half = mix(origV, viewport / 850, fade(.068, .343, t)) * lens
-    const shift = mix((centerU - px) / f0, -x / Math.max(830, z), turn) * (1 - fade(.274, .376, t))
-    const up = mix((py - centerV) / f0, -y / Math.max(830, z), fade(.041, .27, t)) * (1 - fade(.26, .375,
-      t))
+    // Clear the foreground table before joining the line through the T.
+    // Hold the last sightline when the camera passes the opening itself.
+    const depthToExit = Math.max(1, z - back)
+    const x = mix(ex, exitX - depthToExit * stairRay, fade(.16, .41, t))
+    const approachY = mix(ey, landing, fade(.172, .592, t))
+    const y = mix(approachY, exitY, fade(.592, .803, t))
+
+    // Ease the calibrated photograph onto the same vanishing point, keeping
+    // the lens level. Leave room for the treads until we reach the landing.
+    const remaining = Math.pow(1 - fade(.041, .40, t), 1.75)
+    const lift = .40 * fade(.34, .65, t) * (1 - fade(.65, .80, t))
+    const shift = (exitX - x) / depthToExit - half * startX * remaining
+    const up = (exitY - y) / depthToExit - half * (startY * remaining + lift)
     camera.position.set(x, y, z)
-    camera.rotation.set(angle, yaw, 0)
     camera.fov = 360 / Math.PI * Math.atan(half);
     camera.updateProjectionMatrix()
     camera.projectionMatrix.elements[8] = shift / (ratio * half)
