@@ -506,17 +506,23 @@ export async function buildEntry(canvas, shot, onLoss) {
     [.935, .913],
     [1, 1]
   ])
+  // Redistribute travel along the existing camera path. Keep time for
+  // the sign and the whole T, then pick up speed on the stairs. Ease
+  // back into the reveal before the counter fills the opening.
   const sequenceTime = pathThrough([
     [-.14, -.14],
     [0, 0],
-    [.063, .063],
-    [.129, .102],
-    [.192, .14],
-    [.279, .224],
-    [.372, .343],
-    [.47, .462],
-    [.57, .57],
-    [.9, .90],
+    [.068, .063],
+    [.138, .102],
+    [.204, .14],
+    [.297, .224],
+    [.399, .343],
+    [.498, .462],
+    [.587, .57],
+    [.665, .661],
+    [.743, .753],
+    [.790, .80],
+    [.893, .90],
     [1, 1],
     [1.14, 1.14]
   ])
@@ -606,12 +612,15 @@ export async function buildEntry(canvas, shot, onLoss) {
     previous = -1
 
   function size(width, height) {
-    w = width;
-    h = height;
-    camera.aspect = w / h;
+    const density = Math.min(devicePixelRatio, 2, Math.sqrt(2390000 / (width * height)))
+    const x = Math.round(width * density), y = Math.round(height * density)
+    const resize = canvas.width !== x || canvas.height !== y
+    if (!resize && width === w && height === h) return
+    w = width
+    h = height
+    camera.aspect = w / h
     measureProjection()
-    const density = Math.min(devicePixelRatio, 2, Math.sqrt(2390000 / (w * h)))
-    renderer.setSize(Math.round(w * density), Math.round(h * density), false)
+    if (resize) renderer.setSize(x, y, false)
     previous = -1
   }
 
