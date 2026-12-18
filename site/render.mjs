@@ -23,10 +23,9 @@ function readPublicEdition() {
   return projects.map(project => {
     const story = stories.find(record => record.slug === project.slug);
     if (!story || project.storyLayout) return project;
-    // Windsor is a project-page release. Keep the Studio listing for shared
-    // directories until the next portfolio edition supplies its own story.
     const page = { ...project, ...story };
-    if (story.storyLayout === 'chicknville') page.directoryEntry = project;
+    // Keep the original Studio search terms on the Services page.
+    if (story.storyLayout === 'chicknville') page.serviceEntry = project;
     return page;
   });
 }
@@ -137,12 +136,21 @@ function counterStudy() {
 }
 
 
+function chicknvilleMedia(views) {
+  // The lightbox includes the video posters and a staged rendering.
+  const photos = views.filter(p => !p.video && p.view !== 'staged').length;
+  const videos = views.filter(p => p.video).length;
+  return photos + (photos === 1 ? ' photo' : ' photos') + ' · ' +
+    videos + (videos === 1 ? ' video' : ' videos') + ' · 3D model';
+}
+
 function projectCard(project, artworkSizes, services = [], onHome = false) {
   const picture = onHome ? homePhoto(project) : cover(project);
   const art = picture ? image(picture, {sizes: artworkSizes}) : `<p class="card-summary">${escape(project.narrative)}</p>`;
-  const count = photoList(project).length;
+  const views = photoList(project);
+  const count = views.length;
   const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
-    project.storyLayout === 'chicknville' ? '15 photos · 3 films · 3D study' :
+    project.storyLayout === 'chicknville' ? chicknvilleMedia(views) :
     project.storyLayout === 'markham' ? count + ' views · 3D study' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
@@ -418,9 +426,9 @@ export function renderCatalog(projects, dir = siteRoot) {
   }));
   const files = new Map();
   const read = file => readFileSync(join(dir,file),'utf8');
-  const listings = projects.map(project => project.directoryEntry ?? project);
+  const serviceListings = projects.map(project => project.serviceEntry ?? project);
   const services = portfolioServices(dir,projects);
-  for (const [key,body] of renderServicePages(listings,services,{read,image,preload,escape})) files.set(key,body);
+  for (const [key,body] of renderServicePages(serviceListings,services,{read,image,preload,escape})) files.set(key,body);
   const byPlacement = name => projects.filter(project => project.placement === name).sort((a,b) => a.rank-b.rank);
   let home = read('index.html');
   const opening = byPlacement('hero');
@@ -442,9 +450,9 @@ export function renderCatalog(projects, dir = siteRoot) {
   const selected=select.length ? select : projects.filter(p=>p.placement==='archive' && p!==paired && !opening.includes(p)).slice(0,3);
   home = section(home,'home-selection',selected.length ? selection(selected,projects.some(p=>p.franchise)) : '');
   files.set('index.html',publicScript(section(home,'home-residential',residential(byPlacement('residential')[0]))));
-  let work = withStyles(section(read('work.html'),'work-reel',listings.length ? workReel(listings) : ''));
+  let work = withStyles(section(read('work.html'),'work-reel',projects.length ? workReel(projects) : ''));
   work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(projects,services)+'\n<!-- /portfolio-controls -->');
-  work = section(work,'work-grid',listings.map(project => projectCard(project,'(max-width: 700px) 100vw, (max-width: 1050px) 46vw, 30vw',services.get(project.slug))).join('\n'));
+  work = section(work,'work-grid',projects.map(project => projectCard(project,'(max-width: 700px) 100vw, (max-width: 1050px) 46vw, 30vw',services.get(project.slug))).join('\n'));
   work=work.replace('class="portfolio overlay"','class="portfolio"').replace(/<link rel="preload" as="image"[^>]+>/g,'');
   work=schema(work,page=>{
     page.mainEntity={'@type':'ItemList',itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,name:p.reference,url:canonical+projectUrl(p)}))};

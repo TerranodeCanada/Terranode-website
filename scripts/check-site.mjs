@@ -331,6 +331,11 @@ for (const page of projectPages) {
   if (record.storyLayout==='chicknville') {
     const views=photoList(record), keys=views.map(item=>item.view);
     assert.equal(page,'chicknville-windsor.html');
+    const card=work.split('<article class="card" data-key="chicknville-windsor"')[1]?.split('</article>')[0];
+    assert.ok(card?.includes('<h3>'+escape(record.title)+'</h3>'));
+    assert.ok(card.includes('href="chicknville-windsor.html"'));
+    assert.ok(card.includes('class="view-link">15 photos · 3 videos · 3D model '));
+    assert.ok(site.includes('class="cv-trigger"'));
     assert.deepEqual(keys.slice(0,3),['empty','fitting','room']);
     assert.deepEqual(views.slice(0,3).map(v=>v.chapter.split(' · ')[0]),['Before','During','After']);
     assert.equal(record.seo.share,views[2].id);
