@@ -2,76 +2,8 @@
    service and register photographs in the Mr. Puffs project story. */
 import * as T from './assets/vendor/three-170.js';
 
-const pi=Math.PI, half=pi/2;
-const group = parent => { const g=new T.Group(); parent.add(g); return g; };
-const mat=(color,options)=>new T.MeshStandardMaterial({color,roughness:.64,...options});
-const unit=new T.BoxGeometry();
-function piece(parent,geo,material,x=0,y=0,z=0){
-  const m=new T.Mesh(geo,material);
-  m.position.set(x,y,z);
-  m.castShadow=m.receiveShadow=!material.transparent && !material.isMeshBasicMaterial;
-  parent.add(m);
-  return m;
-}
-function block(g,m,x,y,z,w,h,d){
-  const obj=piece(g,unit,m,x,y,z);
-  obj.scale.set(w,h,d);
-  return obj;
-}
-function tube(g,m,x,y,z,r,h,top=r,n=18){
-  return piece(g,new T.CylinderGeometry(top,r,h,n),m,x,y,z);
-}
-function map(w,h,draw){
-  const canvas=typeof document==='undefined' ? new OffscreenCanvas(w,h) : document.createElement('canvas');
-  canvas.width=w;
-  canvas.height=h;
-  draw(canvas.getContext('2d'),w,h);
-  const result=new T.CanvasTexture(canvas);
-  result.colorSpace=T.SRGBColorSpace;
-  result.wrapS=result.wrapT=T.RepeatWrapping;
-  result.anisotropy=4;
-  return result;
-}
-function surface(g,m,x,y,z,w,h,turn=0){
-  const obj=piece(g,new T.PlaneGeometry(w,h),m,x,y,z);
-  obj.rotation.y=turn;
-  obj.castShadow=false;
-  return obj;
-}
+import { pi, half, group, mat, piece, block, tube, map, surface, join, spot, cabinet } from './counter-kit.js';
 
-// Merge rigid, opaque pieces in each movable assembly by finish, including
-// all individual tins, tile joints, menu housings and steel tracks.
-function join(g){
-  const groups=new Map();
-  g.updateWorldMatrix(true,true);
-  const inverse=g.matrixWorld.clone().invert();
-  g.traverse(obj=>{
-    if(!obj.isMesh || obj.material.transparent || obj.isInstancedMesh) return;
-    if(!groups.has(obj.material))groups.set(obj.material,[]);
-    groups.get(obj.material).push(obj);
-  });
-  for(const [m,parts] of groups){
-    if(parts.length<2) continue;
-    const xyz=[],normals=[],uv=[],indices=[];
-    for(const part of parts){
-      const geo=part.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,part.matrixWorld));
-      const start=xyz.length/3;
-      const count=geo.index?.count ?? geo.attributes.position.count;
-      for(let n=0;n<count;n++)indices.push(start+(geo.index?geo.index.array[n]:n));
-      for(const [array,field] of [[xyz,'position'],[normals,'normal'],[uv,'uv']]){
-        for(const v of geo.attributes[field].array)array.push(v);
-      }
-      part.removeFromParent();
-      geo.dispose();
-    }
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-    geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
-    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    geo.setIndex(indices);
-    piece(g,geo,m);
-  }
-}
 function grain(parquet){
   let seed=2387;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -196,9 +128,6 @@ function bend(g,m,y,h,r,xEnd,zBack,inner=null,bevel=.006){
   mesh.rotation.x=-half;
   return mesh;
 }
-function spot(g,m,x,z,w,d,y=.006){
-  surface(g,m.shadow,x,y,z,w,d).rotation.x=-half;
-}
 function hex(g,m,x,y,z,r,turn,filled=false){
   const outline=new T.Shape(),hole=new T.Path();
   for(let j=0;j<=6;j++){
@@ -232,19 +161,6 @@ function stool(g,m,x,z){
     block(g,m.blue,x-.192,.88,z+a*.164,.025,.32,.026).rotation.z=.11;
     block(g,m.steel,x,.272,z+a*.19,.385,.022,.026);
     block(g,m.blue,x+a*.192,.272,z,.021,.026,.385);
-  }
-}
-function cabinet(g,m,x,y,z,w,d){
-  block(g,m.trim,x,y+.052,z,w-.055,.104,d-.045);
-  block(g,m.steel,x,y+.469,z,w,.738,d);
-  block(g,m.steel,x,y+.863,z,w+.01,.056,d+.028);
-  const count=Math.ceil(w/.71);
-  for(let i=0;i<count;i++){
-    const a=x-w*.5+(i+.5)*w/count;
-    block(g,m.graphite,a,y+.47,z+d/2+.009,w/count-.005,.707,.015);
-    block(g,m.steel,a,y+.47,z+d/2+.022,w/count-.023,.68,.017);
-    block(g,m.graphite,a,y+.746,z+d/2+.04,w/count*.78,.035,.027);
-    block(g,m.steel,a,y+.76,z+d/2+.062,w/count*.79,.017,.062);
   }
 }
 function espresso(g,m,x,y,z,turn=0){
@@ -608,7 +524,11 @@ function elements(scene,image){
 
 // The same renderer runs in a dedicated worker, or locally on browsers
 // without WebGL2 on a transferable canvas. It never reads layout or input.
-export function createRenderer(canvas,image,onLoss){
+export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
+  // Keep the first photo light. Only fetch the selected restaurant's joinery.
+  let assemble=elements;
+  if(key==='jimmy-johns') assemble=(await import('./counter-windsor.js?v=2')).assemble;
+  if(key==='raju-omlet') assemble=(await import('./counter-etobicoke.js?v=2')).assemble;
   const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
   if(!context)return null;
   canvas.addEventListener('webglcontextlost',onLoss,{once:true});
@@ -620,14 +540,14 @@ export function createRenderer(canvas,image,onLoss){
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
   scene.add(new T.HemisphereLight(0xfffbf8,0xd8d5cf,1.66));
-  const key=new T.DirectionalLight(0xffedda,1.956);
-  key.position.set(-4.9,8.25,4.45);
-  key.castShadow=true;
-  key.shadow.mapSize.set(1024,1024);
-  Object.assign(key.shadow.camera,{left:-5.5,right:5.5,top:7.5,bottom:-4.9,near:.5,far:25});
-  key.shadow.normalBias=.012;
-  key.shadow.bias=-.00017;
-  scene.add(key);
+  const keyLight=new T.DirectionalLight(0xffedda,1.956);
+  keyLight.position.set(-4.9,8.25,4.45);
+  keyLight.castShadow=true;
+  keyLight.shadow.mapSize.set(1024,1024);
+  Object.assign(keyLight.shadow.camera,{left:-5.5,right:5.5,top:7.5,bottom:-4.9,near:.5,far:25});
+  keyLight.shadow.normalBias=.012;
+  keyLight.shadow.bias=-.00017;
+  scene.add(keyLight);
   const bounce=new T.DirectionalLight(0xd5e5ff,.78);
   bounce.position.set(1,3,-6);
   scene.add(bounce);
@@ -644,15 +564,33 @@ export function createRenderer(canvas,image,onLoss){
     gradient.addColorStop(.991,'rgba(52,36,20,0)');
     ctx.fillStyle=gradient;ctx.fillRect(0,0,256,256);
   });
-  piece(scene,new T.PlaneGeometry(10.12,7.35),new T.MeshBasicMaterial({
-    transparent:true,map:shadow,depthWrite:false}),.126,-.198,-.021).rotation.x=-half;
-  const model=elements(scene,image);
+  const contact=piece(scene,new T.PlaneGeometry(10.12,7.35),new T.MeshBasicMaterial({
+    transparent:true,map:shadow,depthWrite:false}),.126,-.198,-.021);
+  contact.rotation.x=-half;
+  // Etobicoke's foreground haze needs to veil the contact shadow too.
+  if(key==='raju-omlet')contact.renderOrder=-9;
+  const model=assemble(scene,image);
+  if(model.lights){
+    const [work,front]=model.lights;
+    prep.position.set(...work);
+    prep.intensity=model.prepPower??prep.intensity;
+    counter.position.set(...front);
+  }
+  // The guided camera and final inspection share one live model.
+  let film;
+  if(cinematic){
+    const module=key==='raju-omlet'
+      ? await import('./etobicoke-film.js?v=1')
+      : await import('./windsor-film.js?v=2');
+    film=module.createFilm(scene,model.parts,image,renderer);
+    await film.prepare?.(camera);
+  }
   const probe=new T.Vector3(),aim=new T.Vector3(),eye=new T.Vector3();
   const smooth=t=>t*t*(3-2*t);
   // Frame the actual projected floor and fascia, including their perspective
   // at oblique angles. The view through the opening starts nearly head-on.
   let lastLayers,lastCut;
-  return function draw({width,height,ratio,progress,expanded,angle,layers,cut,zoom,panX,panY}){
+  function draw({width,height,ratio,progress,expanded,angle,layers,cut,zoom,panX,panY,stage}){
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
     // Camera movement and resizing do not change light-space geometry.
     if(layers!==lastLayers||cut!==lastCut){
@@ -661,10 +599,10 @@ export function createRenderer(canvas,image,onLoss){
       lastLayers=layers;
       lastCut=cut;
     }
-    const approach=expanded ? 0 : 1-progress;
-    const yaw=angle+.56*approach*(1-cut);
+    const approach=expanded || stage ? 0 : 1-progress;
+    const yaw=angle+(model.swing??.56)*approach*(1-cut);
     const rear=smooth(Math.max(0,Math.max(Math.sin(yaw),-Math.cos(yaw))));
-    const pitch=.122+.102*approach+layers*.056+cut*.582+rear*.46*(1-cut);
+    const pitch=(model.pitch??.122)+.102*approach+layers*.056+cut*.582+rear*.46*(1-cut);
     const distance=15.9+layers*.9+cut*1.655;
     aim.set(0,1.899+layers*1.073-.159*cut,.01);
     eye.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
@@ -678,9 +616,10 @@ export function createRenderer(canvas,image,onLoss){
       minX=Math.min(minX,u);maxX=Math.max(maxX,u);
       minY=Math.min(minY,v);maxY=Math.max(maxY,v);
     }
-    for(const x of [-3.716,3.692])for(const z of [-2.631,2.726])include(x,-.172,z);
-    for(const x of [left-.04,end+.11])for(const z of [back-.198,front+.041]){
-      include(x,3.917+layers*2.227-cut*1.126,z);
+    for(const x of [-3.716,3.692])for(const z of [-2.631,2.726+(model.floorTravel??0)*layers])include(x,-.172,z);
+    const [x0,x1,z0,z1,top,lift]=model.bounds??[left-.04,end+.11,back-.198,front+.041,3.917,2.227];
+    for(const x of [x0,x1])for(const z of [z0,z1]){
+      include(x,top+layers*lift-cut*(top-2.791),z);
     }
     const v=Math.max((maxY-minY)*.555,(maxX-minX)*.535/ratio);
     const span=v/zoom;
@@ -696,19 +635,49 @@ export function createRenderer(canvas,image,onLoss){
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8]=px/(span*ratio)-panX;
     camera.projectionMatrix.elements[9]=py/span+panY;
+    if(film){
+      const moved=film.pose(camera,stage,progress);
+      if(moved)renderer.shadowMap.needsUpdate=true;
+    }
+    const anchors=film?.details(camera,stage,progress);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    film?.reflect?.(camera);
     renderer.render(scene,camera);
-    return {panX,panY};
+    return {panX,panY,anchors};
   }
+  // A local canvas lives on the page after a worker fallback. Release all
+  // GPU allocations when its project leaves the carousel.
+  draw.dispose=()=>{
+    canvas.removeEventListener('webglcontextlost',onLoss);
+    const materials=new Set(),textures=new Set();
+    scene.traverse(node=>{
+      if(node.isInstancedMesh)node.dispose();
+      node.geometry?.dispose();
+      if(node.material)materials.add(node.material);
+    });
+    for(const m of materials){
+      for(const v of Object.values(m))if(v?.isTexture)textures.add(v);
+      for(const u of Object.values(m.uniforms??{}))if(u.value?.isTexture)textures.add(u.value);
+      m.dispose();
+    }
+    for(const t of textures)t.dispose();
+    film?.dispose?.();
+    keyLight.shadow.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
+  return draw;
 }
 
 // Do not add another animation-frame wait here. The page has already
 // sampled the scroll position and coalesced the input for this frame.
 if(typeof document==='undefined'){
   let draw;
-  self.onmessage=({data})=>{
+  self.onmessage=async ({data})=>{
     if(data.canvas){
-      draw=createRenderer(data.canvas,data.image,()=>self.postMessage({lost:true}));
+      try{
+        draw=await createRenderer(data.canvas,data.image,()=>self.postMessage({lost:true}),data.key,data.cinematic);
+      }catch{ draw=null; }
       data.image.close();
       self.postMessage({ready:!!draw});
     }else{

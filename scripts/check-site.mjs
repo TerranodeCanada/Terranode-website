@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { publicEdition, cover, homePhoto, photoList, escape } from '../site/render.mjs';
+import { studies } from '../dist/counter-studies.js';
 import { services as serviceList, overview } from '../site/services.mjs';
 import { serviceShare } from '../site/service-pages.mjs';
 import { createHash } from 'node:crypto';
@@ -254,6 +255,13 @@ if(illustrated.length) {
   assert.deepEqual(Array.from(opening.matchAll(/data-shot="([^"]+)"/g),m=>m[1]), features.map(p=>p.id));
   for(const photo of features) for(const v of photo.variants) assert.ok(opening.includes(v.file+' '+v.width+'w'), 'Responsive hero asset');
   assert.equal((opening.match(/data-slide=/g)||[]).length,2);
+  const models = Object.entries(studies);
+  for (const [key,study] of models) {
+    assert.ok(existsSync(resolve(dist,study.poster)),key+' model fallback');
+    if (features.some(photo=>photo.id===study.shot)) {
+      assert.ok(opening.includes('data-shot="'+study.shot+'" data-counter="'+key+'"'),key+' model and hero photo');
+    }
+  }
   if(catalogSeed.some(p=>p.placement!=='hero')) assert.ok(homepage.includes('Selected <em>projects.'));
 } else {
   assert.ok(homepage.includes('Design and construction in Ontario'));
@@ -506,7 +514,7 @@ function checkAssetBudget(directory) {
   }
 }
 checkAssetBudget(resolve(dist, 'assets'));
-for (const file of ['rooms.js', 'services.js', 'becoming.js', 'walkthrough.js', 'walkthrough-material.js', 'counter-view.js', 'counter.js', 'about.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
+for (const file of ['rooms.js', 'services.js', 'becoming.js', 'walkthrough.js', 'walkthrough-material.js', 'counter-view.js', 'counter.js', 'counter-studies.js', 'counter-kit.js', 'counter-fittings.js', 'counter-windsor.js', 'counter-etobicoke.js', 'counter-camera.js', 'counter-player.js', 'windsor-film.js', 'etobicoke-film.js', 'about.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
   execFileSync(process.execPath, ['--check', resolve(dist, file)]);
 }
 const sourceBytes = ['index.html', 'rooms.css', 'rooms.js', 'measurement.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);

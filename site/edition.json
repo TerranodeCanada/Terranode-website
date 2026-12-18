@@ -581,8 +581,8 @@
     "narrative": "Stand at the counter and the lines overhead lead your eye to the windows. At the far end, small tables run alongside a wall of greenery. Each has a view back into the room.",
     "franchise": true,
     "coverId": "stripes",
-    "placement": "hero",
-    "rank": 3,
+    "placement": "selected",
+    "rank": 1,
     "seo": {
       "title": "Jay Bhavani · Windsor | Fast casual | Terranode",
       "description": "Stand at the counter and the lines overhead lead your eye to the windows. At the far end, small tables run alongside a wall of greenery. Each has a view back into the room.",
@@ -1246,8 +1246,8 @@
     "narrative": "The red bulkhead follows the counter from the register to pickup. Below it, a glass screen separates the stainless prep stations from the public side while keeping the kitchen in view.",
     "franchise": true,
     "coverId": "room-155604e92bea",
-    "placement": "selected",
-    "rank": 1,
+    "placement": "hero",
+    "rank": 2,
     "seo": {
       "title": "Jimmy John’s Windsor | Restaurant fit-out | Terranode",
       "description": "See the Jimmy John’s Windsor restaurant take shape, from the first pipe runs to the finished kitchen, with before-and-after photos and a walkthrough from the entrance.",
@@ -1695,7 +1695,7 @@
         "homeOnly": true
       }
     ],
-    "homeId": "room-155604e92bea",
+    "homeId": "room-5b20d6ec0045",
     "storyLayout": "windsor",
     "storyType": "Before & after"
   },
@@ -3740,8 +3740,8 @@
     "narrative": "Daylight comes in from the right. A ring of yellow upholstery catches it first. The tables follow the curve, leaving a route to the counter on either side of the tree.",
     "franchise": false,
     "coverId": "round",
-    "placement": "archive",
-    "rank": 1,
+    "placement": "hero",
+    "rank": 3,
     "seo": {
       "title": "Raju Omlet · Etobicoke | Restaurant interior | Terranode",
       "description": "Daylight comes in from the right. A ring of yellow upholstery catches it first. The tables follow the curve, leaving a route to the counter on either side of the tree.",
@@ -4106,7 +4106,7 @@
         "chapter": "After"
       }
     ],
-    "homeId": "round"
+    "homeId": "room-79d829498223"
   },
   {
     "slug": "jabbarbhai-biriyani",
@@ -4636,7 +4636,7 @@
     "narrative": "A black stair rail rises against white panelling in the foyer. The panelling continues into the living room, where a long window faces the trees. Across the kitchen, a covered deck opens onto the lawn.",
     "franchise": false,
     "coverId": "room-185e266e36a8",
-    "placement": "hero",
+    "placement": "archive",
     "rank": 2,
     "seo": {
       "title": "Oshawa residential project | Residential renovations | Terranode",

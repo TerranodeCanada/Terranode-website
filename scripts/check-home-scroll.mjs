@@ -9,6 +9,124 @@ const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
 });
 const errors = [];
+const projects = [
+  ['jimmy-johns','Jimmy John’s','Windsor','counter-windsor'],
+  ['raju-omlet','Raju Omlet','Etobicoke','counter-etobicoke'],
+  ['mr-puffs-london','Mr. Puffs','London','counter']
+];
+
+async function checkSlide(page,[key,name,city,poster],still=false) {
+  assert.equal(await page.locator('.slide.active').getAttribute('data-counter'),key);
+  assert.equal(await page.locator('.location a:visible').getAttribute('href'),key+'.html');
+  assert.equal(await page.locator('.study-copy a').getAttribute('href'),key+'.html');
+  assert.ok((await page.locator('.study-copy .label').innerText()).toLowerCase().includes(city.toLowerCase()));
+  assert.equal(await page.locator('.model-still').getAttribute('src'),'assets/atelier/'+poster+'.webp');
+  await page.locator('.model-still').evaluate(image=>image.decode());
+  if (still) {
+    await page.getByRole('link',{name:'View the '+name+' counter detail'}).waitFor();
+    assert.equal(await page.locator('.model-view canvas').count(),0);
+    assert.ok(await page.locator('.model-still').isVisible());
+    assert.ok(await page.locator('.model-bar').isHidden());
+    return;
+  }
+  await page.locator('.study canvas').waitFor();
+  assert.ok((await page.locator('.study canvas').getAttribute('aria-label')).startsWith(name+' '+city));
+  assert.equal(await page.locator('.model-link').getAttribute('aria-label'),'Explore the '+name+' counter and kitchen in 3D');
+  assert.equal(await page.locator('.expand-room').count(),1);
+  assert.equal(await page.locator('.room-inspector').count(),1);
+  assert.equal(await page.locator('.unpack').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('.kitchen').getAttribute('aria-pressed'),'false');
+}
+
+async function checkCounterTours(viewport) {
+  const page=await open(viewport);
+  await page.locator('.study canvas').waitFor();
+  for(const project of projects.slice(0,2)){
+    await page.locator('[data-slide="1"]').click();
+    await checkSlide(page,project);
+    await page.waitForSelector(project[0]==='jimmy-johns'?'.moving .windsor-film':'.moving .etobicoke-film');
+    assert.equal(page.workers().length,1);
+    await page.evaluate(()=>{
+      document.querySelector('.model-link').addEventListener('click',()=>performance.mark('enter'),{once:true});
+      document.querySelector('.study').addEventListener('focus',()=>performance.mark('land'),{once:true});
+    });
+    await page.locator('.model-link').click();
+    const duration=12000;
+    await page.waitForFunction(()=>document.activeElement.id==='detail',null,{timeout:duration+3000});
+    const elapsed=await page.evaluate(()=>performance.measure('guide','enter','land').duration);
+    assert.ok(Math.abs(elapsed-duration)<1000,project[1]+' tour '+elapsed+' ms');
+    await page.waitForSelector('.arrived .model-bar');
+    assert.ok(await page.locator('canvas.entrance').isHidden(),project[1]+' should bypass the stair');
+    await page.locator('.film-replay').click();
+    await page.waitForSelector('.film-play.playing:visible');
+    await page.waitForFunction(()=>scrollY>420&&scrollY<1000);
+    await page.locator('.film-play').click();
+    await page.waitForSelector('.film-play:not(.playing)');
+    if(project[0]==='raju-omlet'){
+      const sweep=page.locator('.etobicoke-film.can-light');
+      await sweep.waitFor();
+      assert.ok((await sweep.innerText()).includes('Sweep the lights'));
+      const before=await page.evaluate(()=>scrollY);
+      await page.mouse.move(viewport.width*.21,viewport.height*.44);
+      await page.mouse.move(viewport.width*.79,viewport.height*.44,{steps:10});
+      assert.equal(await page.evaluate(()=>scrollY),before);
+    }
+    const slider=page.locator('.film-track input');
+    await slider.evaluate(el=>{el.value=643;el.dispatchEvent(new Event('input'));});
+    await page.waitForSelector('.film-pins:not([inert])');
+    const pins=await page.locator('.film-pins button').all();
+    assert.equal(pins.length,3);
+    const held=await page.evaluate(()=>scrollY);
+    for(const pin of pins){
+      // A locator click may first scroll the button into the centre of
+      // the screen, which seeks this film. Hit the actual projected point.
+      const rect=await pin.boundingBox();
+      await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+      assert.equal(await pin.getAttribute('aria-pressed'),'true');
+      await page.waitForFunction(()=>document.querySelector('.project-film').style.getPropertyValue('--focus')==='1');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>document.querySelector('.project-film').style.getPropertyValue('--focus')==='0');
+      assert.equal(await pin.getAttribute('aria-pressed'),'false');
+      assert.equal(await page.evaluate(()=>scrollY),held);
+    }
+    await page.locator('.film-play').click();
+    await page.waitForSelector('.film-play.playing');
+    await page.locator('.film-skip').click();
+    await page.waitForSelector('.arrived .model-bar');
+    await page.locator('[data-turn="1"]').click();
+    await page.locator('.unpack').click();
+    assert.equal(await page.locator('.unpack').getAttribute('aria-pressed'),'true');
+    await page.locator('.expand-room').click();
+    assert.ok((await page.locator('dialog[open]').getAttribute('aria-label')).includes(project[1]));
+    await page.locator('.kitchen').click();
+    assert.equal(await page.locator('.kitchen').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('.unpack').getAttribute('aria-pressed'),'false');
+    await page.locator('[data-zoom="1"]').click();
+    assert.equal(await page.locator('[data-zoom="0"]').innerText(),'125%');
+    await page.keyboard.press('Escape');
+    await page.locator('.study canvas').waitFor();
+    await page.evaluate(()=>scrollTo(0,0));
+    await page.waitForFunction(()=>document.querySelector('.hero').style.getPropertyValue('--hero-copy')==='1');
+    console.log(project[1]+', '+viewport.width+'px, guided tour '+(elapsed/1000).toFixed(2)+' s');
+  }
+  // Start another selection before the image, worker or shader can be ready.
+  await page.evaluate(()=>{
+    for (let n=0;n<10;n++) document.querySelector('[data-slide="1"]').click();
+  });
+  await checkSlide(page,projects[2]);
+  assert.equal(await page.locator('.project-film').count(),0);
+  assert.equal(page.workers().length,1);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForSelector('.sequence:not(.moving)');
+  await page.locator('[data-slide="1"]').press('ArrowLeft');
+  await checkSlide(page,projects[1]);
+  await page.locator('.model-link').click();
+  await page.waitForFunction(()=>document.activeElement.id==='detail');
+  const href=await page.locator('.model-link').getAttribute('href');
+  await page.goto(href);
+  await checkSlide(page,projects[1]);
+  await page.close();
+}
 
 async function open(viewport, mode = 'worker') {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2, reducedMotion: 'no-preference' });
@@ -141,6 +259,7 @@ try {
     await page.close();
   }
 
+  for (const viewport of [{width:1440,height:900},{width:390,height:844}]) await checkCounterTours(viewport);
   for (const mode of ['local', 'still']) {
     const page = await open({width: 1280, height: 800}, mode);
     if (mode === 'local') {
@@ -169,6 +288,10 @@ try {
       await page.getByRole('link', {name: 'View the Mr. Puffs counter detail'}).waitFor();
       assert(await page.locator('.model-still').isVisible());
       assert(await page.locator('.model-bar').isHidden());
+      for (const project of projects) {
+        await page.locator('[data-slide="1"]').click();
+        await checkSlide(page,project,true);
+      }
     }
     await page.close();
   }

@@ -79,11 +79,12 @@
     node.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
     node.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>60&&Math.abs(dy)<45)move(dx>0?-1:1)},{passive:true});
   }
-  function home(){
+  function home(params){
     if(!$('.hero'))return;
     const shots=all('.slide'),caps=all('.location a');
     if(!shots.length) return;
-    let idx=0;
+    const key=params.get('counter');
+    let idx=Math.max(0,shots.findIndex(s=>s.dataset.counter===key));
     const advance=n=>{
       const from=shots[idx];
       idx=(idx+n+shots.length)%shots.length;
@@ -469,7 +470,7 @@
     button.onclick=()=>menu(button.getAttribute('aria-expanded')!=='true');
     all('[data-theme-set]').forEach(b=>b.onclick=()=>appearance(b.dataset.themeSet));
     $('.system').onclick=()=>appearance('system');
-    appearance();setPosition();serviceMenu();home();portfolio(params);viewer();enquiry(params);
+    appearance();setPosition();serviceMenu();home(params);portfolio(params);viewer();enquiry(params);
     const id=document.body.dataset.page;
     if(id==='start'&&hash){
       const alias={'#project-type':'type','#project-location':'where','#project-idea':'idea','#contact-name':'name','#contact-email':'reply','#project-timing':'when'};

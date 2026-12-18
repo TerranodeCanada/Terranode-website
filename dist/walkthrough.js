@@ -1,7 +1,7 @@
 import * as THREE from './assets/vendor/three-170.js';
 import {
   stoneMaterial
-} from './walkthrough-material.js?v=1';
+} from './walkthrough-material.js?v=2';
 
 // World origin is in the plane of the cut stone. One unit is one pixel
 // in the original front elevation. Every other surface has its own depth.
@@ -142,15 +142,11 @@ function branches() {
   t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
   return t
 }
-export async function buildEntry(canvas, shot, onLoss) {
+export async function buildEntry(canvas, onLoss) {
   const plateURL = new URL('./terranode-a-square-of-sun-bb1f2f22.jpg', import.meta.url)
-  // Reuse the responsive photo's cached URL in an unscaled image. The
-  // srcset element reports density-corrected dimensions, which can make
-  // WebGL allocate a smaller texture than the decoded source pixels.
   const loader = new THREE.TextureLoader();
-  const [photo, room, grain] = await Promise.all([
+  const [photo, grain] = await Promise.all([
     loader.loadAsync(plateURL.href),
-    loader.loadAsync(shot.currentSrc || shot.src),
     grainMap()
   ]);
   const ctx = canvas.getContext('webgl2', {
@@ -270,13 +266,8 @@ export async function buildEntry(canvas, shot, onLoss) {
   // Reverse-perspective layout of the London photograph, in the coordinates
   // of the stone threshold. Keep the table, counter, canopy and floor at their
   // own distances, all sampled through one calibrated camera.
-  const photoScale = .93,
-    shopDepth = 1540,
-    f0 = photoScale * shopDepth,
-    px = 1495,
-    py = 831.49
-  const ex = (px - 2030) / photoScale,
-    ey = 13
+  const shopDepth = 1540, f0 = 1432.2, ey = 13
+  let shot, px, py, ex, photoHeight
 
   function unproject(u, v, z) {
     const d = (shopDepth - z) / f0
@@ -429,6 +420,30 @@ export async function buildEntry(canvas, shot, onLoss) {
     // Solid return at the end of the communal table.
     panel(c, d, drop(d, 152), drop(c, 152), 25)
   }
+  // Trace the toe kick in the reference frame. Its intersection with the
+  // floor gives each change of direction a real depth, including the short
+  // end return. The camera clears the exposed end before entering the T.
+  function serviceLine(windsor) {
+    const outline = windsor
+      ? [[0,788],[432,897],[940,1116],[1395,768],[1411,766]]
+      : [[0,985],[326,979],[482,926],[572,936],[581,1057],[1803,1100],[1820,1100]]
+    const edge = outline.map(([u,v]) => unproject(u,v,shopDepth-f0*(194+ey)/(v-py)))
+    for (let i=1; i<edge.length; i++) {
+      const a=edge[i-1], b=edge[i]
+      panel(a,b,[b[0],1280,b[2]],[a[0],1280,a[2]],37)
+    }
+    const [x,,z] = edge.at(-1)
+    side(x,-194,1280,0,z,38)
+    // A narrow lighting reveal and a ribbed return finish the cut edge.
+    for (let i=0; i<7; i++) {
+      const p=x+i*6
+      face(p,p+6,-194,1280,z,28)
+      face(p,p+4,-194,1280,z+4,39)
+      side(p+4,-194,1280,z,z+4,38)
+    }
+    side(x+42,-194,1280,0,z,38)
+    face(x+40,x+42,-194,1280,z+4,33)
+  }
   let plateLayout
 
   function measureProjection() {
@@ -437,9 +452,9 @@ export async function buildEntry(canvas, shot, onLoss) {
       height: shot.clientHeight
     }
     const [ox, oy] = getComputedStyle(shot).objectPosition.split(' ').map(v => parseFloat(v) * .01)
-    const scale = Math.max(rect.width / 2000, rect.height / 1500)
+    const scale = Math.max(rect.width / 2000, rect.height / photoHeight)
     const centerU = (w * .5 - (rect.width - 2000 * scale) * ox) / scale
-    const centerV = (h * .5 - (rect.height - 1500 * scale) * oy) / scale
+    const centerV = (h * .5 - (rect.height - photoHeight * scale) * oy) / scale
     const origV = h / (2 * f0 * scale)
     // Project the landing in the original photograph's framing, including
     // the different photo crops on narrow and wide screens.
@@ -556,13 +571,17 @@ export async function buildEntry(canvas, shot, onLoss) {
     uniform.vport.value.set(canvas.width, canvas.height)
   }
 
-  shopMesh()
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('surface', new THREE.Float32BufferAttribute(surfaces, 1))
-  geo.setAttribute('mark', new THREE.Float32BufferAttribute(marks, 1))
-  room.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  function geometry() {
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('surface', new THREE.Float32BufferAttribute(surfaces, 1))
+    geo.setAttribute('mark', new THREE.Float32BufferAttribute(marks, 1))
+    pos.length = surfaces.length = marks.length = 0
+    return geo
+  }
   const uniform = {
+    lens: { value: new THREE.Vector4() },
+    interior: { value: 0 },
     timeLine: {
       value: 0
     },
@@ -570,7 +589,7 @@ export async function buildEntry(canvas, shot, onLoss) {
       value: new THREE.Vector2()
     },
     shop: {
-      value: room
+      value: null
     },
     art: {
       value: photo
@@ -595,8 +614,34 @@ export async function buildEntry(canvas, shot, onLoss) {
  void main(){id=surface;tag=mark;world=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: stoneMaterial
   })
-  const geometry = new THREE.Mesh(geo, mat);
-  scene.add(geometry)
+  scene.add(new THREE.Mesh(geometry(), mat))
+  let restaurant
+  function setRoom(image,source) {
+    shot = image
+    const key = shot.dataset.counter
+    const id = key === 'jimmy-johns' ? 1 : key === 'raju-omlet' ? 2 : 0
+    ;[px,py,ex,photoHeight] = [
+      [1495,831.49,-535/.93,1500],
+      [1280,519,-620,1125],
+      [1660,644,-686,1333.333]
+    ][id]
+    uniform.lens.value.set(px,py,ex,photoHeight)
+    uniform.interior.value = id
+    const photo = new THREE.Texture(source)
+    photo.anisotropy = Math.min(4,renderer.capabilities.getMaxAnisotropy())
+    photo.needsUpdate = true
+    uniform.shop.value?.dispose()
+    uniform.shop.value = photo
+    if (restaurant) {
+      scene.remove(restaurant)
+      restaurant.geometry.dispose()
+    }
+    if (!id) shopMesh()
+    else serviceLine(id === 1)
+    restaurant = new THREE.Mesh(geometry(),mat)
+    scene.add(restaurant)
+    w = h = 0
+  }
   let w = 0,
     h = 0,
     previous = -1
@@ -622,6 +667,7 @@ export async function buildEntry(canvas, shot, onLoss) {
 
   }
   return {
+    setRoom,
     size,
     draw,
     timing

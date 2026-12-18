@@ -1,8 +1,10 @@
 // World-space materials for the restaurant, basalt facade, stair and light well.
-// 0–8 are the entrance, 9–20 the stairs and open aperture, 21–36 the restaurant.
+// 0–8 are the entrance, 9–20 the stairs and open aperture, 21–39 the fitted interiors.
 export const stoneMaterial = `uniform sampler2D art,stone,leaves;
 uniform float P,timeLine;uniform vec2 vport;
 uniform sampler2D shop;
+uniform vec4 lens;
+uniform float interior;
 varying vec3 world;
 varying float id,tag;
 float sq(float a){return a*a;}
@@ -18,14 +20,33 @@ vec3 sun(vec3 shade,float light, float ao){
 }
 // Reproject only the visible material on each hand-built surface.
 vec2 projectRoom(vec3 w) {
- return vec2(1495.,831.49)+1432.2*vec2(w.x+575.2688172,13.-w.y)/max(1.,1540.-w.z);
+ return lens.xy+1432.2*vec2(w.x-lens.z,13.-w.y)/max(1.,1540.-w.z);
 }
 vec3 sourceAt(vec2 u){
-  return texture2D(shop,vec2(u.x*.0005,1.-u.y/1500.)).rgb;
+  return texture2D(shop,vec2(u.x*.0005,1.-u.y/lens.w)).rgb;
+}
+// Upholstery obscures the Etobicoke toe kick. Keep the projected
+// fabric continuous across the floor contact shadow during the approach.
+float seating(vec2 uv) {
+  float right=ss(1100.,1160.,uv.x)*(1.-ss(1800.,1822.,uv.x));
+  float left=1.-ss(179.,254.,uv.x);
+  return max(left,right)*(1.-ss(1250.,1333.,uv.y));
 }
 vec3 fitting(int k,vec3 p){
   vec2 u=projectRoom(p);
-  vec3 cl=sourceAt(clamp(u,vec2(2.),vec2(1999.,1499.)));
+  vec3 cl=sourceAt(clamp(u,vec2(2.),vec2(1999.,lens.w-1.)));
+  if(k==37){
+    float end=interior<1.5?ss(1394.,1411.,u.x):ss(1804.,1820.,u.x);
+    float contact=interior>1.5?1.-seating(u):1.;
+    return cl*(1.-.16*end-.28*contact*halo(p.y+194.,2.));
+  }
+  if(k==38||k==39){
+    vec2 st=vec2(p.x+p.z,p.y);
+    float textureGrain=texture2D(stone,st/vec2(18.,183.)).r-.5;
+    vec3 face=interior<1.5 ? vec3(.105,.099,.095) : vec3(.61,.417,.264);
+    if(interior<1.5 && p.y>130.)face=vec3(.69,.047,.038);
+    return (face+textureGrain*.29)*(k==38?.55:1.)*(1.-.53*halo(p.y+194.,12.));
+  }
   if(k==21){
     if(u.x>1410.&&u.y>965.){
       float threshold=smoothstep(1423.,1460.,u.x)*smoothstep(973.,1001.,u.y+.22*(u.x-1460.));
@@ -148,6 +169,20 @@ vec3 oak(vec3 p){
  return wood;
 }
 
+vec3 shopFloor(vec3 p) {
+ vec2 uv=projectRoom(p);
+ vec2 q=p.xz+vec2(560.,0.);
+ float grain=texture2D(stone,q/vec2(116.,401.)).r-.5;
+ vec3 tone=interior<1.5?vec3(.63,.58,.506):vec3(.713,.521,.367);
+ vec2 grid=abs(fract(q/(interior<1.5?157.:208.))-.5);
+ float seam=1.-ss(.0001,.005,min(grid.x,grid.y));
+ float angle=p.x+p.z*.41-44.;
+ float sunlit=exp(-sq(angle/109.))*(.47+.53*shadow(q*.38));
+ vec3 floorTone=tone*(.86+grain*.22-.19*seam)+vec3(.42,.329,.199)*sunlit;
+ floorTone*=1.-.32*exp(-abs(p.x+472.)/127.);
+ float edge=max(interior<1.5?ss(1400.,1540.,uv.x):ss(1780.,1830.,uv.x),ss(lens.w-42.,lens.w,uv.y));
+ return mix(sourceAt(uv),floorTone,max(edge,interior<1.5?ss(.058,.216,timeLine):ss(.174,.263,timeLine)));
+}
 vec3 lensFalloff(vec3 c){
  vec2 screen=gl_FragCoord.xy/vport;
  float enable=(1.-smoothstep(.185,.428,timeLine))*smoothstep(.022,.091,timeLine);
@@ -225,7 +260,7 @@ void main(){
    vec3 lower=vec3(.148,.163,.151)+patina*.64+vec3(.11,.074,.049)*exp(-abs(x+z*.33)/204.);
    c=mix(paint,lower,ss(.0,86.,e))+grit*.49;
    c+=ss(295.,419.,abs(ortho.y))*vec3(.29,.194,.107)*exp(-sq((x-19.)/72.))*exp(-max(0.,z-281.)/180.)*texture2D(stone,v.xz/vec2(75.,319.)).r;
-   if(z>0.){float wood=ss(135.,347.,z);c=mix(c,oak(v),wood);}
+   if(z>0.){float wood=ss(135.,347.,z);c=mix(c,interior<.5?oak(v):shopFloor(v),wood);}
    float strip=ss(-80.,-49.,x+z*.26)*(1.-ss(54.,76.,x+z*.155));
    vec3 under=sun(vec3(.36,.245,.147),.36+.806*strip,.82+.18*ss(0.,40.,z+122.));
    under*=1.-.26*exp(-abs(z+126.)/5.);
@@ -300,6 +335,10 @@ void main(){
  if(k==0&&y<-192.)c*=1.-.12*halo(y+194.,1.5);
  if(k==0||k==8){float pocket=exp(-abs(x+482.)/69.)*exp(-max(z-190.,0.)/49.);c*=1.-.693*pocket;if(k==8)c*=1.-.32*exp(-abs(z)/14.)*(1.-exp(-abs(x)/99.));}
  c*=1.-.16*ss(460.,789.,length(ortho.xy));
+ if(interior>1.5&&k==8&&z>420.){
+   vec2 st=projectRoom(v);
+   c=mix(c,sourceAt(st),seating(st)*ss(420.,690.,z)*(1.-ss(.245,.31,timeLine)));
+ }
  gl_FragColor=vec4(lensFalloff(c),a);
 }
 `;

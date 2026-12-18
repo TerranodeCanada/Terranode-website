@@ -1,18 +1,20 @@
 /* Controls and layout stay on the page. Model construction, shader setup
    and drawing use a worker where transferable WebGL is available. */
-const source=new URL('./counter.js?v=4',import.meta.url);
-async function connect(image,onLoss){
+const source=new URL('./counter.js?v=7',import.meta.url);
+async function connect(image,onLoss,key,signal,cinematic){
   const canvas=document.createElement('canvas');
   if(canvas.transferControlToOffscreen && window.Worker && window.createImageBitmap){
     let worker;
     try{
       worker=new Worker(source,{type:'module'});
       const ready=await new Promise((resolve,reject)=>{
+        signal.addEventListener('abort',()=>{worker.terminate();resolve(false);},{once:true});
         worker.onerror=e=>{e.preventDefault();reject(e);};
         worker.onmessage=({data})=>resolve(data.ready);
         createImageBitmap(image).then(bitmap=>{
+          if(signal.aborted){bitmap.close();return;}
           const surface=canvas.transferControlToOffscreen();
-          worker.postMessage({canvas:surface,image:bitmap},[surface,bitmap]);
+          worker.postMessage({canvas:surface,image:bitmap,key,cinematic},[surface,bitmap]);
         }).catch(reject);
       });
       if(ready){
@@ -25,16 +27,28 @@ async function connect(image,onLoss){
     }catch{ /* A blocked module worker or unsupported canvas can still use local WebGL. */ }
     worker?.terminate();
   }
+  if(signal.aborted)return null;
   // A transferred canvas cannot be reclaimed by the page.
   const local=document.createElement('canvas');
   const {createRenderer}=await import(source.href);
-  const render=createRenderer(local,image,onLoss);
+  if(signal.aborted)return null;
+  // Responsive img.width is a CSS size. Allocate the opening texture
+  // from the decoded resource, just like the worker's ImageBitmap.
+  let sourceImage=image;
+  if(cinematic){
+    sourceImage=new Image();
+    sourceImage.src=image.currentSrc||image.src;
+    await sourceImage.decode();
+    if(signal.aborted)return null;
+  }
+  const render=await createRenderer(local,sourceImage,onLoss,key,cinematic);
   if(!render)return null;
-  return {canvas:local,draw:(state,done)=>done(render(state))};
+  return {canvas:local,draw:(state,done)=>done(render(state)),dispose:render.dispose};
 }
 
-export async function createCounter(study,getProgress,motion,onLoss,image,requestPaint){
-  const output=await connect(image,retire);
+export async function createCounter(study,getProgress,motion,onLoss,image,requestPaint,info,signal,cinematic,reportAnchors){
+  const output=await connect(image,retire,image.dataset.counter,signal,cinematic);
+  if(signal.aborted){output?.dispose();return;}
   if(!output){onLoss();return;}
   const {canvas}=output;
   const pi=Math.PI;
@@ -44,10 +58,10 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   const kitchenButton=controls.querySelector('.kitchen');
   canvas.tabIndex=0;
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label','Mr. Puffs London. A curved oak display between the coffee bar and the glazed serving line, with the open kitchen behind. Drag or use arrow keys to rotate. Home returns to the guest view.');
-  const initial=-.817;
+  canvas.setAttribute('aria-label',info.name+' '+info.city+'. '+info.alt+' Drag or use arrow keys to rotate. Home returns to the guest view.');
+  const initial=info.angle;
   let angle=initial,target=initial,layers=0,open=0,cut=0,overhead=0;
-  let progress=getProgress(),width,height,ratio;
+  let progress=getProgress(),width,height,ratio,stage;
   let drag=null,retired=false,last=0,dirty=false;
   let zoom=1,panX=0,panY=0;
   let busy=false,pending=false,visible=false;
@@ -68,9 +82,10 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   function render(){
     if(busy){pending=true;return;}
     busy=true;
-    output.draw({width,height,ratio,progress,expanded:screen.open,angle,layers,cut,zoom,panX,panY},result=>{
+    output.draw({width,height,ratio,progress,expanded:screen.open,angle,layers,cut,zoom,panX,panY,stage},result=>{
       busy=false;
       if(retired)return;
+      if(stage)reportAnchors(result.anchors);
       if(!pending&&!dirty){
         panX=result.panX;
         panY=result.panY;
@@ -85,15 +100,17 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     });
   }
   function size(){
-    const {clientWidth:w,clientHeight:h}=view;
-    if(!w||!h||retired)return;
+    const {clientWidth,clientHeight}=view;
+    if(!clientWidth||!clientHeight||retired)return;
+    const w=stage?.width??clientWidth,h=stage?.height??clientHeight;
+    const aspect=clientWidth/clientHeight;
     // Bound fill cost on Retina displays without reallocating buffers as
     // scrolling starts and stops. Keep the larger budget for inspection.
     const pixels=screen.open ? 3500000 : 1900000;
     const density=Math.min(2.5,Math.max(1.25,devicePixelRatio),2000/w,1750/h,Math.sqrt(pixels/(w*h)));
     const x=Math.round(w*density),y=Math.round(h*density);
-    if(width===x&&height===y&&ratio===w/h)return;
-    width=x;height=y;ratio=w/h;
+    if(width===x&&height===y&&ratio===aspect)return;
+    width=x;height=y;ratio=aspect;
     request();
   }
   function request(){
@@ -103,10 +120,17 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
       requestPaint();
     }
   }
-  function setProgress(next,time){
+  function setProgress(next,time,frame){
     if(retired)return;
+    const film=screen.open ? null : frame;
+    if(film!==stage){
+      const resized=film?.width!==stage?.width || film?.height!==stage?.height;
+      stage=film;
+      if(resized)size();
+      dirty=true;
+    }
     if(!screen.open && next!==progress){
-      if(next===0&&!motion.matches&&(target!==initial||angle!==initial||open||overhead||layers||cut)){
+      if((next===0 || (stage && next<.89))&&!motion.matches&&(target!==initial||angle!==initial||open||overhead||layers||cut)){
         angle=target=initial;
         layers=cut=0;
         mode(0,0,false);
@@ -128,35 +152,40 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     }
   }
   const observer=new ResizeObserver(size);
+  signal.addEventListener('abort', dispose, {once:true});
   function retire(){
+    dispose();
+    if(!signal.aborted)onLoss();
+  }
+  function dispose(){
     if(retired)return;
     retired=true;
     observer.disconnect();
     output.dispose?.();
     if(screen.open){screen.close();restore();}
-    expand.remove();screen.remove();
-    onLoss();
+    expand.remove();screen.remove();canvas.remove();
+    controls.hidden=true;
   }
   function rotate(dir){target+=dir*pi/4;request();}
   for(const button of controls.querySelectorAll('[data-turn]')){
-    button.addEventListener('click',()=>rotate(Number(button.dataset.turn)));
+    button.addEventListener('click',()=>rotate(Number(button.dataset.turn)),{signal});
   }
   function mode(split,inside,reset){
     open=split;overhead=inside;
     if(zoom!==1)magnify(1);
     if(reset){
-      const view=inside?-.382:initial;
+      const view=inside?info.kitchen:initial;
       target=view+2*pi*Math.round((angle-view)/(2*pi));
     }
     unpack.setAttribute('aria-pressed',String(!!open));
     unpack.textContent=open?'Bring together':'Separate layers';
     kitchenButton.setAttribute('aria-pressed',String(!!overhead));
     kitchenButton.textContent=overhead?'Front view':'Kitchen view';
-    caption.textContent=overhead?'The open kitchen':open?'The steel frame':'The curved counter';
+    caption.textContent=info.views[overhead?1:open?2:0];
     request();
   }
-  unpack.addEventListener('click',()=>mode(1-open,0,!!overhead));
-  kitchenButton.addEventListener('click',()=>mode(0,1-overhead,true));
+  unpack.addEventListener('click',()=>mode(1-open,0,!!overhead),{signal});
+  kitchenButton.addEventListener('click',()=>mode(0,1-overhead,true),{signal});
   canvas.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.key==='Home')mode(0,0,true);
@@ -177,12 +206,12 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   panel.append(expand);
   const screen=document.createElement('dialog');
   screen.className='room-inspector';
-  screen.setAttribute('aria-label','Mr. Puffs London, 3D walkthrough');
+  screen.setAttribute('aria-label',info.name+' '+info.city+', 3D walkthrough');
   screen.innerHTML=`<div class="inspector-head">
-    <p class="label">Mr. Puffs <span>/</span> London, ON</p>
+    <p class="label">${info.name} <span>/</span> ${info.city}, ON</p>
     <button class="exit-room" type="button" aria-label="Close expanded view" autofocus>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-    <h2 class="room-title" aria-live="polite">The curved counter</h2>
+    <h2 class="room-title" aria-live="polite">${info.views[0]}</h2>
     <div class="lens" role="group" aria-label="Magnification">
       <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
       <button type="button" data-zoom="0" aria-label="Fit entire model">100%</button>
@@ -295,6 +324,8 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     if(drag?.id===e.pointerId)drag=null;
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,release);
+  mode(0,0,false);
+  hint.textContent='Drag to rotate';
   size();
   observer.observe(view);
   return {setProgress};
