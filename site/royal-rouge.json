@@ -1,0 +1,424 @@
+{
+  "slug": "royal-rouge",
+  "storyLayout": "royalRouge",
+  "seo": {
+    "title": "Royal Rouge | Kitchen renovation | Terranode",
+    "description": "Explore the Royal Rouge kitchen in Ontario. Follow the light across the stone island, see the glasswork up close and turn the cutaway in 3D.",
+    "share": "island"
+  },
+  "photos": [
+    {
+      "id": "island",
+      "alt": "A stone-topped island and dark stools in the Royal Rouge kitchen.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        49,
+        47
+      ],
+      "mobile": [
+        49,
+        47
+      ],
+      "originalWidth": 5871,
+      "originalHeight": 3913,
+      "variants": [
+        {
+          "file": "assets/rooms/island-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/rooms/island-540.webp",
+          "width": 540
+        },
+        {
+          "file": "assets/rooms/island-860.webp",
+          "width": 860
+        },
+        {
+          "file": "assets/rooms/island-1280.webp",
+          "width": 1280
+        },
+        {
+          "file": "assets/rooms/island-1680.webp",
+          "width": 1680
+        },
+        {
+          "file": "assets/rooms/island-2400.webp",
+          "width": 2400
+        }
+      ],
+      "chapter": "Royal Rouge",
+      "view": "island"
+    },
+    {
+      "id": "rr-arrival",
+      "view": "arrival",
+      "chapter": "Entering the kitchen",
+      "alt": "The camera moves past the coffee counter and along the stone island towards the range.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1600,
+      "originalHeight": 900,
+      "variants": [
+        {
+          "file": "assets/stories/rr-arrival-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/stories/rr-arrival-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/rr-arrival-1600.webp",
+          "width": 1600,
+          "height": 900
+        }
+      ],
+      "video": {
+        "file": "assets/stories/rr-arrival.mp4",
+        "seconds": 5
+      }
+    },
+    {
+      "id": "stone",
+      "alt": "Window light falls across the veined stone island and glass doors.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        48,
+        57
+      ],
+      "mobile": [
+        48,
+        57
+      ],
+      "originalWidth": 5897,
+      "originalHeight": 3930,
+      "variants": [
+        {
+          "file": "assets/rooms/stone-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/rooms/stone-540.webp",
+          "width": 540
+        },
+        {
+          "file": "assets/rooms/stone-860.webp",
+          "width": 860
+        },
+        {
+          "file": "assets/rooms/stone-1280.webp",
+          "width": 1280
+        },
+        {
+          "file": "assets/rooms/stone-1680.webp",
+          "width": 1680
+        },
+        {
+          "file": "assets/rooms/stone-2400.webp",
+          "width": 2400
+        }
+      ],
+      "chapter": "The window wall",
+      "view": "windows"
+    },
+    {
+      "id": "rr-seats",
+      "view": "seats",
+      "chapter": "The breakfast counter",
+      "alt": "Black seats tuck under the projecting edge of the stone, opposite a stainless steel refrigerator.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5839,
+      "originalHeight": 3893,
+      "variants": [
+        {
+          "file": "assets/stories/rr-seats-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/rr-seats-860.webp",
+          "width": 860,
+          "height": 574
+        },
+        {
+          "file": "assets/stories/rr-seats-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/rr-seats-1880.webp",
+          "width": 1880,
+          "height": 1253
+        }
+      ]
+    },
+    {
+      "id": "rr-vein",
+      "view": "vein",
+      "chapter": "The stone in detail",
+      "alt": "Dark mineral markings trace the edge of a glowing band across the pale island top.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5845,
+      "originalHeight": 3897,
+      "variants": [
+        {
+          "file": "assets/stories/rr-vein-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/rr-vein-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/rr-vein-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/rr-vein-2350.webp",
+          "width": 2350,
+          "height": 1567
+        }
+      ]
+    },
+    {
+      "id": "rr-axis",
+      "view": "axis",
+      "chapter": "The cooking end",
+      "alt": "The line of the worktop leads to a flared metal hood against an illuminated stone panel.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5862,
+      "originalHeight": 3902,
+      "variants": [
+        {
+          "file": "assets/stories/rr-axis-540.webp",
+          "width": 540,
+          "height": 359
+        },
+        {
+          "file": "assets/stories/rr-axis-860.webp",
+          "width": 860,
+          "height": 572
+        },
+        {
+          "file": "assets/stories/rr-axis-1280.webp",
+          "width": 1280,
+          "height": 852
+        },
+        {
+          "file": "assets/stories/rr-axis-1880.webp",
+          "width": 1880,
+          "height": 1251
+        }
+      ]
+    },
+    {
+      "id": "rr-range",
+      "view": "range",
+      "chapter": "At the range",
+      "alt": "A close view of the island, the brass pot filler, a gas burner and the sink by the range.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1600,
+      "originalHeight": 900,
+      "variants": [
+        {
+          "file": "assets/stories/rr-range-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/stories/rr-range-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/rr-range-1600.webp",
+          "width": 1600,
+          "height": 900
+        }
+      ],
+      "video": {
+        "file": "assets/stories/rr-range.mp4",
+        "seconds": 5
+      }
+    },
+    {
+      "id": "rr-windows",
+      "view": "stone",
+      "chapter": "The island doors",
+      "alt": "Two slender intersecting curves cross each lit glass door at the end of the island.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5922,
+      "originalHeight": 3948,
+      "variants": [
+        {
+          "file": "assets/stories/rr-windows-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/rr-windows-860.webp",
+          "width": 860,
+          "height": 574
+        },
+        {
+          "file": "assets/stories/rr-windows-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/rr-windows-1880.webp",
+          "width": 1880,
+          "height": 1253
+        }
+      ]
+    },
+    {
+      "id": "coffee",
+      "alt": "Illuminated glass cabinet doors over a coffee station.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        67,
+        50
+      ],
+      "mobile": [
+        67,
+        50
+      ],
+      "originalWidth": 5749,
+      "originalHeight": 3830,
+      "variants": [
+        {
+          "file": "assets/rooms/coffee-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/rooms/coffee-540.webp",
+          "width": 540
+        },
+        {
+          "file": "assets/rooms/coffee-860.webp",
+          "width": 860
+        },
+        {
+          "file": "assets/rooms/coffee-1280.webp",
+          "width": 1280
+        },
+        {
+          "file": "assets/rooms/coffee-1680.webp",
+          "width": 1680
+        },
+        {
+          "file": "assets/rooms/coffee-1800.webp",
+          "width": 1800
+        }
+      ],
+      "chapter": "The coffee counter",
+      "view": "coffee"
+    },
+    {
+      "id": "rr-return",
+      "view": "return",
+      "chapter": "Looking back",
+      "alt": "Looking across the coffee counter to the built-in appliances, window seats and garden.",
+      "caption": "Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5814,
+      "originalHeight": 3876,
+      "variants": [
+        {
+          "file": "assets/stories/rr-return-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/rr-return-860.webp",
+          "width": 860,
+          "height": 574
+        },
+        {
+          "file": "assets/stories/rr-return-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/rr-return-1880.webp",
+          "width": 1880,
+          "height": 1253
+        }
+      ]
+    }
+  ]
+}
