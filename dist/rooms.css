@@ -91,6 +91,7 @@ small{display:block;color:var(--quiet)}
 .pair img{aspect-ratio:1.5;height:auto}
 .js .pair:has(.chosen) figure:not(.chosen){display:none}
 figcaption{font-size:var(--small);color:var(--quiet);margin-top:.85rem}
+figcaption [data-caption]:not(:empty) + [data-medium]::before{content:" · "}
 .switch,.filters,.view{gap:clamp(.95rem,2vw,3rem)}
 .switch{margin-top:1.75rem}
 .switch button,.filters button,.view button{font-size:var(--small);min-height:44px;color:var(--quiet);border-bottom:1px solid transparent;transition:color .25s,border-color .25s}

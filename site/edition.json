@@ -3471,13 +3471,13 @@
     "emphasis": "of the garden.",
     "narrative": "The old rear wall had two windows beneath a low roof. A sliding door and a divided window now face the garden. Follow those openings from the first framing through insulation and drywall.",
     "franchise": false,
-    "coverId": "web-30ea2f4e02aa61ceb9c874c1",
+    "coverId": "rear-extension",
     "placement": "archive",
     "rank": 3,
     "seo": {
       "title": "Residential addition and basement | Residential addition | Terranode",
       "description": "The old rear wall had two windows beneath a low roof. A sliding door and a divided window now face the garden. Follow those openings from the first framing through insulation and drywall.",
-      "share": "web-30ea2f4e02aa61ceb9c874c1"
+      "share": "rear-extension"
     },
     "photos": [
       {
@@ -3723,6 +3723,51 @@
         ],
         "state": "cleared",
         "chapter": "Enclosure"
+      },
+      {
+        "id": "rear-extension",
+        "chapter": "Project rendering",
+        "state": "cleared",
+        "caption": "",
+        "alt": "Project rendering. The dark-clad addition meets the brick house. A white window and a sliding door face the garden under the sloping roof.",
+        "desktop": [
+          49,
+          49
+        ],
+        "mobile": [
+          49,
+          49
+        ],
+        "originalWidth": 1536,
+        "originalHeight": 1024,
+        "rendering": true,
+        "variants": [
+          {
+            "file": "assets/stories/rear-extension-render-160.webp",
+            "width": 160,
+            "height": 107
+          },
+          {
+            "file": "assets/stories/rear-extension-render-540.webp",
+            "width": 540,
+            "height": 360
+          },
+          {
+            "file": "assets/stories/rear-extension-render-860.webp",
+            "width": 860,
+            "height": 573
+          },
+          {
+            "file": "assets/stories/rear-extension-render-1280.webp",
+            "width": 1280,
+            "height": 853
+          },
+          {
+            "file": "assets/stories/rear-extension-render-1536.webp",
+            "width": 1536,
+            "height": 1024
+          }
+        ]
       }
     ]
   },
@@ -3926,47 +3971,48 @@
       },
       {
         "id": "window",
-        "alt": "White chairs and small tables along the front windows.",
+        "alt": "Project rendering. Paired ivory chairs flank the brass pedestal tables beside the front windows.",
         "caption": "Etobicoke, Ontario",
         "state": "cleared",
         "desktop": [
-          45,
-          52
+          47,
+          53
         ],
         "mobile": [
-          45,
-          52
+          47,
+          53
         ],
-        "originalWidth": 3744,
-        "originalHeight": 2496,
+        "originalWidth": 1448,
+        "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/rooms/window-160.webp",
+            "file": "assets/stories/raju-window-seating-render-160.webp",
             "width": 160,
-            "height": 107
+            "height": 120
           },
           {
-            "file": "assets/rooms/window-540.webp",
-            "width": 540
+            "file": "assets/stories/raju-window-seating-render-540.webp",
+            "width": 540,
+            "height": 405
           },
           {
-            "file": "assets/rooms/window-860.webp",
-            "width": 860
+            "file": "assets/stories/raju-window-seating-render-860.webp",
+            "width": 860,
+            "height": 645
           },
           {
-            "file": "assets/rooms/window-1280.webp",
-            "width": 1280
+            "file": "assets/stories/raju-window-seating-render-1280.webp",
+            "width": 1280,
+            "height": 960
           },
           {
-            "file": "assets/rooms/window-1680.webp",
-            "width": 1680
-          },
-          {
-            "file": "assets/rooms/window-1800.webp",
-            "width": 1800
+            "file": "assets/stories/raju-window-seating-render-1448.webp",
+            "width": 1448,
+            "height": 1086
           }
         ],
-        "chapter": "After"
+        "chapter": "After",
+        "rendering": true
       },
       {
         "id": "room-1bf0a55a458a",
@@ -4063,47 +4109,53 @@
       },
       {
         "id": "round",
-        "alt": "Yellow banquette around a tree under a chandelier at Raju Omlet.",
+        "alt": "Project rendering. A chandelier sits above the circular yellow banquette, with dining tables along either side.",
         "caption": "Etobicoke, Ontario",
         "state": "cleared",
         "desktop": [
-          37,
-          40
+          51,
+          54
         ],
         "mobile": [
-          37,
-          40
+          51,
+          54
         ],
-        "originalWidth": 3725,
-        "originalHeight": 2483,
+        "originalWidth": 2153,
+        "originalHeight": 730,
         "variants": [
           {
-            "file": "assets/rooms/round-160.webp",
+            "file": "assets/stories/raju-dining-room-render-160.webp",
             "width": 160,
-            "height": 107
+            "height": 54
           },
           {
-            "file": "assets/rooms/round-540.webp",
-            "width": 540
+            "file": "assets/stories/raju-dining-room-render-540.webp",
+            "width": 540,
+            "height": 183
           },
           {
-            "file": "assets/rooms/round-860.webp",
-            "width": 860
+            "file": "assets/stories/raju-dining-room-render-860.webp",
+            "width": 860,
+            "height": 292
           },
           {
-            "file": "assets/rooms/round-1280.webp",
-            "width": 1280
+            "file": "assets/stories/raju-dining-room-render-1280.webp",
+            "width": 1280,
+            "height": 434
           },
           {
-            "file": "assets/rooms/round-1680.webp",
-            "width": 1680
+            "file": "assets/stories/raju-dining-room-render-1680.webp",
+            "width": 1680,
+            "height": 570
           },
           {
-            "file": "assets/rooms/round-2400.webp",
-            "width": 2400
+            "file": "assets/stories/raju-dining-room-render-2153.webp",
+            "width": 2153,
+            "height": 730
           }
         ],
-        "chapter": "After"
+        "chapter": "After",
+        "rendering": true
       }
     ],
     "homeId": "room-79d829498223"
@@ -4489,47 +4541,48 @@
       },
       {
         "id": "blue",
-        "alt": "Blue and white chairs surrounding the tables at Jay Bhavani in Etobicoke.",
+        "alt": "Project rendering. Blue and white chairs face a gold crest on the planted wall at Jay Bhavani in Etobicoke.",
         "caption": "Etobicoke, Ontario",
         "state": "cleared",
         "desktop": [
-          51,
-          52
+          55,
+          48
         ],
         "mobile": [
-          51,
-          52
+          55,
+          48
         ],
-        "originalWidth": 3646,
-        "originalHeight": 2431,
+        "originalWidth": 1448,
+        "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/rooms/blue-160.webp",
+            "file": "assets/stories/jay-bhavani-seating-render-160.webp",
             "width": 160,
-            "height": 107
+            "height": 120
           },
           {
-            "file": "assets/rooms/blue-540.webp",
-            "width": 540
+            "file": "assets/stories/jay-bhavani-seating-render-540.webp",
+            "width": 540,
+            "height": 405
           },
           {
-            "file": "assets/rooms/blue-860.webp",
-            "width": 860
+            "file": "assets/stories/jay-bhavani-seating-render-860.webp",
+            "width": 860,
+            "height": 645
           },
           {
-            "file": "assets/rooms/blue-1280.webp",
-            "width": 1280
+            "file": "assets/stories/jay-bhavani-seating-render-1280.webp",
+            "width": 1280,
+            "height": 960
           },
           {
-            "file": "assets/rooms/blue-1680.webp",
-            "width": 1680
-          },
-          {
-            "file": "assets/rooms/blue-2400.webp",
-            "width": 2400
+            "file": "assets/stories/jay-bhavani-seating-render-1448.webp",
+            "width": 1448,
+            "height": 1086
           }
         ],
-        "chapter": "Seating"
+        "chapter": "Seating",
+        "rendering": true
       },
       {
         "id": "room-adcf155d8ad9",
@@ -4930,13 +4983,13 @@
     "emphasis": "in the slab.",
     "narrative": "Cuts in the floor place the services beneath the future counter. The line becomes easier to read as the metal frame, dark cabinets and worktops go in.",
     "franchise": true,
-    "coverId": "room-35d83a47f20e",
+    "coverId": "pita-pit-dining",
     "placement": "archive",
     "rank": 3,
     "seo": {
       "title": "Pita Pit, Uxbridge | Restaurant fit-out | Terranode",
       "description": "Cuts in the floor place the services beneath the future counter. The line becomes easier to read as the metal frame, dark cabinets and worktops go in.",
-      "share": "room-35d83a47f20e"
+      "share": "pita-pit-dining"
     },
     "photos": [
       {
@@ -5226,6 +5279,46 @@
         ],
         "state": "cleared",
         "chapter": "Fit-out"
+      },
+      {
+        "id": "pita-pit-dining",
+        "chapter": "Project rendering",
+        "state": "cleared",
+        "caption": "Uxbridge, Ontario",
+        "alt": "Project rendering. The tiled partition separates the dining chairs from the route to the Pita Pit counter.",
+        "desktop": [
+          52,
+          50
+        ],
+        "mobile": [
+          52,
+          50
+        ],
+        "originalWidth": 1254,
+        "originalHeight": 1254,
+        "rendering": true,
+        "variants": [
+          {
+            "file": "assets/stories/pita-pit-dining-render-160.webp",
+            "width": 160,
+            "height": 160
+          },
+          {
+            "file": "assets/stories/pita-pit-dining-render-540.webp",
+            "width": 540,
+            "height": 540
+          },
+          {
+            "file": "assets/stories/pita-pit-dining-render-860.webp",
+            "width": 860,
+            "height": 860
+          },
+          {
+            "file": "assets/stories/pita-pit-dining-render-1254.webp",
+            "width": 1254,
+            "height": 1254
+          }
+        ]
       }
     ],
     "storyType": "Construction"
@@ -5689,47 +5782,53 @@
       },
       {
         "id": "room-082f7b9126ab",
-        "originalWidth": 1726,
-        "originalHeight": 911,
+        "originalWidth": 1962,
+        "originalHeight": 801,
         "variants": [
           {
-            "file": "assets/stories/room-42d63f836282-160.webp",
+            "file": "assets/stories/boston-pizza-booths-render-160.webp",
             "width": 160,
-            "height": 84
+            "height": 65
           },
           {
-            "file": "assets/stories/room-04224939d26e-540.webp",
+            "file": "assets/stories/boston-pizza-booths-render-540.webp",
             "width": 540,
-            "height": 285
+            "height": 220
           },
           {
-            "file": "assets/stories/room-04224939d26e-860.webp",
+            "file": "assets/stories/boston-pizza-booths-render-860.webp",
             "width": 860,
-            "height": 454
+            "height": 351
           },
           {
-            "file": "assets/stories/room-04224939d26e-1280.webp",
+            "file": "assets/stories/boston-pizza-booths-render-1280.webp",
             "width": 1280,
-            "height": 676
+            "height": 523
           },
           {
-            "file": "assets/stories/room-04224939d26e-1726.webp",
-            "width": 1726,
-            "height": 911
+            "file": "assets/stories/boston-pizza-booths-render-1680.webp",
+            "width": 1680,
+            "height": 686
+          },
+          {
+            "file": "assets/stories/boston-pizza-booths-render-1962.webp",
+            "width": 1962,
+            "height": 801
           }
         ],
-        "alt": "A guest watches hockey while his companion checks her phone in a red booth at Boston Pizza on Warden Avenue.",
+        "alt": "Project rendering. Empty upholstered booths open onto the aisle below the sports screens at Boston Pizza.",
         "caption": "Markham, Ontario",
         "desktop": [
-          98,
+          53,
           50
         ],
         "mobile": [
-          98,
+          53,
           50
         ],
         "state": "cleared",
-        "chapter": "Seating"
+        "chapter": "Seating",
+        "rendering": true
       }
     ],
     "homeId": "room-082f7b9126ab"
