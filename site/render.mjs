@@ -249,9 +249,11 @@ function chapterGallery(project, services) {
   const figure = (photo, wide) => {
     const ratio = (photo.originalWidth / photo.originalHeight).toFixed(4);
     const sizes = wide ? '(max-width:700px) 100vw, 76vw' : '(max-width:700px) 100vw, 52vw';
+    const medium = photo.rendering ? 'rendering' : 'photograph';
+    const renderingLabel = photo.rendering ? '<span data-medium>Project rendering</span>' : '';
     return `<figure id="photo-${escape(photo.id)}" style="--ratio:${ratio}"${wide?' class="solo"':''}>
-    <a class="frame" href="${escape(photo.variants.at(-1).file)}" data-large data-stage="${escape(photo.chapter)}" aria-label="Enlarge photograph. ${escape(photo.alt)}">${image(photo,{sizes,priority:photo===photos[0]})}<span aria-hidden="true">↗</span></a>
-    <figcaption><span data-caption>${locationLabel(project)}</span></figcaption></figure>`;
+    <a class="frame" href="${escape(photo.variants.at(-1).file)}" data-large data-stage="${escape(photo.chapter)}" aria-label="Enlarge ${medium}. ${escape(photo.alt)}">${image(photo,{sizes,priority:photo===photos[0]})}<span aria-hidden="true">↗</span></a>
+    <figcaption><span data-caption>${locationLabel(project)}</span>${renderingLabel}</figcaption></figure>`;
   };
   const sections = groups.map(({title, images},i) => {
     const rows = [];

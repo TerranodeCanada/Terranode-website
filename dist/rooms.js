@@ -356,7 +356,8 @@
       $('.full-frame').replaceChildren(photo);
       const caption=link.closest('figure').querySelector('figcaption');
       const location = (caption?.querySelector('[data-caption]') || caption)?.textContent.trim();
-      $('.viewer-base p').textContent = [(index+1)+' / '+links.length, location].filter(Boolean).join(' · ');
+      const medium = caption?.querySelector('[data-medium]')?.textContent;
+      $('.viewer-base p').textContent = [(index+1)+' / '+links.length, location, medium].filter(Boolean).join(' · ');
     }
     swipe(dialog,n=>show(index+n));
     links.forEach((link,i)=>link.addEventListener('click',e=>{
