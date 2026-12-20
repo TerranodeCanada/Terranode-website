@@ -16,7 +16,7 @@ const across = 'web-9257c054c266715c1d518abb';
 const album = {
   street: [2200,1650,'A snow-lined storefront beneath the Spice Bar Indian Street Food & Bar sign.'],
   level: [1650,2200,'Two builders check the timber counter with a spirit level.'],
-  facing: [1650,2200,'Black triangular tiles with brass-coloured accents wrap the angled bar below a dark stone top.'],
+  facing: [1086,1448,'Black triangular tiles with brass-coloured accents wrap the angled bar below a dark stone top.'],
   painting: [1448,1086,'A muralist paints the landscape between two green fields while the winding road is still bare.'],
   cart: [1536,1024,'A green cart with timber wheels, stainless serving equipment and an illuminated Pani Puri Center sign.'],
   return: [1536,1024,'Black pedestal stools and a faceted bar counter in the foreground with the dining mural beyond.']
@@ -54,8 +54,8 @@ export function spiceEdition(project) {
       const [originalWidth,originalHeight,alt] = album[key];
       base = {
         id: 'spice-' + key, state: 'cleared', alt, originalWidth, originalHeight, desktop: [50,50], mobile: [50,50],
-        variants: [480,860,1440].map(width => ({
-          file: `assets/stories/spice-${key}-${width}.webp`, width, height: Math.round(width * originalHeight / originalWidth)
+        variants: (key === 'facing' ? [480,860,1086] : [480,860,1440]).map(width => ({
+          file: `assets/stories/spice-${key === "facing" ? "facing-clean" : key}-${width}.webp`, width, height: Math.round(width * originalHeight / originalWidth)
         }))
       };
     }
@@ -153,7 +153,7 @@ export function spiceStory(project, photos, {image, escape, glyph}) {
         </div>
         <div class="sb-compare" hidden>
           <div class="sb-reveal">
-            <img src="assets/stories/spice-mural-map.webp" width="1152" height="450" loading="lazy" decoding="async" alt="The finished dining wall with the illuminated Spice Bar sign">
+            <img src="assets/stories/spice-mural-display-2400.webp" srcset="assets/stories/spice-mural-display-1280.webp 1280w, assets/stories/spice-mural-display-2400.webp 2400w, assets/stories/spice-mural-display-3200.webp 3200w" sizes="(max-width: 600px) 100vw, 94vw" width="3200" height="1250" loading="lazy" decoding="async" draggable="false" alt="The finished dining wall with the illuminated Spice Bar sign">
             <div class="sb-before"><img src="${byId.get(painter).variants.at(-1).file}" width="1448" height="1086" loading="lazy" decoding="async" draggable="false" alt="The artist at the wall before the landscape was filled in"></div>
             <div class="sb-split" aria-hidden="true"><span>${glyph(-1)}${glyph()}</span></div>
             <input id="sb-split" type="range" min="0" max="100" value="38" aria-label="Compare the mural in progress with the finished mural" aria-describedby="sb-drag">
