@@ -1,6 +1,6 @@
 import * as T from './assets/vendor/three-170.js';
 import { pi, half, group, piece, block, tube, map, surface, join, mat } from './counter-kit.js';
-import { spiceLayout } from './spice-views.js';
+import { spiceLayout } from './spice-views.js?v=2';
 
 const textureRoot = new URL('./assets/stories/', import.meta.url);
 const up = new T.Vector3(0,1,0);
@@ -137,7 +137,8 @@ function archedSign(parent,m) {
 }
 
 function makeCart(parent,m) {
-  const cart=group(parent);
+  const root=group(parent);
+  const cart=group(root), wheels=group(root), tray=group(root), rack=group(root), sign=group(root);
   block(cart,m.black,0,.070,0,2.06,.14,.91);
   block(cart,m.grass,0,.51,0,2.16,.84,.95);
   for(const x of [-.52,.52]) {
@@ -145,35 +146,40 @@ function makeCart(parent,m) {
     block(cart,m.steel,x,.50,-.498,.95,.68,.021);
     block(cart,m.iron,x,.78,-.52,.20,.021,.025);
   }
-  block(cart,m.darkWood,0,.92,0,2.21,.044,1.0);
-  block(cart,m.steel,0,.958,0,2.26,.055,1.03);
-  for(const x of [-.64,.62])makeWheel(cart,m,x,.51);
+  block(tray,m.darkWood,0,.92,0,2.21,.044,1.0);
+  block(tray,m.steel,0,.958,0,2.26,.055,1.03);
+  for(const x of [-.64,.62])makeWheel(wheels,m,x,.51);
   for(let i=0;i<4;i++) {
     const x=(i-1.5)*.35;
-    block(cart,m.rim,x,.993,-.03,.325,.034,.425);
-    block(cart,m.iron,x,1.011,-.03,.292,.011,.393);
-    block(cart,m.steel,x,1.015,-.03,.237,.008,.323);
+    block(tray,m.rim,x,.993,-.03,.325,.034,.425);
+    block(tray,m.iron,x,1.011,-.03,.292,.011,.393);
+    block(tray,m.steel,x,1.015,-.03,.237,.008,.323);
   }
   for(const x of [-.87,.87])for(const z of [-.31,.20]) {
-    tube(cart,m.steel,x,1.32,z,.016,.68);
-    tube(cart,m.rim,x,.99,z,.029,.03);
+    tube(rack,m.steel,x,1.32,z,.016,.68);
+    tube(rack,m.rim,x,.99,z,.029,.03);
   }
   for(const y of [1.40,1.68]) {
-    block(cart,m.rim,0,y,-.055,1.82,.035,.59);
-    block(cart,m.steel,0,y+.024,-.335,1.82,.055,.023);
+    block(rack,m.rim,0,y,-.055,1.82,.035,.59);
+    block(rack,m.steel,0,y+.024,-.335,1.82,.055,.023);
   }
-  block(cart,m.glass,0,1.188,.202,1.70,.365,.011);
-  block(cart,m.edge,0,1.37,.203,1.70,.009,.013);
-  for(const x of [-.87,.87]) block(cart,m.glass,x,1.19,-.055,.009,.36,.50);
+  block(rack,m.glass,0,1.188,.202,1.70,.365,.011);
+  block(rack,m.edge,0,1.37,.203,1.70,.009,.013);
+  for(const x of [-.87,.87]) block(rack,m.glass,x,1.19,-.055,.009,.36,.50);
   // Stacked plates and pans sit on the real two-tier service shelf.
-  for(const x of [-.64,.55])for(let i=0;i<6;i++)tube(cart,m.white,x,1.438+i*.014,-.07,.115,.009,.12,24);
+  for(const x of [-.64,.55])for(let i=0;i<6;i++)tube(rack,m.white,x,1.438+i*.014,-.07,.115,.009,.12,24);
   for(const x of [-.49,.01,.49]) {
-    block(cart,m.steel,x,1.73,-.08,.36,.07,.26);
-    block(cart,m.rim,x,1.768,-.08,.37,.014,.27);
+    block(rack,m.steel,x,1.73,-.08,.36,.07,.26);
+    block(rack,m.rim,x,1.768,-.08,.37,.014,.27);
   }
-  archedSign(cart,m);
-  join(cart);
-  return cart;
+  archedSign(sign,m);
+  for(const part of [cart,wheels,tray,rack,sign])join(part);
+  return {root, separate(t) {
+    wheels.position.z=.63*t;
+    tray.position.y=.34*t;
+    rack.position.y=.76*t;
+    sign.position.y=1.09*t;
+  }};
 }
 
 function createChair(parent,m,x,z,angle) {
@@ -252,97 +258,126 @@ function makeFrame(bar,m,edge) {
 function makeBar(parent,m) {
   const bar=group(parent);
   const finished=group(bar), backdrop=group(bar);
+  const shell=group(finished), slab=group(finished), stools=group(finished), equipment=group(finished);
   // Clipped corners, overhanging stone and two returns establish the bar silhouette.
   const face=[[-1.28,-.67],[-1.28,.28],[-1.06,.52],[1.04,.52],[1.27,.29],[1.27,-.38],[.94,-.38],[.94,.17],[-.89,.17],[-.89,-.67]];
-  horizontalOutline(finished,m.black,face,.035,.96);
-  for(let i=0;i<face.length;i++) tiledFace(finished,m,face[i],face[(i+1)%face.length],.89);
+  horizontalOutline(shell,m.black,face,.035,.96);
+  for(let i=0;i<face.length;i++) tiledFace(shell,m,face[i],face[(i+1)%face.length],.89);
   const lip=face.map(([x,z])=>[x*1.045,z*1.09]);
-  horizontalOutline(finished,m.stone,lip,.995,.085);
-  for(const x of [-.80,0,.80])stool(finished,m,x,.90);
-  block(finished,m.black,0,.55,-.81,2.66,1.10,.43);
+  horizontalOutline(slab,m.stone,lip,.995,.085);
+  for(const x of [-.80,0,.80])stool(stools,m,x,.90);
+  block(equipment,m.black,0,.55,-.81,2.66,1.10,.43);
   for(const x of [-.91,-.30,.31]) {
-    block(finished,m.steel,x,.55,-.583,.598,.91,.016);
-    block(finished,m.iron,x,.52,-.566,.57,.814,.019);
-    block(finished,m.rim,x,.87,-.543,.36,.021,.037);
+    block(equipment,m.steel,x,.55,-.583,.598,.91,.016);
+    block(equipment,m.iron,x,.52,-.566,.57,.814,.019);
+    block(equipment,m.rim,x,.87,-.543,.36,.021,.037);
   }
-  block(finished,m.steel,.94,.55,-.574,.58,.88,.035);
-  block(finished,m.iron,.94,.56,-.551,.53,.76,.018);
-  block(finished,m.rim,.94,.45,-.526,.52,.018,.04);
-  block(finished,m.steel,0,1.10,-.80,2.70,.052,.47);
-  block(finished,m.stone,0,1.142,-.80,2.73,.036,.50);
+  block(equipment,m.steel,.94,.55,-.574,.58,.88,.035);
+  block(equipment,m.iron,.94,.56,-.551,.53,.76,.018);
+  block(equipment,m.rim,.94,.45,-.526,.52,.018,.04);
+  block(equipment,m.steel,0,1.10,-.80,2.70,.052,.47);
+  block(equipment,m.stone,0,1.142,-.80,2.73,.036,.50);
   block(backdrop,m.black,0,1.89,-1.01,2.68,1.59,.065);
   surface(backdrop,m.wallpaper,0,1.89,-.975,2.68,1.59);
   block(backdrop,m.black,.925,1.75,-.953,.66,.61,.046);
   block(backdrop,m.window,.925,1.75,-.92,.606,.55,.017);
   block(backdrop,m.rim,.925,1.446,-.907,.69,.026,.078);
   for(const y of [1.37,1.62]) {
-    block(finished,m.black,-.31,y,-.80,1.78,.058,.32);
-    block(finished,m.strip,-.31,y+.027,-.634,1.77,.017,.009);
+    block(equipment,m.black,-.31,y,-.80,1.78,.058,.32);
+    block(equipment,m.strip,-.31,y+.027,-.634,1.77,.017,.009);
     for(let i=0;i<8;i++) {
       const x=-1.08+i*.213, body=i%2?m.bottle:m.red;
       const isBottle=y>1.5 && i%4===1;
       const h=isBottle?.164:.105;
-      tube(finished,isBottle?m.amber:body,x,y+.033+h/2,-.79,.042,h,.041,16);
+      tube(equipment,isBottle?m.amber:body,x,y+.033+h/2,-.79,.042,h,.041,16);
       if(isBottle) {
-        tube(finished,m.amber,x,y+.035+h,-.79,.038,.048,.017,12);
-        tube(finished,m.amber,x,y+.074+h,-.79,.016,.047,.016,10);
-        tube(finished,m.red,x,y+.105+h,-.79,.017,.022,.017,10);
+        tube(equipment,m.amber,x,y+.035+h,-.79,.038,.048,.017,12);
+        tube(equipment,m.amber,x,y+.074+h,-.79,.016,.047,.016,10);
+        tube(equipment,m.red,x,y+.105+h,-.79,.017,.022,.017,10);
       } else {
-        tube(finished,m.rim,x,y+.038+h,-.79,.039,.008,.035,16);
+        tube(equipment,m.rim,x,y+.038+h,-.79,.039,.008,.035,16);
       }
-      tube(finished,isBottle?m.white:m.brass,x,y+.088,-.79,.0425,isBottle?.046:.013,.0425,16);
+      tube(equipment,isBottle?m.white:m.brass,x,y+.088,-.79,.0425,isBottle?.046:.013,.0425,16);
     }
   }
   for(const x of [-.91,-.54,-.17,.20]) {
-    tube(finished,m.white,x,1.18,-.646,.084,.009,.083,20);
-    tube(finished,m.white,x,1.202,-.646,.040,.042,.056,18);
+    tube(equipment,m.white,x,1.18,-.646,.084,.009,.083,20);
+    tube(equipment,m.white,x,1.202,-.646,.040,.042,.056,18);
   }
-  block(finished,m.black,.91,1.178,-.775,.38,.036,.26);
-  const till=block(finished,m.window,.91,1.26,-.815,.29,.18,.03);till.rotation.x=-.22;
+  block(equipment,m.black,.91,1.178,-.775,.38,.036,.26);
+  const till=block(equipment,m.window,.91,1.26,-.815,.29,.18,.03);till.rotation.x=-.22;
   block(backdrop,m.iron,-.31,2.25,-.936,1.10,.61,.052);
   block(backdrop,m.window,-.31,2.25,-.902,1.05,.557,.016);
   softShadow(finished,m.shadow,0,0,3.7,2.8);
-  join(finished);join(backdrop);
+  for(const part of [shell,slab,stools,equipment,backdrop])join(part);
   const frame=makeFrame(bar,m,face);
-  return {root:bar,finished,backdrop,frame};
+  // Show the studs only below the rising tile shell. Keep the room materials intact.
+  const cut=new T.Plane(new T.Vector3(0,-1,0),1.1);
+  const cutMaterials=new Map();
+  frame.traverse(obj=>{
+    if(!obj.isMesh)return;
+    if(!cutMaterials.has(obj.material)) {
+      const material=obj.material.clone();
+      material.clippingPlanes=[cut];
+      cutMaterials.set(obj.material,material);
+    }
+    obj.material=cutMaterials.get(obj.material);
+  });
+  return {root:bar,finished,backdrop,frame, separate(t,frameOnly) {
+    frame.visible=frameOnly || t>0;
+    shell.position.y=1.24*t;
+    slab.position.y=1.92*t;
+    stools.position.z=.58*t;
+    // Slide the back bar alongside the frame so the lifted stone reads in silhouette.
+    equipment.position.x=backdrop.position.x=2.95*t;
+    equipment.position.z=backdrop.position.z=-.12*t;
+    cut.constant=frameOnly?1.1:shell.position.y+.035;
+  }};
 }
 
 function makeRoom(parent,m) {
   const room=group(parent);
-  block(room,m.darkWood,0,-.102,0,5.74,.204,7.77);
-  const floor=surface(room,m.floor,0,.003,0,5.7,7.73); floor.rotation.x=-half;
-  block(room,m.wall,2.82,1.51,0,.12,3.02,7.76);
-  block(room,m.wall,0,1.51,-3.825,5.74,3.02,.12);
-  block(room,m.darkWood,2.749,.055,0,.025,.11,7.65);
-  block(room,m.darkWood,0,.055,-3.755,5.53,.11,.022);
+  const floorSet=group(room), side=group(room), cartEnd=group(room), barEnd=group(room);
+  block(floorSet,m.darkWood,0,-.102,0,5.74,.204,7.77);
+  const floor=surface(floorSet,m.floor,0,.003,0,5.7,7.73); floor.rotation.x=-half;
+  block(side,m.wall,2.82,1.51,0,.12,3.02,7.76);
+  block(cartEnd,m.wall,0,1.51,-3.825,5.74,3.02,.12);
+  block(side,m.darkWood,2.749,.055,0,.025,.11,7.65);
+  block(cartEnd,m.darkWood,0,.055,-3.755,5.53,.11,.022);
   for(let i=0;i<35;i++) {
     const x=.48+i*.065;
-    block(room,i%4===0?m.wood:m.oak,x,1.51,-3.745,.048,3.01,.045);
+    block(cartEnd,i%4===0?m.wood:m.oak,x,1.51,-3.745,.048,3.01,.045);
   }
-  block(room,m.black,.96,1.14,-3.70,.91,2.28,.07);
-  block(room,m.door,.96,1.116,-3.65,.82,2.19,.045);
-  piece(room,rounded(.18,.315,.018,.045),m.black,.78,1.48,-3.611);
-  piece(room,rounded(.137,.26,.017,.039),m.window,.78,1.48,-3.589);
-  block(room,m.iron,1.27,1.03,-3.602,.085,.025,.034);
+  block(cartEnd,m.black,.96,1.14,-3.70,.91,2.28,.07);
+  block(cartEnd,m.door,.96,1.116,-3.65,.82,2.19,.045);
+  piece(cartEnd,rounded(.18,.315,.018,.045),m.black,.78,1.48,-3.611);
+  piece(cartEnd,rounded(.137,.26,.017,.039),m.window,.78,1.48,-3.589);
+  block(cartEnd,m.iron,1.27,1.03,-3.602,.085,.025,.034);
   const mural=spiceLayout.mural;
-  block(room,m.darkWood,2.745,1.99,mural.z,.031,1.73,mural.width+.02);
-  surface(room,m.mural,2.723,1.99,mural.z,mural.width,1.71,-half);
+  block(side,m.darkWood,2.745,1.99,mural.z,.031,1.73,mural.width+.02);
+  surface(side,m.mural,2.723,1.99,mural.z,mural.width,1.71,-half);
   // In the view from the stools, timber slats continue right of the painting
   // to the tiled bar. The shelves sit on the adjoining wall facing the cart.
-  block(room,m.darkWood,2.748,1.51,2.78,.027,3.02,1.93);
-  for(let i=0;i<36;i++)block(room,i%5?m.oak:m.wood,2.722,1.51,1.835+i*.054,.028,3.02,.043);
-  block(room,m.wall,1.38,1.51,3.855,2.98,3.02,.11);
-  for(const z of [-2.51,-.94,.66])diningSet(room,m,2.10,z);
-  diningSet(room,m,-1.90,-.24);
+  block(side,m.darkWood,2.748,1.51,2.78,.027,3.02,1.93);
+  for(let i=0;i<36;i++)block(side,i%5?m.oak:m.wood,2.722,1.51,1.835+i*.054,.028,3.02,.043);
+  block(barEnd,m.wall,1.38,1.51,3.855,2.98,3.02,.11);
+  for(const z of [-2.51,-.94,.66])diningSet(floorSet,m,2.10,z);
+  diningSet(floorSet,m,-1.90,-.24);
   // A short section of the black track preserves the cutaway view of the mural.
-  block(room,m.iron,2.17,2.99,-.86,.038,.035,4.48);
+  block(side,m.iron,2.17,2.99,-.86,.038,.035,4.48);
   for(const z of [-2.56,-1.17,.24,1.10]) {
-    rod(room,m.iron,[2.17,2.98,z],[2.14,2.91,z],.018);
-    rod(room,m.black,[2.13,2.90,z],[2.23,2.79,z+.01],.049);
-    rod(room,m.glow,[2.228,2.788,z+.01],[2.237,2.778,z+.01],.042);
+    rod(side,m.iron,[2.17,2.98,z],[2.14,2.91,z],.018);
+    rod(side,m.black,[2.13,2.90,z],[2.23,2.79,z+.01],.049);
+    rod(side,m.glow,[2.228,2.788,z+.01],[2.237,2.778,z+.01],.042);
   }
-  join(room);
-  return room;
+  // Only the walls between the camera and the room cut away during an orbit.
+  for(const part of [floorSet,side,cartEnd,barEnd])join(part);
+  return {root:room, cutaway(camera) {
+    const sideOn=camera.x<2.82, cartOn=camera.z>-3.82, barOn=camera.z<3.85;
+    if(sideOn===side.visible && cartOn===cartEnd.visible && barOn===barEnd.visible)return false;
+    side.visible=sideOn;cartEnd.visible=cartOn;barEnd.visible=barOn;
+    return true;
+  }};
 }
 
 function studioLight(renderer,scene) {
@@ -361,7 +396,7 @@ function studioLight(renderer,scene) {
   scene.add(new T.HemisphereLight(0xfff4df,0xa29988,1.28));
   const sun=new T.DirectionalLight(0xffebd1,2.05);
   sun.position.set(-4.8,9.5,4.7);
-  sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+  sun.castShadow=true; sun.shadow.mapSize.set(1536,1536);
   Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.4,far:27});
   sun.shadow.normalBias=.018; sun.shadow.bias=-.00022;sun.shadow.radius=4;
   scene.add(sun);
@@ -370,7 +405,7 @@ function studioLight(renderer,scene) {
 }
 
 const poses={
-  room:{target:[0,1.02,0],yaw:-1.57,pitch:.52,height:8.15},
+  room:{target:[0,.82,0],yaw:-1.57,pitch:.52,height:8.15},
   cart:{target:[spiceLayout.cart.x,1.46,spiceLayout.cart.z],yaw:spiceLayout.cart.yaw+.48,pitch:.23,height:3.77},
   bar:{target:[spiceLayout.bar.x,1.35,spiceLayout.bar.z-.08],yaw:spiceLayout.bar.yaw+.56,pitch:.36,height:3.93},
   frame:{target:[spiceLayout.bar.x,.62,spiceLayout.bar.z-.28],yaw:spiceLayout.bar.yaw+.56,pitch:.39,height:2.72}
@@ -379,6 +414,7 @@ const poses={
 export async function createSpiceModel(canvas,options={}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power',preserveDrawingBuffer:Boolean(options.preserve)});
   renderer.setPixelRatio(Math.min(options.ratio ?? window.devicePixelRatio,1.7));
+  renderer.localClippingEnabled=true;
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFShadowMap;
   renderer.shadowMap.autoUpdate=false;
   renderer.toneMapping=T.ACESFilmicToneMapping; renderer.toneMappingExposure=1.04;
@@ -387,23 +423,45 @@ export async function createSpiceModel(canvas,options={}) {
   try { m=await finishes(); } catch(error) { renderer.dispose(); throw error; }
   const env=studioLight(renderer,scene);
   const world=group(scene),room=makeRoom(world,m),cart=makeCart(world,m),bar=makeBar(world,m);
-  cart.position.set(spiceLayout.cart.x,0,spiceLayout.cart.z); cart.rotation.y=spiceLayout.cart.yaw;
+  cart.root.position.set(spiceLayout.cart.x,0,spiceLayout.cart.z); cart.root.rotation.y=spiceLayout.cart.yaw;
   bar.root.position.set(spiceLayout.bar.x,0,spiceLayout.bar.z); bar.root.rotation.y=spiceLayout.bar.yaw;
   const ground=piece(scene,new T.PlaneGeometry(200,200),mat(0xcfc4b5));
   ground.rotation.x=-half; ground.castShadow=false;
   const detailCamera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
   const roomCamera=new T.PerspectiveCamera(42,1,.1,80);
   const center=new T.Vector3();
-  let key='room',yaw,pitch,zoom,width=1,height=1,tween=null;
+  const cartPoint=new T.Vector3(),barPoint=new T.Vector3();
+  let key='room',yaw,pitch,zoom,width=1,height=1,tween=null,parts=0;
+  function separate(value,repaint=true) {
+    parts=key==='cart'||key==='bar'?fit(value,0,1):0;
+    cart.separate(key==='cart'?parts:0);
+    bar.separate(key==='bar'?parts:0,key==='frame');
+    center.fromArray(poses[key].target);
+    center.y+=parts*(key==='cart' ? .56 : .14);
+    if(key==='bar')center.x-=1.48*parts;
+    renderer.shadowMap.needsUpdate=true;
+    if(repaint)draw();
+  }
   function draw() {
-    const aspect=width/height, h=poses[key].height/zoom*Math.max(1,1.30/aspect);
+    const aspect=width/height;
+    // Leave room for the near corner as the long side of the floor turns towards us.
+    const framing=key==='room'
+      ? Math.max(1+.18*Math.cos(yaw)**2,1.62/aspect)
+      : Math.max(1,1.30/aspect)*(1+parts*.32);
+    const h=poses[key].height*framing/zoom;
     const camera=key==='room'?roomCamera:detailCamera;
     const distance=key==='room'?h/(2*Math.tan(T.MathUtils.degToRad(roomCamera.fov/2))):18;
     if(key==='room')roomCamera.aspect=aspect;
     else Object.assign(detailCamera,{left:-h*aspect/2,right:h*aspect/2,top:h/2,bottom:-h/2});
     camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance).add(center);
     camera.lookAt(center);camera.updateProjectionMatrix();
+    if(key==='room' && room.cutaway(camera.position))renderer.shadowMap.needsUpdate=true;
     renderer.render(scene,camera);
+    if(key==='room' && options.locate) {
+      cartPoint.copy(cart.root.position).addScaledVector(up,1.08).project(camera);
+      barPoint.copy(bar.root.position).addScaledVector(up,1.02).project(camera);
+      options.locate(cartPoint,barPoint);
+    }
   }
   function stopMotion() {
     if(tween)cancelAnimationFrame(tween.frame);
@@ -435,8 +493,8 @@ export async function createSpiceModel(canvas,options={}) {
     key=id; const pose=poses[id];
     if(keepPose)zoom=pose.height/previousSpan;
     else {center.fromArray(pose.target);yaw=pose.yaw;pitch=pose.pitch;zoom=1;}
-    room.visible=id==='room'; cart.visible=id==='room' || id==='cart';
-    bar.root.visible=id!=='cart';bar.frame.visible=id==='frame';
+    room.root.visible=id==='room'; cart.root.visible=id==='room' || id==='cart';
+    bar.root.visible=id!=='cart';separate(0,false);
     bar.finished.visible=id!=='frame';bar.backdrop.visible=id==='bar' || id==='room';
     ground.position.y=id==='room'?-.208:-.002;
     renderer.shadowMap.needsUpdate=true;
@@ -471,5 +529,5 @@ export async function createSpiceModel(canvas,options={}) {
     env.dispose();renderer.dispose();
   }
   select(key);
-  return {select,resize,orbit,magnify,dispose};
+  return {select,resize,orbit,magnify,separate,draw,dispose};
 }

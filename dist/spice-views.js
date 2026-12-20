@@ -9,17 +9,17 @@ export const spiceLayout = {
 export const spiceViews = [
   {
     id: 'room', name: 'Dining room', title: 'The room in section.',
-    text: 'The pani puri cart and the tiled bar face each other across the dining room. Follow the mural to the right, past the last table, to find the bar against the far wall.',
+    text: 'The two counters face each other across the aisle. Turn the room to see the view from the tables, or choose a counter for a closer look.',
     alt: 'Open dining room with the pani puri cart at one end, tables beneath the mural, and the tiled bar on the opposite end wall.'
   },
   {
     id: 'cart', name: 'Pani puri cart', title: 'A counter on wheels.',
-    text: 'Two spoked timber wheels sit against a green front. Above them, the serving pans, glass and curved sign stack into the outline of a street cart.',
+    text: 'The wheels sit against a green front. Separate the serving pans, glass shelves and curved sign to see how the station takes the shape of a street cart.',
     alt: 'The pani puri station with spoked timber wheels, green cladding, steel trays and an arched sign.'
   },
   {
     id: 'bar', name: 'Tiled bar', title: 'Around the return.',
-    text: 'Follow the dark stone top around the corner. Small brass-coloured triangles break up the black facing, and a line of stools marks the guest side.',
+    text: 'Lift the stone top and tiled face to see the timber inside. The shelving slides to one side so you can follow the turn in the frame.',
     alt: 'The dark stone counter, geometric tile, pedestal stools and illuminated shelving to the right of the mural.'
   },
   {
