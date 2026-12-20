@@ -226,7 +226,8 @@ assert.ok(!pages['index.html'].includes('assets/welcome-'), 'Homepage uses real 
 const homepage = pages['index.html'];
 // A view switch may use the same cover in the hidden reel and the visible gallery.
 // Markham previews the finished island on the cover, with one gallery entry
-// in the lighting sequence. Every other photo should appear only once.
+// in the lighting sequence. Atithi keeps one gallery entry per photograph and
+// revisits selected images in the hero, construction sequence and room studies.
 for (const [file,html] of Object.entries(pages)) {
   if (file==='work.html') continue;
   const shots=Array.from(html.matchAll(/data-shot="([^"]+)"/g),m=>m[1]);
@@ -237,7 +238,12 @@ for (const [file,html] of Object.entries(pages)) {
     assert.equal((html.match(new RegExp('id="photo-'+id+'"','g'))||[]).length,1);
     shots.splice(2,1);
   }
-  assert.equal(shots.length,new Set(shots).size,file+' repeats a photograph');
+  if (file === 'atithi.html' && html.includes('class="at-story"')) {
+    const gallery = html.slice(html.indexOf('class="at-photo-grid"'), html.indexOf('<!-- /catalog:project-gallery -->'));
+    const galleryShots = [...gallery.matchAll(/data-shot="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(galleryShots.length, new Set(galleryShots).size, 'Atithi gallery entries are unique');
+    assert.deepEqual([...new Set(shots)].sort(), galleryShots.sort(), 'Atithi preview views come from the project gallery');
+  } else assert.equal(shots.length,new Set(shots).size,file+' repeats a photograph');
 }
 const homeSections = [...homepage.matchAll(/<!-- catalog:home-[^>]*-->([\s\S]*?)<!-- \/catalog:home-/g)].map(match=>match[1]);
 for (const p of catalogSeed) {
@@ -357,6 +363,21 @@ for (const page of projectPages) {
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+
+  if (record.storyLayout === 'atithi') {
+    const finished = photoList(record).filter(photo => photo.compare === 'after');
+    assert.equal(finished.length, 1, 'One approved finished view of the window table');
+    const shot = finished[0].id;
+    for (const selector of [
+      /<figure class="at-hero-image">\s*<img[^>]+data-shot="([^"]+)"/,
+      /<figure id="room-detail"[^>]*>\s*<img[^>]+data-shot="([^"]+)"/,
+      /<figure class="at-room-view" data-active>\s*<img[^>]+data-shot="([^"]+)"/
+    ]) {
+      assert.equal(site.match(selector)?.[1], shot, 'Atithi uses the same finished window table across its featured views');
+    }
+    assert.equal(record.seo.share, shot, 'Atithi social preview shows the approved window table');
+    assert.doesNotMatch(site, /at-finished-room-\d+\.webp/, 'The older room angle is out of the story');
+  }
 
   if (record.storyLayout==='jimmy') {
     const views=photoList(record), clips=views.filter(p=>p.video);

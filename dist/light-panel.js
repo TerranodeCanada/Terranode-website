@@ -4,7 +4,7 @@ const section = document.querySelector('.light-study');
 if (section) {
   const pair = section.querySelector('.pair');
   const [before, after] = pair.querySelectorAll('figure');
-  const controls = document.querySelector('#approach .switch');
+  const controls = section.closest('section').querySelector('.switch');
   const picture = after.querySelector('img');
   const calibrated = before.querySelector('[data-shot="room-ff9dbbed6668"]') &&
     picture.dataset.shot === 'room-35a8ecb5097a' && CSS.supports('width','1cqw');

@@ -11,6 +11,7 @@ import { royalStory } from './royal-rouge.mjs';
 import { jayStory } from './jay-windsor.mjs';
 import { chicknvilleStory } from './chicknville.mjs';
 import { londonStory } from './london.mjs';
+import { atithiHero, atithiHeroSizes, atithiStory } from './atithi.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
 export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
@@ -23,7 +24,7 @@ const editionFile = new URL('edition.json', import.meta.url);
 function readPublicEdition() {
   if (!existsSync(editionFile)) return catalogSeed;
   const projects = JSON.parse(readFileSync(editionFile, 'utf8'));
-  const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy'].map(name =>
+  const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
   return projects.map(project => {
     const story = stories.find(record => record.slug === project.slug);
@@ -163,6 +164,7 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
   const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
     ['chicknville','jayWindsor','royalRouge','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
     project.storyLayout === 'markham' ? count + ' views · 3D study' :
+    project.storyLayout === 'atithi' ? count + ' photos · Lightbox study' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
   const title = city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
@@ -235,6 +237,7 @@ function workReel(projects) {
 function chapterGallery(project, services) {
   const photos = photoList(project);
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'atithi') return atithiStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'jimmy') return jimmyStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'pickering') {
     return pickeringStory(project, photos, { image, escape, glyph }) + scope;
@@ -368,7 +371,8 @@ function projectMetadata(html, project, templateSlug) {
     const story = ordered.length && ordered.every(p=>p.chapter);
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
-    if (['jayWindsor','royalRouge','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
+    if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
+    else if (['jayWindsor','royalRouge','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
     else if (project.storyLayout === 'chicknville') html = preload(html,ordered[2],'(max-width:700px) 100vw, 60vw');
     else if (['london','markham'].includes(project.storyLayout)) html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
     else html = preload(html,story ? ordered[0] : cover(project),story ? sizes : projectSizes);
@@ -471,7 +475,11 @@ export function renderCatalog(projects, dir = siteRoot) {
   for (const [key,body] of renderServicePages(serviceListings,services,{read,image,preload,escape})) files.set(key,body);
   projects.sort(commercialFirst);
   const byPlacement = name => projects.filter(project => project.placement === name).sort((a,b) => commercialFirst(a,b) || a.rank-b.rank);
-  let home = read('index.html');
+  let home = read('index.html')
+    .replace(/becoming\.css\?v=12\b/g,'becoming.css?v=13')
+    .replace(/light-panel\.js\?v=1\b/g,'light-panel.js?v=2')
+    .replace(/<link rel="stylesheet" href="light-panel\.css\?v=\d+">/g,'')
+    .replace('href="becoming.css?v=13">','href="becoming.css?v=13"><link rel="stylesheet" href="light-panel.css?v=1">');
   const opening = byPlacement('hero');
   // One feature per project, even when the alternate home photograph is available.
   const paired = projects.find(p=>p.slug==='atithi' && p.placement==='archive');
@@ -523,7 +531,13 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- jay-assets -->[\s\S]*?<!-- \/jay-assets -->/g, '')
       .replace(/<!-- chicknville-assets -->[\s\S]*?<!-- \/chicknville-assets -->/g, '')
       .replace(/<!-- markham-assets -->[\s\S]*?<!-- \/markham-assets -->/g, '')
-      .replace(/<!-- london-assets -->[\s\S]*?<!-- \/london-assets -->/g, '');
+      .replace(/<!-- london-assets -->[\s\S]*?<!-- \/london-assets -->/g, '')
+      .replace(/<!-- atithi-assets -->[\s\S]*?<!-- \/atithi-assets -->/g, '');
+    if (project.storyLayout === 'atithi') {
+      if (project.slug !== 'atithi') throw new Error('The window lightbox study belongs to Atithi.');
+      const assets = '<!-- atithi-assets --><link rel="stylesheet" href="light-panel.css?v=1"><link rel="stylesheet" href="atithi.css?v=2"><script type="module" src="light-panel.js?v=2"></script><script type="module" src="atithi.js?v=1"></script><!-- /atithi-assets -->';
+      html = html.replace('</head>', assets + '</head>');
+    }
     if (project.storyLayout === 'jimmy') html = html.replace('</head>', '<!-- jimmy-assets --><link rel="stylesheet" href="jimmy.css?v=1"><script defer src="jimmy.js?v=1"></script><!-- /jimmy-assets --></head>');
     if (project.storyLayout === 'pickering') {
       if (project.slug !== 'pickering-basement') throw new Error('The basement study belongs to Pickering.');
