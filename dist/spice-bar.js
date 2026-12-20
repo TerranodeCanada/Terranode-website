@@ -78,6 +78,28 @@ function compareWall(compare) {
   }
   show();
   compare.hidden=false;
+  // Fetch and decode both layers ahead of the comparison entering the viewport.
+  const images=Array.from(compare.querySelectorAll("img"));
+  const controls=Array.from(compare.querySelectorAll("button,input"));
+  controls.forEach(el=>el.disabled=true);
+  const ready=async()=>{
+    images.forEach(img=>img.loading="eager");
+    try {
+      await Promise.all(images.map(img=>img.decode()));
+      controls.forEach(el=>el.disabled=false);
+    } catch {
+      // The full photographs below remain available if a comparison image fails.
+      compare.hidden=true;
+    }
+  };
+  if("IntersectionObserver" in window){
+    const observer=new IntersectionObserver(entries=>{
+      if(!entries.some(entry=>entry.isIntersecting))return;
+      observer.disconnect();
+      ready();
+    },{rootMargin:"900px"});
+    observer.observe(compare);
+  } else ready();
 }
 
 function roomTour(section) {

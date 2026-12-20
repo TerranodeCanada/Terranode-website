@@ -558,7 +558,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       html = html.replace('</head>', '<!-- raju-assets --><link rel="stylesheet" href="raju-omlet.css?v=2"><script type="module" src="raju-omlet.js?v=3"></script><!-- /raju-assets --></head>');
     }
     if (project.storyLayout === 'spiceBar') {
-      html = html.replace('</head>', '<!-- spice-assets --><link rel="stylesheet" href="spice-bar.css?v=2"><script type="module" src="spice-bar.js?v=2"></script><!-- /spice-assets --></head>');
+      html = html.replace('</head>', '<!-- spice-assets --><link rel="stylesheet" href="spice-bar.css?v=2"><script type="module" src="spice-bar.js?v=3"></script><!-- /spice-assets --></head>');
     }
     if (project.storyLayout === 'atithi') {
       if (project.slug !== 'atithi') throw new Error('The window lightbox study belongs to Atithi.');
