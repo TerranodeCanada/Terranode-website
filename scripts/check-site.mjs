@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { publicEdition, cover, homePhoto, photoList, escape } from '../site/render.mjs';
 import { studies } from '../dist/counter-studies.js';
+import { spiceLayout } from '../dist/spice-views.js';
 import { services as serviceList, overview } from '../site/services.mjs';
 import { serviceShare } from '../site/service-pages.mjs';
 import { createHash } from 'node:crypto';
@@ -363,6 +364,28 @@ for (const page of projectPages) {
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+
+  if (record.storyLayout === 'spiceBar') {
+    const views = ['room','cart','bar','frame'];
+    const {cart,bar,mural} = spiceLayout;
+    assert.ok(cart.z < 0 && bar.z > mural.z+mural.width/2 && bar.x > 0,'Bar is on the end wall to the right of the mural');
+    assert.ok(Math.cos(cart.yaw)>.99 && Math.cos(bar.yaw)<-.99,'Guests at the two counters face across the room');
+    assert.doesNotMatch(site,/\b(?:retouched|rendered|rendering|interpretive|virtually staged)\b/i);
+    assert.deepEqual([...site.matchAll(/data-render="([^"]+)"/g)].map(m=>m[1]),views);
+    const sources = [...site.matchAll(/href="([^"]+)" data-photo-reference="photo-([^"]+)"/g)];
+    assert.equal(sources.length,views.length);
+    for (const [,file,id] of sources) {
+      assert.equal(file,photoList(record).find(p=>p.id===id)?.variants.at(-1).file,'Model links to its source photograph');
+    }
+    for (const view of views) {
+      const poster = 'assets/stories/spice-model-'+view+'.webp';
+      assert.ok(site.includes('src="'+poster+'"') && existsSync(resolve(dist,poster)),'Static rendering for '+view);
+    }
+    for (const name of ['mural','sign','tile','floor','table','shelf']) {
+      assert.ok(existsSync(resolve(dist,'assets/stories/spice-'+name+'-map.webp')),'Local photographic texture for '+name);
+    }
+    for(const file of ['spice-bar.js','spice-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
 
   if (record.storyLayout === 'atithi') {
     const finished = photoList(record).filter(photo => photo.compare === 'after');
