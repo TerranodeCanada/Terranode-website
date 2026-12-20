@@ -3996,27 +3996,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/raju-window-seating-render-160.webp",
+            "file": "assets/stories/raju-window-seating-render-v2-160.webp",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/raju-window-seating-render-540.webp",
+            "file": "assets/stories/raju-window-seating-render-v2-540.webp",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/raju-window-seating-render-860.webp",
+            "file": "assets/stories/raju-window-seating-render-v2-860.webp",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/raju-window-seating-render-1280.webp",
+            "file": "assets/stories/raju-window-seating-render-v2-1280.webp",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/raju-window-seating-render-1448.webp",
+            "file": "assets/stories/raju-window-seating-render-v2-1448.webp",
             "width": 1448,
             "height": 1086
           }
@@ -4070,7 +4070,7 @@
       },
       {
         "id": "seam",
-        "alt": "A pedestal table meets the curve of a yellow banquette beneath a tree at Raju Omlet.",
+        "alt": "Digitally staged view. Matching pedestal tables and ivory chairs serve the yellow banquette beneath a tree at Raju Omlet.",
         "caption": "Etobicoke, Ontario",
         "state": "private",
         "desktop": [
@@ -4085,32 +4085,32 @@
         "originalHeight": 2496,
         "variants": [
           {
-            "file": "assets/rooms/seam-160.webp",
+            "file": "assets/rooms/seam-staged-v2-160.webp",
             "width": 160,
             "height": 107
           },
           {
-            "file": "assets/rooms/seam-540.webp",
+            "file": "assets/rooms/seam-staged-v2-540.webp",
             "width": 540
           },
           {
-            "file": "assets/rooms/seam-860.webp",
+            "file": "assets/rooms/seam-staged-v2-860.webp",
             "width": 860
           },
           {
-            "file": "assets/rooms/seam-1280.webp",
+            "file": "assets/rooms/seam-staged-v2-1280.webp",
             "width": 1280
           },
           {
-            "file": "assets/rooms/seam-1680.webp",
+            "file": "assets/rooms/seam-staged-v2-1680.webp",
             "width": 1680
           },
           {
-            "file": "assets/rooms/seam-2400.webp",
+            "file": "assets/rooms/seam-staged-v2-2400.webp",
             "width": 2400
           },
           {
-            "file": "assets/rooms/seam-3000.webp",
+            "file": "assets/rooms/seam-staged-v2-3000.webp",
             "width": 3000
           }
         ],
@@ -4566,27 +4566,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/jay-bhavani-seating-render-160.webp",
+            "file": "assets/stories/jay-bhavani-seating-render-v2-160.webp",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/jay-bhavani-seating-render-540.webp",
+            "file": "assets/stories/jay-bhavani-seating-render-v2-540.webp",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/jay-bhavani-seating-render-860.webp",
+            "file": "assets/stories/jay-bhavani-seating-render-v2-860.webp",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/jay-bhavani-seating-render-1280.webp",
+            "file": "assets/stories/jay-bhavani-seating-render-v2-1280.webp",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/jay-bhavani-seating-render-1448.webp",
+            "file": "assets/stories/jay-bhavani-seating-render-v2-1448.webp",
             "width": 1448,
             "height": 1086
           }
