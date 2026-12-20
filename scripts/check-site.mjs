@@ -365,6 +365,13 @@ for (const page of projectPages) {
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
 
+  if (record.storyLayout === 'jayEtobicoke') {
+    assert.equal(record.slug,'jay-etobicoke');
+    assert.ok(site.includes('data-je-open') && site.includes('data-je-lift'), 'Etobicoke room study and ceiling control');
+    assert.deepEqual([...site.matchAll(/data-je-view="([^"]+)"/g)].map(m=>m[1]),['room','ceiling','counter']);
+    assert.ok(existsSync(resolve(dist,'assets/stories/jay-eto-mural-source.webp')), 'The room study uses the Etobicoke mural');
+    for(const file of ['jay-etobicoke.js','jay-etobicoke-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
   if (record.storyLayout === 'rajuEtobicoke') {
     const study=studies['raju-omlet'];
     assert.equal(record.slug,'raju-omlet');

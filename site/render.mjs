@@ -14,6 +14,7 @@ import { londonStory } from './london.mjs';
 import { atithiHero, atithiHeroSizes, atithiStory } from './atithi.mjs';
 import { spiceEdition, spiceHeroSizes, spiceStory } from './spice-bar.mjs';
 import { rajuEdition, rajuHeroSizes, rajuStory } from './raju-omlet.mjs';
+import { jayEtobicokeEdition, jayEtobicokeHeroSizes, jayEtobicokeStory } from './jay-etobicoke.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
 export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
@@ -29,6 +30,7 @@ function readPublicEdition() {
   const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
   return projects.map(project => {
+    if (project.slug === 'jay-etobicoke' && !project.storyLayout) return jayEtobicokeEdition(project);
     if (project.slug === 'raju-omlet' && !project.storyLayout) return rajuEdition(project);
     if (project.slug === 'spice-bar' && !project.storyLayout) return spiceEdition(project);
     const story = stories.find(record => record.slug === project.slug);
@@ -171,6 +173,7 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
     project.storyLayout === 'atithi' ? count + ' photos · Lightbox study' :
     project.storyLayout === 'spiceBar' ? count + ' photos · 3D studio' :
     project.storyLayout === 'rajuEtobicoke' ? count + ' photos · 3D walkthrough' :
+    project.storyLayout === 'jayEtobicoke' ? count + ' photos · 3D room' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
   const title = city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
@@ -243,6 +246,7 @@ function workReel(projects) {
 function chapterGallery(project, services) {
   const photos = photoList(project);
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'jayEtobicoke') return jayEtobicokeStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'rajuEtobicoke') return rajuStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'spiceBar') return spiceStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'atithi') return atithiStory(project, photos, { image, escape, glyph }) + scope;
@@ -379,7 +383,8 @@ function projectMetadata(html, project, templateSlug) {
     const story = ordered.length && ordered.every(p=>p.chapter);
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
-    if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
+    if (project.storyLayout === 'jayEtobicoke') html = preload(html, ordered[0], jayEtobicokeHeroSizes);
+    else if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
     else if (project.storyLayout === 'spiceBar') html = preload(html, ordered[0], spiceHeroSizes);
     else if (project.storyLayout === 'rajuEtobicoke') html = preload(html, ordered[0], rajuHeroSizes);
     else if (['jayWindsor','royalRouge','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
@@ -544,7 +549,11 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- london-assets -->[\s\S]*?<!-- \/london-assets -->/g, '')
       .replace(/<!-- atithi-assets -->[\s\S]*?<!-- \/atithi-assets -->/g, '')
       .replace(/<!-- spice-assets -->[\s\S]*?<!-- \/spice-assets -->/g, '')
+      .replace(/<!-- jay-eto-assets -->[\s\S]*?<!-- \/jay-eto-assets -->/g, '')
       .replace(/<!-- raju-assets -->[\s\S]*?<!-- \/raju-assets -->/g, '');
+    if (project.storyLayout === 'jayEtobicoke') {
+      html = html.replace('</head>', '<!-- jay-eto-assets --><link rel="stylesheet" href="jay-etobicoke.css?v=1"><script type="module" src="jay-etobicoke.js?v=1"></script><!-- /jay-eto-assets --></head>');
+    }
     if (project.storyLayout === 'rajuEtobicoke') {
       html = html.replace('</head>', '<!-- raju-assets --><link rel="stylesheet" href="raju-omlet.css?v=2"><script type="module" src="raju-omlet.js?v=3"></script><!-- /raju-assets --></head>');
     }
