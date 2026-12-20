@@ -13,6 +13,7 @@ import { chicknvilleStory } from './chicknville.mjs';
 import { londonStory } from './london.mjs';
 import { atithiHero, atithiHeroSizes, atithiStory } from './atithi.mjs';
 import { spiceEdition, spiceHeroSizes, spiceStory } from './spice-bar.mjs';
+import { rajuEdition, rajuHeroSizes, rajuStory } from './raju-omlet.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
 export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
@@ -28,6 +29,7 @@ function readPublicEdition() {
   const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
   return projects.map(project => {
+    if (project.slug === 'raju-omlet' && !project.storyLayout) return rajuEdition(project);
     if (project.slug === 'spice-bar' && !project.storyLayout) return spiceEdition(project);
     const story = stories.find(record => record.slug === project.slug);
     if (!story || (project.storyLayout && !(project.slug === 'jimmy-johns' && project.storyLayout === 'windsor'))) return project;
@@ -80,11 +82,11 @@ function preload(html, photo, sizes) {
 }
 
 function image(photo, options = {}) {
-  const {sizes = responsiveSizes, priority = false, wait = false, classes = 'photo', draggable = true} = options;
+  const {sizes = responsiveSizes, priority = false, wait = false, classes = 'photo', draggable = true, decoding = 'async'} = options;
   const file = src(photo, 860).file;
   const srcset = photo.variants.map(variant => `${variant.file} ${variant.width}w`).join(', ');
   const attribute = wait ? 'data-wait-' : '';
-  return `<img class="${classes}" data-shot="${escape(photo.id)}"${options.counter ? ` data-counter="${escape(options.counter)}"` : ''} ${attribute}src="${escape(file)}" ${attribute}srcset="${escape(srcset)}" sizes="${sizes}" width="${photo.originalWidth}" height="${photo.originalHeight}" alt="${escape(photo.alt)}" style="--point:${point(photo.desktop)};--portrait:${point(photo.mobile)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${draggable ? '' : ' draggable="false"'}>`;
+  return `<img class="${classes}" data-shot="${escape(photo.id)}"${options.counter ? ` data-counter="${escape(options.counter)}"` : ''} ${attribute}src="${escape(file)}" ${attribute}srcset="${escape(srcset)}" sizes="${sizes}" width="${photo.originalWidth}" height="${photo.originalHeight}" alt="${escape(photo.alt)}" style="--point:${point(photo.desktop)};--portrait:${point(photo.mobile)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${escape(decoding)}"${draggable ? '' : ' draggable="false"'}>`;
 }
 
 function section(html, name, content) {
@@ -168,6 +170,7 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
     project.storyLayout === 'markham' ? count + ' views · 3D study' :
     project.storyLayout === 'atithi' ? count + ' photos · Lightbox study' :
     project.storyLayout === 'spiceBar' ? count + ' photos · 3D studio' :
+    project.storyLayout === 'rajuEtobicoke' ? count + ' photos · 3D walkthrough' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
   const title = city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
@@ -240,6 +243,7 @@ function workReel(projects) {
 function chapterGallery(project, services) {
   const photos = photoList(project);
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'rajuEtobicoke') return rajuStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'spiceBar') return spiceStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'atithi') return atithiStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'jimmy') return jimmyStory(project, photos, { image, escape, glyph }) + scope;
@@ -377,6 +381,7 @@ function projectMetadata(html, project, templateSlug) {
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
     if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
     else if (project.storyLayout === 'spiceBar') html = preload(html, ordered[0], spiceHeroSizes);
+    else if (project.storyLayout === 'rajuEtobicoke') html = preload(html, ordered[0], rajuHeroSizes);
     else if (['jayWindsor','royalRouge','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
     else if (project.storyLayout === 'chicknville') html = preload(html,ordered[2],'(max-width:700px) 100vw, 60vw');
     else if (['london','markham'].includes(project.storyLayout)) html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
@@ -538,7 +543,11 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- markham-assets -->[\s\S]*?<!-- \/markham-assets -->/g, '')
       .replace(/<!-- london-assets -->[\s\S]*?<!-- \/london-assets -->/g, '')
       .replace(/<!-- atithi-assets -->[\s\S]*?<!-- \/atithi-assets -->/g, '')
-      .replace(/<!-- spice-assets -->[\s\S]*?<!-- \/spice-assets -->/g, '');
+      .replace(/<!-- spice-assets -->[\s\S]*?<!-- \/spice-assets -->/g, '')
+      .replace(/<!-- raju-assets -->[\s\S]*?<!-- \/raju-assets -->/g, '');
+    if (project.storyLayout === 'rajuEtobicoke') {
+      html = html.replace('</head>', '<!-- raju-assets --><link rel="stylesheet" href="raju-omlet.css?v=2"><script type="module" src="raju-omlet.js?v=3"></script><!-- /raju-assets --></head>');
+    }
     if (project.storyLayout === 'spiceBar') {
       html = html.replace('</head>', '<!-- spice-assets --><link rel="stylesheet" href="spice-bar.css?v=1"><script type="module" src="spice-bar.js?v=1"></script><!-- /spice-assets --></head>');
     }

@@ -1,6 +1,6 @@
 /* Controls and layout stay on the page. Model construction, shader setup
    and drawing use a worker where transferable WebGL is available. */
-const source=new URL('./counter.js?v=7',import.meta.url);
+const source=new URL('./counter.js?v=8',import.meta.url);
 async function connect(image,onLoss,key,signal,cinematic){
   const canvas=document.createElement('canvas');
   if(canvas.transferControlToOffscreen && window.Worker && window.createImageBitmap){
@@ -54,6 +54,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   const pi=Math.PI;
   const view=study.querySelector('.model-view');
   const controls=study.querySelector('.model-bar');
+  const lensHost=study.querySelector('[data-model-lens]');
   const unpack=controls.querySelector('.unpack');
   const kitchenButton=controls.querySelector('.kitchen');
   canvas.tabIndex=0;
@@ -70,9 +71,9 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     visible=true;
     view.append(canvas);
     controls.hidden=false;
-    expand.hidden=false;
+    expand.hidden=!!lensHost;
     const still=study.querySelector('.model-still');
-    if(motion.matches || !canvas.animate){still.hidden=true;return;}
+    if(motion.matches || lensHost || !canvas.animate){still.hidden=true;return;}
     canvas.animate({opacity:[0,1]},140);
     still.animate({opacity:[1,0]},140).onfinish=()=>{if(!retired)still.hidden=true;};
   }
@@ -85,7 +86,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     output.draw({width,height,ratio,progress,expanded:screen.open,angle,layers,cut,zoom,panX,panY,stage},result=>{
       busy=false;
       if(retired)return;
-      if(stage)reportAnchors(result.anchors);
+      if(stage)reportAnchors(result.anchors,result.progress);
       if(!pending&&!dirty){
         panX=result.panX;
         panY=result.panY;
@@ -130,7 +131,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
       dirty=true;
     }
     if(!screen.open && next!==progress){
-      if((next===0 || (stage && next<.89))&&!motion.matches&&(target!==initial||angle!==initial||open||overhead||layers||cut)){
+      if((next===0 || (stage && next<.89))&&(!motion.matches||lensHost)&&(target!==initial||angle!==initial||open||overhead||layers||cut||zoom!==1)){
         angle=target=initial;
         layers=cut=0;
         mode(0,0,false);
@@ -163,6 +164,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     observer.disconnect();
     output.dispose?.();
     if(screen.open){screen.close();restore();}
+    if(lensHost)lens.remove();
     expand.remove();screen.remove();canvas.remove();
     controls.hidden=true;
   }
@@ -203,7 +205,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   expand.setAttribute('aria-label','Expand 3D view');
   expand.setAttribute('aria-haspopup','dialog');
   expand.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></svg>';
-  panel.append(expand);
+  if(!lensHost)panel.append(expand);
   const screen=document.createElement('dialog');
   screen.className='room-inspector';
   screen.setAttribute('aria-label',info.name+' '+info.city+', 3D walkthrough');
@@ -221,9 +223,13 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   const anchor=document.createElement('div');
   anchor.setAttribute('aria-hidden','true');
   const lens=screen.querySelector('.lens');
+  // A project walkthrough already occupies its own dialog. Let it use the
+  // same camera magnification and two-finger pan without opening a second one.
+  if(lensHost)lensHost.append(lens);
+  const canZoom=()=>screen.open || (!!lensHost && !stage && progress>=1);
   const zoomReadout=lens.querySelector('[data-zoom="0"]');
   const hint=controls.querySelector('span');
-  document.body.append(screen);
+  if(!lensHost)document.body.append(screen);
   const touches=new Map();
   let pinch;
   function clampPan(){
@@ -271,8 +277,8 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     magnify(dir ? zoom+dir*(fine ? .25 : .5) : 1);
   }
   lens.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>step(+b.dataset.zoom)));
-  screen.addEventListener('keydown',e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey)return;
+  (lensHost?study:screen).addEventListener('keydown',e=>{
+    if(!canZoom()||e.altKey||e.ctrlKey||e.metaKey)return;
     if(['=','+','-','0'].includes(e.key)){
       e.preventDefault();
       step(e.key==='0'?0:e.key==='-'?-1:1);
@@ -283,10 +289,10 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
   }
   canvas.addEventListener('pointerdown',e=>{
-    if(e.button!==0 || (!screen.open&&!e.isPrimary))return;
+    if(e.button!==0 || (!canZoom()&&!e.isPrimary))return;
     canvas.setPointerCapture(e.pointerId);
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(screen.open && touches.size===2){
+    if(canZoom() && touches.size===2){
       const [a,b]=touches.values(),r=canvas.getBoundingClientRect();
       pinch={d:distance(),z:zoom,x:(a.x+b.x-2*r.left)/r.width-1,y:(a.y+b.y-2*r.top)/r.height-1};
       drag=null;
@@ -302,7 +308,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     }else if(drag?.id===e.pointerId){
       // Let the browser take a vertical swipe without nudging the camera
       // during the touch events that precede pointercancel.
-      if(!screen.open && e.pointerType==='touch' && !drag.rotating){
+      if(!canZoom() && e.pointerType==='touch' && !drag.rotating){
         const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
         if(Math.max(dx,dy)<6)return;
         if(dy>=dx){drag=null;return;}
@@ -325,6 +331,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,release);
   mode(0,0,false);
+  if(lensHost)magnify(1);
   hint.textContent='Drag to rotate';
   size();
   observer.observe(view);

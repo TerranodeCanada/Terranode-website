@@ -365,6 +365,15 @@ for (const page of projectPages) {
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
 
+  if (record.storyLayout === 'rajuEtobicoke') {
+    const study=studies['raju-omlet'];
+    assert.equal(record.slug,'raju-omlet');
+    assert.ok(site.includes('data-shot="'+study.shot+'" data-counter="raju-omlet"'), 'Use the calibrated Etobicoke photograph for the counter flight');
+    assert.ok(site.includes('href="'+study.poster+'"'), 'Counter study is available without WebGL');
+    assert.deepEqual([...site.matchAll(/data-step-frame="\d">\s*<figure id="photo-([^"]+)"/g)].map(m=>m[1]),
+      ['room-44109bbd44dd','raju-channels','raju-first-light'], 'The three counter photographs progress from bare slats to light test');
+    for(const file of ['raju-omlet.js','chandelier-film.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
   if (record.storyLayout === 'spiceBar') {
     const views = ['room','cart','bar','frame'];
     const {cart,bar,mural} = spiceLayout;
