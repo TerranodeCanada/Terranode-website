@@ -579,11 +579,15 @@ export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
   // The guided camera and final inspection share one live model.
   let film;
   if(cinematic){
-    const module=key==='raju-omlet'
+    const module=key==='raju-omlet' && cinematic==='chandelier'
+      ? await import('./chandelier-film.js?v=1')
+      : key==='raju-omlet'
       ? await import('./etobicoke-film.js?v=1')
       : await import('./windsor-film.js?v=2');
-    film=module.createFilm(scene,model.parts,image,renderer);
-    await film.prepare?.(camera);
+    try{
+      film=module.createFilm(scene,model.parts,image,renderer);
+      await film.prepare?.(camera);
+    }catch(error){dispose();throw error;}
   }
   const probe=new T.Vector3(),aim=new T.Vector3(),eye=new T.Vector3();
   const smooth=t=>t*t*(3-2*t);
@@ -643,11 +647,11 @@ export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     film?.reflect?.(camera);
     renderer.render(scene,camera);
-    return {panX,panY,anchors};
+    return {panX,panY,anchors,progress};
   }
   // A local canvas lives on the page after a worker fallback. Release all
   // GPU allocations when its project leaves the carousel.
-  draw.dispose=()=>{
+  function dispose(){
     canvas.removeEventListener('webglcontextlost',onLoss);
     const materials=new Set(),textures=new Set();
     scene.traverse(node=>{
@@ -665,7 +669,8 @@ export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
     keyLight.shadow.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
-  };
+  }
+  draw.dispose=dispose;
   return draw;
 }
 
