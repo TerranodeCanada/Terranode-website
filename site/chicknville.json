@@ -105,33 +105,33 @@
     },
     {
       "id": "cv-room",
-      "originalWidth": 6000,
-      "originalHeight": 4000,
+      "originalWidth": 1536,
+      "originalHeight": 1024,
       "variants": [
         {
-          "file": "assets/stories/cv-room-160.webp",
+          "file": "assets/stories/cv-room-retouched-20261220-160.webp",
           "width": 160,
           "height": 107
         },
         {
-          "file": "assets/stories/cv-room-540.webp",
+          "file": "assets/stories/cv-room-retouched-20261220-540.webp",
           "width": 540,
           "height": 360
         },
         {
-          "file": "assets/stories/cv-room-860.webp",
+          "file": "assets/stories/cv-room-retouched-20261220-860.webp",
           "width": 860,
           "height": 573
         },
         {
-          "file": "assets/stories/cv-room-1280.webp",
+          "file": "assets/stories/cv-room-retouched-20261220-1280.webp",
           "width": 1280,
           "height": 853
         },
         {
-          "file": "assets/stories/cv-room-2280.webp",
-          "width": 2280,
-          "height": 1520
+          "file": "assets/stories/cv-room-retouched-20261220-1536.webp",
+          "width": 1536,
+          "height": 1024
         }
       ],
       "alt": "The finished Windsor dining room, with a red overhead duct, Nashville street mural, orange counter and central high table.",
@@ -562,28 +562,28 @@
     },
     {
       "id": "cv-wall",
-      "originalWidth": 6000,
-      "originalHeight": 4000,
+      "originalWidth": 1536,
+      "originalHeight": 1024,
       "variants": [
         {
-          "file": "assets/stories/cv-wall-540.webp",
+          "file": "assets/stories/cv-wall-retouched-20261220-540.webp",
           "width": 540,
           "height": 360
         },
         {
-          "file": "assets/stories/cv-wall-860.webp",
+          "file": "assets/stories/cv-wall-retouched-20261220-860.webp",
           "width": 860,
           "height": 573
         },
         {
-          "file": "assets/stories/cv-wall-1280.webp",
+          "file": "assets/stories/cv-wall-retouched-20261220-1280.webp",
           "width": 1280,
           "height": 853
         },
         {
-          "file": "assets/stories/cv-wall-2020.webp",
-          "width": 2020,
-          "height": 1347
+          "file": "assets/stories/cv-wall-retouched-20261220-1536.webp",
+          "width": 1536,
+          "height": 1024
         }
       ],
       "alt": "Pairs of red metal chairs and square tables against the opposite wall with a pale wood base.",
@@ -602,28 +602,28 @@
     },
     {
       "id": "cv-windows",
-      "originalWidth": 6000,
-      "originalHeight": 4000,
+      "originalWidth": 1536,
+      "originalHeight": 1024,
       "variants": [
         {
-          "file": "assets/stories/cv-windows-540.webp",
+          "file": "assets/stories/cv-windows-retouched-20261220-540.webp",
           "width": 540,
           "height": 360
         },
         {
-          "file": "assets/stories/cv-windows-860.webp",
+          "file": "assets/stories/cv-windows-retouched-20261220-860.webp",
           "width": 860,
           "height": 573
         },
         {
-          "file": "assets/stories/cv-windows-1280.webp",
+          "file": "assets/stories/cv-windows-retouched-20261220-1280.webp",
           "width": 1280,
           "height": 853
         },
         {
-          "file": "assets/stories/cv-windows-2020.webp",
-          "width": 2020,
-          "height": 1347
+          "file": "assets/stories/cv-windows-retouched-20261220-1536.webp",
+          "width": 1536,
+          "height": 1024
         }
       ],
       "alt": "The view back to the shop windows across the completed dining room and central table.",
