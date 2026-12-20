@@ -1,0 +1,109 @@
+// Optional local browser checks. See docs/COUNTER-WALKTHROUGHS.md.
+// No contact data leaves the test browser, even on a validation regression.
+import assert from 'node:assert/strict';
+import { publicEdition } from '../site/render.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const base = process.env.SCROLL_BASE_URL || 'http://127.0.0.1:4317/';
+assert(['127.0.0.1','localhost'].includes(new URL(base).hostname));
+const browser = await chromium.launch({headless:true, args:['--enable-gpu'],
+  ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {})});
+const homes = publicEdition.filter(p=>p.category==='residential');
+const businesses = publicEdition.filter(p=>p.category!=='residential');
+const errors=[];
+async function check(viewport) {
+  const context = await browser.newContext({viewport,hasTouch:viewport.width<700,reducedMotion:'reduce'});
+  await context.route('**/*', route => {
+    const req=route.request();
+    if(req.method()!=='GET')errors.push('Unexpected submission');
+    return req.method()==='GET' && req.url().startsWith(base) ? route.continue() : route.abort();
+  });
+  const page=await context.newPage();
+  page.setDefaultTimeout(7000);
+  page.on('pageerror',err=>errors.push(err.message));
+  const $=s=>page.locator(s);
+  const go=async path=>{
+    await page.goto(base+path);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width,path+' overflow');
+  };
+  const archive=async()=>{
+    await go('work.html');
+    await page.waitForSelector('.work-grid .card a[href*="from=all"]');
+  };
+  const listed=async expected=>assert.deepEqual(
+    await $('.work-grid .card:visible').evaluateAll(rows=>rows.map(s=>s.dataset.key)),expected.map(p=>p.slug));
+  await archive();
+  await listed(businesses.concat(homes));
+  await $('[data-view=list]').click();
+  await listed(businesses.concat(homes));
+  await $('[data-filter=residential]').click();
+  await listed(homes);
+  assert.equal(await $('.sector:visible').getAttribute('data-sector'),'residential');
+  await $('[data-view=immersive]').click();
+  await $('.reel .plate.current[data-key="'+homes[0].slug+'"]').waitFor();
+  await $('.reel').press('End');
+  await $('.reel .plate.current[data-key="'+homes.at(-1).slug+'"]').waitFor();
+  await $('.archive-toggle').click();
+  await $('[data-filter=all]').click();
+  await $('#archive-location').selectOption({label:'Windsor, Ontario'});
+  await listed(businesses.filter(p=>p.location==='Windsor, Ontario'));
+  await $('.archive-fields [data-reset-filters]').click();
+  await listed(businesses.concat(homes));
+  await $('.card[data-key=atithi] .study-link').click();
+  await $('.light-model').waitFor();
+  const range=$('.light-scrub input');
+  assert.equal(await range.inputValue(),'50');
+  await $('[data-pair="0"]').click();
+  assert.equal(await range.inputValue(),'0');
+  await range.press('End');
+  assert.equal(await $('#room-detail').getAttribute('aria-hidden'),'false');
+  await $('[data-pair="0.5"]').click();
+  assert.equal(await $('.light-model').getAttribute('aria-hidden'),'false');
+  const box=await $('.light-stage').boundingBox();
+  await page.mouse.move(box.x+box.width*.33,box.y+box.height*.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.58,box.y+box.height*.5,{steps:7});
+  await page.mouse.up();
+  assert(+(await range.inputValue())>70);
+  console.log('PASS',viewport.width,'project order, views, filters, Atithi comparison and drag');
+
+  await archive();
+  await $('.card[data-key=jimmy-johns] .study-link').click();
+  await $('.study canvas').waitFor();
+  assert.equal(await $('.slide.active').getAttribute('data-counter'),'jimmy-johns');
+  await $('.project-call').click();
+  await $('#call-time').waitFor();
+  assert.match(await $('#reference').inputValue(),/Jimmy John/);
+  assert.equal(await $('#contact-method').inputValue(),'Phone');
+  assert.equal(await $('#contact-phone').evaluate(e=>e.required),true);
+  await $('#name').fill('Local test');
+  await $('#reply').fill('test@example.invalid');
+  await $('#idea').fill('Counter layout');
+  await $('#consent').check();
+  await $('.enquiry .action').click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'contact-phone');
+  await $('#contact-phone').fill('416-555-0100');
+  await $('#call-time').fill('Wednesday afternoon');
+  const data=()=>$('.enquiry').evaluate(form=>Object.fromEntries(new FormData(form)));
+  const values=await data();
+  assert.equal(values['entry.409306845'],'416-555-0100');
+  assert.equal(values['entry.1404432297'],'Phone');
+  assert.match(values['entry.442279960'],/Counter layout[\s\S]+Jimmy John[\s\S]+Wednesday afternoon/);
+  assert(!page.url().includes('555-0100'));
+  await $('#contact-method').selectOption('Email');
+  assert(await $('#call-window').isHidden());
+  assert.equal(await $('#contact-phone').evaluate(e=>e.required),false);
+  assert(!(await data())['entry.442279960'].includes('Wednesday'));
+  await go('start.html?service=preconstruction');
+  assert.equal(await $('#contact-method').inputValue(),'Email');
+  assert((await data())['entry.442279960'].includes('Design & preconstruction'));
+  await go('');
+  await $('.call-link').click();
+  await $('#call-time').waitFor();
+  assert.equal(await $('#reference').inputValue(),'');
+  console.log('PASS',viewport.width,'call invitation, phone validation, reference, time and email option');
+  await context.close();
+}
+try {
+  for(const [width,height] of [[1440,900],[390,844]])await check({width,height});
+  assert.deepEqual(errors,[]);
+} finally { await browser.close(); }

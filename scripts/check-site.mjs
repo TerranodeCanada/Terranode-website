@@ -55,7 +55,7 @@ for (const [file, html] of Object.entries(pages)) {
     || project?.photos.find(item=>item.id===project.coverId);
   const service = [overview,...serviceList].find(entry=>file===entry.id+'.html');
   const card = service && serviceShare(service,catalogSeed);
-  const share = card ? card.file : file === 'about.html' ? 'assets/people/together-1280.webp'
+  const share = card ? card.file : file === 'about.html' ? 'assets/rooms/founders-1280.webp'
     : picture ? (picture.variants.find(v => v.width >= 1280) ?? picture.variants.at(-1)).file : shareImage;
   assert.ok(existsSync(resolve(dist, share)), file + ' share image exists');
   assert.ok(html.includes('property="og:image" content="https://terranode.ca/'+share+'"'), file + ' Open Graph photograph');
@@ -128,7 +128,7 @@ for(const project of catalogSeed) {
   for(const photo of project.photos.filter(p=>p.state==='cleared')) assert.ok(photos.has(photo.id),project.slug+' photograph '+photo.id);
 }
 const teamPhotos = {
-  'about.html': ['dipesh','manjil','together'], 'index.html': ['conversation'],
+  'about.html': ['dipesh','manjil','conversation'], 'index.html': ['together'],
   'services.html': [], 'preconstruction.html': ['level'],
   'change-request.html': ['two-helmets'], 'trade-partner.html': ['tools'],
   'team.html': ['welcome'], 'start.html': ['enquiry']
@@ -146,7 +146,7 @@ for (const [file, expected] of Object.entries(teamPhotos)) {
 }
 for (const [file, html] of Object.entries(pages)) {
   assert.doesNotMatch(html, /assets\/rooms\/(talk|sticker|drawings)-|assets\/people\/(conversation|enquiry)-|photos\.google\.com/, 'No superseded team shots or private album links');
-  if (file === 'index.html' || file === 'start.html') {
+  if (file === 'about.html' || file === 'start.html') {
     for (const width of [540, 860, 1280, 1680, 1800]) {
       assert.ok(html.includes('assets/rooms/founders-' + width + '.webp ' + width + 'w'), file + ' uses the founders with the floor plan at ' + width);
     }
@@ -262,7 +262,9 @@ if(illustrated.length) {
       assert.ok(opening.includes('data-shot="'+study.shot+'" data-counter="'+key+'"'),key+' model and hero photo');
     }
   }
-  if(catalogSeed.some(p=>p.placement!=='hero')) assert.ok(homepage.includes('Selected <em>projects.'));
+  if(catalogSeed.some(p=>p.placement==='selected' && p.category!=='residential')) assert.ok(homepage.includes('Commercial <em>projects.'));
+  assert.ok(homepage.includes('class="solid call-link" href="start.html?call=1"'));
+  assert.ok(pages['start.html'].includes('id="call-time"'));
 } else {
   assert.ok(homepage.includes('Design and construction in Ontario'));
   assert.equal(opening,'');
@@ -276,6 +278,7 @@ if(homepage.includes('data-pair=')) {
   for(const [i,view] of ['room-wide','room-detail'].entries()) {
     assert.ok(homepage.includes('id="'+view+'"') && homepage.includes('data-pair="'+i+'"'));
   }
+  assert.ok(homepage.includes('light-panel.js?') && homepage.includes('class="light-study"'));
   assert.ok(homepage.includes('aria-pressed="true"') && homepage.includes('aria-pressed="false"'));
 }
 const closing = homepage.slice(homepage.indexOf('id="begin"'));
@@ -288,6 +291,24 @@ assert.ok(about.includes('<em class="amp">&amp;</em>'), 'Signature ampersand');
 assert.equal((about.match(/<details class="founder /g)||[]).length,2);
 assert.equal((about.match(/<details name="kind"/g)||[]).length,3);
 const serviceIndex = JSON.parse(readFileSync(resolve(dist,'portfolio-index.json'),'utf8'));
+// HTML, immersive controls, accessibility metadata and previous/next navigation
+// all follow the same publisher-defined order within each sector.
+const commercial = catalogSeed.filter(p=>p.category!=='residential');
+const homes = catalogSeed.filter(p=>p.category==='residential');
+const order = commercial.concat(homes).map(p=>p.slug);
+const keys = (html,pattern) => Array.from(html.matchAll(pattern),m=>m[1]);
+assert.deepEqual(serviceIndex.map(p=>p.slug), order);
+assert.deepEqual(keys(work,/<article class="plate[^"]*" data-key="([^"]+)"/g), order);
+assert.deepEqual(keys(work,/<article class="card" data-key="([^"]+)"/g), order);
+assert.deepEqual(keys(pages['start.html'],/<option [^>]*data-id="([^"]+)"/g), order);
+const workGraph=JSON.parse(work.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+const list=workGraph['@graph'].find(n=>n.mainEntity?.['@type']==='ItemList')?.mainEntity;
+assert.deepEqual(list.itemListElement.map(p=>p.url),order.map(key=>'https://terranode.ca/'+key+'.html'));
+const selectedKeys=keys(homepage,/<article class="card" data-key="([^"]+)"/g);
+assert.deepEqual(selectedKeys, selectedKeys.filter(key=>commercial.some(p=>p.slug===key)).concat(selectedKeys.filter(key=>homes.some(p=>p.slug===key))));
+if(commercial.length&&homes.length){
+  assert.ok(work.indexOf('data-sector="commercial"')<work.indexOf('data-sector="residential"'));
+}
 const serviceCards = new Set();
 for (const service of [overview,...serviceList]) {
   const file = service.id+'.html';
@@ -584,7 +605,7 @@ function checkAssetBudget(directory) {
   }
 }
 checkAssetBudget(resolve(dist, 'assets'));
-for (const file of ['rooms.js', 'services.js', 'becoming.js', 'walkthrough.js', 'walkthrough-material.js', 'counter-view.js', 'counter.js', 'counter-studies.js', 'counter-kit.js', 'counter-fittings.js', 'counter-windsor.js', 'counter-etobicoke.js', 'counter-camera.js', 'counter-player.js', 'windsor-film.js', 'etobicoke-film.js', 'about.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
+for (const file of ['rooms.js', 'services.js', 'becoming.js', 'light-panel.js', 'portfolio.js', 'walkthrough.js', 'walkthrough-material.js', 'counter-view.js', 'counter.js', 'counter-studies.js', 'counter-kit.js', 'counter-fittings.js', 'counter-windsor.js', 'counter-etobicoke.js', 'counter-camera.js', 'counter-player.js', 'windsor-film.js', 'etobicoke-film.js', 'about.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
   execFileSync(process.execPath, ['--check', resolve(dist, file)]);
 }
 const sourceBytes = ['index.html', 'rooms.css', 'rooms.js', 'measurement.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);

@@ -38,10 +38,11 @@ function studioPreviewMarkup(project,projects,place){
   ${cut(render,'function image','function section')}
   ${cut(render,'function homeOpener','function related')}
   if(place==='home'){
-    const group=name=>projects.filter(p=>p.placement===name).sort((a,b)=>a.rank-b.rank);
-    return homeOpener(group('hero').length?group('hero'):[projects[0]])+selection(group('selected'))+residential(group('residential')[0]);
+    const group=name=>projects.filter(p=>p.placement===name).sort((a,b)=>commercialFirst(a,b)||a.rank-b.rank);
+    const picks=group('selected');
+    return homeOpener(group('hero').length?group('hero'):[projects[0]])+selection(picks.filter(p=>sector(p)==='commercial'))+selection(group('residential').concat(picks.filter(p=>sector(p)==='residential')),false,true);
   }
-  if(place==='portfolio')return '<div class="work-grid inset">'+projects.map(p=>projectCard(p,'50vw')).join('')+'</div>';
+  if(place==='portfolio')return '<div class="work-grid inset">'+workGrid(projects,new Map())+'</div>';
   return gallery(project);
 }
 `;

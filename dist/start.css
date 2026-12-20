@@ -95,3 +95,24 @@
 @media (max-width:700px) and (max-height:600px) {
   .invitation .frame { aspect-ratio: 1.12; }
 }
+
+/* Keep the form above the photograph when a visitor arrives from the call link. */
+.callback .enquiry{gap:1rem}
+.callback .intake{margin-top:clamp(1.25rem,3.2vw,5rem)}
+.callback .field-row{gap:1rem}
+.callback .field{gap:.42rem}
+.callback details summary{padding-block:.8rem}
+.callback .welcome-note{max-width:42ch}
+.callback .action{cursor:pointer}
+@media(max-width:700px){
+  .callback .invitation figure{order:2;margin-top:1.5rem}
+  .callback .contact-links{order:3}
+  .callback .intake{gap:.9rem}
+  .callback .enquiry{gap:.95rem}
+  .callback .form-shortcut{display:none}
+  .callback .intake .field-row:has(#contact-method){grid-template-columns:1fr 1.4fr;gap:.75rem}
+  .callback label span{display:block;margin:0;font-size:.8rem}
+  .callback .field label span{display:inline;margin-left:.35em}
+  .callback .field-row label span{display:none}
+  .callback .consent span{font-size:.9rem}
+}
