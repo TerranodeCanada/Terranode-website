@@ -1,0 +1,595 @@
+{
+  "slug": "atithi",
+  "storyLayout": "atithi",
+  "storyType": "Restaurant renovation",
+  "scope": "Interior detailing, furniture layout, lighting and kitchen infrastructure.",
+  "headline": "Built around",
+  "emphasis": "the guest.",
+  "narrative": "The new service counter leaves a clear route through the dining room. Timber panels and high booth backs lend definition to the tables along the wall, while a backlit artwork marks the window seat.",
+  "seo": {
+    "title": "Atithi · Scarborough | Restaurant renovation | Terranode",
+    "description": "Follow Terranode’s renovation of Atithi, from the original dining room to the green-tiled service counter, new banquettes and glowing window lightbox.",
+    "share": "room-35a8ecb5097a"
+  },
+  "photos": [
+    {
+      "id": "at-original-aisle",
+      "alt": "Small tables and cream pendant lights follow the ochre wall towards the front doors.",
+      "caption": "The original dining aisle, looking back to the entrance.",
+      "state": "cleared",
+      "desktop": [
+        53,
+        50
+      ],
+      "mobile": [
+        31,
+        50
+      ],
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "chapter": "Before the renovation",
+      "variants": [
+        {
+          "width": 160,
+          "height": 120,
+          "file": "assets/stories/at-original-aisle-160.webp"
+        },
+        {
+          "width": 540,
+          "height": 405,
+          "file": "assets/stories/at-original-aisle-540.webp"
+        },
+        {
+          "width": 860,
+          "height": 645,
+          "file": "assets/stories/at-original-aisle-860.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "assets/stories/at-original-aisle-1280.webp"
+        },
+        {
+          "width": 1920,
+          "height": 1440,
+          "file": "assets/stories/at-original-aisle-1920.webp"
+        }
+      ]
+    },
+    {
+      "id": "room-edb1d0a0c03c",
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/room-edb1d0a0c03c-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-edb1d0a0c03c-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-edb1d0a0c03c-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-edb1d0a0c03c-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-edb1d0a0c03c-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ],
+      "alt": "Tables and pendant lights line the former restaurant’s ochre wall.",
+      "caption": "The ochre wall and the original tables by the window.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Before the renovation"
+    },
+    {
+      "id": "at-counter-frame",
+      "alt": "Timber counter frames sit on the bare floor below an open ceiling grid.",
+      "caption": "The counter footprint and the open ceiling during construction.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        48
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "originalWidth": 1575,
+      "originalHeight": 2100,
+      "chapter": "Opening up the room",
+      "variants": [
+        {
+          "width": 160,
+          "height": 214,
+          "file": "assets/stories/at-counter-frame-160.webp"
+        },
+        {
+          "width": 540,
+          "height": 720,
+          "file": "assets/stories/at-counter-frame-540.webp"
+        },
+        {
+          "width": 860,
+          "height": 1147,
+          "file": "assets/stories/at-counter-frame-860.webp"
+        },
+        {
+          "width": 1280,
+          "height": 1707,
+          "file": "assets/stories/at-counter-frame-1280.webp"
+        },
+        {
+          "width": 1575,
+          "height": 2100,
+          "file": "assets/stories/at-counter-frame-1575.webp"
+        }
+      ]
+    },
+    {
+      "id": "room-0853572e8b56",
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/room-0853572e8b56-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-0853572e8b56-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-0853572e8b56-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-0853572e8b56-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-0853572e8b56-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ],
+      "alt": "A new counter stands beneath spotlights opposite the front windows.",
+      "caption": "The counter top in place while the rest of the front room was being finished.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Opening up the room"
+    },
+    {
+      "id": "at-window-wall",
+      "alt": "A blank wall above the high-backed window seat before the lightbox was installed.",
+      "caption": "The window wall before the panel was mounted.",
+      "state": "cleared",
+      "desktop": [
+        52,
+        47
+      ],
+      "mobile": [
+        52,
+        47
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "chapter": "The window lightbox",
+      "variants": [
+        {
+          "width": 160,
+          "height": 120,
+          "file": "assets/stories/at-window-wall-160.webp"
+        },
+        {
+          "width": 540,
+          "height": 405,
+          "file": "assets/stories/at-window-wall-540.webp"
+        },
+        {
+          "width": 860,
+          "height": 645,
+          "file": "assets/stories/at-window-wall-860.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "assets/stories/at-window-wall-1280.webp"
+        },
+        {
+          "width": 1920,
+          "height": 1440,
+          "file": "assets/stories/at-window-wall-1920.webp"
+        }
+      ]
+    },
+    {
+      "id": "room-ff9dbbed6668",
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/room-e49db33af718-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-e49db33af718-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-e49db33af718-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-e49db33af718-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-e49db33af718-2000.webp",
+          "width": 2000,
+          "height": 1500
+        },
+        {
+          "file": "assets/atelier/lights-e49db33af718-2520.avif",
+          "width": 2520,
+          "height": 1890
+        }
+      ],
+      "alt": "Two ladders flank an exposed grid of LED lights above two canvas-covered booths at Atithi in Scarborough.",
+      "caption": "The exposed LED grid during the lighting test.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "The window lightbox",
+      "compare": "before"
+    },
+    {
+      "id": "at-printed-panel",
+      "alt": "A close view of the illuminated dancer artwork, edged in gold above the window bench.",
+      "caption": "The face of the installed lightbox.",
+      "state": "cleared",
+      "desktop": [
+        52,
+        43
+      ],
+      "mobile": [
+        67,
+        46
+      ],
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "chapter": "The window lightbox",
+      "variants": [
+        {
+          "width": 160,
+          "height": 120,
+          "file": "assets/stories/at-printed-panel-160.webp"
+        },
+        {
+          "width": 540,
+          "height": 405,
+          "file": "assets/stories/at-printed-panel-540.webp"
+        },
+        {
+          "width": 860,
+          "height": 645,
+          "file": "assets/stories/at-printed-panel-860.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "assets/stories/at-printed-panel-1280.webp"
+        },
+        {
+          "width": 1920,
+          "height": 1440,
+          "file": "assets/stories/at-printed-panel-1920.webp"
+        }
+      ]
+    },
+    {
+      "id": "room-35a8ecb5097a",
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/room-c8fc5e0100fe-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-c8fc5e0100fe-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-c8fc5e0100fe-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-c8fc5e0100fe-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-c8fc5e0100fe-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ],
+      "alt": "Atithi’s illuminated dancer panel hangs above a black banquette and a window table set for four.",
+      "caption": "The finished artwork above a table set for four.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "The window lightbox",
+      "compare": "after"
+    },
+    {
+      "id": "at-service-aisle",
+      "alt": "The long dining aisle runs between timber-lined booth seating and a lit service counter with green tile.",
+      "caption": "The finished aisle between the booths and the cart.",
+      "state": "cleared",
+      "desktop": [
+        54,
+        46
+      ],
+      "mobile": [
+        60,
+        52
+      ],
+      "originalWidth": 5934,
+      "originalHeight": 3956,
+      "chapter": "The finished restaurant",
+      "variants": [
+        {
+          "width": 160,
+          "height": 107,
+          "file": "assets/stories/at-service-aisle-160.webp"
+        },
+        {
+          "width": 540,
+          "height": 360,
+          "file": "assets/stories/at-service-aisle-540.webp"
+        },
+        {
+          "width": 860,
+          "height": 574,
+          "file": "assets/stories/at-service-aisle-860.webp"
+        },
+        {
+          "width": 1280,
+          "height": 853,
+          "file": "assets/stories/at-service-aisle-1280.webp"
+        },
+        {
+          "width": 1920,
+          "height": 1280,
+          "file": "assets/stories/at-service-aisle-1920.webp"
+        }
+      ]
+    },
+    {
+      "id": "tile",
+      "alt": "Green glazed tiles and the wooden wheel on the Atithi service counter.",
+      "caption": "Glazed green tile and the timber wheel at the service cart.",
+      "state": "cleared",
+      "desktop": [
+        57,
+        61
+      ],
+      "mobile": [
+        57,
+        61
+      ],
+      "originalWidth": 3720,
+      "originalHeight": 2480,
+      "variants": [
+        {
+          "file": "assets/rooms/tile-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/rooms/tile-540.webp",
+          "width": 540
+        },
+        {
+          "file": "assets/rooms/tile-860.webp",
+          "width": 860
+        },
+        {
+          "file": "assets/rooms/tile-1280.webp",
+          "width": 1280
+        },
+        {
+          "file": "assets/rooms/tile-1680.webp",
+          "width": 1680
+        },
+        {
+          "file": "assets/rooms/tile-1800.webp",
+          "width": 1800
+        }
+      ],
+      "chapter": "The finished restaurant"
+    },
+    {
+      "id": "booths",
+      "alt": "Black high-backed booths beside the timber wall at Atithi.",
+      "caption": "High backs divide the tables along the timber wall.",
+      "state": "cleared",
+      "desktop": [
+        53,
+        52
+      ],
+      "mobile": [
+        53,
+        52
+      ],
+      "originalWidth": 3744,
+      "originalHeight": 2496,
+      "variants": [
+        {
+          "file": "assets/rooms/booths-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/rooms/booths-540.webp",
+          "width": 540
+        },
+        {
+          "file": "assets/rooms/booths-860.webp",
+          "width": 860
+        },
+        {
+          "file": "assets/rooms/booths-1280.webp",
+          "width": 1280
+        },
+        {
+          "file": "assets/rooms/booths-1680.webp",
+          "width": 1680
+        },
+        {
+          "file": "assets/rooms/booths-2400.webp",
+          "width": 2400
+        }
+      ],
+      "chapter": "The finished restaurant"
+    },
+    {
+      "id": "at-booth-detail",
+      "alt": "A long food illustration runs above timber panelling and black upholstered booth backs.",
+      "caption": "Timber panelling ties together the seating along the wall.",
+      "state": "cleared",
+      "desktop": [
+        51,
+        55
+      ],
+      "mobile": [
+        47,
+        55
+      ],
+      "originalWidth": 6000,
+      "originalHeight": 4000,
+      "chapter": "The finished restaurant",
+      "variants": [
+        {
+          "width": 160,
+          "height": 107,
+          "file": "assets/stories/at-booth-detail-160.webp"
+        },
+        {
+          "width": 540,
+          "height": 360,
+          "file": "assets/stories/at-booth-detail-540.webp"
+        },
+        {
+          "width": 860,
+          "height": 573,
+          "file": "assets/stories/at-booth-detail-860.webp"
+        },
+        {
+          "width": 1280,
+          "height": 853,
+          "file": "assets/stories/at-booth-detail-1280.webp"
+        },
+        {
+          "width": 1920,
+          "height": 1280,
+          "file": "assets/stories/at-booth-detail-1920.webp"
+        }
+      ]
+    },
+    {
+      "id": "door",
+      "alt": "A row of timber tables leads towards the glazed entrance of Atithi.",
+      "caption": "The aisle between the counter and the booths, looking towards the front doors.",
+      "state": "cleared",
+      "desktop": [
+        56,
+        48
+      ],
+      "mobile": [
+        56,
+        48
+      ],
+      "originalWidth": 5933,
+      "originalHeight": 3955,
+      "variants": [
+        {
+          "file": "assets/rooms/door-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/rooms/door-540.webp",
+          "width": 540
+        },
+        {
+          "file": "assets/rooms/door-860.webp",
+          "width": 860
+        },
+        {
+          "file": "assets/rooms/door-1280.webp",
+          "width": 1280
+        },
+        {
+          "file": "assets/rooms/door-1680.webp",
+          "width": 1680
+        },
+        {
+          "file": "assets/rooms/door-2400.webp",
+          "width": 2400
+        }
+      ],
+      "chapter": "The finished restaurant"
+    }
+  ]
+}
