@@ -12,6 +12,7 @@ import { jayStory } from './jay-windsor.mjs';
 import { chicknvilleStory } from './chicknville.mjs';
 import { londonStory } from './london.mjs';
 import { atithiHero, atithiHeroSizes, atithiStory } from './atithi.mjs';
+import { spiceEdition, spiceHeroSizes, spiceStory } from './spice-bar.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
 export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
@@ -27,6 +28,7 @@ function readPublicEdition() {
   const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
   return projects.map(project => {
+    if (project.slug === 'spice-bar' && !project.storyLayout) return spiceEdition(project);
     const story = stories.find(record => record.slug === project.slug);
     if (!story || (project.storyLayout && !(project.slug === 'jimmy-johns' && project.storyLayout === 'windsor'))) return project;
     const page = { ...project, ...story };
@@ -165,6 +167,7 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
     ['chicknville','jayWindsor','royalRouge','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
     project.storyLayout === 'markham' ? count + ' views · 3D study' :
     project.storyLayout === 'atithi' ? count + ' photos · Lightbox study' :
+    project.storyLayout === 'spiceBar' ? count + ' photos · 3D studio' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
   const title = city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
@@ -237,6 +240,7 @@ function workReel(projects) {
 function chapterGallery(project, services) {
   const photos = photoList(project);
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'spiceBar') return spiceStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'atithi') return atithiStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'jimmy') return jimmyStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'pickering') {
@@ -372,6 +376,7 @@ function projectMetadata(html, project, templateSlug) {
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
     if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
+    else if (project.storyLayout === 'spiceBar') html = preload(html, ordered[0], spiceHeroSizes);
     else if (['jayWindsor','royalRouge','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
     else if (project.storyLayout === 'chicknville') html = preload(html,ordered[2],'(max-width:700px) 100vw, 60vw');
     else if (['london','markham'].includes(project.storyLayout)) html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
@@ -532,7 +537,11 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- chicknville-assets -->[\s\S]*?<!-- \/chicknville-assets -->/g, '')
       .replace(/<!-- markham-assets -->[\s\S]*?<!-- \/markham-assets -->/g, '')
       .replace(/<!-- london-assets -->[\s\S]*?<!-- \/london-assets -->/g, '')
-      .replace(/<!-- atithi-assets -->[\s\S]*?<!-- \/atithi-assets -->/g, '');
+      .replace(/<!-- atithi-assets -->[\s\S]*?<!-- \/atithi-assets -->/g, '')
+      .replace(/<!-- spice-assets -->[\s\S]*?<!-- \/spice-assets -->/g, '');
+    if (project.storyLayout === 'spiceBar') {
+      html = html.replace('</head>', '<!-- spice-assets --><link rel="stylesheet" href="spice-bar.css?v=1"><script type="module" src="spice-bar.js?v=1"></script><!-- /spice-assets --></head>');
+    }
     if (project.storyLayout === 'atithi') {
       if (project.slug !== 'atithi') throw new Error('The window lightbox study belongs to Atithi.');
       const assets = '<!-- atithi-assets --><link rel="stylesheet" href="light-panel.css?v=1"><link rel="stylesheet" href="atithi.css?v=2"><script type="module" src="light-panel.js?v=2"></script><script type="module" src="atithi.js?v=1"></script><!-- /atithi-assets -->';
