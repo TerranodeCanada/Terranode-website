@@ -15,26 +15,26 @@
       "view": "room",
       "chapter": "After · 16 Nov 2024",
       "id": "jb-room",
-      "originalWidth": 6000,
-      "originalHeight": 4000,
+      "originalWidth": 1536,
+      "originalHeight": 1024,
       "variants": [
         {
-          "file": "assets/stories/jb-room-500.webp",
+          "file": "assets/stories/jb-room-open-500.webp",
           "width": 500,
           "height": 333
         },
         {
-          "file": "assets/stories/jb-room-860.webp",
+          "file": "assets/stories/jb-room-open-860.webp",
           "width": 860,
           "height": 573
         },
         {
-          "file": "assets/stories/jb-room-1280.webp",
+          "file": "assets/stories/jb-room-open-1280.webp",
           "width": 1280,
           "height": 853
         },
         {
-          "file": "assets/stories/jb-room-2560.webp",
+          "file": "assets/stories/jb-room-open-2560.webp",
           "width": 2560,
           "height": 1707
         }
@@ -595,36 +595,36 @@
         61,
         52
       ],
-      "originalWidth": 6000,
-      "originalHeight": 4000,
+      "originalWidth": 1536,
+      "originalHeight": 1024,
       "variants": [
         {
-          "file": "assets/rooms/leaves-160.webp",
+          "file": "assets/rooms/leaves-open-160.webp",
           "width": 160,
           "height": 107
         },
         {
-          "file": "assets/rooms/leaves-540.webp",
+          "file": "assets/rooms/leaves-open-540.webp",
           "width": 540
         },
         {
-          "file": "assets/rooms/leaves-860.webp",
+          "file": "assets/rooms/leaves-open-860.webp",
           "width": 860
         },
         {
-          "file": "assets/rooms/leaves-1280.webp",
+          "file": "assets/rooms/leaves-open-1280.webp",
           "width": 1280
         },
         {
-          "file": "assets/rooms/leaves-1680.webp",
+          "file": "assets/rooms/leaves-open-1680.webp",
           "width": 1680
         },
         {
-          "file": "assets/rooms/leaves-2400.webp",
+          "file": "assets/rooms/leaves-open-2400.webp",
           "width": 2400
         },
         {
-          "file": "assets/atelier/garden-3200.avif",
+          "file": "assets/atelier/garden-open-3200.avif",
           "width": 3200,
           "height": 2133
         }
@@ -765,32 +765,32 @@
         56,
         28
       ],
-      "originalWidth": 6000,
-      "originalHeight": 4000,
+      "originalWidth": 1536,
+      "originalHeight": 1024,
       "variants": [
         {
-          "file": "assets/rooms/stripes-160.webp",
+          "file": "assets/rooms/stripes-open-160.webp",
           "width": 160,
           "height": 107
         },
         {
-          "file": "assets/rooms/stripes-540.webp",
+          "file": "assets/rooms/stripes-open-540.webp",
           "width": 540
         },
         {
-          "file": "assets/rooms/stripes-860.webp",
+          "file": "assets/rooms/stripes-open-860.webp",
           "width": 860
         },
         {
-          "file": "assets/rooms/stripes-1280.webp",
+          "file": "assets/rooms/stripes-open-1280.webp",
           "width": 1280
         },
         {
-          "file": "assets/rooms/stripes-1680.webp",
+          "file": "assets/rooms/stripes-open-1680.webp",
           "width": 1680
         },
         {
-          "file": "assets/rooms/stripes-2400.webp",
+          "file": "assets/rooms/stripes-open-2400.webp",
           "width": 2400
         }
       ],
