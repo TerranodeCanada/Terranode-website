@@ -37,6 +37,14 @@ Choose **Explore in 3D** on the Etobicoke photo. In a 12-second shot, the ceilin
 - `dist/counter-view.js` owns controls and cancels the previous rendering session when a photo changes. `dist/counter.js` builds London and loads the Windsor and Etobicoke assemblies on demand. Each model runs in a worker where supported, with a local WebGL path and a static fallback.
 - A different photo requires a matching projection, screen coordinates, camera framing and poster. The menu graphics come from the selected photograph.
 
+## Projects and contact
+
+- `site/render.mjs` groups projects by sector, keeping the editorial order within each group. Regenerate with `node site/render.mjs`. The gallery, index and immersive view share that order.
+- Open `/#approach` to try Atithi’s light panel. Drag the slider or choose Before, Layers and After. The middle view in `dist/light-panel.js` illustrates how the light spreads behind the artwork. The two end views are site photos. If changing a photo, check the artwork alignment at both ends of the slider.
+- `start.html?call=1` selects Phone. When present, the project reference and preferred call time travel with the existing enquiry. The team confirms availability separately.
+
 ## Verification
 
 Run `npm run check` for the repository checks. With the local server running and Playwright available, run `node scripts/check-home-scroll.mjs`. Set `CHROME_PATH` for an installed Chromium browser, `PLAYWRIGHT_MODULE` for an external Playwright module, and `SCROLL_BASE_URL` for a different local port. The browser tests cover all three tours, both timelines, replay and inspection points, interruption, rapid selection, zoom, kitchen and assembly controls, reduced motion, graphics loss and static fallbacks.
+
+Run `SCROLL_BASE_URL=http://127.0.0.1:4528/ node scripts/check-project-flow.mjs` with the same browser settings, changing the port to match the local server. This checks ordering, filters, the light panel and the call request on desktop and phone. The test blocks submissions and external requests.

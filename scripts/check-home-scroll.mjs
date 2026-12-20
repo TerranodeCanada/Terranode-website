@@ -18,7 +18,8 @@ const projects = [
 async function checkSlide(page,[key,name,city,poster],still=false) {
   assert.equal(await page.locator('.slide.active').getAttribute('data-counter'),key);
   assert.equal(await page.locator('.location a:visible').getAttribute('href'),key+'.html');
-  assert.equal(await page.locator('.study-copy a').getAttribute('href'),key+'.html');
+  assert.equal(await page.locator('.project-story').getAttribute('href'),key+'.html');
+  assert.equal(await page.locator('.study-copy .project-call').getAttribute('href'),'start.html?call=1&project='+key);
   assert.ok((await page.locator('.study-copy .label').innerText()).toLowerCase().includes(city.toLowerCase()));
   assert.equal(await page.locator('.model-still').getAttribute('src'),'assets/atelier/'+poster+'.webp');
   await page.locator('.model-still').evaluate(image=>image.decode());

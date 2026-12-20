@@ -6,38 +6,62 @@ import { studies } from './counter-studies.js?v=2';
   if (!sequence) return;
   const hero = sequence.querySelector('.hero');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let serial = 0;
-  let turns = [];
-  hero.addEventListener('roomturn', async ({detail:{from,to,n}}) => {
-    const turn = ++serial;
-    turns.forEach(a => a.cancel());
-    hero.querySelectorAll('.slide').forEach(s => s.style.removeProperty('opacity'));
-    sequence.classList.remove('changing');
+  let displayed = hero.querySelector('.slide.active');
+  const opener = hero.querySelector('.opener');
+  const left = img=>img.dataset.counter==='raju-omlet';
+  function present(img) {
+    displayed = img;
+    hero.classList.toggle('copy-left',left(img));
+  }
+  present(displayed);
+  let turns = [], serial = 0;
+  function settleTurn() {
+    ++serial;
+    turns.forEach(a=>a.cancel());
+    turns = [];
+    for (const image of hero.querySelectorAll('.slide')) image.style.removeProperty('opacity');
+  }
+  hero.addEventListener('roomturn', async ({detail:{to,n}}) => {
+    settleTurn();
+    const turn = serial, from = displayed;
     if (study) select(to);
-    if (motion.matches || !to.animate) return;
+    if (from===to || motion.matches || !to.animate) return present(to);
+    // Several taps can arrive before a network image decodes. Hold the last
+    // painted photograph until the final destination is ready.
     from.style.opacity = 1;
     to.style.opacity = 0;
-    try { await to.decode(); } catch { /* preserve the native image fallback */ }
+    try { await to.decode?.(); } catch { /* leave the browser's fallback available */ }
     if (turn !== serial) return;
+    const swap = left(from)!==left(to) && innerWidth>Math.max(760,innerHeight);
+    const fade = swap && opener.animate([{opacity:1},{opacity:0}],{duration:125,fill:'forwards'});
+    if (fade) {
+      turns.push(fade);
+      try { await fade.finished; } catch { return; }
+      if (turn !== serial) return;
+      fade.cancel();
+    }
     from.style.removeProperty('opacity');
     to.style.removeProperty('opacity');
-    if (hero.inert || (study && play)) return;
-    const flat = {transform:'translate3d(0,0,0) rotateY(0deg)', opacity:1};
-    const edge = d => ({transform:'translate3d('+d*85+'vw,0,-20vw) rotateY('+(-d*58)+'deg)',opacity:0});
-    const timing = {duration:850,easing:'cubic-bezier(.22,.72,.18,1)'};
-    sequence.classList.add('changing');
+    present(to);
+    if (hero.inert || (study && play) || motion.matches) return;
+    const flat = {transform:'none', opacity:1};
+    const edge = d => ({transform:`translate3d(${d*12}%,0,-4vw) rotateY(${-d*9}deg)`,opacity:0});
+    const timing = {duration:730,easing:'cubic-bezier(.28,.7,.24,1)'};
     turns = [from.animate([flat,edge(-n)],timing), to.animate([edge(n),flat],timing)];
-    turns[1].onfinish = () => {
-      if(turn === serial) sequence.classList.remove('changing');
-    };
+    if (swap) turns.push(opener.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],timing));
   });
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    let tilt;
     for (const card of document.querySelectorAll('.featured .card a')) {
       card.addEventListener('pointermove', e => {
         if (motion.matches) return;
-        const r = card.parentNode.getBoundingClientRect();
-        card.style.setProperty('--rx', (0.5-(e.clientY-r.top)/r.height)*4+'deg');
-        card.style.setProperty('--ry', ((e.clientX-r.left)/r.width-0.5)*5+'deg');
+        // Read geometry at most once per display frame.
+        cancelAnimationFrame(tilt);
+        tilt = requestAnimationFrame(()=>{
+          const r = card.parentNode.getBoundingClientRect();
+          card.style.setProperty('--rx', (0.5-(e.clientY-r.top)/r.height)*4+'deg');
+          card.style.setProperty('--ry', ((e.clientX-r.left)/r.width-0.5)*5+'deg');
+        });
       });
     }
   }
@@ -305,8 +329,8 @@ import { studies } from './counter-studies.js?v=2';
       if (pendingTour !== intent) return;
       pendingTour = null;
     }
-    turns.forEach(animation => animation.cancel());
-    sequence.classList.remove('changing');
+    settleTurn();
+    present(shot);
     if (measure) layout();
     if (!moving || motion.matches || event.detail===0 || value===1) return jumpToDetail();
     run();
@@ -432,7 +456,8 @@ import { studies } from './counter-studies.js?v=2';
     title.firstChild.nodeValue = info.title[0];
     title.querySelector('em').textContent = info.title[1];
     copy.querySelector('h2 + p').textContent = info.copy;
-    copy.querySelector('a').href = shot.dataset.counter+'.html';
+    copy.querySelector('.project-story').href = shot.dataset.counter+'.html';
+    copy.querySelector('.project-call').href = 'start.html?call=1&project='+shot.dataset.counter;
     still.getAnimations?.().forEach(animation=>animation.cancel());
     still.alt = info.name+' '+info.city+' in 3D. '+info.alt;
     still.src = info.poster;

@@ -129,7 +129,7 @@
   align-items: center;
   background: var(--panel);
 }
-.conversation .frame { aspect-ratio: 1.22; width: 100%; }
+.conversation .frame { aspect-ratio: 1.03; width: 100%; }
 .conversation-copy { padding: clamp(3rem, 5.25vw, 8rem) var(--g); }
 .conversation-copy .label { margin-bottom: 1.1rem; }
 .conversation-copy h2 + p { margin-top: 1.35rem; }
@@ -172,7 +172,7 @@
 }
 @media (max-width: 960px) {
   .conversation { grid-template-columns: 100%; }
-  .conversation .frame { aspect-ratio: 1.75; }
+  .conversation .frame { aspect-ratio: 1.1; max-width: 42rem; margin-inline:auto; }
   .conversation-copy { padding: 3.5rem var(--g); }
   .topic p { max-width: 60ch; }
   .hello-note p { line-height: 1.42; }
@@ -206,7 +206,7 @@
   .biography .position { margin-top: .6rem; }
   .hello-note { grid-row: 4; margin-top: 1.7rem; }
   .hello-note p { margin-top: 0; line-height: 1.52; max-width: 38ch; }
-  .conversation .frame { aspect-ratio: 1.34; }
+  .conversation .frame { aspect-ratio: 1.04; }
   .conversation-copy { padding-block: 2.9rem; }
   .direct { margin-block: 3.5rem; }
   .direct h2, .conversation h2 { font-size: clamp(2.75rem, 10vw, 4rem); }
