@@ -4178,52 +4178,52 @@
     "kind": "Restaurant fit-out",
     "location": "",
     "role": "Construction by Terranode",
-    "scope": "Storefront and interior fit-out with service counter and dining-room finishes.",
-    "headline": "From the old counter",
+    "scope": "Storefront, kitchen and dining room fit-out with a new timber service counter.",
+    "headline": "From the existing room",
     "emphasis": "to opening night.",
-    "narrative": "The original green counter gives way to vertical timber slats. They continue up the wall behind the dining tables. Outside, the illuminated lettering marks the entrance after dark.",
+    "narrative": "The original green counter and dark storefront set the starting point. Framing, kitchen work and vertical timber slats reveal the build in progress. At opening, the finished dining room glows behind the illuminated storefront.",
     "franchise": false,
-    "coverId": "web-915b17353d9a4c0da5fe4a46",
+    "coverId": "jabbar-9136",
     "placement": "selected",
     "rank": 6,
     "seo": {
       "title": "Jabbarbhai Biriyani | Restaurant fit-out | Terranode",
-      "description": "The original green counter gives way to vertical timber slats. They continue up the wall behind the dining tables. Outside, the illuminated lettering marks the entrance after dark.",
-      "share": "web-915b17353d9a4c0da5fe4a46"
+      "description": "Follow Jabbarbhai Biriyani from its original dining room through construction and fit-out to the finished restaurant.",
+      "share": "jabbar-9136"
     },
     "photos": [
       {
-        "id": "room-b390ad28c1dc",
-        "originalWidth": 4032,
-        "originalHeight": 3024,
+        "id": "jabbar-3824",
+        "originalWidth": 1448,
+        "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/room-b390ad28c1dc-160.webp",
+            "file": "assets/stories/jabbar-3824-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/room-b390ad28c1dc-540.webp",
+            "file": "assets/stories/jabbar-3824-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/room-b390ad28c1dc-860.webp",
+            "file": "assets/stories/jabbar-3824-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/room-b390ad28c1dc-1280.webp",
+            "file": "assets/stories/jabbar-3824-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/room-b390ad28c1dc-2000.webp",
-            "width": 2000,
-            "height": 1500
+            "file": "assets/stories/jabbar-3824-1448.jpg",
+            "width": 1448,
+            "height": 1086
           }
         ],
-        "alt": "A green counter stands between two windows under a dark ceiling in the original dining room.",
+        "alt": "The storefront before the restaurant fit-out, with its original dark fascia.",
         "caption": "",
         "desktop": [
           50,
@@ -4237,207 +4237,398 @@
         "chapter": "Before"
       },
       {
-        "id": "web-de44b1833cc138af1b7dd8a0",
-        "alt": "A dark storefront with a deep fascia is photographed in daylight.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "",
-        "state": "cleared",
+        "id": "jabbar-6304",
+        "originalWidth": 1448,
+        "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/published/jabbarbhai-biriyani-web-de44b1833cc138af1b7dd8a0-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-de44b1833cc138af1b7dd8a0-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-de44b1833cc138af1b7dd8a0-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-de44b1833cc138af1b7dd8a0-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Before"
-      },
-      {
-        "id": "web-53c9f52390c0f17abf606c38",
-        "alt": "Vertical wood-toned slats cover the counter face beneath a temporary work surface.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2048,
-        "originalHeight": 1536,
-        "caption": "",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-53c9f52390c0f17abf606c38-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-53c9f52390c0f17abf606c38-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-53c9f52390c0f17abf606c38-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-53c9f52390c0f17abf606c38-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Fit-out"
-      },
-      {
-        "id": "web-b6eec377b3edebcd507247d7",
-        "alt": "A partly finished restaurant counter sits in front of a slatted wall under track lights.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-b6eec377b3edebcd507247d7-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-b6eec377b3edebcd507247d7-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-b6eec377b3edebcd507247d7-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-b6eec377b3edebcd507247d7-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Fit-out"
-      },
-      {
-        "id": "web-71fd7379b71f50df7390d4c4",
-        "alt": "Dining tables, a service counter and blue balloons fill the occupied restaurant.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-71fd7379b71f50df7390d4c4-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-71fd7379b71f50df7390d4c4-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-71fd7379b71f50df7390d4c4-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/jabbarbhai-biriyani-web-71fd7379b71f50df7390d4c4-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Opening"
-      },
-      {
-        "id": "web-915b17353d9a4c0da5fe4a46",
-        "alt": "On a snowy evening, diners are visible through the windows of Jabbarbhai Biriyani beneath its turquoise and white sign.",
-        "desktop": [
-          52,
-          50
-        ],
-        "mobile": [
-          52,
-          50
-        ],
-        "originalWidth": 1672,
-        "originalHeight": 941,
-        "caption": "",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/stories/room-70cb1b2e841c-160.webp",
+            "file": "assets/stories/jabbar-6304-160.jpg",
             "width": 160,
-            "height": 90
+            "height": 120
           },
           {
-            "file": "assets/stories/room-70cb1b2e841c-540.webp",
+            "file": "assets/stories/jabbar-6304-540.jpg",
             "width": 540,
-            "height": 304
+            "height": 405
           },
           {
-            "file": "assets/stories/room-70cb1b2e841c-860.webp",
+            "file": "assets/stories/jabbar-6304-860.jpg",
             "width": 860,
-            "height": 484
+            "height": 645
           },
           {
-            "file": "assets/stories/room-70cb1b2e841c-1280.webp",
+            "file": "assets/stories/jabbar-6304-1280.jpg",
             "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/jabbar-6304-1448.jpg",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "alt": "The former dining room counter, with its green textured front and hanging planters.",
+        "caption": "",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "Before"
+      },
+      {
+        "id": "jabbar-6319",
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "variants": [
+          {
+            "file": "assets/stories/jabbar-6319-160.jpg",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/jabbar-6319-540.jpg",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/jabbar-6319-860.jpg",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/jabbar-6319-1280.jpg",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/jabbar-6319-1448.jpg",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "alt": "The existing kitchen before new finishes were installed.",
+        "caption": "",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "Before"
+      },
+      {
+        "id": "jabbar-6313",
+        "originalWidth": 1086,
+        "originalHeight": 1448,
+        "variants": [
+          {
+            "file": "assets/stories/jabbar-6313-160.jpg",
+            "width": 160,
+            "height": 213
+          },
+          {
+            "file": "assets/stories/jabbar-6313-540.jpg",
+            "width": 540,
             "height": 720
           },
           {
-            "file": "assets/stories/room-70cb1b2e841c-1672.webp",
-            "width": 1672,
-            "height": 941
+            "file": "assets/stories/jabbar-6313-860.jpg",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/jabbar-6313-1086.jpg",
+            "width": 1086,
+            "height": 1448
           }
         ],
+        "alt": "Exposed timber framing during the interior rebuild.",
+        "caption": "",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "Construction"
+      },
+      {
+        "id": "jabbar-7999",
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "variants": [
+          {
+            "file": "assets/stories/jabbar-7999-160.jpg",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/jabbar-7999-540.jpg",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/jabbar-7999-860.jpg",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/jabbar-7999-1280.jpg",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/jabbar-7999-1448.jpg",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "alt": "Kitchen wall panels and services being fitted during construction.",
+        "caption": "",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "Construction"
+      },
+      {
+        "id": "jabbar-8952",
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "variants": [
+          {
+            "file": "assets/stories/jabbar-8952-160.jpg",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/jabbar-8952-540.jpg",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/jabbar-8952-860.jpg",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/jabbar-8952-1280.jpg",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/jabbar-8952-1448.jpg",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "alt": "Vertical timber slats taking shape across the new counter.",
+        "caption": "",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "Construction"
+      },
+      {
+        "id": "jabbar-9044",
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "variants": [
+          {
+            "file": "assets/stories/jabbar-9044-160.jpg",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/jabbar-9044-540.jpg",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/jabbar-9044-860.jpg",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/jabbar-9044-1280.jpg",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/jabbar-9044-1448.jpg",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "alt": "The dining room taking shape before the tables were set.",
+        "caption": "",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "Fit-out"
+      },
+      {
+        "id": "jabbar-9045",
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "variants": [
+          {
+            "file": "assets/stories/jabbar-9045-160.jpg",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/jabbar-9045-540.jpg",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/jabbar-9045-860.jpg",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/jabbar-9045-1280.jpg",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/jabbar-9045-1448.jpg",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "alt": "The new timber walls and counter as the dining room nears completion.",
+        "caption": "",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "Fit-out"
+      },
+      {
+        "id": "jabbar-9131",
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "variants": [
+          {
+            "file": "assets/stories/jabbar-9131-finished-160.jpg",
+            "width": 160,
+            "height": 120
+          },
+          {
+            "file": "assets/stories/jabbar-9131-finished-540.jpg",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/jabbar-9131-finished-860.jpg",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/jabbar-9131-finished-1280.jpg",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/jabbar-9131-finished-1448.jpg",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "alt": "The finished dining room and service counter, prepared for opening.",
+        "caption": "",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
+        "chapter": "Opening"
+      },
+      {
+        "id": "jabbar-9136",
+        "originalWidth": 1663,
+        "originalHeight": 945,
+        "variants": [
+          {
+            "file": "assets/stories/jabbar-9136-160.jpg",
+            "width": 160,
+            "height": 91
+          },
+          {
+            "file": "assets/stories/jabbar-9136-540.jpg",
+            "width": 540,
+            "height": 307
+          },
+          {
+            "file": "assets/stories/jabbar-9136-860.jpg",
+            "width": 860,
+            "height": 489
+          },
+          {
+            "file": "assets/stories/jabbar-9136-1280.jpg",
+            "width": 1280,
+            "height": 727
+          },
+          {
+            "file": "assets/stories/jabbar-9136-1663.jpg",
+            "width": 1663,
+            "height": 945
+          }
+        ],
+        "alt": "Jabbarbhai Biriyani glowing through the snow on opening night.",
+        "caption": "",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "state": "cleared",
         "chapter": "Opening"
       }
     ],
-    "homeId": "web-915b17353d9a4c0da5fe4a46"
+    "homeId": "jabbar-9136"
   },
   {
     "slug": "jay-etobicoke",
