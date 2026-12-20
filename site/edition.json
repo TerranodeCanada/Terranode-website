@@ -4109,7 +4109,7 @@
       },
       {
         "id": "round",
-        "alt": "Project rendering. A chandelier sits above the circular yellow banquette, with dining tables along either side.",
+        "alt": "Project rendering. Three matching round tables and ivory chairs serve the circular yellow banquette beneath the chandelier and tree.",
         "caption": "Etobicoke, Ontario",
         "state": "cleared",
         "desktop": [
@@ -4120,37 +4120,37 @@
           51,
           54
         ],
-        "originalWidth": 2153,
+        "originalWidth": 2154,
         "originalHeight": 730,
         "variants": [
           {
-            "file": "assets/stories/raju-dining-room-render-160.webp",
+            "file": "assets/stories/raju-dining-room-render-v2-160.webp",
             "width": 160,
             "height": 54
           },
           {
-            "file": "assets/stories/raju-dining-room-render-540.webp",
+            "file": "assets/stories/raju-dining-room-render-v2-540.webp",
             "width": 540,
             "height": 183
           },
           {
-            "file": "assets/stories/raju-dining-room-render-860.webp",
+            "file": "assets/stories/raju-dining-room-render-v2-860.webp",
             "width": 860,
-            "height": 292
+            "height": 291
           },
           {
-            "file": "assets/stories/raju-dining-room-render-1280.webp",
+            "file": "assets/stories/raju-dining-room-render-v2-1280.webp",
             "width": 1280,
             "height": 434
           },
           {
-            "file": "assets/stories/raju-dining-room-render-1680.webp",
+            "file": "assets/stories/raju-dining-room-render-v2-1680.webp",
             "width": 1680,
-            "height": 570
+            "height": 569
           },
           {
-            "file": "assets/stories/raju-dining-room-render-2153.webp",
-            "width": 2153,
+            "file": "assets/stories/raju-dining-room-render-v2-2154.webp",
+            "width": 2154,
             "height": 730
           }
         ],
