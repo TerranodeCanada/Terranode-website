@@ -1,0 +1,652 @@
+{
+  "slug": "jay-bhavani-brampton",
+  "storyLayout": "brampton",
+  "storyType": "Restaurant fit-out",
+  "coverId": "br-bench",
+  "headline": "Two ceilings,",
+  "emphasis": "one room.",
+  "scope": "Timber canopy, linear lighting, service counter, planted wall panels and upholstered banquette.",
+  "narrative": "At Jay Bhavani in Brampton, six lines of light lead to the kitchen. A timber grid carries pockets of greenery back to the front window.",
+  "seo": {
+    "title": "Jay Bhavani, Brampton | Restaurant fit-out | Terranode",
+    "description": "See how Terranode built the timber ceilings at Jay Bhavani in Brampton. Turn the room in 3D and follow the light test from the first strip to all six.",
+    "share": "br-bench"
+  },
+  "photos": [
+    {
+      "id": "br-shell",
+      "chapter": "The open ceiling",
+      "caption": "The long white wall will carry the banquette. Above it, a round duct already runs towards the window.",
+      "date": "5 January",
+      "alt": "A person stands beside loose door slabs in the unfinished unit below exposed dark ductwork.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/br-shell-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/br-shell-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/br-shell-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/br-shell-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    },
+    {
+      "id": "br-studs",
+      "chapter": "The open ceiling",
+      "caption": "From the top of a steel stud, the gap to the duct looks small.",
+      "date": "24 January",
+      "alt": "Metal studs seen from below meet a track just beneath a large black duct.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/br-studs-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/br-studs-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/br-studs-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/br-studs-2000.webp",
+          "width": 2000,
+          "height": 2667
+        }
+      ]
+    },
+    {
+      "id": "br-off",
+      "chapter": "Light test",
+      "caption": "The fins are in place. The top of the counter is still open.",
+      "date": "6:20 pm",
+      "alt": "Unlit timber fins project over an unfinished white counter with a checked blue and gold wall behind.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/br-off-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/br-off-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/br-off-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/br-off-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    },
+    {
+      "id": "br-strip",
+      "chapter": "Light test",
+      "caption": "One strip lights up on the floor, right where the two tile patterns meet.",
+      "date": "9:36 pm",
+      "alt": "A long illuminated strip lies across grey tiles beside a band of black and white mosaic.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/br-strip-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/br-strip-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/br-strip-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/br-strip-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    },
+    {
+      "id": "br-on",
+      "chapter": "Light test",
+      "caption": "Follow the light down to the tile. Six bright patches mark the ends of the runs.",
+      "date": "11:07 pm",
+      "alt": "Six warm lines between timber fins cast light on the tiles either side of the kitchen doorway.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/br-on-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/br-on-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/br-on-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/br-on-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    },
+    {
+      "id": "br-empty",
+      "chapter": "The timber grid",
+      "caption": "Two rows of timber bays run all the way to the front glass.",
+      "date": "29 April",
+      "alt": "Empty wall frames and the long timber grid seen looking towards the storefront, with a ladder at the window.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1086,
+      "originalHeight": 1448,
+      "variants": [
+        {
+          "file": "assets/stories/br-empty-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/br-empty-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/br-empty-1086.webp",
+          "width": 1086,
+          "height": 1448
+        }
+      ]
+    },
+    {
+      "id": "br-joint",
+      "chapter": "The timber grid",
+      "caption": "Four mitred corners meet at each crossing.",
+      "date": "29 April",
+      "alt": "A close upward view of the diagonal joints where the timber rails meet.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2626,
+      "originalHeight": 3500,
+      "variants": [
+        {
+          "file": "assets/stories/br-joint-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/br-joint-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/br-joint-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/stories/br-joint-2000.webp",
+          "width": 2000,
+          "height": 2666
+        }
+      ]
+    },
+    {
+      "id": "br-lamp",
+      "chapter": "The wall frames",
+      "caption": "By the window, the crew checks the light around the frame before the greenery goes in.",
+      "date": "23 May",
+      "alt": "An installer reaches towards the lower edge of an illuminated timber rectangle on a slatted wall.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/br-lamp-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/br-lamp-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/br-lamp-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/br-lamp-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ]
+    },
+    {
+      "id": "br-brace",
+      "chapter": "The wall frames",
+      "caption": "A horizontal brace spans the opening. The cable enters at the bottom.",
+      "date": "23 May",
+      "alt": "A timber support with a central rail and light around the perimeter, backed by vertical slats.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "variants": [
+        {
+          "file": "assets/stories/br-brace-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/br-brace-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/br-brace-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/br-brace-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ]
+    },
+    {
+      "id": "br-blue",
+      "chapter": "The counter",
+      "caption": "The blue face turns the corner under a deep white edge. A narrow band of light follows it around.",
+      "date": "23 May",
+      "alt": "A white counter with a glowing blue inset wraps at the right end in front of the kitchen door.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/br-blue-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/br-blue-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/br-blue-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/br-blue-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    },
+    {
+      "id": "br-bare",
+      "chapter": "The seating wall",
+      "caption": "Looking towards the window, the black deck shows through the open bays.",
+      "date": "23 May",
+      "alt": "Two rows of timber compartments with exposed plywood, dark open bays and a sprinkler.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/br-bare-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/br-bare-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/br-bare-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/br-bare-2000.webp",
+          "width": 2000,
+          "height": 2667
+        }
+      ]
+    },
+    {
+      "id": "br-green",
+      "chapter": "The seating wall",
+      "caption": "Six days later, foliage hangs past the lower edges of the grid.",
+      "date": "29 May",
+      "alt": "The same ceiling above the bench with seven planted pockets and open spaces between.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2626,
+      "originalHeight": 3500,
+      "variants": [
+        {
+          "file": "assets/stories/br-green-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/br-green-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/br-green-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/stories/br-green-2000.webp",
+          "width": 2000,
+          "height": 2666
+        }
+      ]
+    },
+    {
+      "id": "br-edge",
+      "chapter": "The seating wall",
+      "caption": "From the end of the seat, you can see how far the leaves reach beyond the slats.",
+      "date": "29 May",
+      "alt": "A side view of the planted panel beside the window and the grey upholstered seat below.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2626,
+      "originalHeight": 3500,
+      "variants": [
+        {
+          "file": "assets/stories/br-edge-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/br-edge-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/br-edge-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/stories/br-edge-2000.webp",
+          "width": 2000,
+          "height": 2666
+        }
+      ]
+    },
+    {
+      "id": "br-cross",
+      "chapter": "The seating wall",
+      "caption": "The round duct passes between the planted grid and the canopy over the counter.",
+      "date": "29 May",
+      "alt": "An upward view across the black ceiling to the end of the counter fins with the planted grid at right.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 3500,
+      "originalHeight": 2626,
+      "variants": [
+        {
+          "file": "assets/stories/br-cross-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/br-cross-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/br-cross-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/br-cross-2000.webp",
+          "width": 2000,
+          "height": 1501
+        }
+      ]
+    },
+    {
+      "id": "br-aisle",
+      "chapter": "The seating wall",
+      "caption": "Look back along the bench and the grid gives way to fins over the counter.",
+      "date": "29 May",
+      "alt": "A view along the banquette towards the blue counter with timber grid and exposed black ducts overhead.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1086,
+      "originalHeight": 1448,
+      "variants": [
+        {
+          "file": "assets/stories/br-aisle-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/br-aisle-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/br-aisle-1086.webp",
+          "width": 1086,
+          "height": 1448
+        }
+      ]
+    },
+    {
+      "id": "br-bench",
+      "chapter": "The seating wall",
+      "caption": "Four cushions, two planted frames and a clear stretch of wall between them.",
+      "date": "29 May",
+      "alt": "The full banquette seen straight on with two framed foliage panels on walnut-coloured slats beneath planted ceiling pockets.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/br-bench-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/br-bench-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/br-bench-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/br-bench-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/br-bench-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { publicEdition, cover, homePhoto, photoList, escape } from '../site/render.mjs';
 import { studies } from '../dist/counter-studies.js';
+import { planting, strips, finCount, lengths } from '../dist/brampton-plan.js';
 import { spiceLayout } from '../dist/spice-views.js';
 import { services as serviceList, overview } from '../site/services.mjs';
 import { serviceShare } from '../site/service-pages.mjs';
@@ -364,6 +365,29 @@ for (const page of projectPages) {
   assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
+
+  if (record.storyLayout === 'brampton') {
+    assert.equal(record.slug,'jay-bhavani-brampton');
+    assert.equal(record.coverId,'br-bench');
+    const shots = photoList(record).map(p=>p.id);
+    assert.deepEqual([...site.matchAll(/<figure id="photo-([^"]+)"/g)].map(m=>m[1]), shots);
+    const cameras = [...site.matchAll(/data-camera="([^"]+)" data-ref="([^"]+)"/g)];
+    assert.deepEqual(cameras.map(m=>m[1]),['room','counter','seat','layers','grid']);
+    for(const [,name,id] of cameras) {
+      assert.ok(shots.includes('br-'+id), 'Brampton view has a site photo');
+      assert.ok(existsSync(resolve(dist,'assets/stories/br-'+name+'.webp')), 'Brampton static view '+name);
+    }
+    assert.deepEqual(shots.slice(2,5), ['br-off','br-strip','br-on']);
+    assert.equal(strips.length,6);
+    assert.equal(lengths.length,strips.length);
+    assert.ok(strips.every((value,i)=>value>0 && value<finCount && (!i||value>strips[i-1])));
+    assert.deepEqual(planting.map(row=>row.length),[8,8]);
+    assert.equal(planting.flat().filter(Boolean).length,7);
+    assert.equal((site.match(/class="br-leafy"/g)||[]).length,7);
+    assert.equal((site.match(/data-phase="/g)||[]).length,4);
+    for (const file of ['br-turn.mp4','br-film.webp']) assert.ok(site.includes(file) && existsSync(resolve(dist,'assets/stories',file)));
+    for (const file of ['brampton-model.js','brampton.js']) execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
 
   if (record.storyLayout === 'jayHamilton') {
     assert.equal(record.slug,'jay-bhavani-hamilton');
