@@ -1,17 +1,595 @@
 {
   "slug": "royal-rouge",
-  "archiveId": "stone",
   "storyLayout": "royalRouge",
+  "coverId": "rr-foyer",
+  "archiveId": "rr-foyer",
+  "homeId": "rr-foyer",
+  "location": "Toronto, Ontario",
+  "kind": "Home renovation",
+  "storyType": "Home renovation",
+  "scope": "Curved staircase, kitchen cabinetry and illuminated stone, family room fireplace wall, lower-level partitions and rear sunroom.",
+  "headline": "Around",
+  "emphasis": "the stair.",
+  "narrative": "The curved stair leads into a home where light slips through glass doors, glows behind the kitchen stone and reaches the garden through a glazed room.",
   "seo": {
-    "title": "Royal Rouge | Kitchen renovation | Terranode",
-    "description": "Explore the Royal Rouge kitchen in Ontario. Follow the light across the stone island, see the glasswork up close and turn the cutaway in 3D.",
-    "share": "island"
+    "title": "Royal Rouge Node | Toronto home renovation | Terranode",
+    "description": "Step inside a Toronto home renovation. Follow the curved stair and backlit kitchen island from the first site photographs to two interactive 3D studies.",
+    "share": "rr-foyer"
   },
   "photos": [
     {
+      "id": "rr-foyer",
+      "view": "foyer",
+      "chapter": "The entrance",
+      "alt": "A curving staircase with dark treads, white risers and black ironwork reflected in mirrored doors.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        48,
+        51
+      ],
+      "mobile": [
+        48,
+        51
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-foyer-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-foyer-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-foyer-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/rooms/rr-foyer-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-foyer-1680.webp",
+          "width": 1680,
+          "height": 945
+        },
+        {
+          "file": "assets/rooms/rr-foyer-2200.webp",
+          "width": 2200,
+          "height": 1238
+        },
+        {
+          "file": "assets/rooms/rr-foyer-2600.webp",
+          "width": 2600,
+          "height": 1463
+        }
+      ]
+    },
+    {
+      "id": "rr-fan",
+      "view": "fan",
+      "chapter": "May 2019",
+      "alt": "Unfinished timber treads fan out around the open centre of the staircase.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-fan-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/rooms/rr-fan-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-fan-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/rooms/rr-fan-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/rooms/rr-fan-1556.webp",
+          "width": 1556,
+          "height": 2074
+        }
+      ]
+    },
+    {
+      "id": "rr-rail",
+      "view": "rail",
+      "chapter": "July 2019",
+      "alt": "A curved handrail held on timber posts above the unpainted stair, with holes for the balusters.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-rail-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/rooms/rr-rail-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-rail-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/rooms/rr-rail-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/rooms/rr-rail-1556.webp",
+          "width": 1556,
+          "height": 2074
+        }
+      ]
+    },
+    {
+      "id": "rr-before",
+      "view": "before",
+      "chapter": "April 2019",
+      "alt": "The original kitchen with honey-coloured cabinets, a dark peninsula and suspended lights.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2766,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-before-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/rooms/rr-before-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/rooms/rr-before-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/rooms/rr-before-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/rooms/rr-before-1680.webp",
+          "width": 1680,
+          "height": 1260
+        },
+        {
+          "file": "assets/rooms/rr-before-2200.webp",
+          "width": 2200,
+          "height": 1650
+        },
+        {
+          "file": "assets/rooms/rr-before-2600.webp",
+          "width": 2600,
+          "height": 1950
+        }
+      ]
+    },
+    {
+      "id": "rr-studs",
+      "view": "studs",
+      "chapter": "May 2019",
+      "alt": "An open stud wall with exposed switches beside the breakfast room window.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1449,
+      "originalHeight": 1085,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-studs-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/rooms/rr-studs-540.webp",
+          "width": 540,
+          "height": 404
+        },
+        {
+          "file": "assets/rooms/rr-studs-860.webp",
+          "width": 860,
+          "height": 644
+        },
+        {
+          "file": "assets/rooms/rr-studs-1280.webp",
+          "width": 1280,
+          "height": 958
+        },
+        {
+          "file": "assets/rooms/rr-studs-1449.webp",
+          "width": 1449,
+          "height": 1085
+        }
+      ]
+    },
+    {
+      "id": "rr-services",
+      "view": "services",
+      "chapter": "June 2019",
+      "alt": "An empty room with a pipe rising through the subfloor between the windows and patched walls.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1449,
+      "originalHeight": 1085,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-services-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/rooms/rr-services-540.webp",
+          "width": 540,
+          "height": 404
+        },
+        {
+          "file": "assets/rooms/rr-services-860.webp",
+          "width": 860,
+          "height": 644
+        },
+        {
+          "file": "assets/rooms/rr-services-1280.webp",
+          "width": 1280,
+          "height": 958
+        },
+        {
+          "file": "assets/rooms/rr-services-1449.webp",
+          "width": 1449,
+          "height": 1085
+        }
+      ]
+    },
+    {
+      "id": "rr-bases",
+      "view": "bases",
+      "chapter": "July 2019",
+      "alt": "Cabinet boxes around the room and a freestanding island base under loose wiring.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-bases-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/rooms/rr-bases-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/rooms/rr-bases-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/rooms/rr-bases-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/rooms/rr-bases-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    },
+    {
+      "id": "rr-fit",
+      "view": "fit",
+      "chapter": "July 2019",
+      "alt": "Ceiling lights above the island cabinets, with curved glass doors in place before the stone.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2766,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-fit-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/rooms/rr-fit-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/rooms/rr-fit-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/rooms/rr-fit-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/rooms/rr-fit-1680.webp",
+          "width": 1680,
+          "height": 1260
+        },
+        {
+          "file": "assets/rooms/rr-fit-2200.webp",
+          "width": 2200,
+          "height": 1650
+        },
+        {
+          "file": "assets/rooms/rr-fit-2600.webp",
+          "width": 2600,
+          "height": 1950
+        }
+      ]
+    },
+    {
+      "id": "rr-complete",
+      "view": "complete",
+      "chapter": "The kitchen",
+      "alt": "Four dark stools with brass footrests line the stone island, opposite a wall of white cabinets.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-complete-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-complete-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-complete-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/rooms/rr-complete-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-complete-1680.webp",
+          "width": 1680,
+          "height": 945
+        },
+        {
+          "file": "assets/rooms/rr-complete-2200.webp",
+          "width": 2200,
+          "height": 1238
+        },
+        {
+          "file": "assets/rooms/rr-complete-2600.webp",
+          "width": 2600,
+          "height": 1463
+        }
+      ]
+    },
+    {
+      "id": "rr-test",
+      "view": "test",
+      "chapter": "July 2019",
+      "alt": "A luminous rectangle between the upper cabinets with a duct projecting through its centre.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-test-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/rooms/rr-test-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-test-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/rooms/rr-test-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/rooms/rr-test-1556.webp",
+          "width": 1556,
+          "height": 2074
+        }
+      ]
+    },
+    {
+      "id": "rr-axis",
+      "view": "axis",
+      "chapter": "The cooking end",
+      "alt": "The line of the worktop leads to a flared metal hood against an illuminated stone panel.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 5862,
+      "originalHeight": 3902,
+      "variants": [
+        {
+          "file": "assets/stories/rr-axis-540.webp",
+          "width": 540,
+          "height": 359
+        },
+        {
+          "file": "assets/stories/rr-axis-860.webp",
+          "width": 860,
+          "height": 572
+        },
+        {
+          "file": "assets/stories/rr-axis-1280.webp",
+          "width": 1280,
+          "height": 852
+        },
+        {
+          "file": "assets/stories/rr-axis-1880.webp",
+          "width": 1880,
+          "height": 1251
+        }
+      ]
+    },
+    {
+      "id": "rr-arrival",
+      "view": "arrival",
+      "chapter": "Entering the kitchen",
+      "alt": "The camera moves past the coffee counter and along the stone island towards the range.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1600,
+      "originalHeight": 900,
+      "variants": [
+        {
+          "file": "assets/stories/rr-arrival-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/stories/rr-arrival-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/rr-arrival-1600.webp",
+          "width": 1600,
+          "height": 900
+        }
+      ],
+      "video": {
+        "file": "assets/stories/rr-arrival.mp4",
+        "seconds": 5
+      }
+    },
+    {
       "id": "island",
-      "alt": "A stone-topped island and dark stools in the Royal Rouge kitchen.",
-      "caption": "Ontario",
+      "alt": "A stone-topped island and dark stools in the kitchen at Royal Rouge Node.",
+      "caption": "Toronto, Ontario",
       "state": "cleared",
       "desktop": [
         49,
@@ -50,52 +628,13 @@
           "width": 2400
         }
       ],
-      "chapter": "Royal Rouge",
+      "chapter": "Royal Rouge Node",
       "view": "island"
-    },
-    {
-      "id": "rr-arrival",
-      "view": "arrival",
-      "chapter": "Entering the kitchen",
-      "alt": "The camera moves past the coffee counter and along the stone island towards the range.",
-      "caption": "Ontario",
-      "state": "cleared",
-      "desktop": [
-        50,
-        50
-      ],
-      "mobile": [
-        50,
-        50
-      ],
-      "originalWidth": 1600,
-      "originalHeight": 900,
-      "variants": [
-        {
-          "file": "assets/stories/rr-arrival-540.webp",
-          "width": 540,
-          "height": 304
-        },
-        {
-          "file": "assets/stories/rr-arrival-860.webp",
-          "width": 860,
-          "height": 484
-        },
-        {
-          "file": "assets/stories/rr-arrival-1600.webp",
-          "width": 1600,
-          "height": 900
-        }
-      ],
-      "video": {
-        "file": "assets/stories/rr-arrival.mp4",
-        "seconds": 5
-      }
     },
     {
       "id": "stone",
       "alt": "Window light falls across the veined stone island and glass doors.",
-      "caption": "Ontario",
+      "caption": "Toronto, Ontario",
       "state": "cleared",
       "desktop": [
         48,
@@ -142,7 +681,7 @@
       "view": "seats",
       "chapter": "The breakfast counter",
       "alt": "Black seats tuck under the projecting edge of the stone, opposite a stainless steel refrigerator.",
-      "caption": "Ontario",
+      "caption": "Toronto, Ontario",
       "state": "cleared",
       "desktop": [
         50,
@@ -182,7 +721,7 @@
       "view": "vein",
       "chapter": "The stone in detail",
       "alt": "Dark mineral markings trace the edge of a glowing band across the pale island top.",
-      "caption": "Ontario",
+      "caption": "Toronto, Ontario",
       "state": "cleared",
       "desktop": [
         50,
@@ -218,51 +757,11 @@
       ]
     },
     {
-      "id": "rr-axis",
-      "view": "axis",
-      "chapter": "The cooking end",
-      "alt": "The line of the worktop leads to a flared metal hood against an illuminated stone panel.",
-      "caption": "Ontario",
-      "state": "cleared",
-      "desktop": [
-        50,
-        50
-      ],
-      "mobile": [
-        50,
-        50
-      ],
-      "originalWidth": 5862,
-      "originalHeight": 3902,
-      "variants": [
-        {
-          "file": "assets/stories/rr-axis-540.webp",
-          "width": 540,
-          "height": 359
-        },
-        {
-          "file": "assets/stories/rr-axis-860.webp",
-          "width": 860,
-          "height": 572
-        },
-        {
-          "file": "assets/stories/rr-axis-1280.webp",
-          "width": 1280,
-          "height": 852
-        },
-        {
-          "file": "assets/stories/rr-axis-1880.webp",
-          "width": 1880,
-          "height": 1251
-        }
-      ]
-    },
-    {
       "id": "rr-range",
       "view": "range",
       "chapter": "At the range",
       "alt": "A close view of the island, the brass pot filler, a gas burner and the sink by the range.",
-      "caption": "Ontario",
+      "caption": "Toronto, Ontario",
       "state": "cleared",
       "desktop": [
         50,
@@ -301,7 +800,7 @@
       "view": "stone",
       "chapter": "The island doors",
       "alt": "Two slender intersecting curves cross each lit glass door at the end of the island.",
-      "caption": "Ontario",
+      "caption": "Toronto, Ontario",
       "state": "cleared",
       "desktop": [
         50,
@@ -339,7 +838,7 @@
     {
       "id": "coffee",
       "alt": "Illuminated glass cabinet doors over a coffee station.",
-      "caption": "Ontario",
+      "caption": "Toronto, Ontario",
       "state": "cleared",
       "desktop": [
         67,
@@ -386,7 +885,7 @@
       "view": "return",
       "chapter": "Looking back",
       "alt": "Looking across the coffee counter to the built-in appliances, window seats and garden.",
-      "caption": "Ontario",
+      "caption": "Toronto, Ontario",
       "state": "cleared",
       "desktop": [
         50,
@@ -418,6 +917,696 @@
           "file": "assets/stories/rr-return-1880.webp",
           "width": 1880,
           "height": 1253
+        }
+      ]
+    },
+    {
+      "id": "rr-recess",
+      "view": "recess",
+      "chapter": "June 2019",
+      "alt": "Two horizontal recesses in the unfinished wall and clips between the newly laid floor tiles.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2766,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-recess-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/rooms/rr-recess-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/rooms/rr-recess-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/rooms/rr-recess-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/rooms/rr-recess-1680.webp",
+          "width": 1680,
+          "height": 1260
+        },
+        {
+          "file": "assets/rooms/rr-recess-2200.webp",
+          "width": 2200,
+          "height": 1650
+        },
+        {
+          "file": "assets/rooms/rr-recess-2600.webp",
+          "width": 2600,
+          "height": 1950
+        }
+      ]
+    },
+    {
+      "id": "rr-hearth",
+      "view": "hearth",
+      "chapter": "The family room",
+      "alt": "A television above a narrow linear fireplace in the wall facing a grey sectional.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-hearth-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-hearth-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-hearth-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/rooms/rr-hearth-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-hearth-1680.webp",
+          "width": 1680,
+          "height": 945
+        },
+        {
+          "file": "assets/rooms/rr-hearth-2200.webp",
+          "width": 2200,
+          "height": 1238
+        }
+      ]
+    },
+    {
+      "id": "rr-across",
+      "view": "across",
+      "chapter": "The family room",
+      "alt": "The view across the sofa to the breakfast table, sunroom and kitchen.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-across-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-across-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-across-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/rooms/rr-across-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-across-1680.webp",
+          "width": 1680,
+          "height": 945
+        },
+        {
+          "file": "assets/rooms/rr-across-2200.webp",
+          "width": 2200,
+          "height": 1238
+        },
+        {
+          "file": "assets/rooms/rr-across-2600.webp",
+          "width": 2600,
+          "height": 1463
+        }
+      ]
+    },
+    {
+      "id": "rr-partition",
+      "view": "partition",
+      "chapter": "May 2023",
+      "alt": "Uncovered studs frame a new opening by a small high window on the lower floor.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-partition-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/rooms/rr-partition-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-partition-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/rooms/rr-partition-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/rooms/rr-partition-1556.webp",
+          "width": 1556,
+          "height": 2074
+        }
+      ]
+    },
+    {
+      "id": "rr-board",
+      "view": "board",
+      "chapter": "May 2023",
+      "alt": "Plasterboard around the doorway with joint compound still visible along its edges.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2766,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-board-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/rooms/rr-board-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/rooms/rr-board-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/rooms/rr-board-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/rooms/rr-board-1680.webp",
+          "width": 1680,
+          "height": 1260
+        },
+        {
+          "file": "assets/rooms/rr-board-2200.webp",
+          "width": 2200,
+          "height": 1650
+        },
+        {
+          "file": "assets/rooms/rr-board-2600.webp",
+          "width": 2600,
+          "height": 1950
+        }
+      ]
+    },
+    {
+      "id": "rr-trim",
+      "view": "trim",
+      "chapter": "June 2023",
+      "alt": "White trim returns around the finished opening and follows the grey floor.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2766,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-trim-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/rooms/rr-trim-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/rooms/rr-trim-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/rooms/rr-trim-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/rooms/rr-trim-1680.webp",
+          "width": 1680,
+          "height": 1260
+        },
+        {
+          "file": "assets/rooms/rr-trim-2200.webp",
+          "width": 2200,
+          "height": 1650
+        },
+        {
+          "file": "assets/rooms/rr-trim-2600.webp",
+          "width": 2600,
+          "height": 1950
+        }
+      ]
+    },
+    {
+      "id": "rr-sauna",
+      "view": "sauna",
+      "chapter": "The lower level",
+      "alt": "Timber lines the walls, ceiling and benches of a small sauna.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2755,
+      "originalHeight": 1549,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-sauna-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-sauna-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-sauna-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/rooms/rr-sauna-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-sauna-1680.webp",
+          "width": 1680,
+          "height": 945
+        },
+        {
+          "file": "assets/rooms/rr-sauna-2200.webp",
+          "width": 2200,
+          "height": 1237
+        },
+        {
+          "file": "assets/rooms/rr-sauna-2600.webp",
+          "width": 2600,
+          "height": 1462
+        }
+      ]
+    },
+    {
+      "id": "rr-lounge",
+      "view": "lounge",
+      "chapter": "The lower level",
+      "alt": "Two rows of reclining seats face one another across a patterned rug.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2755,
+      "originalHeight": 1549,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-lounge-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-lounge-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-lounge-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/rooms/rr-lounge-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-lounge-1680.webp",
+          "width": 1680,
+          "height": 945
+        },
+        {
+          "file": "assets/rooms/rr-lounge-2200.webp",
+          "width": 2200,
+          "height": 1237
+        },
+        {
+          "file": "assets/rooms/rr-lounge-2600.webp",
+          "width": 2600,
+          "height": 1462
+        }
+      ]
+    },
+    {
+      "id": "rr-threshold",
+      "view": "threshold",
+      "chapter": "The breakfast room",
+      "alt": "A round table beside the wide opening to the sunroom.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-threshold-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-threshold-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-threshold-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/rooms/rr-threshold-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-threshold-1680.webp",
+          "width": 1680,
+          "height": 945
+        },
+        {
+          "file": "assets/rooms/rr-threshold-2200.webp",
+          "width": 2200,
+          "height": 1238
+        },
+        {
+          "file": "assets/rooms/rr-threshold-2600.webp",
+          "width": 2600,
+          "height": 1463
+        }
+      ]
+    },
+    {
+      "id": "rr-garden",
+      "view": "garden",
+      "chapter": "The sunroom",
+      "alt": "Light through a glass roof falls in bands across the floor beside the pool.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2750,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-garden-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-garden-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-garden-860.webp",
+          "width": 860,
+          "height": 483
+        },
+        {
+          "file": "assets/rooms/rr-garden-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-garden-1680.webp",
+          "width": 1680,
+          "height": 944
+        },
+        {
+          "file": "assets/rooms/rr-garden-2200.webp",
+          "width": 2200,
+          "height": 1237
+        },
+        {
+          "file": "assets/rooms/rr-garden-2600.webp",
+          "width": 2600,
+          "height": 1462
+        }
+      ]
+    },
+    {
+      "id": "rr-deck",
+      "view": "deck",
+      "chapter": "July 2019",
+      "alt": "The open edge of the deck with two windows above and a sheltered terrace below.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2766,
+      "originalHeight": 2074,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-deck-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/rooms/rr-deck-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/rooms/rr-deck-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/rooms/rr-deck-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/rooms/rr-deck-1680.webp",
+          "width": 1680,
+          "height": 1260
+        },
+        {
+          "file": "assets/rooms/rr-deck-2200.webp",
+          "width": 2200,
+          "height": 1650
+        },
+        {
+          "file": "assets/rooms/rr-deck-2600.webp",
+          "width": 2600,
+          "height": 1950
+        }
+      ]
+    },
+    {
+      "id": "rr-day",
+      "view": "day",
+      "chapter": "Daylight",
+      "alt": "The sunroom and glass balustrade from the lower terrace in daylight.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-day-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-day-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-day-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/rooms/rr-day-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-day-1680.webp",
+          "width": 1680,
+          "height": 945
+        }
+      ]
+    },
+    {
+      "id": "rr-dusk",
+      "view": "dusk",
+      "chapter": "Dusk",
+      "alt": "Looking across the pool at dusk, the lit windows reflected in the water.",
+      "caption": "Toronto, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2748,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/rooms/rr-dusk-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/rooms/rr-dusk-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/rooms/rr-dusk-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/rooms/rr-dusk-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/rooms/rr-dusk-1680.webp",
+          "width": 1680,
+          "height": 945
+        },
+        {
+          "file": "assets/rooms/rr-dusk-2200.webp",
+          "width": 2200,
+          "height": 1238
+        },
+        {
+          "file": "assets/rooms/rr-dusk-2600.webp",
+          "width": 2600,
+          "height": 1463
         }
       ]
     }

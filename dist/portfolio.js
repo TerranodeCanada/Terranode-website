@@ -38,7 +38,7 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
       const previous=$('[data-project-direction=previous]'),next=$('[data-project-direction=next]');
       if(!previous || !next)return;
       // The cached index contains only the public project fields needed for navigation.
-      fetch('portfolio-index.json?v=2').then(response=>response.ok?response.json():[]).then(rows=>{
+      fetch('portfolio-index.json?v=3').then(response=>response.ok?response.json():[]).then(rows=>{
         const filtered=rows.filter(p=>matches(p,from,place,service));
         const i=filtered.findIndex(p=>p.slug===document.body.dataset.page);
         if(i<0)return;
@@ -70,7 +70,8 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
   let filter=filterFor(visit?.filter ?? params.get('filter'),filters.map(b=>b.dataset.filter));
   let view=mode(visit?.view ?? params.get('view'));
   let place=supported(placeField,visit?.location ?? params.get('location')), service=supported(serviceField,visit?.service ?? params.get('service'));
-  const initial=visit?.slide || params.get('slide');
+  const requested=visit?.slide || params.get('slide');
+  const initial=requested==='oshawa-residence'?'oshawa-residential-study':requested;
   let active=plates.findIndex(el=>el.dataset.key===initial || el.querySelector('a').getAttribute('href')===initial);
   let subset=[];
   if(params.has('slide') && !params.has('view') && !place && !service && filter==='all')view='immersive';

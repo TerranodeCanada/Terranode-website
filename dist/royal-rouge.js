@@ -14,6 +14,7 @@
     v.addEventListener('play',()=>haltClips(v));
     start.onclick=async()=>{
       haltClips(v);
+      v.poster=$('img',v.closest('figure')).currentSrc;
       start.hidden=true;v.hidden=false;v.currentTime=0;
       try {await v.play();v.focus({preventScroll:true})}
       catch{hide();start.textContent='Retry video'}
@@ -116,7 +117,7 @@
       if(still.srcset)photo.srcset=still.srcset;photo.src=still.src;
       pane.append(photo);
       if(source){
-        const clip=source.cloneNode(false);video=clip;clip.hidden=false;clip.controls=false;clip.preload='auto';clip.muted=true;
+        const clip=source.cloneNode(false);video=clip;clip.removeAttribute('poster');clip.hidden=false;clip.controls=false;clip.preload='auto';clip.muted=true;
         clip.addEventListener('error',()=>{
           if(pass!==token)return;
           clip.remove();video=null;lastTime=0;
@@ -193,7 +194,7 @@
   handle.onclick=async()=>{
     handle.disabled=true;hint.textContent='Preparing the cutaway…';
     try{
-      const [T,M]=await Promise.all([import('./assets/vendor/three-170.js'),import('./royal-rouge-model.js?v=1')]);
+      const [T,M]=await Promise.all([import('./assets/vendor/three-170.js'),import('./royal-rouge-model.js?v=2')]);
       paint=M.kitchen(T,canvas);
       canvas.hidden=false;poster.hidden=handle.hidden=true;
       $('.rr-options').hidden=$('.rr-orbit').hidden=false;

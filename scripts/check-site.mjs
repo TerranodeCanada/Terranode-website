@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { projectPath, projectFile, oldAddresses } from '../site/project-paths.mjs';
+import { projectPath, projectFile, oldAddresses, nodeName, residentialIdentity } from '../site/project-paths.mjs';
 import { publicEdition, archiveCover, cover, homePhoto, photoList, escape } from '../site/render.mjs';
 import { studies } from '../dist/counter-studies.js';
 import { planting, strips, finCount, lengths } from '../dist/brampton-plan.js';
@@ -20,7 +20,7 @@ const signaturePaths=letterPaths('assets/terranode-die.svg');
 assert.equal(signaturePaths?.length,9);
 assert.deepEqual(signaturePaths,letterPaths('terranode-logo-horizontal.svg'),'wordmark outlines match the brand file');
 const edition = option('--edition');
-const catalogSeed = edition ? JSON.parse(readFileSync(edition,'utf8')) : publicEdition;
+const catalogSeed = edition ? JSON.parse(readFileSync(edition,'utf8')).map(residentialIdentity) : publicEdition;
 const isStudioEdition = Boolean(edition) || existsSync(resolve(root,'site/edition.json'));
 // Some old bookmarks still reach a cached HTML file if a project simply disappears.
 // Require the retired address to lead directly to the residential archive.
@@ -285,7 +285,7 @@ const homepage = pages['index.html'];
 for (const [file,html] of Object.entries(pages)) {
   if (file==='projects.html') continue;
   const shots=Array.from(html.matchAll(/data-shot="([^"]+)"/g),m=>m[1]);
-  if (file==='markham-home-renovation.html') {
+  if (file==='alai-node-i.html') {
     const id=cover(catalogSeed.find(p=>p.slug==='markham-home-renovation')).id;
     assert.equal(shots.filter(shot=>shot===id).length,2);
     assert.ok(html.includes('data-cover-preview') && shots[2]===id);
@@ -363,6 +363,14 @@ const serviceIndex = JSON.parse(readFileSync(resolve(dist,'portfolio-index.json'
 // all follow the same publisher-defined order within each sector.
 const commercial = catalogSeed.filter(p=>p.category!=='residential');
 const homes = catalogSeed.filter(p=>p.category==='residential');
+assert.equal(nodeName('Alai',2),'Alai Node II');
+assert.equal(nodeName('Alai',4),'Alai Node IV');
+if(!edition)for(const p of homes){
+  assert.match(p.title,/ Node( [IVX]+)?$/);
+  assert.equal(p.title,p.reference);
+  assert.equal(projectPath(p.slug),p.title.toLowerCase().replaceAll(' ','-'));
+  assert.ok(p.seo.title.startsWith(p.title+' | '));
+}
 const order = commercial.concat(homes).map(p=>p.slug);
 const keys = (html,pattern) => Array.from(html.matchAll(pattern),m=>m[1]);
 assert.deepEqual(serviceIndex.map(p=>p.slug), order);
@@ -573,7 +581,7 @@ for (const page of projectPages) {
     for(const file of ['jimmy.js','jimmy-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
   }
   if (record.storyLayout==='pickering') {
-    assert.equal(page,'pickering-basement.html');
+    assert.equal(page,'honey-locust-node.html');
     const views=photoList(record), clips=views.filter(p=>p.video);
     assert.equal(views.filter(p=>!p.video&&!p.staged).length,24);
     assert.deepEqual(views.filter(p=>p.staged).map(p=>p.view),['rest','linen','table']);
@@ -598,9 +606,13 @@ for (const page of projectPages) {
     for(const file of ['pickering.js','pickering-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
   }
   if (record.storyLayout==='royalRouge') {
-    assert.equal(page,'royal-rouge.html');
+    assert.equal(page,'royal-rouge-node.html');
     const views=photoList(record), clips=views.filter(p=>p.video);
-    assert.equal(views.length-clips.length,8);
+    assert.equal(views.length-clips.length,31);
+    assert.equal(views[0].id, 'rr-foyer');
+    assert.deepEqual([...site.matchAll(/data-rr="([^"]+)"/g)].map(m=>m[1]),views.map(p=>p.view));
+    assert.deepEqual([...site.matchAll(/data-stair-view="(\d+)"/g)].map(m=>m[1]),['0','1','2']);
+    for (const pose of ['stair','stair-plan','stair-layers']) assert.ok(existsSync(resolve(dist,'assets/stories/rr-'+pose+'.webp')));
     assert.deepEqual(clips.map(p=>[p.view,p.video.seconds]),[['arrival',5],['range',5]]);
     const players=[...site.matchAll(/<video ([^>]+)>/g)].map(m=>m[1]);
     assert.equal(players.length,clips.length);
@@ -610,14 +622,14 @@ for (const page of projectPages) {
     });
     const scenes=[...site.matchAll(/data-clip="([^"]+)" data-time="([0-9]+)"/g)];
     assert.deepEqual(scenes.flatMap(m=>m[1].split(' ')).sort(),views.map(p=>p.view).sort());
-    assert.equal(scenes.reduce((sum,m)=>sum+Number(m[2]),0),32);
+    assert.equal(scenes.reduce((sum,m)=>sum+Number(m[2]),0),66);
     const poses=Array.from(site.matchAll(/data-pose="([^"]+)"/g),m=>m[1]);
     assert.deepEqual(poses,['room','plan','island']);
     for(const name of poses)assert.ok(existsSync(resolve(dist,'assets/stories/rr-'+name+'.webp')));
     const card=work.split('<article class="card" data-key="royal-rouge"')[1]?.split('</article>')[0];
-    assert.ok(card?.includes('8 photos · 2 videos · 3D model'));
+    assert.ok(card?.includes('31 photos · 2 videos · 2 studies in 3D'));
     assert.doesNotMatch(site,/photos\.google|drive\.google|googleusercontent|\/Users\/|IMG_\d+|_DSC\d+/i);
-    for(const file of ['royal-rouge.js','royal-rouge-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
+    for(const file of ['royal-rouge.js','royal-rouge-model.js','rouge-journey.js','rouge-stair.js','rouge-geometry.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
   }
   if (record.storyLayout==='jayWindsor') {
     assert.equal(page,'jay-bhavani-windsor.html');
@@ -688,7 +700,7 @@ for (const page of projectPages) {
     execFileSync(process.execPath,['--check',resolve(dist,'london.js')]);
   }
   if (record.storyLayout==='markham') {
-    assert.equal(page,'markham-home-renovation.html');
+    assert.equal(page,'alai-node-i.html');
     const photos=photoList(record);
     const scenes=[...site.matchAll(/data-scenes="([^"]+)"/g)].map(m=>m[1].split(' '));
     assert.equal(scenes.length,9);
@@ -782,8 +794,9 @@ assert.match(css, /body\{[^}]*background:var\(--finish\)/, 'Limestone page backg
 for(const [,asset] of css.matchAll(/url\((assets\/[^)]+)\)/g)) assert.ok(existsSync(resolve(dist,asset)), asset);
 const runtime = readFileSync(resolve(dist,'rooms.js'),'utf8');
 assert.ok(!/testReceipt|data-test|terranodeReview|fail-test/.test(runtime));
-assert.ok(runtime.includes("addEventListener('formdata'"),'Project reference goes into native Google form data');
-assert.ok(runtime.includes("method.value==='Phone'"),'Call preference enforces phone field');
+// Minification may change quote style and the names of local bindings.
+assert.match(runtime,/addEventListener\(['"]formdata['"]/,'Project reference goes into native Google form data');
+assert.match(runtime,/const (\w+)=\w+\.value===['"]Phone['"];[\s]*\w+\.required=\1\b/,'Call preference enforces phone field');
 function checkAssetBudget(directory) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = resolve(directory, entry.name);

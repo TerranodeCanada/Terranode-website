@@ -90,9 +90,9 @@ function study(glyph){
 
 
 function reel(glyph,escape){
- return `<dialog class="pk-reel" aria-label="Pickering basement in eighteen scenes">
+ return `<dialog class="pk-reel" aria-label="Honey Locust Node in eighteen scenes">
   <div class="pk-film">
-    <div class="pk-strip"><strong>Pickering <i>/</i> Basement</strong><span class="pk-time"></span><button type="button" class="pk-close" aria-label="Close film">${close}</button></div>
+    <div class="pk-strip"><strong>Honey Locust Node <i>/</i> Basement</strong><span class="pk-time"></span><button type="button" class="pk-close" aria-label="Close film">${close}</button></div>
     <div class="pk-screen"></div>
     <div class="pk-transport">
       <div aria-live="polite" aria-atomic="true"><small></small><p></p></div>

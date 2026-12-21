@@ -3,7 +3,7 @@
   'use strict';
   const entries = {type:'entry.677959212', city:'entry.1343677549', idea:'entry.442279960', timing:'entry.1714427625'};
   const filterFor = (value,choices) => choices.includes(value) ? value : 'all';
-  const pageFor = (id,choices) => choices.find(p=>p.dataset.id === id || (id && p.dataset.path === id));
+  const pageFor = (id,choices) => choices.find(p=>p.dataset.id === (id==='oshawa-residence'?'oshawa-residential-study':id) || (id && p.dataset.path === id));
   const isValid = field => field.disabled || (field.validity.valid &&
     (!field.required || Boolean(field.value.trim())) &&
     (field.type!=='tel' || !field.value.trim() || field.value.replace(/\D/g,'').length >= 7));
@@ -199,7 +199,7 @@
     $('.close-viewer').addEventListener('click',()=>dialog.close());
     dialog.addEventListener('close',()=>{index=-1;opener?.focus({preventScroll:true});$('.full-frame').replaceChildren()});
     dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-    for(const b of all('[data-step]')){
+    for(const b of dialog.querySelectorAll('[data-step]')){
       b.hidden=links.length<2;
       b.addEventListener('click',()=>show(index+Number(b.dataset.step)));
     }
@@ -394,7 +394,7 @@
       }
     }
     if(id==='work' || (project && visit)){
-      import('./portfolio.js?v=3').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor,visit,passVisit}))
+      import('./portfolio.js?v=4').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor,visit,passVisit}))
         .catch(error=>{
           console.warn('Using the standard project gallery.',error);
           document.querySelector('.archive-controls')?.setAttribute('hidden','');

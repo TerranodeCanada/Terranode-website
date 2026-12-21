@@ -8,7 +8,7 @@ const marks = {
 };
 const sound = `<button type="button" class="sound-key" hidden aria-label="Interface sound" title="Turn sound on" aria-pressed="false">${icon('muted')}${icon('sound')}</button>`;
 const versions = {
-  'rooms.css':10, 'rooms.js':15, 'becoming.css':17, 'becoming.js':15,
+  'rooms.css':10, 'rooms.js':16, 'becoming.css':17, 'becoming.js':15,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':4, 'jabbar.css':5,
   'windsor.css':3, 'markham.js':5, 'raju-omlet.js':5, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':3
 };
