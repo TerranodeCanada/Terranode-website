@@ -51,6 +51,7 @@ for (const name of names.length ? names : ['chrome']) {
       try {
         await go('');
         assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'false');
+        assert.equal(await get('.rail-switch').getAttribute('aria-pressed'),'false');
         if(width<=940) {
           await click('.menu');
           assert.equal(await get('.menu').getAttribute('aria-expanded'),'true');
@@ -61,6 +62,7 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await page.evaluate(()=>window.noteCount),0);
         await press('.sound-key','Space');
         assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'true');
+        assert.equal(await get('.rail-switch').getAttribute('aria-pressed'),'true');
         await page.waitForFunction(()=>window.noteCount===1);
         await page.waitForTimeout(180);
         await press('[data-theme-set=light]','Enter');
@@ -69,7 +71,13 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await get('html').getAttribute('data-theme'),'light');
         assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'true');
         assert.equal(await page.evaluate(()=>window.noteCount),0);
-        await click('.sound-key');
+        assert.equal(await get('.rail-switch').getAttribute('aria-pressed'),'true');
+        await click('.rail-switch');
+        assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'false');
+        await page.waitForFunction(()=>!document.querySelector('.rail-switch').classList.contains('pressed'));
+        // Both marks are lazy while the hero is in view.
+        await page.waitForFunction(()=>['.mast.scrolled .logo-horizontal','.console-rail img']
+          .every(sel=>document.querySelector(sel)?.naturalWidth>0));
         await click('[data-theme-set=dark]');
         assert.equal(await page.evaluate(()=>window.noteCount),0);
         assert.equal(await page.locator('.contact-key').count(),5);

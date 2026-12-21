@@ -1,3 +1,4 @@
+import { thresholdMaterial } from './threshold.js?v=1';
 // World-space materials for the restaurant, basalt facade, stair and light well.
 // 0–8 are the entrance, 9–20 the stairs and open aperture, 21–39 the fitted interiors.
 export const stoneMaterial = `uniform sampler2D art,stone,leaves;
@@ -195,8 +196,10 @@ vec3 lensFalloff(vec3 c){
  return c*mix(1.,shade,enable);
 }
 
+${thresholdMaterial}
 void main(){
  vec3 v=world;float x=v.x,y=v.y,z=v.z;int k=int(floor(id+.1));
+ if(k>=40){gl_FragColor=threshold(k,v);return;}
  if(k>=21){gl_FragColor=vec4(lensFalloff(fitting(k,v)),1.);return;}
  vec2 ortho=v.xy/(1.-z/850.);
  vec2 uv=ortho/vec2(1200.,630.)+.5;
@@ -234,7 +237,20 @@ void main(){
      float louver=pow(.5+.5*sin(.102*diag+2.*coarse.r),1.7);
      c+=vec3(.84,.57,.32)*beam*leafLight*(.27+.6*louver)*ss(292.,372.,y);
    }
-   if(k==2)c=paint+patina*.44;
+   // The reveal travels up the main jambs, then out along the lintel.
+   float stem=max(abs(x+3.5)-79.5,abs(y+27.)-167.);
+   float head=max(abs(x+3.)-268.,abs(y-188.5)-48.5);
+   float cut=max(x-3.,35.-y);
+   float path=min(max(stem,-cut),head);
+   float h=clamp1((y+194.+max(0.,abs(x)-79.5))/618.);
+   float trace=ss(.129,.253,timeLine-.125*h)*(1.-ss(.374,.524,timeLine-.028*h));
+   float shine=(.33+.66*shadow(v.xy*.36+vec2(timeLine*44.,6.)))*trace;
+   c+=vec3(1.,.717,.393)*shine*(.47*halo(path,2.)+.18*halo(path,16.));
+   // Light climbs both jambs, splits along the head and settles at the inset.
+   float litPath=ss(-.3,-.02,timeLine*4.52-.65-h)*(1.-ss(.01,.29,timeLine*4.52-.65-h));
+   c+=vec3(1.,.755,.44)*litPath*(.68*halo(path,1.8)+.22*halo(path,12.));
+   float ring=max(abs(x+44.),abs(y-87.))-36.;
+   c+=edge*halo(ring,14.)*ss(.304,.451,timeLine)*.24;
  }else if(k==1){
    c=vec3(.072,.046,.033)+patina*.27;
  }else if(k==3){

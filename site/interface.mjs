@@ -8,19 +8,33 @@ const marks = {
 };
 const sound = `<button type="button" class="sound-key" hidden aria-label="Interface sound" title="Turn sound on" aria-pressed="false">${icon('muted')}${icon('sound')}</button>`;
 const versions = {
-  'rooms.css':9, 'rooms.js':15, 'becoming.css':14, 'becoming.js':14,
-  'light-panel.css':2, 'light-panel.js':3, 'services.css':3, 'jabbar.css':5,
-  'windsor.css':3, 'markham.js':4, 'raju-omlet.js':5, 'uxbridge.js':5, 'jay-etobicoke.css':2, 'work.css':3
+  'rooms.css':9, 'rooms.js':15, 'becoming.css':15, 'becoming.js':15,
+  'light-panel.css':2, 'light-panel.js':3, 'services.css':4, 'jabbar.css':5,
+  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':5, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':3
 };
+
+// Words carry the link. Use the lens only for the photographs that open
+// at full size. Keep genuine previous/next and turn controls directional.
+function simplifyLinks(html) {
+  const mark=/<svg class="tn-icon i-(?:out|enter|up|down|return)"[^>]*><use [^>]+\/><\/svg>/g;
+  return html.replace(/<(a|button)\b([^>]*)>[\s\S]*?<\/\1>/g, (link,tag,attrs)=>{
+    if (!link.includes('tn-icon')) return link;
+    const photo=tag==='a' && (/\bdata-large\b/.test(attrs) || /class="(?:frame|ro-frame|sb-frame|drawing-link)"/.test(attrs));
+    return link.replace(mark, photo ? icon('enlarge') : '')
+      .replace(/ *(?:<(span|b|i)(?: class="service-arrow")? aria-hidden="true"><\/\1>)/g,'')
+      .replace(/ +(<\/(?:a|button|span)>)/g,'$1');
+  });
+}
 
 function invitation(_, heading, href, title) {
   const callback = href + (href.includes('?') ? '&amp;' : '?') + 'call=1';
   const key = (link, mark, label, attrs='') =>
-    `<a class="contact-key" href="${link}"${attrs}>${icon(mark)}<span>${label}</span></a>`;
+    `<a class="contact-key" href="${link}"${attrs}><span class="keycap"><span class="key-face">${icon(mark)}<span>${label}</span></span></span></a>`;
   return `<section class="invite" id="begin" aria-labelledby="invitation-title">
   <div><div class="label">Get in touch</div><h2 id="invitation-title">${heading}</h2></div>
   <nav class="contact-console" aria-label="Contact and projects">
-    <div class="console-rail" aria-hidden="true"><i></i><img src="terranode-symbol.svg" alt="" width="26" height="26"><b></b><i></i></div>
+    <div class="console-rail"><i></i><img src="terranode-symbol.svg" loading="lazy" alt="" width="26" height="26"><b></b>
+      <button hidden type="button" class="sound-key rail-switch" aria-label="Interface sound" aria-pressed="false">${icon('muted')}${icon('sound')}<span>Sound</span></button><i></i></div>
     <div class="key-bed">
       ${key(href, 'talk', title.trim())}
       ${key(callback, 'call', 'Request a call')}
@@ -48,16 +62,17 @@ export function applyInterface(page) {
   if (page.includes('data-page="index"')) {
     page=page.replace(/<section id="(?:approach|selected|residential)"[\s\S]*?<\/section>/g,deferPhotos);
   }
-  return page
+  return simplifyLinks(page
+    .replaceAll('href="controls.svg#','href="controls.svg?v=2#')
     .replace(/(href|src)="([\w-]+\.(?:css|js))\?v=\d+"/g,
       (tag, attr, file) => versions[file] ? `${attr}="${file}?v=${versions[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=1"><script defer src="precision.js?v=1"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=2"><script defer src="precision.js?v=2"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace('<div class="utilities">', `<div class="utilities">${sound}`)
-    .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">(?:<svg.*?<\/svg><span>)?([^<]+)[\s\S]*?<\/section>/g, invitation)
+    .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">(?:(?:<span class="keycap"><span class="key-face">)?<svg.*?<\/svg><span>)?([^<]+)[\s\S]*?<\/section>/g, invitation)
     .replace(/(aria-label="Zoom in">)\+/g, (_, tag) => tag + icon('plus'))
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>|<[^>]+>|[↗↙↘↑↓←→↶↷×−‹›]/g,
-      token => marks[token] ? icon(marks[token]) : token);
+      token => marks[token] ? icon(marks[token]) : token));
 }

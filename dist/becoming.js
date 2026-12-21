@@ -68,7 +68,17 @@ import { studies } from './counter-studies.js?v=2';
   canvas.className = 'entrance';
   canvas.setAttribute('aria-hidden','true');
   sequence.prepend(stage);
-  stage.append(hero,canvas,study);
+  const door=document.createElement('button');
+  door.hidden=true;
+  door.type='button';
+  door.className='door-target';
+  door.setAttribute('aria-label','Open the Terranode door and continue to the Mr. Puffs model');
+  door.addEventListener('click',()=>{
+    if (!moving || player || !eligible()) return;
+    if (door.hidden) return;
+    run();
+  });
+  stage.append(hero,canvas,door,study);
 
   const guidedDuration = 8000, filmDuration = 12000; // visible playback in ms
   let counter, entrance, entryTask, play, pendingTour;
@@ -95,6 +105,7 @@ import { studies } from './counter-studies.js?v=2';
     pendingTour = null;
     if (!play) return;
     play = null;
+    previous = -1;
     player?.setPlay(false);
     resetFollow(value);
     requestPaint();
@@ -114,7 +125,10 @@ import { studies } from './counter-studies.js?v=2';
   }
   function setMoving(active) {
     if (active === moving) return;
-    if (!active) resetFollow(value);
+    if (!active) {
+      door.hidden=true;
+      resetFollow(value);
+    }
     const below = !active && scrollY>origin+distance;
     const next = below && sequence.nextElementSibling;
     const anchor = next && next.getBoundingClientRect().top;
@@ -196,10 +210,12 @@ import { studies } from './counter-studies.js?v=2';
       progress=t;
       return;
     }
-    study.style.setProperty('--wash-in',.42*ease(.595,.717,p)*(1-ease(.717,.856,p)));
-    progress = ease(.642,.997,p);
+    study.style.setProperty('--wash-in',.26*ease(.518,.645,p)*(1-ease(.645,.795,p)));
+    progress = ease(.52,.997,p);
     canvas.hidden = t>=.9;
     if (!canvas.hidden) entrance.draw(t,p);
+    door.hidden=!!play || t<.248 || t>.572;
+    if (!door.hidden) entrance.placeTarget(door);
   }
   // Blend actual page displacements, so wheel units, OS settings and touch
   // all use the browser's scroll distance. Each step finishes on its own
@@ -372,7 +388,7 @@ import { studies } from './counter-studies.js?v=2';
     if (info.film) {
       if(!counter || session.signal.aborted)return;
       const {signal}=session;
-      const {createPlayer}=await import('./counter-player.js?v=2');
+      const {createPlayer}=await import('./counter-player.js?v=3');
       if(signal.aborted || !eligible() || entrance)return;
       entrance=player=createPlayer(stage,shot,view,signal,info,{
         stop,run,seek,skip:jumpToDetail,update(){previous=-1;requestPaint();}
@@ -383,7 +399,7 @@ import { studies } from './counter-studies.js?v=2';
     }
     try {
       // The London opening reuses its WebGL context on a return visit.
-      entryTask ??= import('./walkthrough.js?v=4').then(({buildEntry})=>buildEntry(canvas,()=>{
+      entryTask ??= import('./walkthrough.js?v=5').then(({buildEntry})=>buildEntry(canvas,()=>{
         entryTask=null;
         if(!info?.film)retireEntrance();
       }));

@@ -15,7 +15,7 @@ export function createPlayer(stage,shot,view,signal,info,transport){
     <div class="film-pins"></div>
     <div class="film-top">
       <div class="film-credit"><strong>TERRANODE</strong><span>${icon('close')}</span><b>${info.name}</b></div>
-      <button type="button" class="film-skip">Skip to model <span aria-hidden="true">${icon('enter')}</span></button>
+      <button type="button" class="film-skip">Skip to model</button>
     </div>
     <div class="film-bottom">
       <div class="film-titles" aria-hidden="true">

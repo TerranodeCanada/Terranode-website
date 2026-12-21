@@ -43,7 +43,6 @@
 .home .hero-base{bottom:clamp(1.4rem,3.2svh,4rem);border-top:1px solid #fff5;padding-top:clamp(.85rem,1.35vw,2rem)}
 .home .location a{display:flex;align-items:center;gap:.85em;min-height:44px;font-weight:400;line-height:1.25;font-size:clamp(.92rem,1.08vw,1.28rem);text-shadow:0 1px 8px #0007}
 .home .location a span{width:1.55em}
-.home .location a b{font-size:1.1em}
 .home .counter i:before{background-color:var(--chalk)}
 .home .slide-nav{gap:.75rem}
 .home .slide-nav button{width:clamp(2.85rem,3.25vw,4.6rem)}
@@ -157,8 +156,7 @@
   .home .hero-base .counter{display:none}
   .home .hero-base .location a{gap:.6em;white-space:normal;flex-wrap:nowrap;min-width:0;font-size:clamp(.78rem,2.45vw,1rem)}
   .home .hero-base .location a span{width:.85em}
-  .home .hero-base .location a b{display:none}
-  .home .hero-base .slide-nav{gap:.42rem}
+   .home .hero-base .slide-nav{gap:.42rem}
   .home .hero-base .slide-nav button{width:44px}
 }
 @media(max-width:760px),(max-aspect-ratio:4/5){
@@ -606,3 +604,12 @@
 @media(max-height:440px) and (orientation:landscape) {
   .home .opener :is(.solid,.model-link) { min-height:2.7rem; font-size:.74rem; padding:.4em .68em }
 }
+
+/* The clay square is also the accessible continuation control while paused. */
+.home .door-target {
+  position:absolute; z-index:4; translate:-50% -50%; border-radius:0;
+  touch-action:manipulation; transition:background-color .22s;
+}
+.home .door-target:hover { background-color:#ffdb9214; box-shadow:0 0 22px #ffd48236 }
+.home .door-target:focus-visible { outline:2px solid #fff5db; outline-offset:3px }
+.home .door-target:active { translate:-50% -50%; background-color:#4118071f }

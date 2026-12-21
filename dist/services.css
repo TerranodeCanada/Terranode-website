@@ -4,8 +4,6 @@
 .mineral { display:flex; align-items:center; gap:.95em; font:var(--label)/1.5 Text,Arial,sans-serif; letter-spacing:.115em; text-transform:uppercase; }
 .mineral::before {content:""; width:.56em; height:.56em; background:#b65c3d; flex:none;}
 .ordinal { font:var(--label)/1.5 Text,Arial,sans-serif; letter-spacing:.085em; font-variant-numeric:tabular-nums; color:var(--clay); }
-.service-arrow { display:inline-block; font:1.2em/1 Arial,sans-serif; margin-left:.55em; transform:translateY(-.04em); transition:transform .35s var(--ease); }
-a:is(:hover,:focus-visible) .service-arrow { transform:translate(.12em,-.17em); }
 :where(.services,.service-detail) .frame img {transition:transform .85s var(--ease)}
 @media (hover:hover) {
   .service-stories a.frame:hover img, .evidence a:hover img {transform:scale(1.04)}
@@ -19,7 +17,6 @@ a:is(:hover,:focus-visible) .service-arrow { transform:translate(.12em,-.17em); 
 .directory-links a {display:grid;align-items:center;grid-template-columns:1.1rem minmax(0,1fr) auto;gap:clamp(.75rem,1.45vw,2.2rem);border-top:var(--rule);padding:.58em 0;font:clamp(1.6rem,2.24vw,4rem)/1.05 var(--type);letter-spacing:-.036em;transition:color .24s;position:relative}
 .directory-links a:last-child {border-bottom:var(--rule)}
 .directory-links .ordinal {color:var(--quiet);letter-spacing:.02em}
-.directory-links .service-arrow {margin:0 .12em 0 0;font-size:.74em}
 .directory-links a::before {content:"";position:absolute;top:-1px;height:1px;width:100%;transform:scaleX(0);transform-origin:left;background:currentColor;transition:transform .42s var(--ease)}
 .directory-links a:is(.selected,:hover,:focus-visible),.directory-links a:is(.selected,:hover,:focus-visible) .ordinal {color:var(--clay)}
 .directory-links a:is(.selected,:focus-visible)::before {transform:scaleX(1)}
@@ -123,7 +120,6 @@ a:is(:hover,:focus-visible) .service-arrow { transform:translate(.12em,-.17em); 
 .scope+.service-examples {border-top:var(--rule);padding-top:6vw}
 .evidence small {margin:1.45rem 0 .65rem}
 .evidence h3 {display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;font-size:clamp(2.25rem,3.3vw,6rem)}
-.evidence .service-arrow {font-size:.6em}
 .evidence a:is(:hover,:focus-visible) {color:var(--clay)}
 .evidence a {display:block}
 .faq {padding-top:5vw;border-top:var(--rule);margin-bottom:5vw}
@@ -137,7 +133,6 @@ a:is(:hover,:focus-visible) .service-arrow { transform:translate(.12em,-.17em); 
 .library {display:flex;justify-content:space-between;gap:2rem;align-items:center;border-top:var(--rule);padding-block:2.3rem}
 .library a {display:flex;gap:.5rem;justify-content:space-between;align-items:baseline;font:clamp(1.65rem,2.4vw,4.4rem)/1.1 var(--type);letter-spacing:-.035em}
 .library a:hover {color:var(--clay)}
-.library .service-arrow {font-size:.7em}
 :is(.services,.service-detail) .invite {background:var(--panel)}
 @media (prefers-reduced-motion:reduce) {
   :is(.services,.service-detail) main *,:is(.services,.service-detail) main *::before {transition:none!important}

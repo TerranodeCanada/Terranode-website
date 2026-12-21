@@ -104,6 +104,8 @@ for (const [file, html] of Object.entries(pages)) {
   if (!['about.html','start.html','team.html','trade-partner.html','change-request.html'].includes(file)) {
     const routes = Array.from(html.matchAll(/class="contact-key" href="([^"]+)"/g), m=>m[1]);
     assert.equal(routes.length, 5, `${file}: complete contact console`);
+    assert.equal((html.match(/class="keycap"><span class="key-face"/g) || []).length, 5, `${file}: five sculpted key faces`);
+    assert.equal((html.match(/<button hidden [^>]*class="sound-key rail-switch"[^>]*aria-pressed="false"/g) || []).length, 1, `${file}: opt-in sound on the console`);
     const [enquire,call,email,social,projects] = routes;
     assert.match(enquire, /^start\.html(?:\?|$)/);
     assert.equal(call, enquire + (enquire.includes('?') ? '&amp;' : '?') + 'call=1', `${file}: preserve project or service`);
@@ -111,6 +113,7 @@ for (const [file, html] of Object.entries(pages)) {
     assert.equal(social,'https://www.instagram.com/terranodecanada/');
     assert.equal(projects,'projects');
   }
+  assert.doesNotMatch(html, /tn-icon i-(?:out|enter|up|down|return)"/, `${file}: decorative arrows removed`);
   const ids = idsFor(html);
   assert.equal(ids.length, new Set(ids).size, `${file}: unique IDs`);
   for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
@@ -626,7 +629,7 @@ for (const page of projectPages) {
     const card=work.split('<article class="card" data-key="chicknville-windsor"')[1]?.split('</article>')[0];
     assert.ok(card?.includes('<h3>'+escape(record.title)+'</h3>'));
     assert.ok(card.includes('href="chicknville"'));
-    assert.ok(card.includes('class="view-link">15 photos · 3 videos · 3D model '));
+    assert.ok(card.includes('class="view-link">15 photos · 3 videos · 3D model</span>'));
     assert.ok(site.includes('class="cv-trigger"'));
     assert.deepEqual(keys.slice(0,3),['empty','fitting','room']);
     assert.deepEqual(views.slice(0,3).map(v=>v.chapter.split(' · ')[0]),['Before','During','After']);
