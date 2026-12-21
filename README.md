@@ -48,7 +48,7 @@ Project links use short paths like `/projects` and `/boston-pizza`. The host and
 | `dist/assets/` | Responsive AVIF and WebP photographs, local WOFF2 and WOFF fonts with licences, film and captions |
 | `build/` | Generated static production output, excluded from version control |
 | `dist/terranode-*.svg` | Terranode logo and symbol |
-| `dist/favicon.*` | Small-use symbol on a Chalk tile; Basalt structure and Terracotta core |
+| `dist/favicon.*` | Selected Lichen artwork: a Basalt T and Terracotta node in Chalk, Sandstone and Lichen; PNG, SVG and ICO browser icons |
 | `scripts/` | Local preview and existing website checker |
 | `projects.json` | Prior project descriptions and captions retained for reference |
 | `project-sources.json` | Prior image records and source URLs retained for reference |
