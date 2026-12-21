@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 /* Controls and layout stay on the page. Model construction, shader setup
    and drawing use a worker where transferable WebGL is available. */
 const source=new URL('./counter.js?v=8',import.meta.url);
@@ -215,9 +216,9 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
     <h2 class="room-title" aria-live="polite">${info.views[0]}</h2>
     <div class="lens" role="group" aria-label="Magnification">
-      <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
+      <button type="button" data-zoom="-1" aria-label="Zoom out">${icon('minus')}</button>
       <button type="button" data-zoom="0" aria-label="Fit entire model">100%</button>
-      <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
+      <button type="button" data-zoom="1" aria-label="Zoom in">${icon('plus')}</button>
     </div>`;
   const caption=screen.querySelector('.room-title');
   const anchor=document.createElement('div');

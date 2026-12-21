@@ -14,6 +14,11 @@ import { execFileSync } from 'node:child_process';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const option = name => process.argv.includes(name) ? process.argv[process.argv.indexOf(name)+1] : undefined;
 const dist = resolve(option('--dist') || resolve(root, 'dist'));
+// Preserve the logo geometry. The inset square (shape-1) belongs to the button.
+const letterPaths=asset=>readFileSync(resolve(dist,asset),'utf8').match(/<path id="shape-[02-9]"[^>]+\/>/g);
+const signaturePaths=letterPaths('assets/terranode-die.svg');
+assert.equal(signaturePaths?.length,9);
+assert.deepEqual(signaturePaths,letterPaths('terranode-logo-horizontal.svg'),'wordmark outlines match the brand file');
 const edition = option('--edition');
 const catalogSeed = edition ? JSON.parse(readFileSync(edition,'utf8')) : publicEdition;
 const isStudioEdition = Boolean(edition) || existsSync(resolve(root,'site/edition.json'));
@@ -99,6 +104,35 @@ for (const [file, html] of Object.entries(pages)) {
     assert.ok(html.includes('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry'), `${file}: company email route`);
   }
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${file}: exactly one page heading`);
+  assert.equal((html.match(/class="sound-key" hidden [^>]*aria-pressed="false"/g) || []).length, 1, `${file}: one opt-in sound key`);
+  assert.doesNotMatch(html, /[↗↙↘↑↓←→↶↷‹›]/, `${file}: use the shared SVG controls`);
+  if (!['about.html','start.html','team.html','trade-partner.html','change-request.html'].includes(file)) {
+    const routes = Array.from(html.matchAll(/class="contact-key" href="([^"]+)"/g), m=>m[1]);
+    assert.equal(routes.length, 5, `${file}: complete contact console`);
+    const controls = [...html.matchAll(/<a class="contact-key" [^>]*>([\s\S]*?)<\/a>/g)].map(m=>m[1]);
+    assert.deepEqual(controls.map(k=>/class="impression ([a-z]+)"/.exec(k)?.[1]),
+      ['drawing','bell','seal','camera','storefront'], `${file}: contact artwork follows the five destinations`);
+    for(const key of controls) {
+      assert.match(key, /class="key-label">[^<]+<\/span>/, `${file}: text remains available without artwork`);
+    }
+    assert.match(html, /<div class="shoreline" aria-hidden="true">/, file+' decorative landscape');
+    assert.match(html, /<img src="assets\/lake-sky\.svg" loading="lazy"[^>]*alt=""/, file+' defer day and night sky');
+    assert.equal((html.match(/<button hidden [^>]*class="shore-switch rail-switch"[^>]*aria-pressed="true"/g) || []).length, 1, file+' one optional motion switch');
+    const artwork=[...html.matchAll(/<img [^>]*src="assets\/field\/[^>]*>/g)];
+    assert.equal(artwork.length,13,`${file}: five rim prints, five key faces, lake, beaver and banks`);
+    assert.equal((html.match(/class="stamp" /g)||[]).length,1,`${file}: one terracotta switch per invitation`);
+    assert.doesNotMatch(html, /assets\/field\/truss|class="incision"/, `${file}: solid wordmark`);
+    assert.match(html, /class="beaver" /);
+    for(const [tag] of artwork) assert(tag.includes('alt=""') && tag.includes('loading="lazy"'),`${file}: defer decorative artwork`);
+    assert.equal((html.match(/<button hidden [^>]*class="sound-key rail-switch"[^>]*aria-pressed="false"/g) || []).length, 1, `${file}: opt-in sound on the console`);
+    const [enquire,call,email,social,projects] = routes;
+    assert.match(enquire, /^start\.html(?:\?|$)/);
+    assert.equal(call, enquire + (enquire.includes('?') ? '&amp;' : '?') + 'call=1', `${file}: preserve project or service`);
+    assert.match(email,/^mailto:info@terranode\.ca/);
+    assert.equal(social,'https://www.instagram.com/terranodecanada/');
+    assert.equal(projects,'projects');
+  }
+  assert.doesNotMatch(html, /tn-icon i-(?:out|enter|up|down|return)"/, `${file}: decorative arrows removed`);
   const ids = idsFor(html);
   assert.equal(ids.length, new Set(ids).size, `${file}: unique IDs`);
   for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
@@ -121,7 +155,7 @@ for (const [file, html] of Object.entries(pages)) {
     if(prettyFiles.has(asset) && !url.startsWith('#'))assert.equal(path,publicPath(asset),file+' links directly to '+asset);
     const fragment = parsed.hash.slice(1);
     if (asset) assert.ok(existsSync(resolve(dist, asset)), `${file}: missing asset ${url}`);
-    if (fragment) assert.ok(idsFor(pages[asset || file]).includes(fragment), `${file}: missing anchor ${url}`);
+    if (fragment) assert.ok(idsFor(asset.endsWith('.svg') ? readFileSync(resolve(dist,asset),'utf8') : pages[asset || file]).includes(fragment), `${file}: missing anchor ${url}`);
   }
   for (const [, set] of html.matchAll(/srcset="([^"]+)"/g)) {
     for (const variant of set.split(',')) assert.ok(existsSync(resolve(dist,variant.trim().split(' ')[0])), `Missing responsive image: ${variant}`);
@@ -232,6 +266,9 @@ for (const [file, target] of Object.entries(formTargets)) {
   assert.match(html, /<button class="action" type="submit">Send /);
   assert.ok(/<form[^>]+action="https:\/\/docs\.google\.com\/forms\/d\/e\/[^"]+\/formResponse"[^>]+method="post"/.test(html), `${file}: published form destination`);
   assert.ok(html.includes('target="_blank"') && html.includes('rel="noopener"'), `${file}: confirmation opens safely`);
+  for (const key of ['name','email','tel','organization']) {
+    assert.ok(html.includes(`autocomplete="${key}"`), `${file}: autocomplete ${key}`);
+  }
   assert.ok(html.includes('type="submit"') && html.includes('required'), `${file}: usable form`);
 }
 for (const file of ['index.html', ...projectPages]) {
@@ -278,6 +315,14 @@ if(illustrated.length) {
   assert.deepEqual(Array.from(opening.matchAll(/data-shot="([^"]+)"/g),m=>m[1]), features.map(p=>p.id));
   for(const photo of features) for(const v of photo.variants) assert.ok(opening.includes(v.file+' '+v.width+'w'), 'Responsive hero asset');
   assert.equal((opening.match(/data-slide=/g)||[]).length,2);
+  const firstSource = opening.match(/<source type="image\/avif" srcset="([^"]+)" sizes="([^"]+)"/);
+  if (firstSource) {
+    assert.ok(homepage.includes(`imagesrcset="${firstSource[1]}" imagesizes="${firstSource[2]}"`), 'Identical hero preload and picture candidates');
+    for (const variant of firstSource[1].split(', ')) {
+      const path = variant.split(' ')[0];
+      assert.ok(existsSync(resolve(dist,path)), `Missing hero variant ${path}`);
+    }
+  }
   const models = Object.entries(studies);
   for (const [key,study] of models) {
     assert.ok(existsSync(resolve(dist,study.poster)),key+' model fallback');
@@ -603,7 +648,7 @@ for (const page of projectPages) {
     const card=work.split('<article class="card" data-key="chicknville-windsor"')[1]?.split('</article>')[0];
     assert.ok(card?.includes('<h3>'+escape(record.title)+'</h3>'));
     assert.ok(card.includes('href="chicknville"'));
-    assert.ok(card.includes('class="view-link">15 photos · 3 videos · 3D model '));
+    assert.ok(card.includes('class="view-link">15 photos · 3 videos · 3D model</span>'));
     assert.ok(site.includes('class="cv-trigger"'));
     assert.deepEqual(keys.slice(0,3),['empty','fitting','room']);
     assert.deepEqual(views.slice(0,3).map(v=>v.chapter.split(' · ')[0]),['Before','During','After']);
@@ -752,7 +797,7 @@ function checkAssetBudget(directory) {
   }
 }
 checkAssetBudget(resolve(dist, 'assets'));
-for (const file of ['rooms.js', 'services.js', 'becoming.js', 'light-panel.js', 'portfolio.js', 'walkthrough.js', 'walkthrough-material.js', 'counter-view.js', 'counter.js', 'counter-studies.js', 'counter-kit.js', 'counter-fittings.js', 'counter-windsor.js', 'counter-etobicoke.js', 'counter-camera.js', 'counter-player.js', 'windsor-film.js', 'etobicoke-film.js', 'about.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
+for (const file of readdirSync(dist).filter(file => file.endsWith('.js'))) {
   execFileSync(process.execPath, ['--check', resolve(dist, file)]);
 }
 const sourceBytes = ['index.html', 'rooms.css', 'rooms.js', 'measurement.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);

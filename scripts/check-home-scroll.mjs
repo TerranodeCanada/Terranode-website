@@ -146,6 +146,8 @@ async function open(viewport, mode = 'worker') {
     }
   }, mode);
   await page.goto(base, { waitUntil: 'domcontentloaded' });
+  assert.equal(page.workers().length, 0, 'Do not build the counter before intent');
+  await page.locator('.model-link').focus(); // Keyboard intent warms the selected model.
   return page;
 }
 
@@ -166,6 +168,20 @@ try {
     assert(elapsed >= 7000 && elapsed <= 9000, 'Guided tour took ' + elapsed + ' ms');
     assert(await page.locator('.arrived .model-bar').isVisible(), 'Counter should be interactive on arrival');
     console.log(viewport.width + 'px, guided tour ' + (elapsed/1000).toFixed(2) + ' s');
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForFunction(() => document.querySelector('.hero').style.getPropertyValue('--hero-copy') === '1');
+    // A visitor who manually stops on the terracotta inset can open the door.
+    await page.evaluate(() => {
+      const travel = parseFloat(document.querySelector('.sequence').style.getPropertyValue('--travel'));
+      scrollTo({top: Math.round(travel * .46), behavior:'instant'});
+    });
+    const door = page.getByRole('button', {name:/Open the Terranode door/});
+    await door.waitFor({state:'visible',timeout:3000});
+    if (viewport.width === 390) await door.press('Enter');
+    else await door.click({timeout:3000});
+    await page.waitForFunction(() => document.activeElement.id === 'detail', null, {timeout:6900});
+    assert(await door.isHidden(), 'Door should be out of the way when exploring the model');
+    console.log(viewport.width + 'px, manual doorway to interactive counter');
     await page.evaluate(() => scrollTo(0, 0));
     await page.waitForFunction(() => document.querySelector('.hero').style.getPropertyValue('--hero-copy') === '1');
     const sample = await page.evaluate(async () => {

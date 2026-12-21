@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { studies } from './counter-studies.js';
 
 const info = studies['raju-omlet'];
@@ -45,14 +46,14 @@ function createWalk() {
   dialog.className='ro-walk';
   dialog.setAttribute('aria-label','Raju Omlet, Etobicoke. Chandelier to counter walkthrough');
   dialog.innerHTML=`<header class="ro-walk-head"><p><strong>Raju Omlet</strong> Etobicoke · Terranode</p>
-    <button type="button" class="ro-close" autofocus>Close <span aria-hidden="true">×</span></button></header>
+    <button type="button" class="ro-close" autofocus>Close <span aria-hidden="true">${icon('close')}</span></button></header>
     <div class="ro-model-panel"><div class="model-view"><img class="model-still" src="${info.poster}" alt="${info.alt}">
       <div class="ro-plate" aria-hidden="true"><img alt=""></div></div>
       <div class="ro-lens" data-model-lens></div><span class="ro-loading" role="status">Preparing the counter…</span></div>
     <footer class="ro-walk-foot"><p class="ro-state" role="status">The chandelier</p>
       <div class="ro-walk-actions"><div class="model-bar" role="group" aria-label="Inspect the counter" hidden>
-        <span>Drag to rotate</span><button type="button" data-turn="-1" aria-label="Rotate counter left">←</button>
-        <button type="button" data-turn="1" aria-label="Rotate counter right">→</button>
+        <span>Drag to rotate</span><button type="button" data-turn="-1" aria-label="Rotate counter left">${icon('left')}</button>
+        <button type="button" data-turn="1" aria-label="Rotate counter right">${icon('right')}</button>
         <button type="button" class="unpack" aria-pressed="false">Separate layers</button>
         <button type="button" class="kitchen" aria-pressed="false">Kitchen view</button></div>
       <div class="ro-transport"><button type="button" data-film-toggle>Pause</button>
@@ -225,7 +226,7 @@ function openWalk(event) {
       photograph.sizes='100vw';
       photograph.srcset=counterImage.srcset;
       photograph.src=counterImage.currentSrc||counterImage.src;
-      const [module]=await Promise.all([import('./counter-view.js?v=7'),photograph.decode(),glass.decode().catch(()=>{})]);
+      const [module]=await Promise.all([import('./counter-view.js?v=8'),photograph.decode(),glass.decode().catch(()=>{})]);
       if(signal.aborted||failed)return;
       const instance=await module.createCounter(walk,()=>position,reducedMotion,fallback,photograph,schedule,info,graphics.signal,'chandelier',(_anchors,progress)=>{delivered=progress;});
       if(signal.aborted||failed)return;

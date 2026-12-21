@@ -1,3 +1,4 @@
+import { applyInterface } from './interface.mjs';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,7 +87,12 @@ const locationLabel = project => escape(project.location?.trim() || '');
 const number = value => Math.min(100, Math.max(0, Number(value) || 0));
 const point = pair => pair.map(value => number(value) + '%').join(' ');
 const responsiveSizes = '(max-width: 720px) 100vw, (max-width: 1100px) 67vw, 62vw';
-const openingSizes = '(max-aspect-ratio: 1/1) max(100vw, 92svh), 100vw';
+const openingSizes = '(max-width: 540px) max(100vw, min(68svh, 580px)), (max-aspect-ratio: 1/1) max(100vw, 92svh), 100vw';
+// Keep a photographic fallback for other catalog shots and older browsers.
+function heroSource(photo, sizes) {
+  return sizes === openingSizes && photo.id === 'room-bfa29d3328ab'
+    ? [540,860,1280,1600,2000].map(w => `assets/stories/${photo.id}-${w}.avif ${w}w`).join(', ') : '';
+}
 const projectSizes = '(max-width: 700px) 100vw, 85vw';
 const glyph = (direction = 1) => `<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${direction === -1 ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'}"/></svg>`;
 const arrows = (attribute, label) => [-1, 1].map(direction =>
@@ -94,7 +100,8 @@ const arrows = (attribute, label) => [-1, 1].map(direction =>
 
 function preload(html, photo, sizes) {
   const srcset = photo.variants.map(item => item.file + ' ' + item.width + 'w').join(', ');
-  const tag = '<link rel="preload" as="image" fetchpriority="high" imagesrcset="' + escape(srcset) + '" imagesizes="' + sizes + '">';
+  const avif = heroSource(photo,sizes);
+  const tag = '<link rel="preload" as="image" fetchpriority="high" '+(avif ? 'type="image/avif" ' : '')+'imagesrcset="' + escape(avif || srcset) + '" imagesizes="' + sizes + '">';
   return html.replace(/<link rel="preload" as="image"[^>]+>/g,'')
     .replace(/<meta name="viewport"[^>]+>/, viewport => viewport + tag);
 }
@@ -104,7 +111,9 @@ function image(photo, options = {}) {
   const file = src(photo, 860).file;
   const srcset = photo.variants.map(variant => `${variant.file} ${variant.width}w`).join(', ');
   const attribute = wait ? 'data-wait-' : '';
-  return `<img class="${classes}" data-shot="${escape(photo.id)}"${options.counter ? ` data-counter="${escape(options.counter)}"` : ''} ${attribute}src="${escape(file)}" ${attribute}srcset="${escape(srcset)}" sizes="${sizes}" width="${photo.originalWidth}" height="${photo.originalHeight}" alt="${escape(photo.alt)}" style="--point:${point(photo.desktop)};--portrait:${point(photo.mobile)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${escape(decoding)}"${draggable ? '' : ' draggable="false"'}>`;
+  const tag = `<img class="${classes}" data-shot="${escape(photo.id)}"${options.counter ? ` data-counter="${escape(options.counter)}"` : ''} ${attribute}src="${escape(file)}" ${attribute}srcset="${escape(srcset)}" sizes="${sizes}" width="${photo.originalWidth}" height="${photo.originalHeight}" alt="${escape(photo.alt)}" style="--point:${point(photo.desktop)};--portrait:${point(photo.mobile)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${escape(decoding)}"${draggable ? '' : ' draggable="false"'}>`;
+  const avif = priority && heroSource(photo,sizes);
+  return avif ? `<picture><source type="image/avif" srcset="${avif}" sizes="${sizes}">${tag}</picture>` : tag;
 }
 
 function section(html, name, content) {
@@ -125,7 +134,7 @@ function homeOpener(projects) {
   })).join('');
   const captions = projects.map((project,index) => {
     const place = project.location.replace(/, Ontario$/,', ON');
-    return `<a href="${projectUrl(project)}"${index?' hidden':''}>${escape(place || 'View project')}<b aria-hidden="true">↗</b></a>`;
+    return `<a href="${projectUrl(project)}"${index?' hidden':''}><strong>${escape(studies[keys[index]]?.name || project.title)}</strong><span></span>${escape(place || 'View project')}<b aria-hidden="true">↗</b></a>`;
   }).join('');
   const modelLink = entry ? `<a class="model-link" href="#detail"${keys[0] ? '' : ' hidden'} aria-label="Explore the ${escape(entry.name)} counter and kitchen in 3D"><i aria-hidden="true" class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></i>Explore in 3D</a>` : '';
   return `<div class="sequence">
@@ -150,7 +159,8 @@ function counterStudy(key, hidden) {
   return `<section class="study"${hidden ? ' hidden' : ''} id="detail" aria-labelledby="detail-title" tabindex="-1">
   <div class="maquette">
     <div class="model-view">
-      <img class="model-still" src="${info.poster}" width="1440" height="1100" loading="lazy" alt="${escape(info.name)} ${escape(info.city)} in 3D. ${escape(info.alt)}">
+      <img class="model-still" hidden data-poster="${info.poster}" width="1440" height="1100" loading="lazy" alt="${escape(info.name)} ${escape(info.city)} in 3D. ${escape(info.alt)}">
+      <noscript><img class="counter-poster" src="${info.poster}" width="1440" height="1100" loading="lazy" alt="${escape(info.name)} ${escape(info.city)} in 3D. ${escape(info.alt)}"></noscript>
     </div>
     <div class="model-bar" hidden>
       <button type="button" data-turn="-1" aria-label="Rotate model left">${glyph(-1)}</button>
@@ -459,10 +469,9 @@ function projectMetadata(html, project, templateSlug) {
   return html;
 }
 
-const publicScript = html => html.replace(/rooms\.js\?v=(?:[5-9]|1[0-3])\b/g,'rooms.js?v=14').replace(/rooms\.css\?v=[5-7]\b/g,'rooms.css?v=8');
 // One cacheable stylesheet serves the archive and the project navigation.
-const withStyles = html => publicScript(html.replace(/<link rel="stylesheet" href="portfolio\.css\?v=\d+">|<style id="portfolio-style">[\s\S]*?<\/style>/g,'')
-  .replace('</head>','<link rel="stylesheet" href="portfolio.css?v=2"></head>'));
+const withStyles = html => html.replace(/<link rel="stylesheet" href="portfolio\.css\?v=\d+">|<style id="portfolio-style">[\s\S]*?<\/style>/g,'')
+  .replace('</head>','<link rel="stylesheet" href="portfolio.css?v=2"></head>');
 const htmlJson = value => JSON.stringify(value).replace(/</g,'\\u003c');
 const schema = (html, update) => html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (_, before, json, after)=>{
   const graph = JSON.parse(json);
@@ -531,11 +540,7 @@ export function renderCatalog(projects, dir = siteRoot) {
   for (const [key,body] of renderServicePages(serviceListings,services,{read,image,preload,escape})) files.set(key,body);
   projects.sort(commercialFirst);
   const byPlacement = name => projects.filter(project => project.placement === name).sort((a,b) => commercialFirst(a,b) || a.rank-b.rank);
-  let home = read('index.html')
-    .replace(/becoming\.css\?v=12\b/g,'becoming.css?v=13')
-    .replace(/light-panel\.js\?v=1\b/g,'light-panel.js?v=2')
-    .replace(/<link rel="stylesheet" href="light-panel\.css\?v=\d+">/g,'')
-    .replace('href="becoming.css?v=13">','href="becoming.css?v=13"><link rel="stylesheet" href="light-panel.css?v=1">');
+  let home = read('index.html');
   const opening = byPlacement('hero');
   // One feature per project, even when the alternate home photograph is available.
   const paired = projects.find(p=>p.slug==='atithi' && p.placement==='archive');
@@ -556,7 +561,7 @@ export function renderCatalog(projects, dir = siteRoot) {
   const commercial = selected.filter(p=>sector(p)==='commercial');
   const homes = [...byPlacement('residential'), ...selected.filter(p=>sector(p)==='residential')];
   home = section(home,'home-selection',selection(commercial,projects.some(p=>p.franchise)));
-  files.set('index.html',publicScript(section(home,'home-residential',selection(homes,false,true))));
+  files.set('index.html',section(home,'home-residential',selection(homes,false,true)));
   let work = withStyles(section(read('projects.html'),'work-reel',projects.length ? workReel(projects) : ''));
   work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(projects,services)+'\n<!-- /portfolio-controls -->');
   work = section(work,'work-grid',workGrid(projects,services));
@@ -571,7 +576,7 @@ export function renderCatalog(projects, dir = siteRoot) {
   files.set('projects.html',work);
   const start=section(read('start.html'),'references',projects.map(project =>
     `<option value="${escape(project.reference)}" data-path="${projectUrl(project)}" data-id="${project.slug}"></option>`).join('\n'));
-  files.set('start.html',publicScript(start));
+  files.set('start.html',start);
   for (const project of projects) {
     const own = projectFile(project);
     const exists = existsSync(join(dir,own));
@@ -641,7 +646,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     }
     if (project.storyLayout === 'markham') {
       if (project.slug !== 'markham-home-renovation') throw new Error('The Markham layout belongs to the home renovation only.');
-      html = html.replace('</head>', '<!-- markham-assets --><link rel="stylesheet" href="london.css?v=1"><link rel="stylesheet" href="markham.css?v=4"><script defer src="markham-player.js?v=2"></script><script defer src="markham.js?v=1"></script><!-- /markham-assets --></head>');
+      html = html.replace('</head>', '<!-- markham-assets --><link rel="stylesheet" href="london.css?v=1"><link rel="stylesheet" href="markham.css?v=4"><script defer src="markham-player.js?v=2"></script><script type="module" src="markham.js?v=1"></script><!-- /markham-assets --></head>');
     }
     if (project.storyLayout === 'london') {
       if (project.slug !== 'mr-puffs-london') throw new Error('The London feature belongs to Mr. Puffs only.');
@@ -676,6 +681,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       page=page.replace(/<link rel="preload" as="image"[^>]+>/g,tag=>[...removedImages].some(f=>tag.includes(f))?'':tag);
       page=schema(page,node=>{if(removedImages.has(node.primaryImageOfPage?.contentUrl?.replace(canonical,''))) delete node.primaryImageOfPage;});
     }
+    page=applyInterface(page);
     if(page!==original) files.set(file,page);
     if(!/<meta name="robots" content="[^"]*noindex/.test(page)) indexable.push(file);
   }

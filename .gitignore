@@ -8,3 +8,6 @@ node_modules/
 
 # Owner preview data and access code
 preview/.local/
+
+# Reproducible static production output
+/build/

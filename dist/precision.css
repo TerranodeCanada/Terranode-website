@@ -1,0 +1,531 @@
+@font-face{font-family:TerranodeMark;src:url(assets/type/terranode-wordmark.woff?v=2) format("woff");font-weight:700;font-display:swap}
+/* Shared dimensions and finishes. The page's existing palette follows the theme. */
+:root {
+  --unit: .25rem;
+  --hit: calc(11 * var(--unit));
+  --edge: calc(1.5 * var(--unit));
+  --accent: #e8b692;
+  --cut: color-mix(in srgb, var(--ink) 42%, var(--paper));
+  --letter: 700 var(--label)/1.3 Text, Arial, sans-serif;
+  --seat: 0 2px 0 #08181138, 0 4px 8px #08181112, inset 0 1px #fff3;
+  --pressed: 0 1px 0 #08181124, inset 0 2px 3px #08181120;
+  --press: 72ms;
+  --return: 260ms cubic-bezier(.22,1.42,.49,1);
+  --drift: 360ms var(--ease);
+}
+svg.tn-icon {
+  display:inline-block;
+  width:1.14em;
+  height:1.14em;
+  flex:none;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.65;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  vertical-align:-.18em;
+  pointer-events:none;
+}
+.i-left, .i-back { rotate:180deg }
+.i-redo { scale:-1 1 }
+button:has(> .tn-icon:only-child) { line-height:1 }
+button > svg.tn-icon:only-child { vertical-align:middle }
+a[data-large] { cursor:zoom-in }
+a[data-large] .i-enlarge { width:1em; height:1em; stroke-width:1.7 }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .text-link, .archive-call { transition:color var(--drift), border-color var(--drift) }
+  .text-link:hover, .archive-call:hover { border-color:currentColor }
+  .card-line h3 { text-decoration:underline transparent 1px; text-underline-offset:.17em; transition:text-decoration-color var(--drift) }
+  .card a:is(:hover,:focus-visible) .card-line h3 { text-decoration-color:currentColor }
+}
+/* Empty generated content keeps expanded/collapsed state out of screen reader text. */
+summary::after, .faq summary::after, .build-steps button::after {
+  --minus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12h18' stroke='black' stroke-width='1.7'/%3E%3C/svg%3E");
+  --plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12h18M12 3v18' stroke='black' stroke-width='1.7'/%3E%3C/svg%3E");
+  content:"";
+  display:inline-block;
+  flex:none;
+  width:1.3rem;
+  height:1.3rem;
+  background:currentColor;
+  mask:var(--plus) center/contain no-repeat;
+}
+details[open] > summary::after, .build-steps button[aria-pressed=true]::after { mask-image:var(--minus) }
+.j-hint::before, .angle::before {
+  display:inline-block; width:1.2em; height:1.2em; background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 7-5 5 5 5m10-10 5 5-5 5M2 12h20' stroke='black' stroke-width='1.7' fill='none'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+/* A shallow recess groups the two appearance keys. Sound is a separate switch. */
+.mast .utilities { gap:clamp(.4rem,1.1vw,1.4rem) }
+.mast .themes {
+  padding:2px;
+  border-radius:100px;
+  background:color-mix(in srgb,currentColor 8%,transparent);
+  box-shadow:inset 0 1px 3px #07161124,0 1px 0 #fff2;
+}
+.mast .themes button, .sound-key {
+  width:clamp(2.2rem,2.7vw,2.8rem);
+  height:clamp(2.2rem,2.7vw,2.8rem);
+  display:grid; place-items:center; border-radius:50%;
+}
+.mast .themes button[aria-pressed=true] {
+  background:var(--ink); color:var(--paper); box-shadow:var(--seat);
+}
+.overlay .mast:not(.scrolled):not(.open) .themes button[aria-pressed=true] { background:var(--chalk); color:var(--pine) }
+.mast .themes svg { width:1.2rem }
+.mast .ask { border-radius:var(--edge); font-weight:700; padding-inline:1.22em }
+.sound-key .tn-icon { width:1.28rem;height:1.28rem }
+.sound-key[aria-pressed=true] .i-muted, .sound-key[aria-pressed=false] .i-sound { display:none }
+@media (hover:hover) { .sound-key:hover, .themes button:hover { background:color-mix(in srgb,currentColor 12%,transparent) } }
+@media (max-width:1100px) { .mast .bar { gap:1vw } .mast .ask { padding-inline:.85em } }
+@media (max-width:940px) { .mast .utilities { gap:1.7vw } .mast .themes button, .sound-key { width:2.45rem;height:2.45rem } }
+@media (max-width:390px) {
+  .mast .bar .logo { width:38vw }
+  .mast .themes button, .sound-key { width:2.12rem; height:2.12rem }
+  .mast .utilities { gap:1vw }
+  .mast .menu { width:2.38rem }
+}
+@media (max-width:342px) { .mast .bar .logo { width:34vw } }
+:where(.mast,.hero,.invite,.study,.enquiry,.archive,.viewer) :focus-visible,
+body :where(a,button,input,textarea,select,summary,[tabindex="0"]):focus-visible {
+  outline:2px solid currentColor; outline-offset:4px;
+  box-shadow:0 0 0 4px #fff,0 0 0 7px #13251e;
+}
+body :where(a,button,select,textarea,input,summary) { scroll-margin-block:1rem }
+:where(.ask,.action,.solid,.text-link,.hero,.model-bar) { -webkit-tap-highlight-color:transparent }
+body .solid, body .action { border-radius:var(--edge); box-shadow:var(--seat) }
+:where(a,button,summary,select,[type=checkbox]) { touch-action:manipulation }
+@media (prefers-reduced-motion:no-preference) {
+  body :is(button,summary,.text-link,.contact-key,.brand-link,.solid,.ask,.model-link,.menu-ask),
+  #main-nav a, .card a, .project-contents a, .enquiry :is(select,input[type=checkbox]) {
+    transition:translate var(--return),scale var(--return),background-color var(--drift),color var(--drift),
+      box-shadow var(--return),border-color var(--drift),transform var(--drift);
+  }
+  body :is(button,summary,.text-link,.solid,.ask,.model-link,.menu-ask,.project-contents a):not(.door-target):active,
+  #main-nav a:active, .enquiry :is(select,input[type=checkbox]):active {
+    translate:0 1.5px; scale:.985; transition-duration:var(--press);
+  }
+  .card a:active, a[data-large]:active img { scale:.993; transition-duration:var(--press) }
+  .js .mast.open #main-nav { animation:tn-unfold var(--drift) }
+  @keyframes tn-unfold { from { opacity:.7; transform:translateY(-6px) } }
+}
+body :is(.solid,.action,.slide-nav button,.ask,.model-bar button):active { box-shadow:var(--pressed) }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .work-grid:not(.list) .frame, .featured .frame { transition:transform var(--drift); transform:perspective(96rem) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) }
+  .work-grid:not(.list) .card a:hover .frame, .featured .card a:hover .frame { box-shadow:0 .85rem 1.9rem #091c1221 }
+}
+
+/* The sky and copperplate use the masthead's day/night setting. The
+   engraved plate stays visible even without JavaScript or animation. */
+body .invite#begin {
+  --terracotta:#b66a4e;
+  --key-accent:#803722;
+  --river:10vw;
+  --etching-strength:.91;
+  --rail:#513a26;
+  position:relative;
+  isolation:isolate; overflow:clip;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  gap:clamp(2.5rem,3.95vw,6rem);
+  padding:clamp(4.6rem,5.7vw,11rem) 0 calc(clamp(9.5rem,15vw,26rem) + var(--river));
+  text-align:center;
+  color:var(--ink);
+  background:linear-gradient(#fbebd27a,#fcedd595 74%,#c3a57a57),var(--finish);
+}
+[data-theme=dark] body .invite#begin {
+  --key-accent:var(--accent);
+  --etching-strength:.77;
+  --rail:#ead6b8;
+  background:linear-gradient(#061e269c,#031b23bc 78%,transparent),var(--inverse);
+}
+.invite#begin .shoreline {
+  position:absolute; bottom:var(--river); left:-5.7%;
+  width:107%; aspect-ratio:2060/763;
+  pointer-events:none;
+}
+.shoreline .sky,.shoreline .etching {
+  position:absolute; inset:0;
+  mask-image:linear-gradient(transparent,#000 7%,#000 89%,transparent);
+}
+.shoreline .sky {
+  overflow:hidden;
+  background:radial-gradient(ellipse 28% 29% at 69.13% 67%,#fff3beaf,#ffcb8059 48%,transparent),
+    linear-gradient(transparent 49%,#ffce8026 74%,#a367332b 83%,#53483126 84%,transparent);
+}
+.shoreline .sky img { display:block; width:100%; height:200%; max-width:none }
+.shoreline .etching {
+  opacity:var(--etching-strength); mix-blend-mode:multiply;
+  filter:grayscale(.73) brightness(1.52) invert(1) hue-rotate(-30deg);
+}
+.shoreline .etching img { display:block; width:100%; height:100% }
+.shoreline canvas { position:absolute; display:block }
+[data-theme=dark] .shoreline .sky {
+  background:radial-gradient(ellipse 22% 28% at 69.13% 63%,#ffde9947,#9bb1a81f 46%,transparent),
+    linear-gradient(transparent 53%,#539c9a20 78%,#82baac2e 83%,#00172438 84%,transparent);
+}
+[data-theme=dark] .shoreline .sky img { transform:translateY(-50%) }
+[data-theme=dark] .shoreline .etching {
+  mix-blend-mode:screen;
+  filter:saturate(.72) brightness(1.04);
+}
+.invite#begin :is(.invitation-copy,.contact-console) { position:relative }
+.invitation-copy { width:min(68%,100rem) }
+.invite#begin .label {
+  color:var(--key-accent); display:flex; align-items:center; justify-content:center; gap:1.1em;
+  font:var(--letter); letter-spacing:.205em; margin:0 0 clamp(1.12rem,1.6vw,2.5rem);
+}
+.invite#begin .label::before,.invite#begin .label::after {
+  content:""; width:clamp(3rem,5vw,8rem); height:.42em;
+  background:linear-gradient(#c6815f 0 0) right center/.42em 100%,
+    linear-gradient(90deg,transparent,#bf956b) left center/calc(100% - 1em) 1px;
+  background-repeat:no-repeat;
+}
+.invite#begin .label::after { transform:scaleX(-1) }
+.invite#begin h2 {
+  margin:0; font:400 clamp(3.15rem,6.2vw,10.5rem)/1 var(--type);
+  letter-spacing:-.049em; color:inherit;
+}
+.invite#begin h2 em { color:var(--key-accent) }
+.contact-console {
+  --diameter:clamp(5.4rem,8.05vw,13.5rem);
+  --depth:calc(var(--diameter)*.086);
+  --travel-y:calc(var(--depth)*.83);
+  width:min(63%,108rem); min-width:0;
+}
+.key-bed {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  position:relative;
+}
+/* A single engraved rule visible between the five brass collars. */
+.key-bed::before {
+  content:""; position:absolute;
+  top:calc(var(--diameter)*.52); left:10%; right:10%;
+  height:1px;
+  background:linear-gradient(90deg,#836b49,#c3a376,#836b49);
+  box-shadow:0 1px 1px #08120c;
+}
+.contact-key {
+  display:flex; align-items:center;
+  flex-direction:column; position:relative;
+  min-width:0; padding-inline:.18rem;
+  color:inherit; font:400 clamp(.92rem,1.17vw,1.6rem)/1.35 Text,Arial,sans-serif;
+  letter-spacing:-.012em; text-wrap:balance;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  text-shadow:0 1px 3px var(--paper);
+}
+.key-label { margin-top:calc(var(--depth) + .95em) }
+/* The well and the enamel follow the same contour. Keep the link box
+   fixed through the change so the label and the contact target stay put. */
+.contact-key { --corner:50%; --brass:1 }
+.contact-key:is(:focus-visible,:active,.pressed) { --corner:6%; --brass:0 }
+@media (hover:hover) and (pointer:fine) {
+  .contact-key:hover { --corner:6%; --brass:0 }
+}
+.contact-key::before {
+  content:""; position:absolute;
+  top:calc(var(--diameter)*-.045);
+  width:calc(var(--diameter)*1.105);
+  height:calc(var(--diameter)*1.16);
+  border-radius:var(--corner);
+  background:radial-gradient(ellipse,#0e0c07 62%,#2c210f 65%,#0b0d09 69%,#21170d 74%);
+  box-shadow:0 -1px 1px #050c0b,0 1px 1px #d4b47885,inset 0 0 0 1px #684b2a,0 6px 11px #04100666;
+}
+.keycap, .key-face {
+  position:relative; width:var(--diameter); height:var(--diameter);
+  border-radius:var(--corner); pointer-events:none;
+}
+.keycap {
+  background:linear-gradient(90deg,#171009,#805432 6%,#b99055 20%,#714826 37%,#382616 69%,#5e3e1e 92%,#22160d);
+  box-shadow:0 var(--depth) 0 #191009,0 calc(var(--depth) * 1.3) calc(var(--depth)*1.7) #030a08ab;
+}
+.keycap::before {
+  content:""; position:absolute; inset:0; transform:translateY(var(--depth));
+  border-radius:inherit; background:inherit;
+  box-shadow:inset 0 -2px 2px #221509, inset 0 -3px 1px #9a6c39;
+}
+.key-face {
+  display:grid; place-items:center; overflow:hidden; isolation:isolate;
+  background:
+    radial-gradient(ellipse at var(--shine,36%) 12%,#ffddad35,transparent 70%),
+    linear-gradient(153deg,transparent 52%,#5b231633),
+    var(--sandstone-grain,url(assets/limestone-sandstone.webp)) 36% 64%/165%,var(--terracotta);
+  background-blend-mode:normal,normal,multiply;
+  box-shadow:0 1px 2px #1e1209;
+}
+/* Two inset rules and the thin burnished rim are cut into the clay face. */
+.key-face::before {
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  box-shadow:inset 0 0 0 1px #ffe1a6,inset 0 0 0 calc(var(--diameter)*.027) #723721,
+    inset 0 0 0 calc(var(--diameter)*.041) #e1aa70,inset 0 0 0 calc(var(--diameter)*.052) #733821,
+    inset 0 0 calc(var(--diameter)*.18) calc(var(--diameter)*.043) #5d210eab;
+}
+.key-face .bezel {
+  position:absolute; top:-1.8%; left:-1.25%;
+  max-width:none; width:103.5%; height:103.5%;
+  filter:saturate(.76); opacity:var(--brass);
+}
+.key-face::after {
+  content:""; position:absolute; inset:0;
+  border-radius:inherit;
+  background:radial-gradient(ellipse 65% 40% at var(--shine,28%) 4%,#fff2ce46,transparent 98%);
+  box-shadow:inset 0 1px 1px #f5dfad8f,inset 0 -1px 2px #301e0cac;
+}
+/* The Bell telephone has its own die. The others share a sheet. */
+.impression {
+  position:relative; display:block; overflow:hidden;
+  width:69%; aspect-ratio:1; mix-blend-mode:multiply;
+}
+.impression img {
+  position:absolute; left:0; top:0; width:300%; height:200%; max-width:none;
+  filter:contrast(1.075); opacity:.91;
+}
+.impression.drawing { width:65%; translate:0 -5% }
+.impression.bell { width:65%; translate:0 -3% }
+.impression.bell img { width:100%; height:100% }
+.impression.storefront img { left:-100% }
+.impression.seal { width:73%; translate:2.5% -4% }
+.impression.seal img { left:-200% }
+.impression.camera { width:71% }
+.impression.camera img,.impression.storefront img { top:-100% }
+.impression.storefront { width:63% }
+.contact-key:focus-visible { outline:none; box-shadow:none }
+.contact-key:focus-visible .keycap {
+  outline:2px solid var(--key-accent); outline-offset:calc(var(--depth) + 4px);
+}
+.contact-key:focus-visible .key-label { text-decoration:underline; text-underline-offset:.25em }
+.contact-key:is(.pressed,:active) .key-face {
+  filter:brightness(.91); box-shadow:0 2px 1px #160e08;
+}
+.contact-key:is(.pressed,:active) .keycap { box-shadow:0 2px 4px #0d0d08a3 }
+.contact-key:is(.pressed,:active) .keycap::before { transform:translateY(2px) }
+.console-rail {
+  display:flex; justify-content:center; gap:clamp(.2rem,1vw,1.25rem); color:var(--rail);
+  margin-top:clamp(1.2rem,2vw,3rem);
+}
+.console-rail .rail-switch {
+  display:inline-flex; align-items:center; gap:.72rem;
+  width:auto; min-height:var(--hit); border-radius:.3em;
+  font:700 clamp(.72rem,.85vw,.97rem)/1.3 Text,Arial,sans-serif;
+  text-transform:uppercase; letter-spacing:.16em;
+  color:inherit; background:transparent;
+  padding:0 .5rem;
+}
+.switch-track {
+  position:relative; display:flex; align-items:center;
+  width:3.06rem; height:1.46rem; padding:.12rem;
+  background:#151913;
+  border:1px solid #997a51; border-radius:2rem;
+  box-shadow:0 1px 1px #fcdaa73d,inset 0 4px 5px #0008;
+}
+.switch-track span {
+  display:grid; place-items:center;
+  width:1.26rem; height:1.26rem; border-radius:50%;
+  background:linear-gradient(128deg,#e2cd9b,#bd955b);
+  box-shadow:inset 0 1px #fff1b1, 0 1px 4px #0008;
+}
+.switch-track img { width:86% }
+.rail-switch[aria-pressed=true] .switch-track { background-color:#9d4a31; border-color:#d5ac71 }
+.rail-switch[aria-pressed=true] .switch-track span { transform:translateX(1.43rem) }
+.rail-switch.pressed .switch-track span { filter:brightness(.84) }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .contact-key:hover .keycap {
+    transform:perspective(35rem) translateY(-2px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  }
+  .contact-key:hover:not(:active,.pressed) .key-face { filter:brightness(1.065) }
+  .contact-key:hover .key-label,.console-rail .rail-switch:hover { color:var(--key-accent) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .contact-key { --rounding:border-radius 210ms cubic-bezier(.26,.76,.24,1) }
+  .contact-key::before { transition:var(--rounding) }
+  .key-face .bezel { transition:opacity .16s ease-out }
+  .keycap { transition:var(--rounding),transform 270ms cubic-bezier(.19,1.49,.35,1),box-shadow 175ms ease-out }
+  .keycap::before { transition:transform 250ms cubic-bezier(.22,1.36,.34,1) }
+  .key-face { transition:var(--rounding),filter .17s ease-out }
+  .switch-track { transition:filter .17s ease-out,background-color .16s ease-out }
+  .switch-track span { transition:transform var(--return) }
+  .contact-key:is(.pressed,:active) .keycap {
+    transform:translateY(var(--travel-y)) rotateX(3deg) scale(.987);
+    transition-duration:32ms; transition-timing-function:cubic-bezier(.2,.62,.38,1);
+  }
+  .contact-key:is(.pressed,:active) .key-face,
+  .contact-key:is(.pressed,:active) .keycap::before,
+  .contact-key:is(.pressed,:active)::before,
+  .contact-key:is(.pressed,:active) .bezel { transition-duration:32ms }
+}
+@media (max-width:1060px) {
+  .contact-console { width:63%; --diameter:8.6vw }
+  .contact-key { font-size:clamp(.86rem,1.31vw,.96rem) }
+  .invite#begin .shoreline { width:110%; left:-7.2% }
+}
+@media (max-width:760px) {
+  body .invite#begin { gap:2.5rem; --river:14vw; padding:3.75rem 0 calc(35vw + var(--river)) }
+  .invite#begin .shoreline { width:100%; left:0 }
+  .shoreline .sky img { transform-origin:69.13% 42%; transform:scale(1.65) }
+  [data-theme=dark] .shoreline .sky img { transform:translateY(-50%) scale(1.65); transform-origin:69.13% 92% }
+  .console-rail .rail-switch { gap:.48rem; font-size:.69rem }
+  .invitation-copy { width:90% }
+  .invite#begin h2 { font-size:clamp(2.8rem,12.5vw,4.3rem) }
+  .invite#begin h2 em { display:block }
+  .contact-console { width:min(93%,33rem); --diameter:clamp(4rem,18.8vw,6rem) }
+  .key-bed { grid-template-columns:repeat(6,minmax(0,1fr)); row-gap:1.6rem }
+  .key-bed::before { display:none }
+  .contact-key { grid-column:span 2; font-size:clamp(.86rem,3.56vw,1rem) }
+  .contact-key:nth-child(-n+2) { grid-column:span 3; --diameter:clamp(4.5rem,21vw,6.6rem) }
+  .contact-key:first-child { padding-left:4vw }
+  .contact-key:nth-child(2) { padding-right:4vw }
+  .key-label { max-width:14ch }
+  .console-rail { margin-top:1rem }
+}
+@media (forced-colors:active) {
+  .key-face,.themes button[aria-pressed=true] { border:1px solid ButtonText }
+  .tn-icon { stroke:currentColor }
+  summary::after,.build-steps button::after { forced-color-adjust:none; background:CanvasText }
+  .shoreline { display:none }
+  .contact-key:focus-visible { outline:2px solid Highlight }
+  .rail-switch[aria-pressed=true] .switch-track { background:Highlight }
+}
+@media print {
+  .shoreline,.console-rail { display:none }
+  body .invite#begin { color:inherit; padding-block:2rem }
+}
+
+/* The river continues below the original plate into the pressmark. */
+.shoreline .etching .beaver {
+  position:absolute; width:17.2%; height:auto; left:18.6%; top:82%;
+  mix-blend-mode:screen;
+}
+.invite#begin .riverbank {
+  position:absolute; width:100%; bottom:0; height:calc(var(--river) + 5.3vw);
+  pointer-events:none; opacity:.78;
+  mask-image:linear-gradient(transparent,#000 36%,#000 85%,transparent);
+}
+#begin .riverbank {
+  mix-blend-mode:multiply;
+  filter:grayscale(.76) brightness(1.28) invert(1) hue-rotate(-30deg);
+}
+[data-theme=dark] #begin .riverbank { mix-blend-mode:screen; filter:saturate(.76) }
+#begin .maker {
+  position:absolute; bottom:1.48vw; width:72%; aspect-ratio:562.888/67.5;
+  container-type:inline-size;
+  --mark-ink:var(--pine,#26352f);
+  color:var(--mark-ink);
+}
+[data-theme=dark] #begin .maker { --mark-ink:var(--chalk,#f5f2e9) }
+/* Just the lower edges of the letters reflect in the broken surface.
+   The face of the wordmark itself is solid, selectable brand type. */
+.maker::before {
+  content:""; position:absolute; inset:auto 0 -1%; height:100%;
+  transform:scaleY(-.52); transform-origin:bottom; pointer-events:none;
+  opacity:.37; background:currentColor;
+  mask-image:url(assets/terranode-die.svg),linear-gradient(0deg,#000,transparent 29%),
+    repeating-linear-gradient(0deg,#000 0 1.8%,transparent 2.1% 4.1%);
+  mask-size:100% 100%; mask-composite:intersect;
+}
+.maker .wordmark {
+  position:absolute; left:0; top:50%; transform:translateY(-50%);
+  display:block; width:max-content;
+  font:700 14.806cqw/1 TerranodeMark,Text,Arial,sans-serif;
+  letter-spacing:0; white-space:nowrap;
+  -webkit-text-stroke:.15cqw currentColor;
+  cursor:text; -webkit-user-select:text; user-select:text;
+}
+.maker .wordmark span { color:var(--mark-ink) }
+/* Keep WebKit's colour-font palette on the T out of the remaining letters. */
+.maker .wordmark span:first-child { opacity:.999 }
+.maker .wordmark span:nth-child(5) { margin-left:.16cqw }
+.maker .wordmark ::selection { color:var(--terracotta); background:#1b2923; text-shadow:none }
+#begin .maker.highlighted,.maker.highlighted .wordmark span { color:var(--terracotta) }
+.maker .stamp {
+  display:grid; place-items:center; position:absolute;
+  left:5.063%; top:33.497%; transform:translate(-50%,-50%);
+  width:max(44px,4.3cqw); aspect-ratio:1;
+  background:transparent; touch-action:manipulation;
+}
+.maker .stamp::after {
+  content:""; width:1.954cqw; aspect-ratio:1;
+  background:var(--terracotta); box-shadow:inset 0 1px #ffd19e66,0 1px 2px #130d0a80;
+}
+.maker .stamp[aria-pressed=true]::after { background:var(--mark-ink) }
+.maker .stamp:is(:hover,:focus-visible)::after {
+  box-shadow:0 0 0 1px #ffe5bcd1,0 0 .9em .13em #db754fba;
+}
+.maker .stamp:focus-visible { outline:2px solid var(--key-accent); outline-offset:2px }
+.maker .stamp:active::after { scale:.8 }
+@media (max-width:760px) {
+  #begin .maker { width:86%; bottom:2.36vw }
+  .shoreline .etching .beaver { left:12.5%; width:23%; top:80% }
+}
+@media (hover:hover) and (pointer:fine) {
+  .maker:not(.highlighted) .wordmark span:hover { color:var(--terracotta); transition-duration:45ms }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .maker .wordmark span { transition:color .42s ease-out }
+  .maker.highlighted .wordmark span { transition-delay:calc(var(--i)*44ms) }
+  .maker::before { transition:background-color .6s }
+  .maker .stamp::after { transition:scale .14s, box-shadow .25s, background-color .2s }
+  /* Keep the letters and the link stationary while each illustration responds. */
+  .contact-key .impression { transition:transform .32s cubic-bezier(.2,.97,.35,1.28) }
+  .contact-key:is(:focus-visible,.pressed,:hover) .drawing { transform:rotate(-7deg); transform-origin:50% 80% }
+  .contact-key:is(:focus-visible,.pressed,:hover) .bell { animation:listen .52s ease-out }
+  @keyframes listen { 26% { transform:rotate(5deg) } 53% { transform:rotate(-2deg) } 76% { transform:rotate(1deg) } }
+  .impression:is(.seal,.camera,.storefront)::after {
+    content:""; position:absolute; left:50%; top:50%; opacity:0; background:var(--seal,#ae4e30);
+    width:20%; aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%);
+    transform-origin:0 0; transition:opacity .2s, scale .25s; scale:.72;
+  }
+  .impression.seal::after { left:47%; top:57%; width:18%; --seal:#d86535 }
+  .impression.camera::after { left:55.6%; top:57%; --seal:#639688; width:28% }
+  .impression.storefront::after {
+    width:62%; height:18%; border-radius:0; top:62%;
+    --seal:linear-gradient(90deg,#ffc773 31%,transparent 31% 69%,#ffc773 69%);
+  }
+  .contact-key:is(:focus-visible,.pressed,:hover) .impression::after { opacity:.82; scale:1 }
+  .contact-key:is(:focus-visible,.pressed,:hover) .camera { transform:scale(1.06) }
+  .contact-key:is(:focus-visible,.pressed,:hover) .storefront { transform:translateY(-3%) }
+}
+@media (forced-colors:active),print {
+  #begin :is(.riverbank,.maker) { display:none }
+}
+
+/* Shallow laptop screens need less paper above the line of keys. */
+@media (min-width:1061px) and (min-aspect-ratio:3/2) {
+  body .invite#begin {
+    padding-top:clamp(2rem,100svh - 60vw,5.7vw);
+    gap:2.75vw; scroll-margin-top:-1.3rem;
+  }
+  .invite#begin .label { margin-bottom:1.05vw }
+}
+@media (min-width:1061px) and (min-aspect-ratio:17/10) {
+  body .invite#begin { gap:2.1vw; --river:9.3vw; padding-block:clamp(1.25rem,4vw - 2.15rem,2rem) calc(min(14.55vw,26rem) + var(--river)) }
+  .invite#begin h2 { font-size:5.4vw }
+  .contact-console { --diameter:min(7vw,13.5rem) }
+  .invite#begin .label { margin-bottom:.8vw }
+  .console-rail { margin-top:.95vw }
+  #begin .maker { width:68%; bottom:1.15vw }
+}
+
+/* Inset fields and discrete control groups keep the edit state legible. */
+.enquiry input:not([type=checkbox]), .enquiry textarea, .enquiry select {
+  background-color:color-mix(in srgb,var(--sheet) 56%,transparent);
+  border-radius:var(--edge); box-shadow:inset 0 1px 3px #08171116;
+  transition:border-color var(--drift),box-shadow var(--drift);
+}
+.enquiry :is(textarea,select,input):focus {
+  outline:2px solid var(--ink); outline-offset:2px;
+  border-color:var(--ink); background-color:var(--sheet);
+}
+.enquiry :is(input,textarea,select)[aria-invalid=true] { border-color:var(--clay) }
+.enquiry .error { margin:0; font-size:.93rem; font-weight:700; color:var(--clay) }
+#form-status:not(:empty) { padding:1rem; background:var(--wash); line-height:1.55 }
+#reply-help { max-width:45ch; margin:0; color:var(--quiet) }
+.enquiry .consent input { width:1.4rem; height:1.4rem }
+:is(.filters,.view) button[aria-pressed=true] { font-weight:700 }
+.archive .archive-fields select { border-radius:var(--edge) }
+@media (prefers-reduced-motion:no-preference) {
+  .work-grid.refresh .card:not([hidden]) .frame { animation:tn-frame .32s var(--ease) }
+  @keyframes tn-frame { from { opacity:.65; translate:0 4px } }
+}

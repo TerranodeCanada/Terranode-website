@@ -4,7 +4,9 @@
   const entries = {type:'entry.677959212', city:'entry.1343677549', idea:'entry.442279960', timing:'entry.1714427625'};
   const filterFor = (value,choices) => choices.includes(value) ? value : 'all';
   const pageFor = (id,choices) => choices.find(p=>p.dataset.id === id || (id && p.dataset.path === id));
-  const isValid = field => field.validity.valid && (!field.required || Boolean(field.value.trim()));
+  const isValid = field => field.disabled || (field.validity.valid &&
+    (!field.required || Boolean(field.value.trim())) &&
+    (field.type!=='tel' || !field.value.trim() || field.value.replace(/\D/g,'').length >= 7));
   function prepare(data,ref='') {
     for(const [key,fallback] of [[entries.type,'Other / not sure'],[entries.city,'Not provided'],[entries.timing,'Flexible / not sure']]){
       if(!data.get(key)?.trim()) data.set(key,fallback);
@@ -27,10 +29,16 @@
   const root=document.documentElement;
   const prefers=matchMedia('(prefers-color-scheme:dark)');
   const mobile=matchMedia('(max-width:940px)');
-  let theme='system';
-  try{theme=localStorage.getItem('terranode.appearance')||localStorage.getItem('tn-theme')||'system'}catch{}
+  const themeKey='terranode.appearance';
+  function savedTheme(fallback='system') {
+    try {
+      const saved=localStorage.getItem(themeKey)||localStorage.getItem('tn-theme');
+      return saved==='light' || saved==='dark' ? saved : 'system';
+    } catch { return fallback; }
+  }
+  let theme=savedTheme();
   function appearance(choice){
-    if(choice){theme=choice;try{localStorage.setItem('terranode.appearance',choice)}catch{}}
+    if(choice){theme=choice;try{localStorage.setItem(themeKey,choice)}catch{}}
     let mode=theme==='system'?(prefers.matches?'dark':'light'):theme;
     root.dataset.theme=mode;
     all('[data-theme-set]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.themeSet===mode));
@@ -38,6 +46,12 @@
     const tag=$('[name=theme-color]');if(tag)tag.content=mode==='dark'?'#26352f':'#d8c8b5';
   }
   prefers.addEventListener?.('change',()=>appearance());
+  window.addEventListener('storage', event=>{
+    if(event.key===themeKey || event.key===null) {
+      theme=savedTheme(theme);
+      appearance();
+    }
+  });
   const setPosition=()=>{
     const header=$('.mast');
     if(header && !header.classList.contains('touring'))header.classList.toggle('scrolled',scrollY>16);
@@ -78,6 +92,26 @@
     if(!$('.hero'))return;
     const shots=all('.slide'),caps=all('.location a');
     if(!shots.length) return;
+    // Wait for the light-panel module to insert its third, illustrated layer.
+    function observePhotos(){
+      const reveal=block=>block.querySelectorAll('img[data-deferred]').forEach(img=>{
+        loadPhoto(img);
+        img.hidden=false;
+        delete img.dataset.deferred;
+      });
+      const blocks=all('#approach,#selected,#residential');
+      if(!('IntersectionObserver' in window))return blocks.forEach(reveal);
+      const observer=new IntersectionObserver(entries=>{
+        for(const entry of entries)if(entry.isIntersecting){
+          reveal(entry.target);
+          observer.unobserve(entry.target);
+        }
+      },{rootMargin:'420px 0px'});
+      blocks.forEach(block=>observer.observe(block));
+      addEventListener('beforeprint',()=>blocks.forEach(reveal),{once:true});
+    }
+    if(document.readyState==='complete')observePhotos();
+    else document.addEventListener('DOMContentLoaded',observePhotos,{once:true});
     const key=params.get('counter');
     let idx=Math.max(0,shots.findIndex(s=>s.dataset.counter===key));
     const advance=n=>{
@@ -137,12 +171,21 @@
       const link=links[index];
       const photo=new Image();
       photo.alt=link.querySelector('img').alt;
+      const frame=$('.full-frame');
       photo.src=link.href;
-      $('.full-frame').replaceChildren(photo);
-      const caption=link.closest('figure').querySelector('figcaption');
-      const location = (caption?.querySelector('[data-caption]') || caption)?.textContent.trim();
-      const medium = caption?.querySelector('[data-medium]')?.textContent;
-      $('.viewer-base p').textContent = [(index+1)+' / '+links.length, location, medium].filter(Boolean).join(' · ');
+      // Never blank a loaded frame while decoding the next image.
+      const display=()=>{
+        if(links[index]!==link)return;
+        frame.replaceChildren(photo);
+        const caption=link.closest('figure').querySelector('figcaption');
+        const location = (caption?.querySelector('[data-caption]') || caption)?.textContent.trim();
+        const medium = caption?.querySelector('[data-medium]')?.textContent;
+        $('.viewer-base p').textContent = [(index+1)+' / '+links.length, location, medium].filter(Boolean).join(' · ');
+        if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+          photo.animate?.([{opacity:.6},{opacity:1}],{duration:180});
+      };
+      if(frame.firstChild && photo.decode) photo.decode().then(display,display);
+      else display();
     }
     swipe(dialog,n=>show(index+n));
     links.forEach((link,i)=>link.addEventListener('click',e=>{
@@ -154,7 +197,7 @@
       $('.close-viewer').focus();
     }));
     $('.close-viewer').addEventListener('click',()=>dialog.close());
-    dialog.addEventListener('close',()=>{opener?.focus({preventScroll:true});$('.full-frame').replaceChildren()});
+    dialog.addEventListener('close',()=>{index=-1;opener?.focus({preventScroll:true});$('.full-frame').replaceChildren()});
     dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
     for(const b of all('[data-step]')){
       b.hidden=links.length<2;
@@ -220,6 +263,19 @@
       method.addEventListener('change',update);
       update();
     }
+    // The published change form has two combined answers. Keep its native
+    // fallback and enhance only where the formdata event can join them.
+    const reply=$('#change-contact'), alternative=$('#change-phone');
+    const split=reply && 'FormDataEvent' in window;
+    if(split){
+      $('#change-company').closest('.field').hidden=false;
+      alternative.closest('.field').hidden=$('#reply-help').hidden=false;
+      reply.type='email';
+      reply.required=false;
+      reply.setAttribute('aria-describedby','reply-help');
+      $('label[for=change-contact]').textContent='Email address';
+    }
+    const needsContact=()=>split && !reply.value.trim() && !alternative.value.trim();
     const receipt=$('#form-status');
     const fields=all('form input:not([type=hidden]),form textarea,form select');
     const announce=(msg,error)=>{
@@ -232,11 +288,14 @@
       input.addEventListener('input',()=>{
         receipt.textContent='';
         if(isValid(input))clear(input);
+        if(split && input===alternative && isValid(reply) && !needsContact())clear(reply);
       });
     });
     function clear(input){
       document.getElementById(input.id+'-error')?.remove();
-      if(input.getAttribute('aria-describedby')===input.id+'-error')input.removeAttribute('aria-describedby');
+      const others=(input.getAttribute('aria-describedby')||'').split(' ').filter(id=>id!==input.id+'-error').join(' ');
+      if(others) input.setAttribute('aria-describedby',others);
+      else input.removeAttribute('aria-describedby');
       input.removeAttribute('aria-invalid');
     }
     function error(input){
@@ -244,17 +303,25 @@
       const msg=document.createElement('p');
       msg.id=input.id+'-error';
       msg.className='error';
-      msg.textContent=input.type==='checkbox'?'Please confirm your consent to continue.':
+      msg.textContent=input===reply && needsContact()?'Enter an email address or a phone number.':
+        input.type==='tel'?'Enter a phone number with at least seven digits.':
+        input.type==='checkbox'?'Please confirm your consent to continue.':
         input.type==='email'?'Enter a reply email such as name@example.com.':
         input.type==='url'?'Enter a full web address including https://.':
         input.tagName==='SELECT'?'Please select an option.':'Please complete this field.';
       (input.closest('label') || input).insertAdjacentElement('afterend',msg);
-      input.setAttribute('aria-describedby',msg.id);
+      input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),msg.id].filter(Boolean).join(' '));
       input.setAttribute('aria-invalid','true');
       const details=input.closest('details');
       if(details)details.open=true;
     }
     form.addEventListener('formdata',e=>{
+      if(split){
+        const join=(a,b)=>[a.value.trim(), b.value.trim()].filter(Boolean).join(' / ');
+        const name=$('#change-name');
+        e.formData.set(name.name,join(name,$('#change-company')));
+        e.formData.set(reply.name,join(reply,alternative));
+      }
       if(ref)prepare(e.formData,ref.value);
       if(method?.value==='Phone'){
         const preference=time.value.trim();
@@ -265,6 +332,7 @@
     });
     form.addEventListener('submit',e=>{
       const bad=fields.filter(field=>!isValid(field));
+      if(needsContact())bad.push(reply);
       if(bad.length){
         e.preventDefault();
         bad.forEach(error);
@@ -273,7 +341,12 @@
         bad[0].focus();
         return;
       }
-      announce('Look for the receipt in the Google Forms tab. If it does not appear, your details are still here.',false);
+      if(!navigator.onLine){
+        e.preventDefault();
+        announce('You appear to be offline. Your details are still here. Reconnect and try again.',true);
+        return;
+      }
+      announce('Check the Google Forms tab for confirmation. If it did not open, allow pop-ups and try again. Your details are still here.',false);
     });
     form.noValidate=true;
   }
@@ -321,7 +394,7 @@
       }
     }
     if(id==='work' || (project && visit)){
-      import('./portfolio.js?v=2').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor,visit,passVisit}))
+      import('./portfolio.js?v=3').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor,visit,passVisit}))
         .catch(error=>{
           console.warn('Using the standard project gallery.',error);
           document.querySelector('.archive-controls')?.setAttribute('hidden','');
@@ -346,7 +419,7 @@
   enhance(location.href);
   window.addEventListener('pageshow',e=>{
     if(e.persisted){
-      try{theme=localStorage.getItem('terranode.appearance')||theme}catch{}
+      theme=savedTheme(theme);
       appearance();
     }
     menu(false);setPosition();

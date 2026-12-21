@@ -50,7 +50,7 @@ const makePins=stops=>stops.map(([, ,name,id])=>{
   button.type='button';
   button.dataset.source=id;
   button.setAttribute('aria-label','Open site photo. '+name);
-  button.textContent=name+' ↗';
+  button.textContent=name;
   return button;
 });
 const planButtons=makePins(planStops),siteButtons=makePins(siteStops);

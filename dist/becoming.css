@@ -1,6 +1,11 @@
 /* Keep becoming — a full-bleed room, followed by a working architectural model. */
-@font-face{font-family:TerranodeMark;src:url(assets/type/terranode-wordmark.woff?v=2) format("woff");font-weight:700;font-display:swap}
 .home{--sienna:#b66a4e;--stage:#161a17;--tray:clamp(4.7rem,9.2svh,10rem)}
+/* The hero completely covers the limestone. Request the real finish
+   when the visitor first needs a nav surface or approaches the study. */
+:root.js:has(body.home.overlay):not(.finish-ready):not(:has(.mast.open)) {
+  --basalt-grain:none;
+  --sandstone-grain:none;
+}
 .home .bar{gap:1.5vw}
 .home .mast .ask{transition:background-color .22s}
 .home .sequence{isolation:isolate;position:relative;background:var(--finish)}
@@ -14,12 +19,12 @@
 .home .hero .slides img[data-counter=raju-omlet]{object-position:69% 53%}
 .home .hero.copy-left .opener{margin-right:auto;margin-left:0}
 .home .hero.copy-left .slides:after{transform:scaleX(-1);background:linear-gradient(to bottom,#07120ed6,transparent 27%,transparent 70%,#07120ece),linear-gradient(90deg,transparent 12%,#111b142b 38%,#0b1411d9 66%,#0a130ff2)}
-.home .hero .opener{width:37vw;margin:1vh 0 0 auto}
+.home .hero .opener{width:37vw;margin:0 0 0 auto}
 .home .opener .label{display:flex;align-items:center;gap:1em;font-size:clamp(.67rem,.79vw,1.12rem);letter-spacing:.15em;font-weight:700;margin:0 0 clamp(1.6rem,2.2vw,3.2rem);white-space:nowrap}
 .home .opener .label span{font-weight:400;opacity:.75}
-.home .opener .label:before{display:none}
-.home .opener h1{font-size:min(9.05vw,17svh);line-height:.845;letter-spacing:-.055em;font-weight:400;text-shadow:0 4px 32px #14120e42}
-.home .opener h1 em{display:block;letter-spacing:-.061em}
+.home .opener .label:before{display:block;width:2.25em;background:var(--accent)}
+.home .opener h1{font-size:min(9.12vw,16.85svh);line-height:.88;letter-spacing:-.05em;font-weight:400;text-shadow:0 4px 32px #14120e42}
+.home .opener h1 em{display:block;letter-spacing:-.055em;color:#f4d1ad}
 .home .opener .purpose{margin:clamp(1.7rem,2.5vw,4rem) 0 0;font-size:clamp(1rem,1.18vw,1.64rem);line-height:1.5;max-width:35ch;color:#fffcf2;text-shadow:0 1px 8px #0006;text-wrap:balance}
 .hero-links,.model-link,.hero-links .solid{display:flex;align-items:center}
 .hero-links{white-space:nowrap;gap:clamp(1.4rem,2.1vw,3.6rem);margin-top:clamp(1.4rem,2.6vw,3.6rem)}
@@ -36,8 +41,7 @@
 .model-link:is(:focus-visible,:hover) .cube{transform:rotateX(-28deg) rotateY(218deg)}
 .home .hero-base{bottom:clamp(1.4rem,3.2svh,4rem);border-top:1px solid #fff5;padding-top:clamp(.85rem,1.35vw,2rem)}
 .home .location a{display:flex;align-items:center;gap:.85em;min-height:44px;font-weight:400;line-height:1.25;font-size:clamp(.92rem,1.08vw,1.28rem);text-shadow:0 1px 8px #0007}
-.home .location a span{width:2.5em}
-.home .location a b{font-size:1.1em}
+.home .location a span{width:1.55em}
 .home .counter i:before{background-color:var(--chalk)}
 .home .slide-nav{gap:.75rem}
 .home .slide-nav button{width:clamp(2.85rem,3.25vw,4.6rem)}
@@ -51,7 +55,7 @@
 .study-copy .label,.home .label{font-weight:700}
 .maquette{width:100%;position:relative}
 .model-view{position:relative;width:100%;height:clamp(23rem, min(43vw,66svh), 64rem);user-select:none}
-.model-still,.model-view canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.model-still,.counter-poster,.model-view canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .model-view canvas{touch-action:pan-y pinch-zoom;cursor:grab;outline-offset:-5px}
 .model-view canvas:focus-visible{outline:2px solid var(--clay)}
 .model-view canvas:active{cursor:grabbing}
@@ -107,14 +111,11 @@
 .home .people .frame img{object-position:53% 46%}
 .home .people>div+div{padding:4.5vw var(--g) 4.5vw 0}
 .home .people>div+div p{max-width:35ch}
-.home .invite,.home footer,.home .word-wrap{background:var(--inverse);color:var(--chalk)}
+.home .invite,.home footer{background:var(--inverse);color:var(--chalk)}
 .home .invite{padding:clamp(4rem,7.5vw,12rem) var(--g) clamp(3rem,5.6vw,8rem)}
 .home .invite .solid{background:var(--chalk);color:var(--pine);border-color:transparent}
 .home .invite .solid:hover{background:#914c36;color:white}
 .home .invite .label{color:#e2beaa}
-.home .word-wrap{container-type:inline-size;padding:0 var(--g)}
-.wordmark{display:block;width:max-content;max-width:100%;font:700 13.35vw/1 TerranodeMark,Text,Arial,sans-serif;font-size:14.61cqw;letter-spacing:0;white-space:nowrap;color:#f5f2e9;cursor:text;user-select:text;-webkit-user-select:text}
-.wordmark::selection{color:#b66a4e;background:#1b2923;text-shadow:none}
 .home footer{padding-top:clamp(2rem,3.5vw,6rem)}
 .home .footmain{border-top:1px solid #f5f2e94d;padding-top:clamp(2rem,3.6vw,5rem)}
 @media(min-width:941px) and (max-width:1150px){
@@ -150,9 +151,8 @@
   .home .hero-base{bottom:1.35rem}
   .home .hero-base .counter{display:none}
   .home .hero-base .location a{gap:.6em;white-space:normal;flex-wrap:nowrap;min-width:0;font-size:clamp(.78rem,2.45vw,1rem)}
-  .home .hero-base .location a span{width:1.1em}
-  .home .hero-base .location a b{display:none}
-  .home .hero-base .slide-nav{gap:.42rem}
+  .home .hero-base .location a span{width:.85em}
+   .home .hero-base .slide-nav{gap:.42rem}
   .home .hero-base .slide-nav button{width:44px}
 }
 @media(max-width:760px),(max-aspect-ratio:4/5){
@@ -323,15 +323,15 @@
   .home .moving .model-bar{gap:.35rem;font-size:.75rem}
  }
 
- .home .sequence .hero .opener{animation:intro-type .9s .1s var(--ease) backwards}
- .home .sequence .hero .slides{animation:intro-space 1.35s var(--ease)}
- .home .sequence .model-link .cube{animation:turn 1.3s var(--ease)}
- .home .selection .card{perspective:1100px}
- .home .selection .card a{transition:transform .5s var(--ease)}
- .home .selection .card a:hover{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+ .home .sequence .opener > * { animation:intro-type .62s var(--ease) backwards }
+ .home .sequence .opener h1 { animation-delay:55ms }
+ .home .sequence .opener .purpose { animation-delay:105ms }
+ .home .sequence .opener .hero-links { animation-delay:145ms }
+ .home .sequence .hero .slides{animation:intro-space 1.7s var(--ease)}
+ .home .sequence .model-link .cube{animation:turn .94s var(--ease)}
  /* The live scroll pose supplies the end keyframe, even during the intro. */
- @keyframes intro-type{from{opacity:0;transform:translateY(24px)}}
- @keyframes intro-space{from{scale:1.055}to{scale:1}}
+ @keyframes intro-type{from{opacity:.66;transform:translateY(9px)}}
+ @keyframes intro-space{from{scale:1.018}to{scale:1}}
  @keyframes turn{from{transform:rotateX(-28deg) rotateY(-142deg)}to{transform:rotateX(-28deg) rotateY(38deg)}}
 }
 @media(prefers-reduced-motion:reduce){.home .hero *,.home .featured *,.home .study *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -560,3 +560,52 @@
   .home .switch button{min-width:0;padding:.65em 1em}
 }
 @media(max-width:760px){.home .switch button{padding:.6em .85em}}
+
+/* The counter and the title share one pool of light. */
+.home .hero-base .location strong { font-weight:700; letter-spacing:.015em }
+.home .hero-base .location a span { opacity:.68 }
+.home .hero-base .counter { font-variant-numeric:tabular-nums; letter-spacing:.08em }
+.home .hero-base .counter i:before { background:#f4c79f }
+.home .slide-nav button { background:#1e2c2540; border-color:#fff9; box-shadow:0 2px 4px #0001 }
+.home .slide-nav button:hover { background:var(--chalk); color:var(--pine) }
+.home .opener .solid { background:linear-gradient(#fffdf6,#f2ecdf); border-color:transparent }
+.home .opener .solid:hover { color:#682e1c }
+.home .opener .model-link { border:1px solid #ffffff72; border-radius:var(--edge); padding:.85em 1.15em; min-height:3.3rem; background:#10201b47 }
+.home .opener .model-link:hover { text-decoration:none; background:#ffffff1a; border-color:#fff }
+.home .hero-links { gap:clamp(.75rem,1vw,1.4rem); align-items:stretch }
+.home .model-bar button, .home .expand-room { background:color-mix(in srgb,var(--sheet) 55%,transparent); border:1px solid var(--cut); box-shadow:var(--seat) }
+.home .model-bar :is(button[aria-pressed=true],button:hover) { color:var(--paper); background:var(--ink) }
+.home .maquette .model-bar :is(.kitchen,.unpack) { border-radius:var(--edge) }
+.home .model-bar [aria-pressed=true] { box-shadow:var(--pressed) }
+@media (min-aspect-ratio:1/1) and (min-width:761px) and (min-height:641px) {
+  .home .hero:not(.copy-left) .slides:after { background:linear-gradient(180deg,#070e0bcf,transparent 24%,transparent 67%,#07120fed),
+      linear-gradient(90deg,transparent 29%,#0b13114a 46%,#0c1613cc 66%,#0c1513e8 99%) }
+}
+@media (min-width:761px) and (max-width:1140px) and (min-aspect-ratio:1/1) {
+  .home .hero-links { gap:.67rem }
+  .home .opener :is(.solid,.model-link) { padding:.85em; gap:.75em; font-size:clamp(.78rem,1.37vw,.91rem) }
+}
+@media(max-width:540px), (max-height:640px) and (orientation:landscape) {
+  .home .hero-links { gap:.65rem }
+  .home .opener :is(.solid,.model-link) { font-size:clamp(.82rem,3.65vw,.96rem); padding:.86em 1.1em; min-height:3.1rem; gap:.83em }
+  .home .hero-base .location a { gap:.55em }
+}
+@media(max-width:374px), (max-width:690px) and (orientation:landscape) {
+  .home .opener :is(.solid,.model-link) { padding:.8em; gap:.63em; font-size:.78rem }
+  .home .opener .label { gap:.6em; font-size:.57rem }
+  .home .hero-base .location a { display:block; line-height:1.45; padding:.15rem }
+  .home .hero-base .location strong { display:block }
+  .home .hero-base .location span { display:none }
+}
+@media(max-height:440px) and (orientation:landscape) {
+  .home .opener :is(.solid,.model-link) { min-height:2.7rem; font-size:.74rem; padding:.4em .68em }
+}
+
+/* The clay square is also the accessible continuation control while paused. */
+.home .door-target {
+  position:absolute; z-index:4; translate:-50% -50%; border-radius:0;
+  touch-action:manipulation; transition:background-color .22s;
+}
+.home .door-target:hover { background-color:#ffdb9214; box-shadow:0 0 22px #ffd48236 }
+.home .door-target:focus-visible { outline:2px solid #fff5db; outline-offset:3px }
+.home .door-target:active { translate:-50% -50%; background-color:#4118071f }

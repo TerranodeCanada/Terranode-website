@@ -61,6 +61,7 @@ if (section) {
     if (!view) { before.hidden = t > 0; after.hidden = !t; return; }
     const {model,leds,glass,art,notes,slider} = view;
     slider.value = Math.round(t*100);
+    slider.style.setProperty('--revealed', slider.value+'%');
     slider.setAttribute('aria-valuetext', t===0 ? 'Before installation' : t===1 ? 'Finished room' :
       t===.5 ? 'Separated layers' : slider.value+'% through the lighting study');
     // The projective centre moves from the exposed grid to the mounted print.
@@ -87,7 +88,7 @@ if (section) {
     cancelAnimationFrame(frame);
     if (!view || reduced.matches || t === progress) return pose(t);
     const from = progress, start = performance.now();
-    const length = 400+Math.abs(from-t)*1100;
+    const length = 230 + Math.abs(from-t)*460;
     function move(now) {
       const f = ease(0,length,now-start);
       pose(from+(t-from)*f);
@@ -121,6 +122,7 @@ if (section) {
       frame = requestAnimationFrame(()=>pose(Math.min(1,Math.max(0,t))));
     };
     pair.onlostpointercapture = ()=>{drag=null;};
+    reduced.addEventListener('change', () => { if (reduced.matches) seek(active); });
   }
   const initial = () => {
     cancelAnimationFrame(frame);

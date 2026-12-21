@@ -81,7 +81,7 @@
 .phases .condensed .frame:hover::before {background:transparent}
 .phases .condensed .frame::after {content:"+";position:absolute;bottom:1.1rem;right:1.1rem;width:2.8rem;height:2.8rem;display:grid;place-items:center;z-index:1;font-size:1.45rem;line-height:1;color:white;background:#112119cc;border-radius:50%}
 .angle {position:absolute;left:1.1rem;top:calc(var(--scene-height) - 3.9rem);min-height:2.8rem;border:1px solid #ffffff88;background:#112119e0;color:#fff;padding:.45rem .95rem;display:inline-flex;align-items:center;gap:.55rem;font-size:var(--small)}
-.angle::before {content:'⇄';font-size:1.1rem}
+.angle::before {content:"";font-size:1.1rem}
 .angle:hover {background:var(--pine)}
 .build[data-angle=front] .angle {left:.7rem;padding-inline:.6rem}
 .build[data-angle=front] [data-viewpoint=front] .frame span {right:.7rem}

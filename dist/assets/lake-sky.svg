@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2060" height="1526" viewBox="0 0 2060 1526">
+  <title>Daylight and moonlight over the lake</title>
+  <defs>
+    <!-- The two impressions share a waterline and the same banks of mist. -->
+    <path id="mist" d="M0 0q106 -3 184 0Q87 1 0 0m43 -5q27 -2 85 0l-66 1zm49 -4q19 -2 53 0zm-15 13q65 -1 151 0l-85 1zm87 -9q32 -2 77 0zm-56 14h50l-43 1zm97 -2h59l-16 1z"/>
+    <path id="mirror" d="M-42 0q36 -3 98 0l-50 1zm16 5q20 -3 48 0l-20 1zm-31 4h45l-39 1zm68 0h28l-18 2zm-48 6q43 -3 63 0l-25 2zm43 6l53 -1l-25 2zm-33 2h28l-4 1zm-31 6q26 -3 72 0l-33 2zm53 6h41l-18 2zm-33 7q25 -3 57 0l-47 1zm-27 11l43 -2l-13 2zm66 0h55l-25 2zm-16 11h53l-25 1zm-38 9h41l-10 1z"/>
+    <g id="haze">
+      <use href="#mist" x="1166" y="531"/>
+      <use href="#mist" transform="translate(1460 519) scale(.82 1)"/>
+      <use href="#mist" transform="translate(1340 545) scale(1.12 .85)"/>
+      <use href="#mist" transform="translate(477 550) scale(1.05 .85)"/>
+      <use href="#mist" transform="translate(388 520) scale(.87 1)"/>
+    </g>
+    <path id="ray" d="M46 0l70 -.8l29 .8l-47 .6zm-1 4l36 2l-16 -.1zm0 4l52 8l-18 -4zm-1 4l25 6l-8 -1z"/>
+    <path id="star" d="M0-6Q.6-.4 5 0Q.6.5 0 6Q-.6.4-5 0Q-.6-.5 0-6"/>
+    <radialGradient id="sun" cx=".45" cy=".16" r=".84">
+      <stop stop-color="#e19952"/><stop offset="1" stop-color="#ba5029"/>
+    </radialGradient>
+    <pattern id="grooves" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 2h5" stroke="#ffebbe" stroke-width="1.3"/>
+    </pattern>
+  </defs>
+  <!-- Copper sun -->
+  <g transform="translate(1424 500)">
+    <g fill="#a75634" opacity=".48">
+      <use href="#ray" transform="rotate(175)"/><use href="#ray" transform="rotate(190)"/>
+      <use href="#ray" transform="rotate(205)"/><use href="#ray" transform="rotate(220) scale(.88)"/>
+      <use href="#ray" transform="rotate(235) scale(.86)"/><use href="#ray" transform="rotate(250) scale(.79)"/>
+      <use href="#ray" transform="rotate(265) scale(.78)"/><use href="#ray" transform="rotate(280) scale(.83)"/>
+      <use href="#ray" transform="rotate(295) scale(.87)"/><use href="#ray" transform="rotate(310) scale(.9)"/>
+      <use href="#ray" transform="rotate(325)"/><use href="#ray" transform="rotate(340)"/><use href="#ray" transform="rotate(355)"/>
+    </g>
+    <circle r="38" fill="none" stroke="#b4643b" stroke-width="1.2"/>
+    <circle r="34" fill="url(#sun)"/>
+    <path d="M-34 0a34 34 0 0 0 68 0Z" fill="url(#grooves)"/>
+  </g>
+  <use href="#haze" fill="#8a4625" opacity=".6"/>
+  <use href="#mirror" x="1424" y="638" fill="#ae5425" opacity=".66"/>
+  <!-- Blue hour -->
+  <g transform="translate(0 763)" fill="#ffe2a7">
+    <g transform="translate(1424 476)">
+      <circle r="39" fill="none" stroke="#f1cd8a" stroke-width="1.1" opacity=".54"/>
+      <circle r="34" fill="url(#grooves)" opacity=".21"/>
+      <path d="M-12 -31.8A34 34 0 1 0 31.85 11.95A31 31 0 0 1 -12 -31.8" fill="#fff1c9"/>
+    </g>
+    <use href="#haze" opacity=".37"/>
+    <use href="#mirror" x="1424" y="638" opacity=".49"/>
+    <g opacity=".89">
+      <use href="#star" x="537" y="441"/><use href="#star" x="1129" y="281"/>
+      <use href="#star" x="1302" y="470"/><use href="#star" x="1540" y="421"/>
+      <use href="#star" x="677" y="135"/><use href="#star" x="1507" y="128"/>
+      <use href="#star" x="854" y="521"/><use href="#star" x="393" y="374"/>
+    </g>
+    <g fill="none" stroke="#feebc6" stroke-linecap="round">
+      <path stroke-width="2.8" opacity=".94" d="M498 487h0m234 -55h0m105 67h0m506 -12h0m148 -47h0m-225 -375h0m-391 119h0m-313 84h0m1056 -11h0m-51 216h0m-378 49h0m-581 -454h0m841 202h0m-475 -139h0m-490 84h0"/>
+      <path stroke-width="2.3" opacity=".65" d="M424 460h0m172 7h0m-72 -90h0m395 -217h0m-29 259h0m8 59h0m356 -8h0m153 -43h0m-92 -25h0m-84 -297h0m-623 -11h0m855 70h0m-274 186h0m570 9h0m-158 160h0m-12 -75h0m-358 93h0m-443 -31h0m-151 11h0m64 -112h0m679 -294h0m271 -32h0"/>
+    </g>
+  </g>
+</svg>

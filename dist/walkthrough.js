@@ -1,7 +1,8 @@
+import { makeThreshold, makeDoor, hinge } from './threshold.js?v=1';
 import * as THREE from './assets/vendor/three-170.js';
 import {
   stoneMaterial
-} from './walkthrough-material.js?v=2';
+} from './walkthrough-material.js?v=3';
 
 // World origin is in the plane of the cut stone. One unit is one pixel
 // in the original front elevation. Every other surface has its own depth.
@@ -145,7 +146,8 @@ function branches() {
 export async function buildEntry(canvas, onLoss) {
   const plateURL = new URL('./terranode-a-square-of-sun-bb1f2f22.jpg', import.meta.url)
   const loader = new THREE.TextureLoader();
-  const [photo, grain] = await Promise.all([
+  const [wordmark, photo, grain] = await Promise.all([
+    loader.loadAsync(new URL('./terranode-logo-reverse.svg',import.meta.url).href),
     loader.loadAsync(plateURL.href),
     grainMap()
   ]);
@@ -204,15 +206,7 @@ export async function buildEntry(canvas, onLoss) {
   face(left, 3, 131, 140, 0, 0)
   face(left, -82, 43, 131, 0, 0);
   face(-6, 3, 43, 131, 0, 0)
-  face(-82, -6, 43, 131, -6, 1);
-  face(-81, -9, 47, 124, -2, 2)
-  for (const [x1, x2, y1, y2] of [
-      [-82, -6, 43, 131],
-      [-81, -9, 47, 124]
-    ]) {
-    for (const x of [x1, x2]) side(x, y1, y2, -6, x1 === -82 ? 0 : -2, 1)
-    for (const y of [y1, y2]) flat(x1, x2, y, -6, x1 === -82 ? 0 : -2, 1)
-  }
+  makeThreshold({face,side,flat})
   // The soffits and the jambs have real depth. The floor and each nosing
   // are separate surfaces with contact shadows in their own coordinates.
   flat(-271, 265, top, 0, depth, 3);
@@ -465,8 +459,7 @@ export async function buildEntry(canvas, onLoss) {
     }
   }
 
-  // The camera travels forward throughout the transition. One sightline
-  // runs from the centre of the T's stem to the opening above the stairs.
+  // Look down the lower stair before rising to the pivot in the T.
   const exitX = (L + R) / 2, exitY = (B + U) / 2
   const stairRay = (exitX - (left + right) / 2) / -back
   const tracking = pathThrough([
@@ -476,18 +469,16 @@ export async function buildEntry(canvas, onLoss) {
     [.165, 1278, 1],
     [.239, 1090, 1],
     [.31, 953, 1],
-    [.376, 818, 1],
-    [.456, 570, 1.017],
-    [.515, 354, 1.055],
-    [.569, 154, 1.105],
-    [.615, 9, 1.164],
-    [.661, -101, 1.20],
-    [.706, -184, 1.19],
-    [.758, -261, 1.16],
-    [.80, -309, 1.13],
-    [.844, -336, 1.10],
-    [.875, -362, 1.074],
-    [.921, -408, 1.06]
+    [.376, 796, 1],
+    [.431, 575, 1.016],
+    [.49, 344, 1.035],
+    [.548, 184, 1.06],
+    [.60, 86, 1.064],
+    [.663, 0, 1.05],
+    [.718, -52, 1.036],
+    [.794, -106, 1.025],
+    [.866, -143, 1.016],
+    [.91, -145, 1.01]
   ])
   const schedule = pathThrough([
     [0, .15],
@@ -509,8 +500,8 @@ export async function buildEntry(canvas, onLoss) {
     [1, 1]
   ])
   // Control the pacing along the camera path. Keep time for
-  // the sign and the whole T, then pick up speed on the stairs. Ease
-  // back into the reveal before the counter fills the opening.
+  // the sign and the whole T, then rise into the smaller square. Glide
+  // through the open door as the counter fills the gallery.
   const sequenceTime = pathThrough([
     [-.14, -.14],
     [0, 0],
@@ -542,23 +533,24 @@ export async function buildEntry(canvas, onLoss) {
     const ratio = w / h
     const [z, lens] = tracking(t)
     const {origV, startX, startY} = plateLayout
-    const frame = Math.max(294, Math.min(315, 600 / ratio), 315 / ratio)
-    const viewport = mix(frame, Math.max(322, Math.min(466, 346 / Math.pow(ratio, .62))), fade(.245, .518,
-      p))
-    const half = mix(origV, viewport / 850, fade(.068, .343, t)) * lens
-    // Clear the foreground table before joining the line through the T.
-    // Hold the last sightline when the camera passes the opening itself.
-    const depthToExit = Math.max(1, z - back)
-    const x = mix(ex, exitX - depthToExit * stairRay, fade(.16, .41, t))
-    const approachY = mix(ey, landing, fade(.172, .592, t))
-    const y = mix(approachY, exitY, fade(.592, .803, t))
-
-    // Ease the calibrated photograph onto the same vanishing point, keeping
-    // the lens level. Leave room for the treads until we reach the landing.
-    const remaining = Math.pow(1 - fade(.041, .40, t), 1.75)
-    const lift = .40 * fade(.34, .65, t) * (1 - fade(.65, .80, t))
-    const shift = (exitX - x) / depthToExit - half * startX * remaining
-    const up = (exitY - y) / depthToExit - half * (startY * remaining + lift)
+    const frame = Math.max(294, Math.min(315,600/ratio),315/ratio)
+    const aperture = Math.max(.379,.274/ratio)
+    const half = mix(mix(origV,frame/850,fade(.068,.343,t)),aperture,fade(.375,.63,t))*lens
+    // A continuous dolly from the counter to the doorway. Use the physical
+    // pivot's horizontal centre as the optical axis at the crossing.
+    const depthToExit = Math.max(1,z-back)
+    const aligned = fade(.324,.607,t)
+    const lateral = 27*fade(.322,.48,t)*(1-fade(.48,.628,t))
+    const x = mix(mix(ex,exitX-depthToExit*stairRay,fade(.16,.41,t)),-44,aligned)+lateral
+    const y = mix(mix(ey,landing,fade(.172,.585,t)),87,aligned)
+    const remaining = Math.pow(1-fade(.041,.40,t),1.75)
+    const steer = fade(.32,.603,t)
+    const shift = mix((exitX-x)/depthToExit,(-44-x)/Math.max(54,z),steer)-half*startX*remaining
+    const up = mix((exitY-y)/depthToExit,(87-y)/Math.max(54,z),steer)-half*startY*remaining
+    // Swing towards the visitor, clearing the lens before the dolly passes.
+    const angle = 1.67*fade(.456,.626,t)
+    door.rotation.y = -angle
+    uniform.openAngle.value = angle
     camera.position.set(x, y, z)
     camera.fov = 360 / Math.PI * Math.atan(half);
     camera.updateProjectionMatrix()
@@ -571,6 +563,20 @@ export async function buildEntry(canvas, onLoss) {
     uniform.vport.value.set(canvas.width, canvas.height)
   }
 
+  // Project the same jambs as the visible opening so a visitor who stops
+  // scrolling can click the door at any size, even on a portrait phone.
+  const corner=new THREE.Vector3(), opposite=new THREE.Vector3()
+  function placeTarget(button) {
+    corner.set(-80,123,0).project(camera)
+    opposite.set(-8,51,0).project(camera)
+    const px=(opposite.x-corner.x)*w/2
+    const py=(corner.y-opposite.y)*h/2
+    button.style.width=Math.max(44,px)+'px'
+    button.style.height=Math.max(44,py)+'px'
+    button.style.left=(1+(corner.x+opposite.x)/2)*w/2+'px'
+    button.style.top=(1-(corner.y+opposite.y)/2)*h/2+'px'
+  }
+
   function geometry() {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
@@ -580,6 +586,8 @@ export async function buildEntry(canvas, onLoss) {
     return geo
   }
   const uniform = {
+    wordmark: { value: wordmark },
+    openAngle: { value: 0 },
     lens: { value: new THREE.Vector4() },
     interior: { value: 0 },
     timeLine: {
@@ -615,6 +623,10 @@ export async function buildEntry(canvas, onLoss) {
     fragmentShader: stoneMaterial
   })
   scene.add(new THREE.Mesh(geometry(), mat))
+  makeDoor({face,side,flat})
+  const door = new THREE.Mesh(geometry(),mat)
+  door.position.set(...hinge)
+  scene.add(door)
   let restaurant
   function setRoom(image,source) {
     shot = image
@@ -668,6 +680,7 @@ export async function buildEntry(canvas, onLoss) {
   }
   return {
     setRoom,
+    placeTarget,
     size,
     draw,
     timing
