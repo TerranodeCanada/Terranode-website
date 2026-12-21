@@ -81,7 +81,7 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await get('.rail-switch').getAttribute('aria-pressed'),'true');
         await page.waitForFunction(()=>window.noteCount===1);
         const stroke=await page.evaluate(()=>firstStrike);
-        assert(stroke.peak>.17 && stroke.peak<.2 && stroke.onset>=0 && stroke.onset<.001);
+        assert(Math.abs(stroke.peak-.047123)<.0001 && stroke.onset>=0 && stroke.onset<.001);
         assert(stroke.peakTime>.005 && stroke.peakTime<.007 && Math.abs(stroke.duration-.064)<.0001);
         await page.waitForTimeout(180);
         await press('[data-theme-set=light]','Enter');
@@ -298,10 +298,11 @@ for (const name of names.length ? names : ['chrome']) {
           await key.hover();
           await page.waitForFunction(()=>window.noteCount===5);
           const hover=await page.evaluate(()=>window.peaks.at(-1));
-          assert(hover>.02 && hover<.04,'quiet hover on brass keys only');
+          assert(hover>.005 && hover<.01,'quiet hover on brass keys only');
           await page.mouse.down();
           assert.equal(await page.evaluate(()=>window.noteCount),6,'hover never suppresses the press');
-          assert(await page.evaluate(()=>window.peaks.at(-1)>.14));
+          const pressPeak=await page.evaluate(()=>window.peaks.at(-1));
+          assert(pressPeak>.045 && pressPeak<.07 && hover<pressPeak*.2,'soft press stays distinct from hover');
           await page.mouse.move(2,2);
           await page.mouse.up();
           await click('.sound-key.rail-switch');

@@ -1,14 +1,16 @@
-// Original mechanical clicks, generated locally on demand.
+// Studio B Felt. Generate each sound locally on demand.
 (() => {
-  // Latch time in ms, body weight and texture seed. The lighter stroke
-  // breaks the repetition on adjacent presses of the same key.
-  const strokes=[[6.4,1.05,319], [5.8,1.04,930], [6.85,.33,9365], [6.12,1.07,9111]];
+  // Latch time in ms, body weight and texture seed. Keep the four strikes
+  // close in weight so a run of presses has no sudden, bright outlier.
+  const strokes=[[6.4,1.05,319], [5.8,1.04,930], [6.85,1.014,9365], [6.12,1.07,9111]];
   function switchBuffer(ctx, kind, variation) {
-    const [pitch, level] = {wide:[.97,1], normal:[1,.93], light:[1.042,.83], hover:[1.05,.17]}[kind];
+    const [pitch, level] = {wide:[.95,.68], normal:[.98,.62], light:[1.01,.55], hover:[.99,.092]}[kind];
     const rate=48000, ms=rate/1000;
     const buffer=ctx.createBuffer(1,ms*64,rate);
     const out=buffer.getChannelData(0);
     const [contact,wood,seed]=strokes[variation];
+    // Temper the upper contact independently of the body on each strike.
+    const felt=[0.975,0.962,0.819,1.011][variation];
     let state=seed;
     const noise=()=>((state=Math.imul(48271,state)>>>0)/2147483648-1);
     const envelope=(dt,attack,decay)=>Math.exp(dt<0?dt/attack:-dt/decay);
@@ -17,29 +19,30 @@
     for(let i=0;i<ms*22;i++){
       const t=i/ms, d=t-contact;
       const n=noise();
-      const brush=.49*envelope(t-.82,.49,1.17)+.22*envelope(d+1,.76,1.52);
+      const brush=.39*envelope(t-.82,.5,1.22)+.22*envelope(d+1,.76,1.52);
       const hit=envelope(d,.38,1.49)+.42*envelope(d-.48,.23,1.15);
       const air=.6*n+.4*prev;
       upper+=.42*(air-upper);
       smooth+=.71*((air-upper)-smooth);
-      out[i]=.187*smooth*(brush+hit);
+      out[i]=.171*smooth*(brush+felt*hit);
       prev=n;
     }
     // A short pressure pulse and its recoil, centred on contact.
     const cusp=Math.round(ms*contact);
     for(let j=-4;j<=4;j++) {
-      const t=(j-.32)/1.05;
-      out[cusp+j]=out[cusp+j]*Math.min(1,t*t*.21)-.296*t*Math.exp(-.5*t*t);
+      const t=(j-.32)/1.105;
+      out[cusp+j]=out[cusp+j]*Math.min(1,t*t*.21)-felt*.221*t*Math.exp(-.5*t*t);
     }
     // Plate and shell modes [Hz, decay in ms, amplitude, delay in ms].
     const modes=[
       [2020,3.6,.018,0], [2290,3.1,.022,.14], [3240,2.2,.026,.31],
       [3890,2.7,.02,-.09],[5220,2.1,.032,.26],
       [114,13.9,.027,2.9], [172,12,.027,5.85], [220,12.8,.023,4.9],
-      [386,13,.029,3.35], [718,8.6,.025,4.45], [1190,5.4,.015,2.35]
+      [386,12,.03,3.35], [718,8.6,.024,4.45], [1190,5.4,.015,2.35]
     ];
     for(const [hz,tau,gain,delay] of modes){
-      const weight=hz<1500?wood:1;
+      // Mute the high plate resonances more than the wooden case.
+      const weight=hz<1500?wood:felt*.59;
       const w=2*Math.PI*hz*pitch/rate;
       const decay=Math.exp(-1/(ms*tau));
       const k=2*decay*Math.cos(w);
@@ -51,7 +54,13 @@
         y2=y1;y1=next;
       }
     }
-    for(let i=0;i<out.length;i++)out[i]*=level*Math.min(1,i/5,(out.length-i)/(ms*6));
+    // Round the latch edge before caching the stroke. The constant 48 kHz
+    // synthesis rate keeps the damping independent of the output device.
+    let damped=0;
+    for(let i=0;i<out.length;i++){
+      damped+=0.342*(out[i]-damped);
+      out[i]=damped*1.05*level*Math.min(1,i/5,(out.length-i)/(ms*6));
+    }
     return buffer;
   }
 
