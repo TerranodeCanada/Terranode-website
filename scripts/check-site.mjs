@@ -365,6 +365,23 @@ for (const page of projectPages) {
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
 
+  if (record.storyLayout === 'uxbridge') {
+    assert.equal(record.slug,'pita-pit-uxbridge');
+    assert.deepEqual([...site.matchAll(/data-camera="([^"]+)"/g)].map(m=>m[1]),['room','plan','layers']);
+    assert.deepEqual([...site.matchAll(/data-build="(\d)"/g)].map(m=>m[1]),['0','1','2','3']);
+    assert.equal((site.match(/class="ux-detail"/g)||[]).length,2);
+    for (const view of ['room','slab','frame','tilework','slab-plan','frame-plan','tilework-plan','plan','layers','mark','motto','menu','special']) {
+      assert.ok(existsSync(resolve(dist,'assets/stories/ux-'+view+'.webp')),'Local Uxbridge texture or view for '+view);
+    }
+    const shots = new Set(photoList(record).map(p=>p.id));
+    for (const id of ['cut','steel','alignment','tile','aisle','seats','counter','cookline','open','bend','closed']) {
+      assert.ok(shots.has('ux-'+id),'Photo for the model and plan. '+id);
+    }
+    assert.ok(site.includes('data-rough-plan') && site.includes('id="photo-ux-alignment"'));
+    assert.equal(cover(record).id,'ux-aisle');
+    assert.doesNotMatch(site,/pita-pit-uxbridge-web-|pita-pit-dining-render-/);
+    for (const file of ['uxbridge.js','uxbridge-model.js']) execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
   if (record.storyLayout === 'jayEtobicoke') {
     assert.equal(record.slug,'jay-etobicoke');
     assert.ok(site.includes('data-je-open') && site.includes('data-je-lift'), 'Etobicoke room study and ceiling control');

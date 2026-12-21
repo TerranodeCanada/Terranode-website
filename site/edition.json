@@ -5179,23 +5179,23 @@
     "kind": "Restaurant fit-out",
     "location": "Uxbridge, Ontario",
     "role": "Construction by Terranode",
-    "scope": "Slab service rough-in, metal counter framing, cabinetry and ordering aisle.",
-    "headline": "An aisle begins",
-    "emphasis": "in the slab.",
-    "narrative": "Cuts in the floor place the services beneath the future counter. The line becomes easier to read as the metal frame, dark cabinets and worktops go in.",
+    "scope": "Slab cuts and plumbing rough-in, concrete patching, steel partitions, wall and floor finishes, service counters and dining room fit-out.",
+    "headline": "Two sides of",
+    "emphasis": "one low wall.",
+    "narrative": "A black-tiled wall separates the seats by the windows from the line to order. Follow Terranode’s work in Uxbridge from the first cuts in the slab to the last chairs at the tables.",
     "franchise": true,
-    "coverId": "pita-pit-dining",
+    "coverId": "ux-aisle",
     "placement": "archive",
     "rank": 3,
     "seo": {
       "title": "Pita Pit, Uxbridge | Restaurant fit-out | Terranode",
-      "description": "Cuts in the floor place the services beneath the future counter. The line becomes easier to read as the metal frame, dark cabinets and worktops go in.",
-      "share": "pita-pit-dining"
+      "description": "Explore Terranode’s Pita Pit fit-out in Uxbridge, Ontario. Turn the 3D room, open the floor and follow the site photos from rough-in to the finished restaurant.",
+      "share": "ux-aisle"
     },
     "photos": [
       {
-        "id": "web-50639f024533a62b4e778309",
-        "alt": "Boarded windows line an empty commercial unit with a dark floor.",
+        "id": "ux-shell",
+        "alt": "An empty corner unit with dark flooring, white ceiling panels and paper taped to the glass.",
         "desktop": [
           50,
           50
@@ -5204,37 +5204,38 @@
           50,
           50
         ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Uxbridge, Ontario",
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "caption": "Daylight filters through the paper on the storefront windows.",
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/published/pita-pit-uxbridge-web-50639f024533a62b4e778309-540.jpg",
+            "file": "assets/stories/ux-shell-540.webp",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-50639f024533a62b4e778309-860.jpg",
+            "file": "assets/stories/ux-shell-860.webp",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-50639f024533a62b4e778309-1280.jpg",
+            "file": "assets/stories/ux-shell-1280.webp",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-50639f024533a62b4e778309-1800.jpg",
-            "width": 1800,
-            "height": 1350
+            "file": "assets/stories/ux-shell-1448.webp",
+            "width": 1448,
+            "height": 1086
           }
         ],
-        "chapter": "Before"
+        "chapter": "Layout",
+        "date": "June 2023"
       },
       {
-        "id": "web-9b5375df51af769814179e69",
-        "alt": "Demolition debris lies beside exposed studs at the back of a commercial room.",
+        "id": "ux-marking",
+        "alt": "Plans and marking paint on a folding table beside a right angle marked on the slab.",
         "desktop": [
           50,
           50
@@ -5243,37 +5244,113 @@
           50,
           50
         ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Uxbridge, Ontario",
+        "originalWidth": 1086,
+        "originalHeight": 1448,
+        "caption": "A red line takes the first corner off the drawing and onto the floor.",
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/published/pita-pit-uxbridge-web-9b5375df51af769814179e69-540.jpg",
+            "file": "assets/stories/ux-marking-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/ux-marking-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/ux-marking-1086.webp",
+            "width": 1086,
+            "height": 1448
+          }
+        ],
+        "chapter": "Layout",
+        "date": "9 August"
+      },
+      {
+        "id": "ux-strip",
+        "alt": "Exposed blockwork, service panel and layout marks across a stripped concrete floor.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1920,
+        "originalHeight": 1440,
+        "caption": "With the old floor up, the layout extends to the back wall.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-strip-540.webp",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-9b5375df51af769814179e69-860.jpg",
+            "file": "assets/stories/ux-strip-860.webp",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-9b5375df51af769814179e69-1280.jpg",
+            "file": "assets/stories/ux-strip-1280.webp",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-9b5375df51af769814179e69-1800.jpg",
+            "file": "assets/stories/ux-strip-1800.webp",
             "width": 1800,
             "height": 1350
           }
         ],
-        "chapter": "Before"
+        "chapter": "Layout",
+        "date": "9 August"
       },
       {
-        "id": "web-ef72e99d2ef31a8f6e6ccf81",
-        "alt": "An open restaurant slab reveals green pipework routed through a trench.",
+        "id": "ux-cut",
+        "alt": "A straight saw cut with a shallow offset in the slab beside the windows in Uxbridge.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          74,
+          55
+        ],
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "caption": "A small bend in the trench brings the green pipe over to the upright at the near end.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-cut-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/ux-cut-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/ux-cut-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/ux-cut-1448.webp",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "chapter": "Below the slab",
+        "date": "17 August"
+      },
+      {
+        "id": "ux-branches",
+        "alt": "An open network of straight channels, green pipe and capped black uprights.",
         "desktop": [
           50,
           50
@@ -5282,247 +5359,653 @@
           50,
           50
         ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Uxbridge, Ontario",
+        "originalWidth": 1086,
+        "originalHeight": 1448,
+        "caption": "White fittings connect the branches. Orange caps mark the pipes that rise above the floor.",
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/published/pita-pit-uxbridge-web-ef72e99d2ef31a8f6e6ccf81-160.jpg",
+            "file": "assets/stories/ux-branches-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/ux-branches-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/ux-branches-1086.webp",
+            "width": 1086,
+            "height": 1448
+          }
+        ],
+        "chapter": "Below the slab",
+        "date": "17 August"
+      },
+      {
+        "id": "ux-pour",
+        "alt": "A pale strip of patched concrete follows the former trench beside the windows.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1086,
+        "originalHeight": 1448,
+        "caption": "One week later, the lighter concrete still traces the bend beside the windows.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-pour-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/ux-pour-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/ux-pour-1086.webp",
+            "width": 1086,
+            "height": 1448
+          }
+        ],
+        "chapter": "Below the slab",
+        "date": "24 August"
+      },
+      {
+        "id": "ux-open",
+        "alt": "A black pipe turns through chipped concrete beside the ribbed block wall, with an orange cap at the far right.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1086,
+        "originalHeight": 1448,
+        "caption": "The pipe bends around a tongue of concrete. Old tile adhesive still marks the floor.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-open-v2-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/ux-open-v2-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/ux-open-v2-1086.webp",
+            "width": 1086,
+            "height": 1448
+          }
+        ],
+        "chapter": "Below the slab",
+        "date": "17 August"
+      },
+      {
+        "id": "ux-bend",
+        "alt": "New concrete follows the return at the left side of the ribbed block wall, surrounded by ridges of old tile adhesive.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 982,
+        "originalHeight": 1310,
+        "caption": "At the left end of the wall, the patch follows the same turn.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-bend-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/ux-bend-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/ux-bend-982.webp",
+            "width": 982,
+            "height": 1310
+          }
+        ],
+        "chapter": "Below the slab",
+        "date": "24 August"
+      },
+      {
+        "id": "ux-closed",
+        "alt": "The same ribbed wall with fresh concrete around an orange-capped pipe.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1440,
+        "originalHeight": 1920,
+        "caption": "At the right end, the orange cap and loop of white tubing still show above the patch.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-closed-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/ux-closed-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/ux-closed-1280.webp",
+            "width": 1280,
+            "height": 1707
+          },
+          {
+            "file": "assets/stories/ux-closed-1440.webp",
+            "width": 1440,
+            "height": 1920
+          }
+        ],
+        "chapter": "Below the slab",
+        "date": "24 August"
+      },
+      {
+        "id": "ux-alignment",
+        "alt": "Orange-capped pipes at the base of the tall steel partition, with a low divider and yellow scaffold in the foreground.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1800,
+        "originalHeight": 1350,
+        "caption": "The capped pipes meet the tall stud wall on the service side of the room.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-alignment-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/ux-alignment-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/ux-alignment-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/ux-alignment-1800.webp",
+            "width": 1800,
+            "height": 1350
+          }
+        ],
+        "chapter": "Partitions",
+        "date": "27 August"
+      },
+      {
+        "id": "ux-steel",
+        "alt": "Low steel studs form an L in the open unit beneath the ceiling grid.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1086,
+        "originalHeight": 1448,
+        "caption": "The steel turns back towards the windows at the front of the room.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-steel-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/ux-steel-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/ux-steel-1086.webp",
+            "width": 1086,
+            "height": 1448
+          }
+        ],
+        "chapter": "Partitions",
+        "date": "27 August"
+      },
+      {
+        "id": "ux-grid",
+        "alt": "Two heights of steel framing below exposed roof joists and a suspended grid.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "caption": "The low divider stops well short of the taller partitions. Above both, the ceiling grid stays open.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-grid-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/ux-grid-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/ux-grid-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/ux-grid-1448.webp",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "chapter": "Partitions",
+        "date": "31 August"
+      },
+      {
+        "id": "ux-backing",
+        "alt": "Timber backing, cables and pipework visible inside a framed doorway.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1440,
+        "originalHeight": 1920,
+        "caption": "Plywood backing fits between studs where the wall is still open.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-backing-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/ux-backing-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/ux-backing-1280.webp",
+            "width": 1280,
+            "height": 1707
+          },
+          {
+            "file": "assets/stories/ux-backing-1440.webp",
+            "width": 1440,
+            "height": 1920
+          }
+        ],
+        "chapter": "Partitions",
+        "date": "28 December"
+      },
+      {
+        "id": "ux-tile",
+        "alt": "Glossy black subway tile with white crosses along the new low wall beside the entrance.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1086,
+        "originalHeight": 1448,
+        "caption": "White spacers hold the joint lines as the dark tile turns the corner.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-tile-540.webp",
+            "width": 540,
+            "height": 720
+          },
+          {
+            "file": "assets/stories/ux-tile-860.webp",
+            "width": 860,
+            "height": 1147
+          },
+          {
+            "file": "assets/stories/ux-tile-1086.webp",
+            "width": 1086,
+            "height": 1448
+          }
+        ],
+        "chapter": "Partitions",
+        "date": "14 March 2024"
+      },
+      {
+        "id": "ux-soffit",
+        "alt": "A tiled corner under the exposed steel roof structure and ceiling grid.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1920,
+        "originalHeight": 1440,
+        "caption": "White tile meets the open ceiling grid on the service side.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-soffit-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/ux-soffit-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/ux-soffit-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/ux-soffit-1800.webp",
+            "width": 1800,
+            "height": 1350
+          }
+        ],
+        "chapter": "Fit-out",
+        "date": "3 April"
+      },
+      {
+        "id": "ux-joinery",
+        "alt": "Dark base cabinets and white tops with construction drawings taped to the wall.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "caption": "Drawings stay on the wall while the stepped worktops go in.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-joinery-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/ux-joinery-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/ux-joinery-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/ux-joinery-1448.webp",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "chapter": "Fit-out",
+        "date": "3 April"
+      },
+      {
+        "id": "ux-cookline",
+        "alt": "Stainless cooking equipment and hood at the back of the service aisle.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "caption": "The stainless hood sits over the grill at the far end of the line.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-cookline-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/ux-cookline-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/ux-cookline-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/ux-cookline-1448.webp",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "chapter": "Fit-out",
+        "date": "23 April"
+      },
+      {
+        "id": "ux-sign",
+        "alt": "Green Welcome to Pita Pit lettering across white subway tile.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "caption": "The tile joints run right through the green lettering.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-sign-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/ux-sign-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/ux-sign-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/ux-sign-1448.webp",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "chapter": "Fit-out",
+        "date": "23 April"
+      },
+      {
+        "id": "ux-counter",
+        "alt": "Completed pickup counter with digital menus, a glass food guard and a register.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "caption": "The white top steps down from the glass case to the till.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-counter-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/ux-counter-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/ux-counter-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/ux-counter-1448.webp",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "chapter": "Fit-out",
+        "date": "23 April"
+      },
+      {
+        "id": "ux-seats",
+        "alt": "White tables and timber chairs in front of red stools, with green booths beside the windows.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "caption": "Three tables sit between the window booths and the timber edge of the divider.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-seats-540.webp",
+            "width": 540,
+            "height": 405
+          },
+          {
+            "file": "assets/stories/ux-seats-860.webp",
+            "width": 860,
+            "height": 645
+          },
+          {
+            "file": "assets/stories/ux-seats-1280.webp",
+            "width": 1280,
+            "height": 960
+          },
+          {
+            "file": "assets/stories/ux-seats-1448.webp",
+            "width": 1448,
+            "height": 1086
+          }
+        ],
+        "chapter": "Dining room",
+        "date": "23 April"
+      },
+      {
+        "id": "ux-aisle",
+        "alt": "Pita Pit Uxbridge with a black-tiled divider on the left and the service counter on the right.",
+        "desktop": [
+          50,
+          50
+        ],
+        "mobile": [
+          50,
+          50
+        ],
+        "originalWidth": 1448,
+        "originalHeight": 1086,
+        "caption": "From the entrance, the low wall separates the tables from the line to order.",
+        "state": "cleared",
+        "variants": [
+          {
+            "file": "assets/stories/ux-aisle-160.webp",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-ef72e99d2ef31a8f6e6ccf81-540.jpg",
+            "file": "assets/stories/ux-aisle-540.webp",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-ef72e99d2ef31a8f6e6ccf81-860.jpg",
+            "file": "assets/stories/ux-aisle-860.webp",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-ef72e99d2ef31a8f6e6ccf81-1280.jpg",
+            "file": "assets/stories/ux-aisle-1280.webp",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/published/pita-pit-uxbridge-web-ef72e99d2ef31a8f6e6ccf81-1800.jpg",
-            "width": 1800,
-            "height": 1350
+            "file": "assets/stories/ux-aisle-1448.webp",
+            "width": 1448,
+            "height": 1086
           }
         ],
-        "chapter": "Services"
-      },
-      {
-        "id": "web-872c28d35504f6c39b848370",
-        "alt": "Metal framing outlines the counter footprint beneath an open ceiling grid.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Uxbridge, Ontario",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/published/pita-pit-uxbridge-web-872c28d35504f6c39b848370-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/pita-pit-uxbridge-web-872c28d35504f6c39b848370-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/pita-pit-uxbridge-web-872c28d35504f6c39b848370-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/pita-pit-uxbridge-web-872c28d35504f6c39b848370-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Services"
-      },
-      {
-        "id": "web-8b3a9d0bf851844333f47eec",
-        "alt": "Dark base cabinets and worktops are fitted along an unfinished service aisle.",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "originalWidth": 2400,
-        "originalHeight": 1800,
-        "caption": "Uxbridge, Ontario",
-        "state": "cleared",
-        "variants": [
-          {
-            "file": "assets/published/pita-pit-uxbridge-web-8b3a9d0bf851844333f47eec-540.jpg",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/published/pita-pit-uxbridge-web-8b3a9d0bf851844333f47eec-860.jpg",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/published/pita-pit-uxbridge-web-8b3a9d0bf851844333f47eec-1280.jpg",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/published/pita-pit-uxbridge-web-8b3a9d0bf851844333f47eec-1800.jpg",
-            "width": 1800,
-            "height": 1350
-          }
-        ],
-        "chapter": "Fit-out"
-      },
-      {
-        "id": "room-35d83a47f20e",
-        "originalWidth": 4032,
-        "originalHeight": 3024,
-        "variants": [
-          {
-            "file": "assets/stories/room-35d83a47f20e-160.webp",
-            "width": 160,
-            "height": 120
-          },
-          {
-            "file": "assets/stories/room-35d83a47f20e-540.webp",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/stories/room-35d83a47f20e-860.webp",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/stories/room-35d83a47f20e-1280.webp",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/stories/room-35d83a47f20e-2000.webp",
-            "width": 2000,
-            "height": 1500
-          }
-        ],
-        "alt": "Tracks of lights follow the newly installed counter towards the front windows.",
-        "caption": "Uxbridge, Ontario",
-        "desktop": [
-          50,
-          47
-        ],
-        "mobile": [
-          50,
-          47
-        ],
-        "state": "cleared",
-        "chapter": "Fit-out"
-      },
-      {
-        "id": "room-a58835f4f303",
-        "originalWidth": 5712,
-        "originalHeight": 4284,
-        "variants": [
-          {
-            "file": "assets/stories/room-a58835f4f303-160.webp",
-            "width": 160,
-            "height": 120
-          },
-          {
-            "file": "assets/stories/room-a58835f4f303-540.webp",
-            "width": 540,
-            "height": 405
-          },
-          {
-            "file": "assets/stories/room-a58835f4f303-860.webp",
-            "width": 860,
-            "height": 645
-          },
-          {
-            "file": "assets/stories/room-a58835f4f303-1280.webp",
-            "width": 1280,
-            "height": 960
-          },
-          {
-            "file": "assets/stories/room-a58835f4f303-2000.webp",
-            "width": 2000,
-            "height": 1500
-          }
-        ],
-        "alt": "Green Pita Pit lettering spans the white tiled wall during finishing.",
-        "caption": "Uxbridge, Ontario",
-        "desktop": [
-          50,
-          50
-        ],
-        "mobile": [
-          50,
-          50
-        ],
-        "state": "cleared",
-        "chapter": "Fit-out"
-      },
-      {
-        "id": "pita-pit-dining",
-        "chapter": "Project rendering",
-        "state": "cleared",
-        "caption": "Uxbridge, Ontario",
-        "alt": "Project rendering. The tiled partition separates the dining chairs from the route to the Pita Pit counter.",
-        "desktop": [
-          52,
-          50
-        ],
-        "mobile": [
-          52,
-          50
-        ],
-        "originalWidth": 1254,
-        "originalHeight": 1254,
-        "rendering": true,
-        "variants": [
-          {
-            "file": "assets/stories/pita-pit-dining-render-160.webp",
-            "width": 160,
-            "height": 160
-          },
-          {
-            "file": "assets/stories/pita-pit-dining-render-540.webp",
-            "width": 540,
-            "height": 540
-          },
-          {
-            "file": "assets/stories/pita-pit-dining-render-860.webp",
-            "width": 860,
-            "height": 860
-          },
-          {
-            "file": "assets/stories/pita-pit-dining-render-1254.webp",
-            "width": 1254,
-            "height": 1254
-          }
-        ]
+        "chapter": "Dining room",
+        "date": "23 April 2024"
       }
     ],
-    "storyType": "Construction"
+    "storyType": "Construction",
+    "storyLayout": "uxbridge"
   },
   {
     "slug": "jay-bhavani-brampton",
