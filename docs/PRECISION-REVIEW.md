@@ -48,7 +48,9 @@ Sound starts muted. Mouse, pen and keyboard feedback begins on the downstroke. W
 
 The five contact keys keep Studio B Felt. Other links use a lighter stroke with an earlier contact. A fast same-tab local link allows up to 24 ms of the stroke to render before leaving the page. An 84 ms timer budget lets navigation continue even if the audio clock stalls. Muted visits, same-page anchors, modified clicks, downloads, external destinations and links already handled by the page keep their native or existing behaviour.
 
-Each completed touch on a contact key requests one 9 ms pulse when the browser supports vibration. The pulse works independently of sound and is skipped with reduced motion. The optional feedback test checks the request with a simulated motor. Check the physical feel on a compatible phone. For listening tests, compare built-in or wired output with wireless output. Browser timers stop short of measuring the sound at the listener's ear.
+On browsers with the Vibration API, a completed touch on a contact key requests one 9 ms pulse. On iPhone, each brass face labels a native switch inside the keycap. A direct touch activates the switch and forwards the action to the original link. The caption and keyboard still use the link directly. [Safari on iOS 18](https://webkit.org/blog/15865/webkit-features-in-safari-18-0/) introduced switch feedback. iOS controls its strength. Both paths work independently of sound and skip haptics with reduced motion.
+
+The feedback tests check vibration requests and trusted switch changes. On a compatible iPhone, tap the brass face with system haptics enabled and reduced motion off to check the physical feel. For listening tests, compare built-in or wired output with wireless output. Browser timers stop short of measuring the sound at the listener's ear.
 
 The private listening page plays the same nine presses twice. A is the previous version with extra bass. B is the new sound across the review site. I used the [Dverso Studio menu](https://dversostudio.io/) as a listening reference. The Terranode sound is original. A short catch gives way to a sharper snap and a muted wooden knock. Four variations change the contact timing, texture and weight. A press never repeats the last variation. In the four nominal large-key waveforms the signal crossed 10% of peak within 0.75 ms, with 90% of the energy delivered in 13–22 ms.
 
@@ -107,6 +109,7 @@ export SCROLL_BASE_URL="http://127.0.0.1:4668/"
 export FEEDBACK_BASE_URL="$SCROLL_BASE_URL"
 export AXE_SCRIPT="$QA_DIR/node_modules/axe-core/axe.min.js"
 for engine in chromium webkit firefox; do BROWSER="$engine" node scripts/check-feedback.mjs; done
+node scripts/check-iphone-keys.mjs
 node scripts/check-appearance.mjs
 node scripts/check-precision.mjs chrome edge firefox webkit
 node scripts/check-project-flow.mjs

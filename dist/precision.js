@@ -248,6 +248,8 @@
   document.addEventListener('click',e=>{
     const hit=control(e);
     if(!hit)return;
+    // WebKit forwards a second click from the cap's label to its switch.
+    if(hit.matches('.contact-key') && e.composedPath()[0] instanceof HTMLInputElement)return;
     // Only a real touch activation of a contact link gets a single pulse.
     // It is independent of audio and can be declined by the phone.
     // Some engines report a compatibility mouse click after a touch.
@@ -277,15 +279,11 @@
   function cancelNavigation() { clearTimeout(pendingNavigation); }
   window.addEventListener('pagehide',cancelNavigation);
   window.addEventListener('popstate',cancelNavigation);
-  window.addEventListener('click',e=>{
-    if(!e.isTrusted)return;
+  function deferLink(link,activate) {
     const stroke=linkNote;
     linkNote=null;
-    const link=control(e);
-    if(!link?.matches('a[href]'))return;
     cancelNavigation();
     if(!on || !stroke || stroke.hit!==link || stroke.note!==voice ||
-       e.defaultPrevented || !e.cancelable || e.button || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey ||
        link.matches('[download],[ping],[referrerpolicy],[rel~=noreferrer]') ||
        (link.target && link.target!=='_self') || !(link instanceof HTMLAnchorElement))return;
     const {href,protocol,origin,pathname,search}=link;
@@ -296,16 +294,58 @@
     // hold the link indefinitely if output is suspended or slow to wake.
     const remaining=()=>24-1000*(audio.currentTime-stroke.start);
     if(remaining()<=0 || audio.state==='closed')return;
-    e.preventDefault();
     const deadline=performance.now()+84;
     function follow() {
       const wait=remaining(),budget=deadline-performance.now();
       if(wait>0 && budget>0 && on && voice===stroke.note) {
         pendingNavigation=setTimeout(follow,Math.min(budget,Math.max(4,wait)));
-      } else location.assign(href);
+      } else if(activate) activate();
+      else location.assign(href);
     }
     follow();
+    return true;
+  }
+  window.addEventListener('click',e=>{
+    const link=control(e);
+    if(!link?.matches('a[href]') || e.defaultPrevented || !e.cancelable ||
+       e.button || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey)return;
+    if(deferLink(link))e.preventDefault();
   });
+
+  // Keep the anchor, caption and keyboard behaviour intact. On iPhone the
+  // brass face itself labels a native switch. WebKit supplies one haptic
+  // on a real tap. A scripted switch click would not produce feedback.
+  if(/iPhone/.test(navigator.userAgent) && !navigator.vibrate &&
+     'switch' in HTMLInputElement.prototype && Element.prototype.attachShadow) {
+    const enabled=matchMedia('(pointer:coarse) and (prefers-reduced-motion:no-preference)');
+    for(const cap of document.querySelectorAll('#begin .contact-key .keycap')) {
+      const link=cap.closest('a');
+      const face=document.createElement('label');
+      const contact=document.createElement('input');
+      contact.type='checkbox';
+      contact.switch=true;
+      contact.hidden=true;
+      face.style.cssText='display:block;height:100%;touch-action:manipulation';
+      face.append(document.createElement('slot'),contact);
+      // Keep the two internal clicks local. Only the original link action
+      // should bubble to the rest of the page, including for mail and new tabs.
+      face.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(!e.isTrusted)e.preventDefault();
+      });
+      const activate=()=>link.click();
+      contact.addEventListener('change',e=>{
+        if(e.isTrusted && !deferLink(link,activate))activate();
+      });
+      function syncContact() {
+        face.style.pointerEvents=enabled.matches?'auto':'none';
+        contact.disabled=!enabled.matches;
+      }
+      syncContact();
+      enabled.addEventListener('change',syncContact);
+      cap.attachShadow({mode:'open'}).append(face);
+    }
+  }
   document.addEventListener('change',e=>{
     if(e.isTrusted && e.target.matches('input[type=range],select'))strike(e.target);
   });
