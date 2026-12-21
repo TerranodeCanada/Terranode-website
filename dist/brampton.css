@@ -99,7 +99,7 @@ body:has(.br-expanded[open]){overflow:hidden}
 .br-story .br-part{padding:var(--pad) var(--g);margin:0;scroll-margin-top:3.65rem}
 .br-part>div+div{margin-top:calc(.86*var(--pad))}
 .br-part .br-heading,.br-ending{display:grid;grid-template-columns:1.32fr 1fr;gap:var(--space);align-items:end}
-.br-part>.br-heading+div,.br-ending+.br-shot{margin-top:var(--space)}
+.br-part>.br-heading+div,.br-ending~.br-shot{margin-top:var(--space)}
 .br-part h2,.br-part h3{margin-top:.24em}
 .br-part h2{font-size:clamp(3rem,5.44vw,9.8rem)}
 .br-part h3{font-size:clamp(2.4rem,3.96vw,6.5rem)}
@@ -169,8 +169,8 @@ body:has(.br-expanded[open]){overflow:hidden}
 .br-finale{grid-template-columns:1fr 1.57fr;gap:7.2vw;padding-inline:3vw}
 .br-finale>div :first-child.br-shot{width:77%;margin-left:auto;margin-bottom:var(--space)}
 .br-ending{border-top:1px solid var(--line);padding-top:calc(.7*var(--pad))}
-#photo-br-bench figcaption{max-width:none}
-#photo-br-bench figcaption b{display:inline-block;margin-right:1.35em}
+.br-ending~.br-shot figcaption{max-width:none}
+.br-ending~.br-shot figcaption b{display:inline-block;margin-right:1.35em}
 
 
 @media(max-width:1100px){
@@ -252,7 +252,7 @@ body:has(.br-expanded[open]){overflow:hidden}
   .br-story figcaption{font-size:.886rem;margin-top:.7em}
   .br-heading>p,.br-ending p{font-size:1rem}
   .br-grid-detail .br-result{font-size:.68rem}
-  #photo-br-bench figcaption b{display:block}
+  .br-ending~.br-shot figcaption b{display:block}
 }
 @media(max-width:560px){
   .br-model .br-tools{display:flex;width:100%;justify-content:space-between}

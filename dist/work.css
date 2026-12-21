@@ -150,6 +150,8 @@ body.portfolio .archive .split-title{margin-bottom:clamp(1rem,1.65vw,2rem)}
   .portfolio .archive .work-grid:not(.list) .card-line span{white-space:nowrap}
 }
 @media(max-width:700px){
+  /* Keep all three tables in the panoramic Brampton photograph. */
+  .portfolio .archive .work-grid:not(.list) .card[data-key=jay-bhavani-brampton] .frame{aspect-ratio:16/9}
   body.portfolio .archive{margin-top:1.35rem}
   .portfolio .archive .split-title:has(.archive-call){flex-direction:row;align-items:baseline;justify-content:space-between;gap:0 .5rem}
   .portfolio .archive .split-title h1{font-size:clamp(2.2rem,11.65vw,4.6rem)}

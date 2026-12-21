@@ -451,7 +451,8 @@ for (const page of projectPages) {
 
   if (record.storyLayout === 'brampton') {
     assert.equal(record.slug,'jay-bhavani-brampton');
-    assert.equal(record.coverId,'br-bench');
+    assert.equal(cover(record).id,'br-dining');
+    assert.equal(archiveCover(record).id,'br-dining');
     const shots = photoList(record).map(p=>p.id);
     assert.deepEqual([...site.matchAll(/<figure id="photo-([^"]+)"/g)].map(m=>m[1]), shots);
     const cameras = [...site.matchAll(/data-camera="([^"]+)" data-ref="([^"]+)"/g)];
@@ -507,6 +508,10 @@ for (const page of projectPages) {
   }
   if (record.storyLayout === 'jayEtobicoke') {
     assert.equal(record.slug,'jay-etobicoke');
+    for (const id of ['ceiling','jay-eto-room','jay-eto-wall','jay-eto-windows']) {
+      const photo=record.photos.find(p=>p.id===id);
+      assert.ok(photo.variants.every(v=>v.file.includes('-finished-')), 'Repaired ceiling in '+id);
+    }
     assert.ok(site.includes('data-je-open') && site.includes('data-je-lift'), 'Etobicoke room study and ceiling control');
     assert.deepEqual([...site.matchAll(/data-je-view="([^"]+)"/g)].map(m=>m[1]),['room','ceiling','counter']);
     assert.ok(existsSync(resolve(dist,'assets/stories/jay-eto-mural-source.webp')), 'The room study uses the Etobicoke mural');
@@ -515,6 +520,12 @@ for (const page of projectPages) {
   if (record.storyLayout === 'rajuEtobicoke') {
     const study=studies['raju-omlet'];
     assert.equal(record.slug,'raju-omlet');
+    assert.equal(archiveCover(record).id,'round');
+    const chandelier=record.photos.find(p=>p.id==='raju-chandelier');
+    assert.ok(chandelier.variants.every(v=>v.file.includes('chandelier-staged-')));
+    for(const module of ['raju-omlet.js','chandelier-film.js']){
+      assert.ok(readFileSync(resolve(dist,module),'utf8').includes(chandelier.variants.at(-1).file.split('/').at(-1)), 'Use the same staged room for the walkthrough');
+    }
     assert.ok(site.includes('data-shot="'+study.shot+'" data-counter="raju-omlet"'), 'Use the calibrated Etobicoke photograph for the counter flight');
     assert.ok(site.includes('href="'+study.poster+'"'), 'Counter study is available without WebGL');
     assert.deepEqual([...site.matchAll(/data-step-frame="\d">\s*<figure id="photo-([^"]+)"/g)].map(m=>m[1]),

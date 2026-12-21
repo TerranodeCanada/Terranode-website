@@ -1,6 +1,6 @@
 /* The Etobicoke project entrance keeps the chandelier and the counter in one
-   render pass. Album source _Z7A8806.jpg supplies the room and a native-resolution
-   detail at (2520,400), 1440 × 1440. Its projection stays registered to the glass. */
+   render pass. The staged room keeps the framing of _Z7A8806.jpg so the original
+   1440 × 1440 detail at (2520,400) stays registered to the glass. */
 import * as T from './assets/vendor/three-170.js';
 import { createFilm as createCounterFilm } from './etobicoke-film.js?v=1';
 import { ease, mix, plate, shotAt } from './counter-camera.js';
@@ -103,7 +103,7 @@ export function createFilm(scene,parts,image,renderer) {
   return {
     async prepare(camera) {
       const results=await Promise.allSettled([
-        texture('raju-chandelier-flight.webp',uniforms.room),
+        texture('raju-chandelier-staged-1536.webp',uniforms.room),
         texture('raju-chandelier-detail.webp',uniforms.detail)
       ]);
       const failure=results.find(result=>result.status==='rejected');

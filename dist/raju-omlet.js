@@ -85,7 +85,7 @@ function openWalk(event) {
   let modelFrame=null,modelFrameWidth=0,modelFrameHeight=0;
   still.hidden=false; plate.hidden=false; loading.hidden=false;
   loading.textContent='Preparing the counter…';
-  glass.src='assets/stories/raju-chandelier-flight.webp';
+  glass.src='assets/stories/raju-chandelier-staged-1536.webp';
   walk.dataset.mode='loading';
   document.documentElement.classList.add('ro-walking');
   walk.showModal();
@@ -226,7 +226,7 @@ function openWalk(event) {
       photograph.sizes='100vw';
       photograph.srcset=counterImage.srcset;
       photograph.src=counterImage.currentSrc||counterImage.src;
-      const [module]=await Promise.all([import('./counter-view.js?v=8'),photograph.decode(),glass.decode().catch(()=>{})]);
+      const [module]=await Promise.all([import('./counter-view.js?v=9'),photograph.decode(),glass.decode().catch(()=>{})]);
       if(signal.aborted||failed)return;
       const instance=await module.createCounter(walk,()=>position,reducedMotion,fallback,photograph,schedule,info,graphics.signal,'chandelier',(_anchors,progress)=>{delivered=progress;});
       if(signal.aborted||failed)return;

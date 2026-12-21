@@ -1,7 +1,7 @@
 import { icon } from './icons.js';
 /* Controls and layout stay on the page. Model construction, shader setup
    and drawing use a worker where transferable WebGL is available. */
-const source=new URL('./counter.js?v=8',import.meta.url);
+const source=new URL('./counter.js?v=9',import.meta.url);
 async function connect(image,onLoss,key,signal,cinematic){
   const canvas=document.createElement('canvas');
   if(canvas.transferControlToOffscreen && window.Worker && window.createImageBitmap){
