@@ -8,7 +8,7 @@ const marks = {
 };
 const sound = `<button type="button" class="sound-key" hidden aria-label="Interface sound" title="Turn sound on" aria-pressed="false">${icon('muted')}${icon('sound')}</button>`;
 const versions = {
-  'rooms.css':9, 'rooms.js':15, 'becoming.css':16, 'becoming.js':15,
+  'rooms.css':10, 'rooms.js':15, 'becoming.css':17, 'becoming.js':15,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':4, 'jabbar.css':5,
   'windsor.css':3, 'markham.js':5, 'raju-omlet.js':5, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':3
 };
@@ -26,14 +26,9 @@ function simplifyLinks(html) {
   });
 }
 
-// The uncut print sits exactly behind the same print seen through the letters.
-// Both references share the same source and responsive image request.
-const bridge = `<img class="truss" loading="lazy" decoding="async" src="assets/field/truss.webp" srcset="assets/field/truss-small.webp 864w, assets/field/truss.webp 1920w" sizes="(max-width:760px) 86vw, 72vw" width="1920" height="640" alt="">`;
 const signature = `<div class="maker">
-    ${bridge}
-    <div class="incision">${bridge}</div>
     <span class="wordmark">${[...'TERRANODE'].map((char,i)=>`<span style="--i:${i}">${char}</span>`).join('')}</span>
-    <button hidden class="stamp" type="button" aria-pressed="false" aria-label="Reveal the timber bridge in the Terranode wordmark" title="Reveal the bridge"></button>
+    <button hidden class="stamp" type="button" aria-pressed="false" aria-label="Highlight Terranode in terracotta" title="Highlight Terranode in terracotta"></button>
   </div>`;
 
 function invitation(_, heading, href, firstLink) {
@@ -99,7 +94,7 @@ export function applyInterface(page) {
       (tag, attr, file) => versions[file] ? `${attr}="${file}?v=${versions[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=6"><script defer src="precision.js?v=6"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=7"><script defer src="precision.js?v=7"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace('<div class="utilities">', `<div class="utilities">${sound}`)
     .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">([\s\S]*?)<\/a>[\s\S]*?<\/section>/g, invitation)

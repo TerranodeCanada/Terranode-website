@@ -4,7 +4,7 @@
    when the visitor first needs a nav surface or approaches the study. */
 :root.js:has(body.home.overlay):not(.finish-ready):not(:has(.mast.open)) {
   --basalt-grain:none;
-  --stone:none;
+  --sandstone-grain:none;
 }
 .home .bar{gap:1.5vw}
 .home .mast .ask{transition:background-color .22s}

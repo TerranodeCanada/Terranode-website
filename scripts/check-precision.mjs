@@ -46,7 +46,9 @@ for (const name of names.length ? names : ['chrome']) {
             for(let i=0;i<pcm.length;i++) {
               if (Math.abs(pcm[i])>peak) { peak=Math.abs(pcm[i]); position=i; }
             }
-            window.firstStrike={peak, peakTime:position/this.buffer.sampleRate, duration:this.buffer.duration};
+            const rate=this.buffer.sampleRate;
+            const onset=pcm.findIndex(sample=>Math.abs(sample)>=peak*.1)/rate;
+            window.firstStrike={peak, onset, peakTime:position/rate, duration:this.buffer.duration};
           }
           return result;
         };
@@ -77,7 +79,8 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await get('.rail-switch').getAttribute('aria-pressed'),'true');
         await page.waitForFunction(()=>window.noteCount===1);
         const stroke=await page.evaluate(()=>firstStrike);
-        assert(stroke.peak>.05 && stroke.peak<.18 && stroke.peakTime<.002 && stroke.duration<=.041);
+        assert(stroke.peak>.15 && stroke.peak<.18 && stroke.onset>=0 && stroke.onset<.001);
+        assert(stroke.peakTime<.006 && Math.abs(stroke.duration-.112)<.0001);
         await page.waitForTimeout(180);
         await press('[data-theme-set=light]','Enter');
         await page.waitForFunction(()=>window.noteCount===2);
@@ -102,9 +105,12 @@ for (const name of names.length ? names : ['chrome']) {
         }),'allow touch around the inset square');
         await press('.stamp','Space');
         assert.equal(await get('.stamp').getAttribute('aria-pressed'),'true');
-        assert(await get('.maker > .truss').evaluate(n=>parseFloat(getComputedStyle(n).opacity)>.8));
+        const isInk=async colour=>page.locator('.maker .wordmark span').evaluateAll(
+          (letters,ink)=>letters.every(letter=>getComputedStyle(letter).color===ink),colour);
+        assert(await isInk('rgb(182, 106, 78)'));
         await press('.stamp','Escape');
         assert.equal(await get('.stamp').getAttribute('aria-pressed'),'false');
+        assert(await isInk('rgb(38, 53, 47)'));
         assert(await get('.shore-switch').isHidden());
         assert.equal(await page.locator('.shoreline canvas').count(),0);
         assert(await page.locator('#begin .key-label').evaluateAll(labels=>labels.every(label=>
@@ -112,6 +118,27 @@ for (const name of names.length ? names : ['chrome']) {
         await click('[data-theme-set=dark]');
         assert.equal(await page.evaluate(()=>window.noteCount),0);
         assert.equal(await page.locator('.contact-key').count(),5);
+        assert(await isInk('rgb(245, 242, 233)'));
+        const face=get('.contact-key .key-face');
+        const clayFace=()=>face.evaluate(node=>{
+          const style=getComputedStyle(node);
+          return parseFloat(style.borderTopLeftRadius)<10 && style.backgroundColor==='rgb(182, 106, 78)' &&
+            getComputedStyle(node.querySelector('.bezel')).opacity==='0';
+        });
+        if (width===1440) {
+          const key=get('.contact-key');
+          await key.hover();
+          assert(await clayFace(),'hover changes the round key to a terracotta square');
+          await page.mouse.move(0,0);
+          assert.equal(await face.evaluate(node=>getComputedStyle(node).borderTopLeftRadius),'50%');
+        }
+        await get('.contact-key').focus();
+        // The macOS WebKit test default uses Option+Tab to include links.
+        const modifier=name==='webkit' && process.platform==='darwin'?'Alt+':'';
+        await page.keyboard.press(modifier+'Tab');
+        assert(await page.locator('.contact-key').nth(1).evaluate(n=>n===document.activeElement));
+        await page.keyboard.press(modifier+'Shift+Tab');
+        assert(await clayFace(),'keyboard focus has the same square key face');
         assert.equal(await get('.contact-console').evaluate(n=>getComputedStyle(n).transform),'none');
         assert.equal(await get('.slide.active').getAttribute('data-counter'),'mr-puffs-london');
         await click('[data-slide="1"]');
@@ -211,10 +238,11 @@ for (const name of names.length ? names : ['chrome']) {
         if(width===1440)await stamp.click();
         else await stamp.tap();
         assert.equal(await stamp.getAttribute('aria-pressed'),'true');
-        await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.maker > .truss')).opacity)>.8);
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.wordmark span:last-child')).color==='rgb(182, 106, 78)');
+        assert(await isInk('rgb(182, 106, 78)'));
         await stamp.press('Escape');
         assert.equal(await stamp.getAttribute('aria-pressed'),'false');
-        assert.deepEqual(await snapshots(),frozen,'the hidden bridge preserves the paused scene');
+        assert.deepEqual(await snapshots(),frozen,'changing the lettering preserves the paused scene');
         const sky=()=>get('.sky img').evaluate(node=>getComputedStyle(node).transform);
         const night=await sky();
         await click('[data-theme-set=light]');

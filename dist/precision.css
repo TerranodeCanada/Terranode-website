@@ -119,6 +119,7 @@ body :is(.solid,.action,.slide-nav button,.ask,.model-bar button):active { box-s
 /* The sky and copperplate use the masthead's day/night setting. The
    engraved plate stays visible even without JavaScript or animation. */
 body .invite#begin {
+  --terracotta:#b66a4e;
   --key-accent:#803722;
   --river:10vw;
   --etching-strength:.91;
@@ -217,20 +218,25 @@ body .invite#begin {
   text-shadow:0 1px 3px var(--paper);
 }
 .key-label { margin-top:calc(var(--depth) + .95em) }
-/* Each well stays put. Its button has separate layers for the ring,
-   the metal sidewall and the illustrated enamel face. */
+/* The well and the enamel follow the same contour. Keep the link box
+   fixed through the change so the label and the contact target stay put. */
+.contact-key { --corner:50%; --brass:1 }
+.contact-key:is(:focus-visible,:active,.pressed) { --corner:6%; --brass:0 }
+@media (hover:hover) and (pointer:fine) {
+  .contact-key:hover { --corner:6%; --brass:0 }
+}
 .contact-key::before {
   content:""; position:absolute;
   top:calc(var(--diameter)*-.045);
   width:calc(var(--diameter)*1.105);
   height:calc(var(--diameter)*1.16);
-  border-radius:50%;
-  background:radial-gradient(ellipse,#0e0c07 62%,#2c210f 65%,#0b0d09 69%,#7c6944 71%);
-  box-shadow:0 -1px 1px #050c0b,0 1px 1px #d4b47885,0 6px 11px #04100666;
+  border-radius:var(--corner);
+  background:radial-gradient(ellipse,#0e0c07 62%,#2c210f 65%,#0b0d09 69%,#21170d 74%);
+  box-shadow:0 -1px 1px #050c0b,0 1px 1px #d4b47885,inset 0 0 0 1px #684b2a,0 6px 11px #04100666;
 }
 .keycap, .key-face {
   position:relative; width:var(--diameter); height:var(--diameter);
-  border-radius:50%; pointer-events:none;
+  border-radius:var(--corner); pointer-events:none;
 }
 .keycap {
   background:linear-gradient(90deg,#171009,#805432 6%,#b99055 20%,#714826 37%,#382616 69%,#5e3e1e 92%,#22160d);
@@ -243,12 +249,24 @@ body .invite#begin {
 }
 .key-face {
   display:grid; place-items:center; overflow:hidden; isolation:isolate;
-  background:#e5cd9f; box-shadow:inset 0 0 0 .35em #866440,0 1px 2px #1e1209;
+  background:
+    radial-gradient(ellipse at var(--shine,36%) 12%,#ffddad35,transparent 70%),
+    linear-gradient(153deg,transparent 52%,#5b231633),
+    var(--sandstone-grain,url(assets/limestone-sandstone.webp)) 36% 64%/165%,var(--terracotta);
+  background-blend-mode:normal,normal,multiply;
+  box-shadow:0 1px 2px #1e1209;
+}
+/* Two inset rules and the thin burnished rim are cut into the clay face. */
+.key-face::before {
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  box-shadow:inset 0 0 0 1px #ffe1a6,inset 0 0 0 calc(var(--diameter)*.027) #723721,
+    inset 0 0 0 calc(var(--diameter)*.041) #e1aa70,inset 0 0 0 calc(var(--diameter)*.052) #733821,
+    inset 0 0 calc(var(--diameter)*.18) calc(var(--diameter)*.043) #5d210eab;
 }
 .key-face .bezel {
   position:absolute; top:-1.8%; left:-1.25%;
   max-width:none; width:103.5%; height:103.5%;
-  filter:saturate(.76);
+  filter:saturate(.76); opacity:var(--brass);
 }
 .key-face::after {
   content:""; position:absolute; inset:0;
@@ -321,16 +339,22 @@ body .invite#begin {
   .contact-key:hover .key-label,.console-rail .rail-switch:hover { color:var(--key-accent) }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .keycap { transition:transform 270ms cubic-bezier(.19,1.49,.35,1),box-shadow 175ms ease-out }
+  .contact-key { --rounding:border-radius 210ms cubic-bezier(.26,.76,.24,1) }
+  .contact-key::before { transition:var(--rounding) }
+  .key-face .bezel { transition:opacity .16s ease-out }
+  .keycap { transition:var(--rounding),transform 270ms cubic-bezier(.19,1.49,.35,1),box-shadow 175ms ease-out }
   .keycap::before { transition:transform 250ms cubic-bezier(.22,1.36,.34,1) }
-  .key-face,.switch-track { transition:filter .17s ease-out,background-color .16s ease-out }
+  .key-face { transition:var(--rounding),filter .17s ease-out }
+  .switch-track { transition:filter .17s ease-out,background-color .16s ease-out }
   .switch-track span { transition:transform var(--return) }
   .contact-key:is(.pressed,:active) .keycap {
     transform:translateY(var(--travel-y)) rotateX(3deg) scale(.987);
     transition-duration:32ms; transition-timing-function:cubic-bezier(.2,.62,.38,1);
   }
   .contact-key:is(.pressed,:active) .key-face,
-  .contact-key:is(.pressed,:active) .keycap::before { transition-duration:32ms }
+  .contact-key:is(.pressed,:active) .keycap::before,
+  .contact-key:is(.pressed,:active)::before,
+  .contact-key:is(.pressed,:active) .bezel { transition-duration:32ms }
 }
 @media (max-width:1060px) {
   .contact-console { width:63%; --diameter:8.6vw }
@@ -369,11 +393,6 @@ body .invite#begin {
   body .invite#begin { color:inherit; padding-block:2rem }
 }
 
-@property --river-reveal {
-  syntax:"<percentage>";
-  initial-value:0%;
-  inherits:false;
-}
 /* The river continues below the original plate into the pressmark. */
 .shoreline .etching .beaver {
   position:absolute; width:17.2%; height:auto; left:18.6%; top:82%;
@@ -384,52 +403,42 @@ body .invite#begin {
   pointer-events:none; opacity:.78;
   mask-image:linear-gradient(transparent,#000 36%,#000 85%,transparent);
 }
-#begin .riverbank,#begin .incision,#begin .maker > .truss {
+#begin .riverbank {
   mix-blend-mode:multiply;
   filter:grayscale(.76) brightness(1.28) invert(1) hue-rotate(-30deg);
 }
-[data-theme=dark] #begin :is(.riverbank,.incision,.maker > .truss) {
-  mix-blend-mode:screen; filter:saturate(.76);
-}
+[data-theme=dark] #begin .riverbank { mix-blend-mode:screen; filter:saturate(.76) }
 #begin .maker {
-  position:absolute; bottom:1.1vw; width:72%; aspect-ratio:562.888/67.5;
+  position:absolute; bottom:1.48vw; width:72%; aspect-ratio:562.888/67.5;
   container-type:inline-size;
-  --clay:#b66a4e;
-  --print:#a48256;
-  --flush:.48;
+  --mark-ink:var(--pine,#26352f);
+  color:var(--mark-ink);
 }
-[data-theme=dark] #begin .maker { --print:#e2c597; --flush:.43 }
-.maker .truss {
-  display:block; position:absolute; left:0; top:-68%; height:218%; width:100%;
-  user-select:none; pointer-events:none;
+[data-theme=dark] #begin .maker { --mark-ink:var(--chalk,#f5f2e9) }
+/* Just the lower edges of the letters reflect in the broken surface.
+   The face of the wordmark itself is solid, selectable brand type. */
+.maker::before {
+  content:""; position:absolute; inset:auto 0 -1%; height:100%;
+  transform:scaleY(-.52); transform-origin:bottom; pointer-events:none;
+  opacity:.37; background:currentColor;
+  mask-image:url(assets/terranode-die.svg),linear-gradient(0deg,#000,transparent 29%),
+    repeating-linear-gradient(0deg,#000 0 1.8%,transparent 2.1% 4.1%);
+  mask-size:100% 100%; mask-composite:intersect;
 }
-.maker > .truss {
-  opacity:0;
-  mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent),
-    linear-gradient(transparent 10%,#000 29%,#000 72%,transparent 85%);
-  mask-composite:intersect;
-}
-.maker .incision {
-  position:absolute; inset:0; pointer-events:none;
-  mask:url(assets/terranode-die.svg) center/100% 100% no-repeat;
-  background:var(--print);
-}
-.maker .incision .truss { opacity:calc(1 - var(--flush)) }
-.maker.revealed > .truss { opacity:.83 }
-.maker.revealed .incision .truss { opacity:.75 }
-.maker.revealed .incision { opacity:.6 }
-/* Actual selectable type above the engraved shapes, using the same lettering
-   as the door. The square is a separate touch target within the T. */
 .maker .wordmark {
   position:absolute; left:0; top:50%; transform:translateY(-50%);
   display:block; width:max-content;
   font:700 14.806cqw/1 TerranodeMark,Text,Arial,sans-serif;
   letter-spacing:0; white-space:nowrap;
-  color:transparent; cursor:text; -webkit-user-select:text; user-select:text;
+  -webkit-text-stroke:.15cqw currentColor;
+  cursor:text; -webkit-user-select:text; user-select:text;
 }
+.maker .wordmark span { color:var(--mark-ink) }
 /* Keep WebKit's colour-font palette on the T out of the remaining letters. */
 .maker .wordmark span:first-child { opacity:.999 }
-.maker .wordmark ::selection { color:var(--clay); background:#1b2923; text-shadow:none }
+.maker .wordmark span:nth-child(5) { margin-left:.16cqw }
+.maker .wordmark ::selection { color:var(--terracotta); background:#1b2923; text-shadow:none }
+#begin .maker.highlighted,.maker.highlighted .wordmark span { color:var(--terracotta) }
 .maker .stamp {
   display:grid; place-items:center; position:absolute;
   left:5.063%; top:33.497%; transform:translate(-50%,-50%);
@@ -438,35 +447,26 @@ body .invite#begin {
 }
 .maker .stamp::after {
   content:""; width:1.954cqw; aspect-ratio:1;
-  background:var(--clay); box-shadow:inset 0 1px #ffd19e66,0 1px 2px #130d0a80;
+  background:var(--terracotta); box-shadow:inset 0 1px #ffd19e66,0 1px 2px #130d0a80;
 }
-.maker .stamp:is(:hover,:focus-visible,[aria-pressed=true])::after {
+.maker .stamp[aria-pressed=true]::after { background:var(--mark-ink) }
+.maker .stamp:is(:hover,:focus-visible)::after {
   box-shadow:0 0 0 1px #ffe5bcd1,0 0 .9em .13em #db754fba;
 }
 .maker .stamp:focus-visible { outline:2px solid var(--key-accent); outline-offset:2px }
 .maker .stamp:active::after { scale:.8 }
 @media (max-width:760px) {
-  #begin .maker { width:86%; bottom:1.8vw }
+  #begin .maker { width:86%; bottom:2.36vw }
   .shoreline .etching .beaver { left:12.5%; width:23%; top:80% }
 }
 @media (hover:hover) and (pointer:fine) {
-  .maker .wordmark span:hover { color:var(--clay); transition-duration:45ms }
+  .maker:not(.highlighted) .wordmark span:hover { color:var(--terracotta); transition-duration:45ms }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .maker .wordmark span { transition:color .52s ease-out }
-  .maker .stamp::after { transition:scale .14s, box-shadow .25s }
-  .maker .truss,.maker .incision { transition:opacity .85s ease }
-  .maker > .truss {
-    --river-reveal:0%;
-    mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent),
-      linear-gradient(transparent 10%,#000 29%,#000 72%,transparent 85%),
-      linear-gradient(90deg,#000 calc(var(--river-reveal) - 15%),transparent var(--river-reveal));
-    mask-composite:intersect;
-    transition:--river-reveal 1.26s cubic-bezier(.24,.22,.36,1),opacity .74s ease;
-  }
-  .maker.revealed > .truss { --river-reveal:115% }
-  .maker.revealed .wordmark span { animation:ink-pass .92s calc(var(--i)*82ms) }
-  @keyframes ink-pass { 30% { color:var(--clay) } }
+  .maker .wordmark span { transition:color .42s ease-out }
+  .maker.highlighted .wordmark span { transition-delay:calc(var(--i)*44ms) }
+  .maker::before { transition:background-color .6s }
+  .maker .stamp::after { transition:scale .14s, box-shadow .25s, background-color .2s }
   /* Keep the letters and the link stationary while each illustration responds. */
   .contact-key .impression { transition:transform .32s cubic-bezier(.2,.97,.35,1.28) }
   .contact-key:is(:focus-visible,.pressed,:hover) .drawing { transform:rotate(-7deg); transform-origin:50% 80% }
@@ -475,12 +475,13 @@ body .invite#begin {
   .impression:is(.seal,.camera,.storefront)::after {
     content:""; position:absolute; left:50%; top:50%; opacity:0; background:var(--seal,#ae4e30);
     width:20%; aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%);
-    transition:opacity .2s, scale .25s; scale:.72;
+    transform-origin:0 0; transition:opacity .2s, scale .25s; scale:.72;
   }
-  .impression.camera::after { left:53%; top:54%; --seal:#397374; width:27% }
+  .impression.seal::after { left:47%; top:57%; width:18%; --seal:#d86535 }
+  .impression.camera::after { left:55.6%; top:57%; --seal:#639688; width:28% }
   .impression.storefront::after {
-    width:63%; height:26%; border-radius:0; top:61%;
-    --seal:linear-gradient(0deg,#ac502d,#e19b42);
+    width:62%; height:18%; border-radius:0; top:62%;
+    --seal:linear-gradient(90deg,#ffc773 31%,transparent 31% 69%,#ffc773 69%);
   }
   .contact-key:is(:focus-visible,.pressed,:hover) .impression::after { opacity:.82; scale:1 }
   .contact-key:is(:focus-visible,.pressed,:hover) .camera { transform:scale(1.06) }
@@ -504,7 +505,7 @@ body .invite#begin {
   .contact-console { --diameter:min(7vw,13.5rem) }
   .invite#begin .label { margin-bottom:.8vw }
   .console-rail { margin-top:.95vw }
-  #begin .maker { width:68%; bottom:.78vw }
+  #begin .maker { width:68%; bottom:1.15vw }
 }
 
 /* Inset fields and discrete control groups keep the edit state legible. */

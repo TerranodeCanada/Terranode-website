@@ -11,9 +11,9 @@
 :root{--chalk:#f5f2e9;--pine:#26352f;--ink:var(--pine);--paper:#d8c8b5;--quiet:#3f4a40;--sheet:#e3d6c7;--clay:#77321f;--line:#9f9585;--g:clamp(1.25rem,5.15vw,10rem);--gap:clamp(4rem,8.5vw,14rem);--top:clamp(5.25rem,6.8vw,8rem);--type:Desk,Georgia,serif;--size:clamp(1rem,1.21vw,1.4rem);--small:clamp(.875rem,1.06vw,1.14rem);--label:clamp(.765rem,.9vw,1rem);--ease:cubic-bezier(.2,.65,.28,1);scroll-padding-top:calc(var(--top) + 1.3rem);color-scheme:light}
 :root[data-theme=dark]{--ink:#f5f2e9;--paper:#26352f;--sheet:#1f2d27;--quiet:#c9d1c5;--clay:#edb298;--line:#62746a;color-scheme:dark}
 /* Opaque, pre-rendered limestone. Keep the same base colour while each tile loads. */
-:root{--basalt-grain:url(assets/limestone-basalt.webp);--stone:url(assets/limestone-sandstone.webp);--wash:#fff5e737;--finish:var(--paper) var(--stone);--panel:linear-gradient(var(--wash) 0 0),var(--finish);--inverse:var(--pine) var(--basalt-grain)}
+:root{--basalt-grain:url(assets/limestone-basalt.webp);--sandstone-grain:url(assets/limestone-sandstone.webp);--stone:var(--sandstone-grain);--wash:#fff5e737;--finish:var(--paper) var(--stone);--panel:linear-gradient(var(--wash) 0 0),var(--finish);--inverse:var(--pine) var(--basalt-grain)}
 :root[data-theme=dark]{--stone:var(--basalt-grain);--wash:#0818103b}
-@media(forced-colors:active),(prefers-contrast:more),print{:root:root{--basalt-grain:none;--stone:none;--wash:transparent}}
+@media(forced-colors:active),(prefers-contrast:more),print{:root:root{--basalt-grain:none;--sandstone-grain:none;--stone:none;--wash:transparent}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body,figure,h1,h2,h3,p,fieldset,legend,dialog{margin:0;padding:0}

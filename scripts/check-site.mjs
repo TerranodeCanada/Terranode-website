@@ -119,9 +119,9 @@ for (const [file, html] of Object.entries(pages)) {
     assert.match(html, /<img src="assets\/lake-sky\.svg" loading="lazy"[^>]*alt=""/, file+' defer day and night sky');
     assert.equal((html.match(/<button hidden [^>]*class="shore-switch rail-switch"[^>]*aria-pressed="true"/g) || []).length, 1, file+' one optional motion switch');
     const artwork=[...html.matchAll(/<img [^>]*src="assets\/field\/[^>]*>/g)];
-    assert.equal(artwork.length,15,`${file}: five rim prints, five key faces, lake, beaver, banks and two aligned bridge layers`);
-    assert.equal((html.match(/class="stamp" /g)||[]).length,1,`${file}: one reveal per invitation`);
-    assert.equal((html.match(/class="truss" /g)||[]).length,2);
+    assert.equal(artwork.length,13,`${file}: five rim prints, five key faces, lake, beaver and banks`);
+    assert.equal((html.match(/class="stamp" /g)||[]).length,1,`${file}: one terracotta switch per invitation`);
+    assert.doesNotMatch(html, /assets\/field\/truss|class="incision"/, `${file}: solid wordmark`);
     assert.match(html, /class="beaver" /);
     for(const [tag] of artwork) assert(tag.includes('alt=""') && tag.includes('loading="lazy"'),`${file}: defer decorative artwork`);
     assert.equal((html.match(/<button hidden [^>]*class="sound-key rail-switch"[^>]*aria-pressed="false"/g) || []).length, 1, `${file}: opt-in sound on the console`);
