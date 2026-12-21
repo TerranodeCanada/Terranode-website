@@ -44,7 +44,11 @@ The site requests `shoreline.js` near the invitation. It draws the pine boughs, 
 
 ### The key action
 
-Sound starts muted. A deliberate action opens audio. Mouse, pen and keyboard feedback begins on the downstroke. Touch waits for a completed tap to keep scrolling quiet. The site generates each sound locally and caches it for later presses. It makes no audio downloads or microphone requests.
+Sound starts muted. Mouse, pen and keyboard feedback begins on the downstroke. With sound enabled, a touch prepares audio when the finger lands and plays on a short, stationary finger lift. A trusted click covers other ways of activating a link. The site generates each sound locally and caches it for later presses. It makes no audio downloads or microphone requests.
+
+The five contact keys keep Studio B Felt. Other links use a lighter stroke with an earlier contact. A fast same-tab local link allows up to 24 ms of the stroke to render before leaving the page. An 84 ms timer budget lets navigation continue even if the audio clock stalls. Muted visits, same-page anchors, modified clicks, downloads, external destinations and links already handled by the page keep their native or existing behaviour.
+
+Each completed touch on a contact key requests one 9 ms pulse when the browser supports vibration. The pulse works independently of sound and is skipped with reduced motion. The optional feedback test checks the request with a simulated motor. Check the physical feel on a compatible phone. For listening tests, compare built-in or wired output with wireless output. Browser timers stop short of measuring the sound at the listener's ear.
 
 The private listening page plays the same nine presses twice. A is the previous version with extra bass. B is the new sound across the review site. I used the [Dverso Studio menu](https://dversostudio.io/) as a listening reference. The Terranode sound is original. A short catch gives way to a sharper snap and a muted wooden knock. Four variations change the contact timing, texture and weight. A press never repeats the last variation. In the four nominal large-key waveforms the signal crossed 10% of peak within 0.75 ms, with 90% of the energy delivered in 13–22 ms.
 
@@ -100,7 +104,9 @@ npm install --prefix "$QA_DIR" playwright@1.56.1 axe-core@4.11.0
 "$QA_DIR/node_modules/.bin/playwright" install chromium firefox webkit
 export PLAYWRIGHT_MODULE="$QA_DIR/node_modules/playwright/index.mjs"
 export SCROLL_BASE_URL="http://127.0.0.1:4668/"
+export FEEDBACK_BASE_URL="$SCROLL_BASE_URL"
 export AXE_SCRIPT="$QA_DIR/node_modules/axe-core/axe.min.js"
+for engine in chromium webkit firefox; do BROWSER="$engine" node scripts/check-feedback.mjs; done
 node scripts/check-appearance.mjs
 node scripts/check-precision.mjs chrome edge firefox webkit
 node scripts/check-project-flow.mjs

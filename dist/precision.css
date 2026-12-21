@@ -9,7 +9,7 @@
   --letter: 700 var(--label)/1.3 Text, Arial, sans-serif;
   --seat: 0 2px 0 #08181138, 0 4px 8px #08181112, inset 0 1px #fff3;
   --pressed: 0 1px 0 #08181124, inset 0 2px 3px #08181120;
-  --press: 72ms;
+  --press: 40ms;
   --return: 260ms cubic-bezier(.22,1.42,.49,1);
   --drift: 360ms var(--ease);
 }
@@ -342,19 +342,19 @@ body .invite#begin {
   .contact-key { --rounding:border-radius 210ms cubic-bezier(.26,.76,.24,1) }
   .contact-key::before { transition:var(--rounding) }
   .key-face .bezel { transition:opacity .16s ease-out }
-  .keycap { transition:var(--rounding),transform 270ms cubic-bezier(.19,1.49,.35,1),box-shadow 175ms ease-out }
-  .keycap::before { transition:transform 250ms cubic-bezier(.22,1.36,.34,1) }
+  .keycap { transition:var(--rounding),transform 180ms cubic-bezier(.19,1.36,.35,1),box-shadow 140ms ease-out }
+  .keycap::before { transition:transform 165ms cubic-bezier(.22,1.28,.34,1) }
   .key-face { transition:var(--rounding),filter .17s ease-out }
   .switch-track { transition:filter .17s ease-out,background-color .16s ease-out }
   .switch-track span { transition:transform var(--return) }
   .contact-key:is(.pressed,:active) .keycap {
     transform:translateY(var(--travel-y)) rotateX(3deg) scale(.987);
-    transition-duration:32ms; transition-timing-function:cubic-bezier(.2,.62,.38,1);
+    transition-duration:22ms,0s,0s;
   }
   .contact-key:is(.pressed,:active) .key-face,
   .contact-key:is(.pressed,:active) .keycap::before,
   .contact-key:is(.pressed,:active)::before,
-  .contact-key:is(.pressed,:active) .bezel { transition-duration:32ms }
+  .contact-key:is(.pressed,:active) .bezel { transition-duration:16ms }
 }
 @media (max-width:1060px) {
   .contact-console { width:63%; --diameter:8.6vw }
