@@ -168,6 +168,8 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
     const wasImmersive=!screen.hidden;
     if(view==='immersive')view='gallery';
     render(true);
+    grid.classList.remove('refresh');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>grid.classList.add('refresh')));
     if(wasImmersive)window.scrollTo(0,0);
   }
   group(filters,b=>{filter=b.dataset.filter;updateFilters()});

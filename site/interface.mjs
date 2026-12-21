@@ -1,0 +1,63 @@
+import { icon } from '../dist/icons.js';
+
+// Normalize the shared interface at the boundary between the hand-authored
+// pages and the catalog templates. Never substitute inside attributes or data.
+const marks = {
+  '↗':'out', '↙':'return', '↘':'enter', '↑':'up', '↓':'down', '←':'left', '→':'right',
+  '↶':'turn', '↷':'redo', '×':'close', '−':'minus', '‹':'back', '›':'forward'
+};
+const sound = `<button type="button" class="sound-key" hidden aria-label="Interface sound" title="Turn sound on" aria-pressed="false">${icon('muted')}${icon('sound')}</button>`;
+const versions = {
+  'rooms.css':9, 'rooms.js':15, 'becoming.css':14, 'becoming.js':14,
+  'light-panel.css':2, 'light-panel.js':3, 'services.css':3, 'jabbar.css':5,
+  'windsor.css':3, 'markham.js':4, 'raju-omlet.js':5, 'uxbridge.js':5, 'jay-etobicoke.css':2, 'work.css':3
+};
+
+function invitation(_, heading, href, title) {
+  const callback = href + (href.includes('?') ? '&amp;' : '?') + 'call=1';
+  const key = (link, mark, label, attrs='') =>
+    `<a class="contact-key" href="${link}"${attrs}>${icon(mark)}<span>${label}</span></a>`;
+  return `<section class="invite" id="begin" aria-labelledby="invitation-title">
+  <div><div class="label">Get in touch</div><h2 id="invitation-title">${heading}</h2></div>
+  <nav class="contact-console" aria-label="Contact and projects">
+    <div class="console-rail" aria-hidden="true"><i></i><img src="terranode-symbol.svg" alt="" width="26" height="26"><b></b><i></i></div>
+    <div class="key-bed">
+      ${key(href, 'talk', title.trim())}
+      ${key(callback, 'call', 'Request a call')}
+      ${key('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry', 'mail', 'Email Terranode')}
+      ${key('https://www.instagram.com/terranodecanada/', 'instagram', 'Instagram', ' target="_blank" rel="noopener noreferrer"')}
+      ${key('projects', 'projects', 'Explore projects')}
+    </div>
+  </nav>
+</section>`;
+}
+
+// Native lazy loading can fetch several screens on a fast network. Leave
+// contact sheets outside the first connection burst and retain a no-JS copy.
+function deferPhotos(block) {
+  if (block.includes('data-deferred')) return block;
+  return block.replace(/<img class="photo" [^>]*loading="lazy"[^>]*>/g, tag => {
+    const pending=tag.replace(/ (src|srcset)=/g,' data-wait-$1=').replace('<img ', '<img data-deferred hidden ');
+    const fallback=tag.replace(/ (?:data-shot|srcset|sizes)="[^"]+"/g,'');
+    return pending + '<noscript>' + fallback + '</noscript>';
+  });
+}
+
+export function applyInterface(page) {
+  if (!page.includes('<header class="mast">')) return page;
+  if (page.includes('data-page="index"')) {
+    page=page.replace(/<section id="(?:approach|selected|residential)"[\s\S]*?<\/section>/g,deferPhotos);
+  }
+  return page
+    .replace(/(href|src)="([\w-]+\.(?:css|js))\?v=\d+"/g,
+      (tag, attr, file) => versions[file] ? `${attr}="${file}?v=${versions[file]}"` : tag)
+    .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
+    .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=1"><script defer src="precision.js?v=1"></script></head>')
+    .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
+    .replace('<div class="utilities">', `<div class="utilities">${sound}`)
+    .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">(?:<svg.*?<\/svg><span>)?([^<]+)[\s\S]*?<\/section>/g, invitation)
+    .replace(/(aria-label="Zoom in">)\+/g, (_, tag) => tag + icon('plus'))
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>|<[^>]+>|[↗↙↘↑↓←→↶↷×−‹›]/g,
+      token => marks[token] ? icon(marks[token]) : token);
+}

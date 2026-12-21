@@ -1,18 +1,18 @@
 # Terranode website
 
-The Terranode Inc. design and construction website. Local photography, SVG brand assets, HTML, CSS and JavaScript. No framework, installed dependencies, build step, AI APIs or ChatGPT runtime are required.
+Terranode’s design and construction website uses static HTML, CSS, JavaScript, local photography and SVG artwork. The browser needs no framework or server runtime. The production build uses one development dependency, esbuild.
 
-The current homepage opens on the full-screen restaurant overlay. See [Website and Workspace release](docs/WORKSPACE-UPGRADE-REVIEW.md) for the Google editor build, private staging, intake and release workflow.
+The homepage opens in Mr. Puffs London. See the [design and test report](docs/PRECISION-REVIEW.md) and [deployment and rollback guide](docs/PRECISION-DEPLOYMENT.md). See [Website and Workspace release](docs/WORKSPACE-UPGRADE-REVIEW.md) for the Google editor build, private staging, intake and release workflow.
 
 ## Run locally
 
-Install Node.js 20 or newer and run:
+With Node.js 20 or newer, start the source preview from the repository root.
 
 ```sh
 npm start
 ```
 
-Open http://127.0.0.1:4317. No dependency installation is needed. The preview server uses Node’s standard library. The deployed website requires only the contents of `dist`.
+Open [the source preview](http://127.0.0.1:4317/). The local server uses Node’s standard library. To preview minified files, use `npm ci --include=dev`, `npm run build` and `PORT=4668 npm run start:production`. Both versions retain live form endpoints.
 
 Project links use short paths like `/projects` and `/boston-pizza`. The host and local server serve the matching `.html` files. The public names and old link redirects are defined in `site/project-paths.mjs`. Keep internal project IDs stable and use `archiveId` to choose a Projects cover from a project’s cleared photography.
 
@@ -42,22 +42,26 @@ Project links use short paths like `/projects` and `/boston-pizza`. The host and
 | `workspace-app/` | Google Apps Script source for Contacts and Project Media |
 | `dist/rooms.css` | Shared design and responsive layout |
 | `dist/rooms.js` | Navigation, conditional phone requirement and photograph viewer |
-| `dist/assets/` | Responsive WebP photographs, local WOFF fonts with licences, film and captions |
+| `site/render.mjs`, `site/interface.mjs` | Catalog rendering and shared interface for generated and hand-authored pages |
+| `dist/precision.css`, `dist/precision.js` | Shared control styles, contact console, pointer feedback and optional sound |
+| `dist/controls.svg`, `dist/icons.js` | SVG symbols and shared markup for templates and interactive views |
+| `dist/assets/` | Responsive AVIF and WebP photographs, local WOFF2 and WOFF fonts with licences, film and captions |
+| `build/` | Generated static production output, excluded from version control |
 | `dist/terranode-*.svg` | Terranode logo and symbol |
 | `dist/favicon.*` | Small-use symbol on a Chalk tile; Basalt structure and Terracotta core |
 | `scripts/` | Local preview and existing website checker |
 | `projects.json` | Prior project descriptions and captions retained for reference |
 | `project-sources.json` | Prior image records and source URLs retained for reference |
 
-## V4 review
+## Review and approval
 
 The review branch is separate from production. The two production static sites track main. Merging triggers deployment, so leave this branch unmerged until the owners approve release.
 
-The standard release files retain live form endpoints. For demonstrations, use the private review with its locally simulated forms. The review also suppresses indexing. Keep that configuration out of production. A service or project selection is appended to the existing enquiry description, preserving the original field mapping.
+For demonstrations requiring simulated forms, use the separate `npm run preview` workflow described in the Workspace guide. The production preview includes the real Google Forms actions. The browser regression tests intercept test submissions. A service or project selection is appended to the existing enquiry description, preserving the original field mapping.
 
 ## Deploy
 
-Publish the **contents of `dist`** to a static web host, or set its publish directory to `dist` with no build command. Navigation and assets use relative URLs. This repository stores the website source; uploading it does not enable web hosting or change terranode.ca DNS.
+After approval, the [Render deployment procedure](docs/PRECISION-DEPLOYMENT.md) builds from the repository root using `npm ci --include=dev && npm run build` and publishes only `build`. The existing `dist` directory remains a working source preview. Keep production settings unchanged during review.
 
 The three intake pages submit with standard browser forms to the existing published Google Forms. Form responses continue to the existing Operations Hub and are synced into the unified Contacts tab by the installed Workspace form trigger. Team Login opens the private Terranode Workspace app; server-side checks allow only the approved Terranode accounts. Visitors fill in Terranode-styled fields; Google opens its receipt in a new tab. Each page also links to its original Google Form as a fallback. Do not rename Google questions or replace the forms without checking their `entry.*` field mappings here. Direct email links address **info@terranode.ca**. Automatic enquiry email notifications require separate Google-side activation and are not active merely because this code is uploaded.
 
@@ -75,11 +79,11 @@ For a phone shortcut, open the team gateway in Safari on iPhone/iPad and use **S
 npm run check
 ```
 
-The website checker covers dedicated pages, local links, asset budgets, original and current project records, production form mappings, SEO, branding and JavaScript syntax. The remaining checks cover the existing workspace with simulated services. The optional earlier appearance review used the legacy theme selector and is historical. Do not submit fictitious enquiries to the live Forms.
+The website checker covers dedicated pages, local links, asset budgets, original and current project records, production form mappings, SEO, branding and JavaScript syntax. The remaining checks cover the existing workspace with simulated services. The optional [browser suite](docs/PRECISION-REVIEW.md) covers both appearance modes, keyboard and touch, forms, accessibility, project navigation and the counter walkthroughs. Do not submit fictitious enquiries to the live Forms.
 
 ## Brand and content
 
-Basalt `#26352F`, Chalk `#F5F2E9`, Sandstone `#D8C8B5` and Terracotta `#B66A4E`. The homepage opens with Raju Omlet in Etobicoke. The portfolio describes earlier team experience. The image selection register and source originals are kept separately from the public website. Keep visitor-facing files in the static directory, preserve existing project paths and avoid committing client records or internal album links. The website respects reduced-motion preferences and supports keyboard navigation.
+Basalt `#26352F`, Chalk `#F5F2E9`, Sandstone `#D8C8B5` and Terracotta `#B66A4E`. The opening gallery features Mr. Puffs London, Jimmy John’s Windsor and Raju Omlet Etobicoke. The portfolio describes earlier team experience. The image selection register and source originals are kept separately from the public website. Keep visitor-facing files in the static directory, preserve existing project paths and avoid committing client records or internal album links. The website respects reduced-motion preferences and supports keyboard navigation.
 
 Public access to this repository does not grant an open-source licence to its brand, photography or company content. The package is marked UNLICENSED.
 

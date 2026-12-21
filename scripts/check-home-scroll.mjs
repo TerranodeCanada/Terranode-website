@@ -146,6 +146,8 @@ async function open(viewport, mode = 'worker') {
     }
   }, mode);
   await page.goto(base, { waitUntil: 'domcontentloaded' });
+  assert.equal(page.workers().length, 0, 'Do not build the counter before intent');
+  await page.locator('.model-link').focus(); // Keyboard intent warms the selected model.
   return page;
 }
 

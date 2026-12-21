@@ -24,7 +24,7 @@ import { studies } from './counter-studies.js?v=2';
   hero.addEventListener('roomturn', async ({detail:{to,n}}) => {
     settleTurn();
     const turn = serial, from = displayed;
-    if (study) select(to);
+    if (study) { select(to); warm(); }
     if (from===to || motion.matches || !to.animate) return present(to);
     // Several taps can arrive before a network image decodes. Hold the last
     // painted photograph until the final destination is ready.
@@ -44,27 +44,15 @@ import { studies } from './counter-studies.js?v=2';
     to.style.removeProperty('opacity');
     present(to);
     if (hero.inert || (study && play) || motion.matches) return;
-    const flat = {transform:'none', opacity:1};
-    const edge = d => ({transform:`translate3d(${d*12}%,0,-4vw) rotateY(${-d*9}deg)`,opacity:0});
-    const timing = {duration:730,easing:'cubic-bezier(.28,.7,.24,1)'};
-    turns = [from.animate([flat,edge(-n)],timing), to.animate([edge(n),flat],timing)];
-    if (swap) turns.push(opener.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],timing));
+    // Hold the outgoing plate under the incoming one to avoid a flash of
+    // the empty stage. Pan only inside the existing photographic bleed.
+    const timing = {duration:570,easing:'cubic-bezier(.22,.61,.26,1)'};
+    turns = [
+      from.animate([{opacity:1},{opacity:1,offset:.35},{opacity:0}], timing),
+      to.animate([{opacity:0,transform:`scale(1.024) translateX(${n*.8}%)`},{opacity:1,transform:'none'}], timing)
+    ];
+    if (swap) turns.push(opener.animate([{opacity:.3,transform:'translateY(7px)'},{opacity:1,transform:'none'}],timing));
   });
-  if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
-    let tilt;
-    for (const card of document.querySelectorAll('.featured .card a')) {
-      card.addEventListener('pointermove', e => {
-        if (motion.matches) return;
-        // Read geometry at most once per display frame.
-        cancelAnimationFrame(tilt);
-        tilt = requestAnimationFrame(()=>{
-          const r = card.parentNode.getBoundingClientRect();
-          card.style.setProperty('--rx', (0.5-(e.clientY-r.top)/r.height)*4+'deg');
-          card.style.setProperty('--ry', ((e.clientX-r.left)/r.width-0.5)*5+'deg');
-        });
-      });
-    }
-  }
 
   const study = sequence.querySelector('.study');
   if (!study) return;
@@ -171,7 +159,7 @@ import { studies } from './counter-studies.js?v=2';
       if(player)return;
       // During an early scroll the photograph and WebGL plate crossfade
       // while the opening zoom is still running. Share its original clock.
-      const zoom = shot.parentElement.getAnimations?.().find(a => a.animationName==='intro-space');
+      const zoom = shot.closest('.slides').getAnimations?.().find(a => a.animationName==='intro-space');
       if (zoom?.startTime != null) {
         canvas.animate(zoom.effect.getKeyframes(),zoom.effect.getTiming()).startTime = zoom.startTime;
       }
@@ -323,9 +311,10 @@ import { studies } from './counter-studies.js?v=2';
     event.preventDefault();
     // A click can follow a swipe before the new photograph has decoded.
     // Keep the guide attached to that selection, unless the visitor moves on.
+    warm();
     if (event.detail && !entrance && eligible()) {
       const intent = pendingTour = {};
-      await Promise.race([ready, new Promise(resolve=>setTimeout(resolve,2000))]);
+      await Promise.race([ready, new Promise(resolve=>setTimeout(resolve,1150))]);
       if (pendingTour !== intent) return;
       pendingTour = null;
     }
@@ -378,12 +367,12 @@ import { studies } from './counter-studies.js?v=2';
     remeasure();
   }
   async function prepareEntrance() {
-    if (!info || !shot?.naturalWidth || !eligible() || entrance) return;
+    if (!ready || !info || !shot?.naturalWidth || !eligible() || entrance) return;
     const current = shot;
     if (info.film) {
       if(!counter || session.signal.aborted)return;
       const {signal}=session;
-      const {createPlayer}=await import('./counter-player.js?v=1');
+      const {createPlayer}=await import('./counter-player.js?v=2');
       if(signal.aborted || !eligible() || entrance)return;
       entrance=player=createPlayer(stage,shot,view,signal,info,{
         stop,run,seek,skip:jumpToDetail,update(){previous=-1;requestPaint();}
@@ -419,7 +408,7 @@ import { studies } from './counter-studies.js?v=2';
   motion.addEventListener('change',()=>{ remeasure(); prepareEntrance(); });
   async function prepareCounter(signal) {
     try {
-      const {createCounter} = await import('./counter-view.js?v=5');
+      const {createCounter} = await import('./counter-view.js?v=8');
       if (signal.aborted) return;
       const film=info.film;
       const model = await createCounter(study,()=>progress,motion,showStill,shot,requestPaint,info,signal,
@@ -461,11 +450,36 @@ import { studies } from './counter-studies.js?v=2';
     copy.querySelector('.project-call').href = 'start.html?call=1&project='+path;
     still.getAnimations?.().forEach(animation=>animation.cancel());
     still.alt = info.name+' '+info.city+' in 3D. '+info.alt;
-    still.src = info.poster;
+    still.hidden = true;
+    still.dataset.poster = info.poster;
+    ready = null;
+    if (location.hash === '#detail' || scrollY || image !== hero.querySelector('.slide')) warm();
+    else {
+      // Give the hero the connection first. Any sign of intent takes priority
+      // over visibility-based loading, including keyboard and touch navigation.
+      for (const type of ['pointerenter','focus','pointerdown']) link.addEventListener(type,warm,{once:true,signal});
+      for (const type of ['wheel','touchstart','scroll']) addEventListener(type,warm,{once:true,passive:true,signal});
+      if ('IntersectionObserver' in window) {
+        const visible = new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting) { visible.disconnect(); warm(); }
+        });
+        visible.observe(view);
+        signal.addEventListener('abort',()=>visible.disconnect(),{once:true});
+      }
+    }
+  }
+  function warm() {
+    // Capture this selection before yielding. A later turn owns a different
+    // session, even when several keypresses land within the same frame.
+    const {signal} = session;
+    if (!info || signal.aborted || ready) return;
+    document.documentElement.classList.add('finish-ready');
+    still.src = still.dataset.poster;
     still.hidden = false;
-    ready = start(signal);
+    ready = Promise.resolve().then(() => start(signal));
   }
   async function start(signal) {
+    if (signal.aborted) return;
     if (!shot.complete) {
       await new Promise(resolve=>{
         for (const type of ['load','error']) shot.addEventListener(type,resolve,{once:true,signal});
@@ -474,12 +488,8 @@ import { studies } from './counter-studies.js?v=2';
     }
     if (signal.aborted) return;
     if (!shot.naturalWidth) return showStill();
-    if (navigator.connection?.saveData && !scrollY) {
-      addEventListener('scroll',()=>prepareCounter(signal),{once:true,passive:true,signal});
-    } else {
-      const model = prepareCounter(signal);
-      if(info.film)return model;
-    }
+    const model = prepareCounter(signal);
+    if (info.film) return model;
     return prepareEntrance();
   }
   select(hero.querySelector('.slide.active'));

@@ -1,8 +1,13 @@
 /* Terranode / editorials */
+/* Full local originals cover additional glyphs. Latin subsets load first. */
 @font-face{font-family:Desk;src:url(assets/type/display.woff) format("woff");font-display:swap}
 @font-face{font-family:Desk;src:url(assets/type/italic.woff) format("woff");font-style:italic;font-display:swap}
 @font-face{font-family:Text;src:url(assets/type/sans.woff) format("woff");font-display:swap}
 @font-face{font-family:Text;src:url(assets/type/bold.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:Desk;src:url(assets/type/display.woff2) format("woff2");font-display:swap;unicode-range:U+0020-00FF,U+0152-0153,U+0178,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Desk;src:url(assets/type/italic.woff2) format("woff2");font-style:italic;font-display:swap;unicode-range:U+0020-00FF,U+0152-0153,U+0178,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Text;src:url(assets/type/sans.woff2) format("woff2");font-display:swap;unicode-range:U+0020-00FF,U+0152-0153,U+0178,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Text;src:url(assets/type/bold.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0020-00FF,U+0152-0153,U+0178,U+2000-206F,U+20AC,U+2122}
 :root{--chalk:#f5f2e9;--pine:#26352f;--ink:var(--pine);--paper:#d8c8b5;--quiet:#3f4a40;--sheet:#e3d6c7;--clay:#77321f;--line:#9f9585;--g:clamp(1.25rem,5.15vw,10rem);--gap:clamp(4rem,8.5vw,14rem);--top:clamp(5.25rem,6.8vw,8rem);--type:Desk,Georgia,serif;--size:clamp(1rem,1.21vw,1.4rem);--small:clamp(.875rem,1.06vw,1.14rem);--label:clamp(.765rem,.9vw,1rem);--ease:cubic-bezier(.2,.65,.28,1);scroll-padding-top:calc(var(--top) + 1.3rem);color-scheme:light}
 :root[data-theme=dark]{--ink:#f5f2e9;--paper:#26352f;--sheet:#1f2d27;--quiet:#c9d1c5;--clay:#edb298;--line:#62746a;color-scheme:dark}
 /* Opaque, pre-rendered limestone. Keep the same base colour while each tile loads. */
@@ -53,8 +58,6 @@ small{display:block;color:var(--quiet)}
 #main-nav a[aria-current]:after,#main-nav a:hover:after,.location a:hover:after,.footmain a:hover:after,.footline a:hover:after,.system:hover:after{transform:scaleX(1)}
 .utilities{gap:1.65vw}
 .themes button,.menu{width:2.5rem;height:2.75rem;display:grid;place-items:center;position:relative}
-.themes button:after{content:"";border-radius:50%;position:absolute;width:2.18rem;height:2.18rem;transition:background .28s}
-.themes button[aria-pressed=true]:after,.themes button:hover:after{background:color-mix(in srgb,currentColor 18%,transparent)}
 .ask{background:transparent;border:1px solid color-mix(in srgb,currentColor 70%,transparent);color:inherit;padding:.94em 1.5em;min-height:2.85rem}
 .menu,.menu-ask{display:none}
 .overlay .mast{position:fixed}
@@ -237,8 +240,8 @@ textarea{resize:vertical}
 details{border-block:1px solid var(--line)}
 summary{padding:1.1em 0;display:flex;align-items:center}
 summary::-webkit-details-marker{display:none}
-summary:after{content:'+';margin-left:auto;font-size:1.5rem}
-details[open] summary:after{content:'−'}
+summary:after{content:"";margin-left:auto;font-size:1.5rem}
+
 details[open]{padding-bottom:1.75rem;display:block}
 details[open]>*+*{margin-top:1.2rem}
 .consent{display:flex;gap:.8rem;align-items:flex-start;cursor:pointer}
@@ -459,9 +462,7 @@ html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .themes,html:not(.j
  .footmain{display:flex;flex-direction:column;gap:1rem}
 }
 @media(prefers-reduced-motion:no-preference){
- @keyframes enter{from{opacity:.15;transform:translateY(8px)}to{opacity:1;transform:none}}
  @keyframes shade{from{opacity:.6}to{opacity:1}}
- .open #main-nav,.full-frame img{animation:enter .45s var(--ease) both}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 

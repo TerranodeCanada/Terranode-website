@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 /* Controls sit outside WebGL so that keyboard, touch and screen reader
    users can seek or bypass the same reversible camera movement. */
 export function createPlayer(stage,shot,view,signal,info,transport){
@@ -13,8 +14,8 @@ export function createPlayer(stage,shot,view,signal,info,transport){
     <div class="film-orbit" aria-hidden="true"></div>
     <div class="film-pins"></div>
     <div class="film-top">
-      <div class="film-credit"><strong>TERRANODE</strong><span>×</span><b>${info.name}</b></div>
-      <button type="button" class="film-skip">Skip to model <span aria-hidden="true">↘</span></button>
+      <div class="film-credit"><strong>TERRANODE</strong><span>${icon('close')}</span><b>${info.name}</b></div>
+      <button type="button" class="film-skip">Skip to model <span aria-hidden="true">${icon('enter')}</span></button>
     </div>
     <div class="film-bottom">
       <div class="film-titles" aria-hidden="true">
@@ -36,7 +37,7 @@ export function createPlayer(stage,shot,view,signal,info,transport){
   const replay=document.createElement('button');
   replay.className='film-replay';
   replay.type='button';
-  replay.innerHTML='<span aria-hidden="true">↺</span> Replay in 3D';
+  replay.innerHTML=`<span aria-hidden="true">${icon('turn')}</span> Replay in 3D`;
   const copy=stage.querySelector('.study-copy');
   copy.append(replay);
   stage.insertBefore(panel,stage.querySelector('.study'));

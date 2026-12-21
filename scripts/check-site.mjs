@@ -99,6 +99,18 @@ for (const [file, html] of Object.entries(pages)) {
     assert.ok(html.includes('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry'), `${file}: company email route`);
   }
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${file}: exactly one page heading`);
+  assert.equal((html.match(/class="sound-key" hidden [^>]*aria-pressed="false"/g) || []).length, 1, `${file}: one opt-in sound key`);
+  assert.doesNotMatch(html, /[↗↙↘↑↓←→↶↷‹›]/, `${file}: use the shared SVG controls`);
+  if (!['about.html','start.html','team.html','trade-partner.html','change-request.html'].includes(file)) {
+    const routes = Array.from(html.matchAll(/class="contact-key" href="([^"]+)"/g), m=>m[1]);
+    assert.equal(routes.length, 5, `${file}: complete contact console`);
+    const [enquire,call,email,social,projects] = routes;
+    assert.match(enquire, /^start\.html(?:\?|$)/);
+    assert.equal(call, enquire + (enquire.includes('?') ? '&amp;' : '?') + 'call=1', `${file}: preserve project or service`);
+    assert.match(email,/^mailto:info@terranode\.ca/);
+    assert.equal(social,'https://www.instagram.com/terranodecanada/');
+    assert.equal(projects,'projects');
+  }
   const ids = idsFor(html);
   assert.equal(ids.length, new Set(ids).size, `${file}: unique IDs`);
   for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
@@ -121,7 +133,7 @@ for (const [file, html] of Object.entries(pages)) {
     if(prettyFiles.has(asset) && !url.startsWith('#'))assert.equal(path,publicPath(asset),file+' links directly to '+asset);
     const fragment = parsed.hash.slice(1);
     if (asset) assert.ok(existsSync(resolve(dist, asset)), `${file}: missing asset ${url}`);
-    if (fragment) assert.ok(idsFor(pages[asset || file]).includes(fragment), `${file}: missing anchor ${url}`);
+    if (fragment) assert.ok(idsFor(asset.endsWith('.svg') ? readFileSync(resolve(dist,asset),'utf8') : pages[asset || file]).includes(fragment), `${file}: missing anchor ${url}`);
   }
   for (const [, set] of html.matchAll(/srcset="([^"]+)"/g)) {
     for (const variant of set.split(',')) assert.ok(existsSync(resolve(dist,variant.trim().split(' ')[0])), `Missing responsive image: ${variant}`);
@@ -232,6 +244,9 @@ for (const [file, target] of Object.entries(formTargets)) {
   assert.match(html, /<button class="action" type="submit">Send /);
   assert.ok(/<form[^>]+action="https:\/\/docs\.google\.com\/forms\/d\/e\/[^"]+\/formResponse"[^>]+method="post"/.test(html), `${file}: published form destination`);
   assert.ok(html.includes('target="_blank"') && html.includes('rel="noopener"'), `${file}: confirmation opens safely`);
+  for (const key of ['name','email','tel','organization']) {
+    assert.ok(html.includes(`autocomplete="${key}"`), `${file}: autocomplete ${key}`);
+  }
   assert.ok(html.includes('type="submit"') && html.includes('required'), `${file}: usable form`);
 }
 for (const file of ['index.html', ...projectPages]) {
@@ -278,6 +293,14 @@ if(illustrated.length) {
   assert.deepEqual(Array.from(opening.matchAll(/data-shot="([^"]+)"/g),m=>m[1]), features.map(p=>p.id));
   for(const photo of features) for(const v of photo.variants) assert.ok(opening.includes(v.file+' '+v.width+'w'), 'Responsive hero asset');
   assert.equal((opening.match(/data-slide=/g)||[]).length,2);
+  const firstSource = opening.match(/<source type="image\/avif" srcset="([^"]+)" sizes="([^"]+)"/);
+  if (firstSource) {
+    assert.ok(homepage.includes(`imagesrcset="${firstSource[1]}" imagesizes="${firstSource[2]}"`), 'Identical hero preload and picture candidates');
+    for (const variant of firstSource[1].split(', ')) {
+      const path = variant.split(' ')[0];
+      assert.ok(existsSync(resolve(dist,path)), `Missing hero variant ${path}`);
+    }
+  }
   const models = Object.entries(studies);
   for (const [key,study] of models) {
     assert.ok(existsSync(resolve(dist,study.poster)),key+' model fallback');
@@ -752,7 +775,7 @@ function checkAssetBudget(directory) {
   }
 }
 checkAssetBudget(resolve(dist, 'assets'));
-for (const file of ['rooms.js', 'services.js', 'becoming.js', 'light-panel.js', 'portfolio.js', 'walkthrough.js', 'walkthrough-material.js', 'counter-view.js', 'counter.js', 'counter-studies.js', 'counter-kit.js', 'counter-fittings.js', 'counter-windsor.js', 'counter-etobicoke.js', 'counter-camera.js', 'counter-player.js', 'windsor-film.js', 'etobicoke-film.js', 'about.js', 'script.js', 'form-accessibility.js', 'appearance.js', 'editorial.js','measurement.js']) {
+for (const file of readdirSync(dist).filter(file => file.endsWith('.js'))) {
   execFileSync(process.execPath, ['--check', resolve(dist, file)]);
 }
 const sourceBytes = ['index.html', 'rooms.css', 'rooms.js', 'measurement.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);

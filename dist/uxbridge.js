@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 // Uxbridge — controls enhance a complete photo essay. No continuous render loop.
 const root = document.querySelector('.ux-story');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,7 +51,8 @@ const makePins=stops=>stops.map(([, ,name,id])=>{
   button.type='button';
   button.dataset.source=id;
   button.setAttribute('aria-label','Open site photo. '+name);
-  button.textContent=name+' ↗';
+  button.textContent=name;
+  button.insertAdjacentHTML('beforeend',icon('out'));
   return button;
 });
 const planButtons=makePins(planStops),siteButtons=makePins(siteStops);

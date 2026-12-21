@@ -119,7 +119,7 @@
 .j-actions {left:auto;right:var(--edge);bottom:var(--edge)}
 .j-actions button:nth-child(odd):not(:first-child) {border-left:1px solid #23383340}
 .j-hint {bottom:calc(var(--edge) + .55rem);display:flex;align-items:center;gap:.55rem}
-.j-hint::before {content:"↔";font-size:1.25em}
+.j-hint::before {content:"";font-size:1.25em}
 .j-steps {width:var(--rail);padding:clamp(1.3rem,2.1vw,2.5rem);display:flex;flex-direction:column;justify-content:center;gap:1.2rem;font-size:var(--small)}
 .j-stages {border-top:1px solid var(--rule)}
 .j-stages button {width:100%;display:flex;align-items:center;gap:.8rem;min-height:2.85rem;border-bottom:1px solid var(--rule);font:400 clamp(1.5rem,1.95vw,2.45rem)/1.2 var(--type);padding:.24em 0}

@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 // Keep the static drawing and its full-size link available without WebGL.
 (() => {
   const section=document.querySelector('.markham .study');
@@ -28,7 +29,7 @@
   }
   function show(active) {
     stage.hidden=toggles.hidden=!active; drawing.hidden=active;
-    mode.innerHTML=active?'Back to the kitchen <span aria-hidden="true">↙</span>':opener;
+    mode.innerHTML=active?`Back to the kitchen <span aria-hidden="true">${icon('return')}</span>`:opener;
     note.textContent=active?'A sheet of lights sits between the carved base and the stone. Turn the island to see how the light follows the curve.':original;
     caption.textContent=active?'Markham, Ontario':'Markham, Ontario';
     if(active) {
