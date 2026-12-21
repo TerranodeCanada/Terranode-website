@@ -1,5 +1,5 @@
 // The etching's 2060 × 763 plate is also our coordinate system. Leave the
-// shoreline, rocks, legs and wings in print. Paint only three small regions.
+// shoreline, rocks, legs and wings in print. Paint four small regions.
 const W = 2060, H = 763;
 const {sin, cos, PI} = Math;
 const tau = 2 * PI;
@@ -137,7 +137,7 @@ function water(scale) {
   function draw(t) {
     ctx.clearRect(372,635,1196,115);
     for (const delay of [0,1.04,2.2]) {
-      ring(641,690,(t+1.3)%11.5-delay);
+      ring(700,696,(t+1.3)%11.5-delay);
       ring(1178,712,(t+7)%14-delay);
     }
     // Reflections of trees, and a broken shaft of light beneath the sky disc.
@@ -158,6 +158,112 @@ function water(scale) {
   return {canvas:ctx.canvas,draw};
 }
 
+// A bald eagle crosses the near bank once, brakes above the tallest spruce,
+// then settles. The body pitches about the feet while the head stays level.
+function eagle(scale) {
+  const ctx=region(90,310,1020,306,scale,true);
+  ctx.canvas.className='flight';
+  const ink='#32271f', gilt='#d8b275', quill='#715a3f', white='#fff3d4';
+  const {abs, min}=Math;
+  ctx.lineJoin='round';
+  ctx.lineCap='round';
+  function shape(path,paint,edge=ink,width=.85) {
+    const p=new Path2D(path);
+    if(paint) { ctx.fillStyle=paint; ctx.fill(p); }
+    ctx.strokeStyle=edge; ctx.lineWidth=width; ctx.stroke(p);
+  }
+  function line(a,b,paint,width) {
+    ctx.beginPath();
+    ctx.moveTo(...a); ctx.lineTo(...b);
+    ctx.lineWidth=width; ctx.strokeStyle=paint; ctx.stroke();
+  }
+  // The shoulder, wrist and outer primaries have different phases. Project
+  // the span onto the horizon, foreshorten the far wing, then fold both back.
+  function wing(side, bank, beat, lift, brake, fold) {
+    const near=side===1;
+    const reach=near?1:.84;
+    const dihedral=.17+bank*side+lift*(.74*sin(beat)+.12)+brake*.98;
+    const wrist=dihedral-.27*lift*cos(beat)+.14;
+    const along=near?-.68:.7;
+    const joint=(p,length,sweep,angle)=>{
+      const span=length*reach;
+      return [
+        p[0]+span*((along*cos(angle)+sweep)*(1-fold)-fold*.34),
+        p[1]+span*((-sin(angle)+.18*side*cos(angle))*(1-fold)+fold*.13)
+      ];
+    };
+    const base=[5,-3], elbow=joint(base,17,-.27,dihedral);
+    const knuckle=joint(elbow,20,.27,wrist);
+    const end=joint(knuckle,13,-.1,wrist-.12);
+    const down=(p,d)=>[p[0]-d*(1-fold),p[1]+d*(.57-.08*side)*(1-fold)+4*fold];
+    const outline=[base,elbow,knuckle,end,down(end,11),down(knuckle,20),down(elbow,19),[-11,2]];
+    const edge=near?gilt:'#b59361';
+    shape('M'+outline.join('L')+'Z',near?'#45362a':ink,edge,.92);
+    for(let k=6;k>=0;k--) {
+      // Split the outer fan into seven tapering primaries.
+      const u=k/6, fan=(u-.43)*(1-fold);
+      const a=down(knuckle,18*u);
+      const tip=joint(a,29-14*abs(fan),-.26-.68*fan,wrist-.18-.53*fan);
+      const b=down(a,4.8);
+      shape('M'+a+'Q'+end+' '+tip+'Q'+b+' '+a,near?ink:'#251d17',edge,.58);
+    }
+    for(let k=1;k<9;k++) {
+      const u=k/9;
+      const a=elbow.map((v,i)=>v+(knuckle[i]-v)*u);
+      line(down(a,5),down(a,19),quill,.8);
+    }
+    line(elbow,knuckle,gilt,1.04);
+  }
+  let settled=false;
+  function draw(t) {
+    if(settled || t<=0)return;
+    ctx.clearRect(90,310,1020,306);
+    const s=min(1,t/7.45);
+    const travel=1-(1-s)**1.29;
+    const brake=ease((t-5.94)/1.12);
+    const land=ease((t-7.02)/.47);
+    const fold=ease((t-7.06)/.98);
+    const pitch=-.94*brake+.19*land-.055*sin(t*1.5);
+    const beat=t*10.8;
+    const lift=.72*(1-ease((t-1.19)/.75))+.28*(ease((t-3.7)/.24)-ease((t-4.26)/.33))
+      +.81*(ease((t-5.72)/.52)-ease((t-6.85)/.37));
+    const bank=-.22+.49*sin(1.28*t+.1);
+    const size=(1.31-.64*travel)*(scale<1 ? 1.3 : 1);
+    const x=201+790*travel;
+    const y=436+96*ease(travel)-14*brake+9*land+4*sin(t*1.74)*(1-brake)+1.75*lift*sin(beat-.8);
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(size,size);
+    ctx.globalAlpha=ease(t/.7);
+    wing(-1,bank,beat,lift,brake,fold);
+    for(const foot of [-3,2]) {
+      const a=[foot,3], b=[foot-4+7*brake,4+10*brake];
+      line(a,b,'#b07429',2.1);
+      line(b,[b[0]+4,b[1]+.7],'#ecb053',1.5);
+    }
+    ctx.save();
+    ctx.rotate(pitch);
+    const fan=6+4*brake;
+    shape(`M-10 -3L-28 ${-fan}Q-32 0 -28 ${fan}L-9 3Z`,white);
+    for(const d of [-1,0,1])line([-14,0],[-28,fan*d*.61],quill,.65);
+    shape('M-20 -2Q-3 -10 13 -5Q19 0 10 6Q-2 10 -20 3Z',ink,gilt);
+    shape('M-15 1Q-4 -8 8 -5Q8 4 -15 4Z','#483428',quill);
+    ctx.translate(13,-2);
+    ctx.rotate(-pitch*.9+.12*sin(t*2)*(1-brake));
+    shape('M-6 -3Q3 -11 9 -4L9 0Q6 3 -2 6L0 3L-5 5L-3 1L-7 1Z',white);
+    shape('M7 -4Q15 -4 13 2L11 0L6 0Z','#f5b949');
+    line([3.2,-3.5],[5.4,-3.1],ink,1.8);
+    ctx.restore();
+    if(fold<1) {
+      ctx.globalAlpha*=1-ease((fold-.83)/.17);
+      wing(1,bank,beat,lift,brake,fold);
+    }
+    ctx.restore();
+    settled=t>=8.08;
+  }
+  return {canvas:ctx.canvas,draw};
+}
+
 export async function mount(shore, still) {
   const plate=shore.querySelector('.etching');
   const image=plate.querySelector('img');
@@ -166,13 +272,19 @@ export async function mount(shore, still) {
   let layers=[], frame=0, last=0, time=0, visible=false, enabled=true;
   const preference='terranode.shoreMotion';
   try { enabled=localStorage.getItem(preference)!=='off'; } catch {}
+  // Wait until the flight path enters the viewport. A slow scroll past the
+  // heading must not spend the entire flight on an unseen part of the sky.
+  let arrival=Infinity;
+  const draw=()=>{ for(const layer of layers)layer.draw(layer.flight ? time-arrival : time); };
   function prepare() {
     const scale=image.currentSrc.includes('shore-small') ? .55 : 1;
-    const next=[pine(image,scale),heron(image,scale),water(scale)];
-    for (const layer of next) layer.draw(time);
+    const next=[pine(image,scale),heron(image,scale),water(scale),eagle(scale)];
+    next[3].flight=true;
     for (const layer of layers) layer.canvas.remove();
     layers=next;
-    plate.append(...layers.map(layer=>layer.canvas));
+    draw();
+    plate.append(...layers.slice(0,3).map(layer=>layer.canvas));
+    shore.append(layers[3].canvas);
   }
   function tick(now) {
     if (!last) last=now;
@@ -180,7 +292,7 @@ export async function mount(shore, still) {
     if (elapsed>=1000/30-1) {
       time+=Math.min(.08,elapsed/1000);
       last=now;
-      for (const layer of layers) layer.draw(time);
+      draw();
     }
     frame=requestAnimationFrame(tick);
   }
@@ -204,8 +316,10 @@ export async function mount(shore, still) {
   });
   new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;
+    const {top,height}=entry.boundingClientRect;
+    if(visible && top+height*.7<=(entry.rootBounds?.bottom ?? innerHeight))arrival=Math.min(arrival,time);
     update();
-  }).observe(shore);
+  },{threshold:[0,.68,.75]}).observe(shore);
   still.addEventListener('change',update);
   document.addEventListener('visibilitychange',update);
   image.addEventListener('load',()=>{if(layers.length)prepare();});

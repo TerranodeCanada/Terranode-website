@@ -14,6 +14,11 @@ import { execFileSync } from 'node:child_process';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const option = name => process.argv.includes(name) ? process.argv[process.argv.indexOf(name)+1] : undefined;
 const dist = resolve(option('--dist') || resolve(root, 'dist'));
+// Preserve the logo geometry. The inset square (shape-1) belongs to the button.
+const letterPaths=asset=>readFileSync(resolve(dist,asset),'utf8').match(/<path id="shape-[02-9]"[^>]+\/>/g);
+const signaturePaths=letterPaths('assets/terranode-die.svg');
+assert.equal(signaturePaths?.length,9);
+assert.deepEqual(signaturePaths,letterPaths('terranode-logo-horizontal.svg'),'wordmark outlines match the brand file');
 const edition = option('--edition');
 const catalogSeed = edition ? JSON.parse(readFileSync(edition,'utf8')) : publicEdition;
 const isStudioEdition = Boolean(edition) || existsSync(resolve(root,'site/edition.json'));
@@ -106,7 +111,7 @@ for (const [file, html] of Object.entries(pages)) {
     assert.equal(routes.length, 5, `${file}: complete contact console`);
     const controls = [...html.matchAll(/<a class="contact-key" [^>]*>([\s\S]*?)<\/a>/g)].map(m=>m[1]);
     assert.deepEqual(controls.map(k=>/class="impression ([a-z]+)"/.exec(k)?.[1]),
-      ['drawing','rotary','seal','camera','storefront'], `${file}: contact artwork follows the five destinations`);
+      ['drawing','bell','seal','camera','storefront'], `${file}: contact artwork follows the five destinations`);
     for(const key of controls) {
       assert.match(key, /class="key-label">[^<]+<\/span>/, `${file}: text remains available without artwork`);
     }
@@ -114,7 +119,10 @@ for (const [file, html] of Object.entries(pages)) {
     assert.match(html, /<img src="assets\/lake-sky\.svg" loading="lazy"[^>]*alt=""/, file+' defer day and night sky');
     assert.equal((html.match(/<button hidden [^>]*class="shore-switch rail-switch"[^>]*aria-pressed="true"/g) || []).length, 1, file+' one optional motion switch');
     const artwork=[...html.matchAll(/<img [^>]*src="assets\/field\/[^>]*>/g)];
-    assert.equal(artwork.length,11,`${file}: lakeshore, five identical rims and five impressions`);
+    assert.equal(artwork.length,15,`${file}: five rim prints, five key faces, lake, beaver, banks and two aligned bridge layers`);
+    assert.equal((html.match(/class="stamp" /g)||[]).length,1,`${file}: one reveal per invitation`);
+    assert.equal((html.match(/class="truss" /g)||[]).length,2);
+    assert.match(html, /class="beaver" /);
     for(const [tag] of artwork) assert(tag.includes('alt=""') && tag.includes('loading="lazy"'),`${file}: defer decorative artwork`);
     assert.equal((html.match(/<button hidden [^>]*class="sound-key rail-switch"[^>]*aria-pressed="false"/g) || []).length, 1, `${file}: opt-in sound on the console`);
     const [enquire,call,email,social,projects] = routes;

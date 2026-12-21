@@ -1,3 +1,4 @@
+@font-face{font-family:TerranodeMark;src:url(assets/type/terranode-wordmark.woff?v=2) format("woff");font-weight:700;font-display:swap}
 /* Shared dimensions and finishes. The page's existing palette follows the theme. */
 :root {
   --unit: .25rem;
@@ -119,6 +120,7 @@ body :is(.solid,.action,.slide-nav button,.ask,.model-bar button):active { box-s
    engraved plate stays visible even without JavaScript or animation. */
 body .invite#begin {
   --key-accent:#803722;
+  --river:10vw;
   --etching-strength:.91;
   --rail:#513a26;
   position:relative;
@@ -127,7 +129,7 @@ body .invite#begin {
   grid-template-columns:minmax(0,1fr);
   justify-items:center;
   gap:clamp(2.5rem,3.95vw,6rem);
-  padding:clamp(4.6rem,6.6vw,11rem) 0 clamp(9.5rem,15vw,26rem);
+  padding:clamp(4.6rem,5.7vw,11rem) 0 calc(clamp(9.5rem,15vw,26rem) + var(--river));
   text-align:center;
   color:var(--ink);
   background:linear-gradient(#fbebd27a,#fcedd595 74%,#c3a57a57),var(--finish);
@@ -139,7 +141,7 @@ body .invite#begin {
   background:linear-gradient(#061e269c,#031b23bc 78%,transparent),var(--inverse);
 }
 .invite#begin .shoreline {
-  position:absolute; bottom:0; left:-5.7%;
+  position:absolute; bottom:var(--river); left:-5.7%;
   width:107%; aspect-ratio:2060/763;
   pointer-events:none;
 }
@@ -254,7 +256,7 @@ body .invite#begin {
   background:radial-gradient(ellipse 65% 40% at var(--shine,28%) 4%,#fff2ce46,transparent 98%);
   box-shadow:inset 0 1px 1px #f5dfad8f,inset 0 -1px 2px #301e0cac;
 }
-/* All five ink impressions share one 3 × 2 plate. */
+/* The Bell telephone has its own die. The others share a sheet. */
 .impression {
   position:relative; display:block; overflow:hidden;
   width:69%; aspect-ratio:1; mix-blend-mode:multiply;
@@ -264,8 +266,9 @@ body .invite#begin {
   filter:contrast(1.075); opacity:.91;
 }
 .impression.drawing { width:65%; translate:0 -5% }
-.impression.rotary { width:70%; translate:3% -5% }
-.impression.rotary img, .impression.storefront img { left:-100% }
+.impression.bell { width:65%; translate:0 -3% }
+.impression.bell img { width:100%; height:100% }
+.impression.storefront img { left:-100% }
 .impression.seal { width:73%; translate:2.5% -4% }
 .impression.seal img { left:-200% }
 .impression.camera { width:71% }
@@ -324,10 +327,10 @@ body .invite#begin {
   .switch-track span { transition:transform var(--return) }
   .contact-key:is(.pressed,:active) .keycap {
     transform:translateY(var(--travel-y)) rotateX(3deg) scale(.987);
-    transition-duration:43ms; transition-timing-function:cubic-bezier(.42,0,.81,.75);
+    transition-duration:32ms; transition-timing-function:cubic-bezier(.2,.62,.38,1);
   }
   .contact-key:is(.pressed,:active) .key-face,
-  .contact-key:is(.pressed,:active) .keycap::before { transition-duration:43ms }
+  .contact-key:is(.pressed,:active) .keycap::before { transition-duration:32ms }
 }
 @media (max-width:1060px) {
   .contact-console { width:63%; --diameter:8.6vw }
@@ -335,7 +338,7 @@ body .invite#begin {
   .invite#begin .shoreline { width:110%; left:-7.2% }
 }
 @media (max-width:760px) {
-  body .invite#begin { gap:2.5rem; padding:3.75rem 0 35vw }
+  body .invite#begin { gap:2.5rem; --river:14vw; padding:3.75rem 0 calc(35vw + var(--river)) }
   .invite#begin .shoreline { width:100%; left:0 }
   .shoreline .sky img { transform-origin:69.13% 42%; transform:scale(1.65) }
   [data-theme=dark] .shoreline .sky img { transform:translateY(-50%) scale(1.65); transform-origin:69.13% 92% }
@@ -364,6 +367,144 @@ body .invite#begin {
 @media print {
   .shoreline,.console-rail { display:none }
   body .invite#begin { color:inherit; padding-block:2rem }
+}
+
+@property --river-reveal {
+  syntax:"<percentage>";
+  initial-value:0%;
+  inherits:false;
+}
+/* The river continues below the original plate into the pressmark. */
+.shoreline .etching .beaver {
+  position:absolute; width:17.2%; height:auto; left:18.6%; top:82%;
+  mix-blend-mode:screen;
+}
+.invite#begin .riverbank {
+  position:absolute; width:100%; bottom:0; height:calc(var(--river) + 5.3vw);
+  pointer-events:none; opacity:.78;
+  mask-image:linear-gradient(transparent,#000 36%,#000 85%,transparent);
+}
+#begin .riverbank,#begin .incision,#begin .maker > .truss {
+  mix-blend-mode:multiply;
+  filter:grayscale(.76) brightness(1.28) invert(1) hue-rotate(-30deg);
+}
+[data-theme=dark] #begin :is(.riverbank,.incision,.maker > .truss) {
+  mix-blend-mode:screen; filter:saturate(.76);
+}
+#begin .maker {
+  position:absolute; bottom:1.1vw; width:72%; aspect-ratio:562.888/67.5;
+  container-type:inline-size;
+  --clay:#b66a4e;
+  --print:#a48256;
+  --flush:.48;
+}
+[data-theme=dark] #begin .maker { --print:#e2c597; --flush:.43 }
+.maker .truss {
+  display:block; position:absolute; left:0; top:-68%; height:218%; width:100%;
+  user-select:none; pointer-events:none;
+}
+.maker > .truss {
+  opacity:0;
+  mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent),
+    linear-gradient(transparent 10%,#000 29%,#000 72%,transparent 85%);
+  mask-composite:intersect;
+}
+.maker .incision {
+  position:absolute; inset:0; pointer-events:none;
+  mask:url(assets/terranode-die.svg) center/100% 100% no-repeat;
+  background:var(--print);
+}
+.maker .incision .truss { opacity:calc(1 - var(--flush)) }
+.maker.revealed > .truss { opacity:.83 }
+.maker.revealed .incision .truss { opacity:.75 }
+.maker.revealed .incision { opacity:.6 }
+/* Actual selectable type above the engraved shapes, using the same lettering
+   as the door. The square is a separate touch target within the T. */
+.maker .wordmark {
+  position:absolute; left:0; top:50%; transform:translateY(-50%);
+  display:block; width:max-content;
+  font:700 14.806cqw/1 TerranodeMark,Text,Arial,sans-serif;
+  letter-spacing:0; white-space:nowrap;
+  color:transparent; cursor:text; -webkit-user-select:text; user-select:text;
+}
+/* Keep WebKit's colour-font palette on the T out of the remaining letters. */
+.maker .wordmark span:first-child { opacity:.999 }
+.maker .wordmark ::selection { color:var(--clay); background:#1b2923; text-shadow:none }
+.maker .stamp {
+  display:grid; place-items:center; position:absolute;
+  left:5.063%; top:33.497%; transform:translate(-50%,-50%);
+  width:max(44px,4.3cqw); aspect-ratio:1;
+  background:transparent; touch-action:manipulation;
+}
+.maker .stamp::after {
+  content:""; width:1.954cqw; aspect-ratio:1;
+  background:var(--clay); box-shadow:inset 0 1px #ffd19e66,0 1px 2px #130d0a80;
+}
+.maker .stamp:is(:hover,:focus-visible,[aria-pressed=true])::after {
+  box-shadow:0 0 0 1px #ffe5bcd1,0 0 .9em .13em #db754fba;
+}
+.maker .stamp:focus-visible { outline:2px solid var(--key-accent); outline-offset:2px }
+.maker .stamp:active::after { scale:.8 }
+@media (max-width:760px) {
+  #begin .maker { width:86%; bottom:1.8vw }
+  .shoreline .etching .beaver { left:12.5%; width:23%; top:80% }
+}
+@media (hover:hover) and (pointer:fine) {
+  .maker .wordmark span:hover { color:var(--clay); transition-duration:45ms }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .maker .wordmark span { transition:color .52s ease-out }
+  .maker .stamp::after { transition:scale .14s, box-shadow .25s }
+  .maker .truss,.maker .incision { transition:opacity .85s ease }
+  .maker > .truss {
+    --river-reveal:0%;
+    mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent),
+      linear-gradient(transparent 10%,#000 29%,#000 72%,transparent 85%),
+      linear-gradient(90deg,#000 calc(var(--river-reveal) - 15%),transparent var(--river-reveal));
+    mask-composite:intersect;
+    transition:--river-reveal 1.26s cubic-bezier(.24,.22,.36,1),opacity .74s ease;
+  }
+  .maker.revealed > .truss { --river-reveal:115% }
+  .maker.revealed .wordmark span { animation:ink-pass .92s calc(var(--i)*82ms) }
+  @keyframes ink-pass { 30% { color:var(--clay) } }
+  /* Keep the letters and the link stationary while each illustration responds. */
+  .contact-key .impression { transition:transform .32s cubic-bezier(.2,.97,.35,1.28) }
+  .contact-key:is(:focus-visible,.pressed,:hover) .drawing { transform:rotate(-7deg); transform-origin:50% 80% }
+  .contact-key:is(:focus-visible,.pressed,:hover) .bell { animation:listen .52s ease-out }
+  @keyframes listen { 26% { transform:rotate(5deg) } 53% { transform:rotate(-2deg) } 76% { transform:rotate(1deg) } }
+  .impression:is(.seal,.camera,.storefront)::after {
+    content:""; position:absolute; left:50%; top:50%; opacity:0; background:var(--seal,#ae4e30);
+    width:20%; aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%);
+    transition:opacity .2s, scale .25s; scale:.72;
+  }
+  .impression.camera::after { left:53%; top:54%; --seal:#397374; width:27% }
+  .impression.storefront::after {
+    width:63%; height:26%; border-radius:0; top:61%;
+    --seal:linear-gradient(0deg,#ac502d,#e19b42);
+  }
+  .contact-key:is(:focus-visible,.pressed,:hover) .impression::after { opacity:.82; scale:1 }
+  .contact-key:is(:focus-visible,.pressed,:hover) .camera { transform:scale(1.06) }
+  .contact-key:is(:focus-visible,.pressed,:hover) .storefront { transform:translateY(-3%) }
+}
+@media (forced-colors:active),print {
+  #begin :is(.riverbank,.maker) { display:none }
+}
+
+/* Shallow laptop screens need less paper above the line of keys. */
+@media (min-width:1061px) and (min-aspect-ratio:3/2) {
+  body .invite#begin {
+    padding-top:clamp(2rem,100svh - 60vw,5.7vw);
+    gap:2.75vw; scroll-margin-top:-1.3rem;
+  }
+  .invite#begin .label { margin-bottom:1.05vw }
+}
+@media (min-width:1061px) and (min-aspect-ratio:17/10) {
+  body .invite#begin { gap:2.1vw; --river:9.3vw; padding-block:clamp(1.25rem,4vw - 2.15rem,2rem) calc(min(14.55vw,26rem) + var(--river)) }
+  .invite#begin h2 { font-size:5.4vw }
+  .contact-console { --diameter:min(7vw,13.5rem) }
+  .invite#begin .label { margin-bottom:.8vw }
+  .console-rail { margin-top:.95vw }
+  #begin .maker { width:68%; bottom:.78vw }
 }
 
 /* Inset fields and discrete control groups keep the edit state legible. */

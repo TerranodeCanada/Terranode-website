@@ -1,5 +1,4 @@
 /* Keep becoming — a full-bleed room, followed by a working architectural model. */
-@font-face{font-family:TerranodeMark;src:url(assets/type/terranode-wordmark.woff?v=2) format("woff");font-weight:700;font-display:swap}
 .home{--sienna:#b66a4e;--stage:#161a17;--tray:clamp(4.7rem,9.2svh,10rem)}
 /* The hero completely covers the limestone. Request the real finish
    when the visitor first needs a nav surface or approaches the study. */
@@ -112,14 +111,11 @@
 .home .people .frame img{object-position:53% 46%}
 .home .people>div+div{padding:4.5vw var(--g) 4.5vw 0}
 .home .people>div+div p{max-width:35ch}
-.home .invite,.home footer,.home .word-wrap{background:var(--inverse);color:var(--chalk)}
+.home .invite,.home footer{background:var(--inverse);color:var(--chalk)}
 .home .invite{padding:clamp(4rem,7.5vw,12rem) var(--g) clamp(3rem,5.6vw,8rem)}
 .home .invite .solid{background:var(--chalk);color:var(--pine);border-color:transparent}
 .home .invite .solid:hover{background:#914c36;color:white}
 .home .invite .label{color:#e2beaa}
-.home .word-wrap{container-type:inline-size;padding:0 var(--g)}
-.wordmark{display:block;width:max-content;max-width:100%;font:700 13.35vw/1 TerranodeMark,Text,Arial,sans-serif;font-size:14.61cqw;letter-spacing:0;white-space:nowrap;color:#f5f2e9;cursor:text;user-select:text;-webkit-user-select:text}
-.wordmark::selection{color:#b66a4e;background:#1b2923;text-shadow:none}
 .home footer{padding-top:clamp(2rem,3.5vw,6rem)}
 .home .footmain{border-top:1px solid #f5f2e94d;padding-top:clamp(2rem,3.6vw,5rem)}
 @media(min-width:941px) and (max-width:1150px){

@@ -8,7 +8,7 @@ const marks = {
 };
 const sound = `<button type="button" class="sound-key" hidden aria-label="Interface sound" title="Turn sound on" aria-pressed="false">${icon('muted')}${icon('sound')}</button>`;
 const versions = {
-  'rooms.css':9, 'rooms.js':15, 'becoming.css':15, 'becoming.js':15,
+  'rooms.css':9, 'rooms.js':15, 'becoming.css':16, 'becoming.js':15,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':4, 'jabbar.css':5,
   'windsor.css':3, 'markham.js':5, 'raju-omlet.js':5, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':3
 };
@@ -26,6 +26,16 @@ function simplifyLinks(html) {
   });
 }
 
+// The uncut print sits exactly behind the same print seen through the letters.
+// Both references share the same source and responsive image request.
+const bridge = `<img class="truss" loading="lazy" decoding="async" src="assets/field/truss.webp" srcset="assets/field/truss-small.webp 864w, assets/field/truss.webp 1920w" sizes="(max-width:760px) 86vw, 72vw" width="1920" height="640" alt="">`;
+const signature = `<div class="maker">
+    ${bridge}
+    <div class="incision">${bridge}</div>
+    <span class="wordmark">${[...'TERRANODE'].map((char,i)=>`<span style="--i:${i}">${char}</span>`).join('')}</span>
+    <button hidden class="stamp" type="button" aria-pressed="false" aria-label="Reveal the timber bridge in the Terranode wordmark" title="Reveal the bridge"></button>
+  </div>`;
+
 function invitation(_, heading, href, firstLink) {
   // Keep the original service or project wording on repeated catalog builds.
   const title = firstLink.replace(/<[^>]*>/g,'').replace(/[↗→]/g,'').trim();
@@ -33,18 +43,21 @@ function invitation(_, heading, href, firstLink) {
   const key = (link, cut, label, attrs='') =>
     `<a class="contact-key" href="${link}"${attrs}><span class="keycap"><span class="key-face">` +
     `<img class="bezel" src="assets/field/brass.webp" width="368" height="368" alt="" loading="lazy">` +
-    `<span class="impression ${cut}"><img src="assets/field/impressions.webp" width="840" height="560" alt="" loading="lazy"></span>` +
+    `<span class="impression ${cut}"><img src="assets/field/${cut==='bell' ? 'bell' : 'impressions'}.webp" width="${cut==='bell' ? 336 : 840}" height="${cut==='bell' ? 336 : 560}" alt="" loading="lazy"></span>` +
     `</span></span><span class="key-label">${label}</span></a>`;
   return `<section class="invite" id="begin" aria-labelledby="invitation-title">
   <div class="shoreline" aria-hidden="true">
     <div class="sky"><img src="assets/lake-sky.svg" loading="lazy" width="2060" height="1526" alt=""></div>
-    <div class="etching"><img loading="lazy" decoding="async" src="assets/field/shore.webp" srcset="assets/field/shore-small.webp 1040w, assets/field/shore.webp 2060w" sizes="(max-width: 760px) 100vw, 108vw" width="2060" height="763" alt=""></div>
+    <div class="etching"><img loading="lazy" decoding="async" src="assets/field/shore.webp" srcset="assets/field/shore-small.webp 1040w, assets/field/shore.webp 2060w" sizes="(max-width: 760px) 100vw, 108vw" width="2060" height="763" alt="">
+      <img class="beaver" loading="lazy" decoding="async" src="assets/field/beaver.webp" width="720" height="240" alt="">
+    </div>
   </div>
+  <img class="riverbank" loading="lazy" decoding="async" src="assets/field/bank.webp" srcset="assets/field/bank-small.webp 810w, assets/field/bank.webp 1700w" sizes="100vw" width="1700" height="567" alt="">
   <div class="invitation-copy"><div class="label">Get in touch</div><h2 id="invitation-title">${heading}</h2></div>
   <nav class="contact-console" aria-label="Contact and projects">
     <div class="key-bed">
       ${key(href, 'drawing', title)}
-      ${key(callback, 'rotary', 'Request a call')}
+      ${key(callback, 'bell', 'Request a call', ' title="Alexander Graham Bell’s box telephone"')}
       ${key('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry', 'seal', 'Email Terranode')}
       ${key('https://www.instagram.com/terranodecanada/', 'camera', 'Instagram', ' target="_blank" rel="noopener noreferrer"')}
       ${key('projects', 'storefront', 'Explore projects')}
@@ -60,6 +73,7 @@ function invitation(_, heading, href, firstLink) {
       </button>
     </div>
   </nav>
+  ${signature}
 </section>`;
 }
 
@@ -85,7 +99,7 @@ export function applyInterface(page) {
       (tag, attr, file) => versions[file] ? `${attr}="${file}?v=${versions[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=4"><script defer src="precision.js?v=4"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=6"><script defer src="precision.js?v=6"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace('<div class="utilities">', `<div class="utilities">${sound}`)
     .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">([\s\S]*?)<\/a>[\s\S]*?<\/section>/g, invitation)

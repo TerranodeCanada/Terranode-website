@@ -37,7 +37,19 @@ for (const name of names.length ? names : ['chrome']) {
         window.noteCount=0;
         if(!window.AudioBufferSourceNode) return;
         const source=AudioBufferSourceNode.prototype, start=source.start;
-        source.start=function(...args){ window.noteCount++; return start.apply(this,args); };
+        source.start=function(...args){
+          const result=start.apply(this,args);
+          window.noteCount++;
+          if (!window.firstStrike && this.buffer) {
+            const pcm=this.buffer.getChannelData(0);
+            let peak=0, position=0;
+            for(let i=0;i<pcm.length;i++) {
+              if (Math.abs(pcm[i])>peak) { peak=Math.abs(pcm[i]); position=i; }
+            }
+            window.firstStrike={peak, peakTime:position/this.buffer.sampleRate, duration:this.buffer.duration};
+          }
+          return result;
+        };
       });
       const get=s=>page.locator(s).first();
       const go=async path=>{
@@ -64,6 +76,8 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'true');
         assert.equal(await get('.rail-switch').getAttribute('aria-pressed'),'true');
         await page.waitForFunction(()=>window.noteCount===1);
+        const stroke=await page.evaluate(()=>firstStrike);
+        assert(stroke.peak>.05 && stroke.peak<.18 && stroke.peakTime<.002 && stroke.duration<=.041);
         await page.waitForTimeout(180);
         await press('[data-theme-set=light]','Enter');
         await page.waitForFunction(()=>window.noteCount===2);
@@ -79,6 +93,18 @@ for (const name of names.length ? names : ['chrome']) {
         await page.waitForFunction(()=>document.querySelector('.mast.scrolled .logo-horizontal')?.naturalWidth>0 &&
           [...document.querySelectorAll('#begin img')].every(img=>img.naturalWidth>0));
         assert.equal(await page.locator('#begin .impression').count(),5);
+        assert.equal(await get('.maker .wordmark').textContent(),'TERRANODE');
+        assert.equal(await page.locator('.maker .wordmark span').count(),9);
+        // Firefox can report 43.999996 for a translated 44px box.
+        assert(await get('.stamp').evaluate(node=>{
+          const {width,height}=getComputedStyle(node);
+          return parseFloat(width)>=44 && parseFloat(height)>=44;
+        }),'allow touch around the inset square');
+        await press('.stamp','Space');
+        assert.equal(await get('.stamp').getAttribute('aria-pressed'),'true');
+        assert(await get('.maker > .truss').evaluate(n=>parseFloat(getComputedStyle(n).opacity)>.8));
+        await press('.stamp','Escape');
+        assert.equal(await get('.stamp').getAttribute('aria-pressed'),'false');
         assert(await get('.shore-switch').isHidden());
         assert.equal(await page.locator('.shoreline canvas').count(),0);
         assert(await page.locator('#begin .key-label').evaluateAll(labels=>labels.every(label=>
@@ -172,15 +198,23 @@ for (const name of names.length ? names : ['chrome']) {
         await get('.console-rail').scrollIntoViewIfNeeded();
         await page.emulateMedia({reducedMotion:'no-preference'});
         await get('.shore-switch').waitFor({state:'visible'});
-        await page.waitForFunction(()=>document.querySelectorAll('.shoreline canvas').length===3);
+        await page.waitForFunction(()=>document.querySelectorAll('.shoreline canvas').length===4);
         const snapshots=()=>page.locator('.shoreline canvas').evaluateAll(nodes=>nodes.map(n=>n.toDataURL()));
         const initial=await snapshots();
         await page.waitForTimeout(420);
         const next=await snapshots();
-        assert(next.every((frame,i)=>frame!==initial[i]),'branches, bird and lake move independently');
+        assert(next.every((frame,i)=>frame!==initial[i]),'branches, heron, lake and eagle move independently');
         await press('.shore-switch','Space');
         assert.equal(await get('.shore-switch').getAttribute('aria-pressed'),'false');
         const frozen=await snapshots();
+        const stamp=get('.stamp');
+        if(width===1440)await stamp.click();
+        else await stamp.tap();
+        assert.equal(await stamp.getAttribute('aria-pressed'),'true');
+        await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.maker > .truss')).opacity)>.8);
+        await stamp.press('Escape');
+        assert.equal(await stamp.getAttribute('aria-pressed'),'false');
+        assert.deepEqual(await snapshots(),frozen,'the hidden bridge preserves the paused scene');
         const sky=()=>get('.sky img').evaluate(node=>getComputedStyle(node).transform);
         const night=await sky();
         await click('[data-theme-set=light]');
@@ -192,12 +226,37 @@ for (const name of names.length ? names : ['chrome']) {
         await get('.shore-switch').scrollIntoViewIfNeeded();
         assert.equal(await get('.shore-switch').getAttribute('aria-pressed'),'false');
         await click('.shore-switch');
-        await page.waitForFunction(()=>document.querySelectorAll('.shoreline canvas').length===3);
+        await page.waitForFunction(()=>document.querySelectorAll('.shoreline canvas').length===4);
         await page.emulateMedia({reducedMotion:'reduce'});
         await get('.shore-switch').waitFor({state:'hidden'});
         const reduced=await snapshots();
         await page.waitForTimeout(300);
         assert.deepEqual(await snapshots(),reduced,'new system preference halts motion');
+        // A deliberate press should sound immediately, never again on
+        // release. Touch input gets one sound on a completed tap.
+        await click('.sound-key');
+        await page.waitForFunction(()=>window.noteCount===1);
+        await page.waitForTimeout(135);
+        const button=get('[data-theme-set=dark]');
+        if(width===1440) {
+          await button.hover();
+          await page.mouse.down();
+          assert.equal(await page.evaluate(()=>window.noteCount),2,'mouse down');
+          await page.waitForTimeout(150);
+          await page.mouse.up();
+        } else {
+          await button.tap();
+        }
+        assert.equal(await page.evaluate(()=>window.noteCount),2,'one press, one sound');
+        await page.waitForTimeout(120);
+        await button.focus();
+        await page.keyboard.down('Space');
+        assert.equal(await page.evaluate(()=>window.noteCount),3,'key down');
+        await page.waitForTimeout(155);
+        await page.keyboard.up('Space');
+        assert.equal(await page.evaluate(()=>window.noteCount),3,'silent release');
+        await click('.sound-key');
+        assert.equal(await page.evaluate(()=>window.noteCount),3,'mute is silent');
         assert.deepEqual(errors,[]);
         console.log('PASS',width,'themes, sound, keyboard, navigation, layers, gallery, filters, console, shoreline, intercepted POSTs',posts.length);
       } finally { await ctx.close(); }

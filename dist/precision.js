@@ -1,47 +1,48 @@
 // One short, original mechanical impulse. No samples, microphone or audio downloads.
 (() => {
-  // A padded bottom-out excites the case, plate and cap. The return stop is
-  // quieter. Different cap sizes share the material but have different pitch.
   function switchBuffer(ctx, kind) {
-    const [pitch, gain] = {wide:[.91,.135], normal:[1,.122], light:[1.105,.099]}[kind];
-    const rate=ctx.sampleRate;
-    const buffer=ctx.createBuffer(1,Math.ceil(rate*.112),rate);
+    const [pitch, weight, level] = {
+      wide:[.94,1.125,.17], normal:[1,.96,.144], light:[1.075,.8,.118]
+    }[kind];
+    // A fixed sample clock keeps the hammer and its texture consistent
+    // across outputs. Web Audio converts to the device's native rate.
+    const rate=48000;
+    const buffer=ctx.createBuffer(1,rate*.04,rate);
     const out=buffer.getChannelData(0);
-    let state=35431;
-    const noise=()=>((state=Math.imul(48271,state)>>>0)/2147483648-1);
-    // Frequency, damping time in seconds and relative energy. Damped modes
-    // keep the woody low midrange without a sustained electronic note.
-    const modes=[[143,.019,.37],[206,.015,.43],[304,.011,.44],[484,.012,.27],
-      [681,.007,.26],[863,.009,.135],[1370,.004,.175],[2010,.003,.06],[3140,.0015,.045]];
-    // Contact packets are short and aperiodic. All modes share the
-    // same excitation rather than allocating oscillators on every press.
-    const drive=new Float32Array(out.length);
-    for(const [start,life,level] of [[0,.73,.29],[3.15,1.6,1],[5.1,.64,.4],[9,1.3,.23],[55,1.28,.245],[56.7,1.18,.155]]){
-      const begin=Math.floor(rate*start/1000);
-      const samples=rate*life/1000;
-      for(let j=0;j<samples*8;j++)drive[begin+j]+=noise()*level*Math.exp(-j/samples);
-    }
-    for (const [hz, decay, strength] of modes) {
-      const delay=Math.floor(rate*noise()*.00065+rate*.00069);
-      const r=Math.exp(-1/(rate*decay));
+    // A single impact. Each partial is [Hz, decay in ms, strength, start in ms].
+    const modes=[
+      [269,8.6,.20*weight,1.37], [395,7.2,.315*weight,.54],
+      [619,5.8,.245*weight,.12], [862,4.9,.25*weight,1.22],
+      [1052,4.1,.33,0], [1249,3.1,.405,.13], [1474,2.4,.31,.86],
+      [1912,1.55,.25,.38], [2394,1.22,.17,.22], [3082,.8,.11,0], [3864,.66,.058,.3]
+    ];
+    for (const [hz,ms,amplitude,start] of modes) {
       const w=2*Math.PI*hz*pitch/rate;
-      const a=2*r*Math.cos(w), b=r*r;
-      let y1=0, y2=0;
-      for(let i=0;i<out.length;i++){
-        const y=a*y1-b*y2+(i>=delay ? drive[i-delay] : 0);
-        out[i]+=strength*(y-y1);
-        y2=y1; y1=y;
+      const r=Math.exp(-1000/(rate*ms));
+      const k=2*r*Math.cos(w);
+      let a=amplitude*Math.sin(w), b=0;
+      for (let i=Math.round(start*rate/1000);i<out.length;i++) {
+        out[i]+=a;
+        const next=k*a-r*r*b;
+        b=a; a=next;
       }
     }
-    let peak=0,low=0,stem=0;
-    const cut=1-Math.exp(-2*Math.PI*3400/rate);
+    // Two faint early reflections inside the case, both within six milliseconds.
+    for (let i=out.length-1;i>=162;i--) {
+      out[i]+=(i>=245 ? .17*out[i-245] : 0)-.11*out[i-162];
+    }
+    // A soft granular catch at the very start of the stroke.
+    let seed=16761, low=0, mid=0, peak=0;
     for(let i=0;i<out.length;i++){
-      stem+=.45*(drive[i]-stem);
-      low+=cut*(out[i]+1.72*stem-low);
-      out[i]=Math.tanh(low*.43)*Math.min(1,i/(rate*.00055),(out.length-i)/(rate*.011));
+      seed=Math.imul(48271,seed)>>>0;
+      low+=.40*(seed/2147483648-1-low);
+      mid+=.33*(low-mid);
+      const t=i*1000/rate;
+      const damp=Math.exp(-t/1.4)+1.06*Math.exp(-Math.abs(t-2.15)/.74)+.67*Math.exp(-Math.abs(t-5.4)/1.65);
+      out[i]=Math.tanh(.94*(out[i]+1.34*mid*damp))*Math.min(1,t/.10,(40-t)/6);
       peak=Math.max(peak,Math.abs(out[i]));
     }
-    for(let i=0;i<out.length;i++)out[i]*=gain/peak;
+    for (let i=0;i<out.length;i++) out[i]*=level/peak;
     return buffer;
   }
 
@@ -68,24 +69,44 @@
     addEventListener('storage',e=>{ if(e.key===preference || e.key===null) sync(); });
   }
 
-  async function strike(hit) {
+  // Prime the output during the deliberate press on Sound. It stays silent
+  // until activation. Never start an audio context on page load or hover.
+  function prepare(kind) {
+    if (!context || context.state==='closed') {
+      context=new Audio({latencyHint:'interactive'});
+      cache.clear();
+    }
+    if (context.state!=='running') {
+      const current=context;
+      current.resume().catch(()=>{ if(context===current) reflect(false); });
+    }
+    if (!cache.has(kind)) cache.set(kind,switchBuffer(context,kind));
+    return cache.get(kind);
+  }
+
+  function strike(hit) {
     const now=performance.now();
-    if(!on || now-last<125 || document.hidden)return;
+    // Even the slowest variation lasts under 41 ms. Keep separate presses
+    // audible while suppressing accidental doubles and noisy scrub events.
+    const separation=hit.matches('input[type=range]') ? 125 : 46;
+    if(!on || now-last<separation || document.hidden)return;
     last=now;
     const kind=hit.matches('.solid,.contact-key,.action,.ask,.card a,.sound-key') ? 'wide'
       : hit.matches('[data-theme-set],[data-pair],[data-filter],[data-view],input,select') ? 'light' : 'normal';
     try {
-      context??=new Audio({latencyHint:'interactive'});
-      const resume=context.state==='running'?null:context.resume();
-      if(!cache.has(kind))cache.set(kind,switchBuffer(context,kind));
-      if(resume)await resume;
-      if(!on || now!==last || document.hidden || performance.now()-now>300)return;
+      const buffer=prepare(kind);
       voice?.stop();
-      voice=context.createBufferSource();
-      voice.buffer=cache.get(kind);
-      voice.playbackRate.value=.985+Math.random()*.03;
-      voice.connect(context.destination);
-      voice.start();
+      const note=context.createBufferSource();
+      note.buffer=buffer;
+      note.playbackRate.value=.986+Math.random()*.028;
+      note.connect(context.destination);
+      voice=note;
+      // Queue on the input event itself, even as a cold device wakes up.
+      // A blocked device must not replay a stale press on a future gesture.
+      note.start();
+      if(context.state!=='running')setTimeout(()=>{
+        if(voice===note && context.state!=='running')note.stop();
+      },250);
     } catch { reflect(false); }
   }
 
@@ -99,14 +120,18 @@
     held=null;
     const lift=()=>{cap.classList.remove('pressed');springs.delete(cap);};
     if(immediate)lift();
-    else springs.set(cap,setTimeout(lift,Math.max(0,94-(performance.now()-started))));
+    else springs.set(cap,setTimeout(lift,Math.max(0,64-(performance.now()-started))));
   }
   const control=e=>{
     const node=e.target.closest?.('a[href],button,summary,input[type=checkbox]');
     if(e.isTrusted && node && !node.matches(':disabled,[aria-disabled=true]'))return node;
   };
   function press(e){
-    if(e.repeat || e.button>0 || e.isPrimary===false)return;
+    if(e.button>0 || e.isPrimary===false)return;
+    if(e.repeat){
+      if(e.key==='Enter') sounded=control(e);
+      return;
+    }
     const hit=control(e);
     if(e.type==='keydown' && !(e.key==='Enter' || (e.key===' ' && !hit?.matches('a'))))return;
     release(true);
@@ -118,8 +143,15 @@
       started=performance.now();
       hit.classList.add('pressed');
     }
-    // A touch can still become a scroll. Wait for a committed tap in that case.
-    if(on && e.pointerType!=='touch' && !hit.matches('.sound-key')){
+    if(hit.matches('.sound-key')){
+      if(!on && e.pointerType!=='touch'){
+        try { prepare('wide'); } catch { /* Retry on activation. */ }
+      }
+      return;
+    }
+    // Mouse, pen and keyboard sound on the downstroke. A touchscreen
+    // confirms the tap on click so scrolling over a key stays silent.
+    if(on && e.pointerType!=='touch'){
       sounded=hit;
       strike(hit);
     }
@@ -132,6 +164,9 @@
   document.addEventListener('pointercancel',cancel,true);
   window.addEventListener('blur',cancel);
   window.addEventListener('pagehide',cancel);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) { cancel(); voice?.stop(); }
+  });
   document.addEventListener('click',e=>{
     const hit=control(e);
     if(!hit)return;
@@ -139,13 +174,25 @@
     sounded=null;
     if(hit.matches('.sound-key')){
       reflect(!on);
+      if(on)strike(hit);
       try { localStorage.setItem(preference,on?'on':'off'); } catch {}
-    }
-    if(on && !played)strike(hit);
+    } else if(on && !played)strike(hit);
   },true);
   document.addEventListener('change',e=>{
     if(e.isTrusted && e.target.matches('input[type=range],select'))strike(e.target);
   });
+
+  const stamp=document.querySelector('#begin .stamp');
+  if (stamp) {
+    const setBridge=visible=>{
+      stamp.setAttribute('aria-pressed',String(visible));
+      stamp.title=visible?'Hide the bridge':'Reveal the bridge';
+      stamp.parentElement.classList.toggle('revealed',visible);
+    };
+    stamp.hidden=false;
+    stamp.addEventListener('click',()=>setBridge(stamp.getAttribute('aria-pressed')!=='true'));
+    stamp.addEventListener('keydown',event=>{ if(event.key==='Escape')setBridge(false); });
+  }
 
   // Keep the still engraving until the invitation approaches the viewport.
   const shore = document.querySelector('#begin .shoreline');
@@ -155,7 +202,7 @@
       if (!entry.isIntersecting || still.matches) return;
       near.disconnect();
       still.removeEventListener('change', observe);
-      import('./shoreline.js?v=1').then(({mount})=>mount(shore, still))
+      import('./shoreline.js?v=2').then(({mount})=>mount(shore, still))
         .catch(()=>{ /* A blocked module or image leaves the original print in place. */ });
     }, {rootMargin:'260px 0px'});
     function observe() {
