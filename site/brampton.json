@@ -2,7 +2,7 @@
   "slug": "jay-bhavani-brampton",
   "storyLayout": "brampton",
   "storyType": "Restaurant fit-out",
-  "coverId": "br-bench",
+  "coverId": "br-dining",
   "headline": "Two ceilings,",
   "emphasis": "one room.",
   "scope": "Timber canopy, linear lighting, service counter, planted wall panels and upholstered banquette.",
@@ -10,7 +10,7 @@
   "seo": {
     "title": "Jay Bhavani, Brampton | Restaurant fit-out | Terranode",
     "description": "See how Terranode built the timber ceilings at Jay Bhavani in Brampton. Turn the room in 3D and follow the light test from the first strip to all six.",
-    "share": "br-bench"
+    "share": "br-dining"
   },
   "photos": [
     {
@@ -645,6 +645,52 @@
           "file": "assets/stories/br-bench-1448.webp",
           "width": 1448,
           "height": 1086
+        }
+      ]
+    },
+    {
+      "id": "br-dining",
+      "chapter": "At the table",
+      "caption": "Three small pools of light pick out the tables along the banquette.",
+      "date": "Dining room",
+      "alt": "Three round tables set for two beneath brass pendants, between two planted panels on the timber wall.",
+      "state": "cleared",
+      "rendering": true,
+      "desktop": [
+        72,
+        50
+      ],
+      "mobile": [
+        81,
+        50
+      ],
+      "originalWidth": 1632,
+      "originalHeight": 666,
+      "variants": [
+        {
+          "file": "assets/stories/br-dining-160.webp",
+          "width": 160,
+          "height": 65
+        },
+        {
+          "file": "assets/stories/br-dining-540.webp",
+          "width": 540,
+          "height": 220
+        },
+        {
+          "file": "assets/stories/br-dining-860.webp",
+          "width": 860,
+          "height": 351
+        },
+        {
+          "file": "assets/stories/br-dining-1280.webp",
+          "width": 1280,
+          "height": 522
+        },
+        {
+          "file": "assets/stories/br-dining-1632.webp",
+          "width": 1632,
+          "height": 666
         }
       ]
     }

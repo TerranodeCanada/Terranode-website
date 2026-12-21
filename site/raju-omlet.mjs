@@ -9,7 +9,7 @@ const kitchen = 'room-1bf0a55a458a';
 // Etobicoke album originals in story order: _Z7A8806, IMG_0624, IMG_1003,
 // IMG_4632, IMG_6884, IMG_7078 and _Z7A8808. Existing approved angles keep their IDs.
 const album = {
-  chandelier: [6000,4000,'A tiered glass chandelier hangs above a tree and circular yellow seat. Sunlight from the storefront throws long chair shadows across the floor.'],
+  chandelier: [1536,1024,'Three marble tables and ivory chairs surround a circular yellow seat beneath a tree and glass chandelier. Long shadows cross the sunlit floor.'],
   before: [1650,2200,'A narrow service room with a fluorescent ceiling, wall shelves and equipment along the left wall.'],
   studs: [2200,1650,'A rectangular duct passes above a new wall framed in galvanized steel studs.'],
   opening: [4284,5712,'Plywood sheets leave a rectangular opening in a metal-stud wall beside a worktable.'],
@@ -47,17 +47,19 @@ export function rajuEdition(project) {
     let photo = existing.get(key);
     if (!photo) {
       const [originalWidth,originalHeight,alt] = album[key];
-      const widths = key === 'chandelier' ? [540,960,1440,1920] : [480,860,1440];
+      const asset = key === 'chandelier' ? 'chandelier-staged' : key;
+      const widths = key === 'chandelier' ? [540,960,1440,1536] : [480,860,1440];
       photo = {
         id: 'raju-' + key, state: 'cleared', originalWidth, originalHeight, alt,
         desktop:[50,50], mobile:[50,50],
         variants: widths.map(width => ({
-          file: `assets/stories/raju-${key}-${width}.webp`, width,
+          file: `assets/stories/raju-${asset}-${width}.webp`, width,
           height: Math.round(width * originalHeight / originalWidth)
         }))
       };
     }
-    if (key === 'round') photo = {...photo,alt:'Three round tables and ivory chairs follow the circular yellow banquette beneath the tree and chandelier.'};
+    if (key === 'chandelier') photo = {...photo,rendering:true};
+    if (key === 'round') photo = {...photo,desktop:[40,50],mobile:[40,50],alt:'Three round tables and ivory chairs follow the circular yellow banquette beneath the tree and chandelier.'};
     if (key === 'window') photo = {...photo,alt:'Paired ivory chairs flank brass-coloured pedestal tables beside the front windows.'};
     return {...photo,chapter,caption};
   });

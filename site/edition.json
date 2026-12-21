@@ -3783,7 +3783,7 @@
   },
   {
     "slug": "raju-omlet",
-    "archiveId": "raju-chandelier",
+    "archiveId": "round",
     "title": "Raju Omlet",
     "reference": "Raju Omlet · Etobicoke",
     "category": "restaurants",
@@ -4715,28 +4715,28 @@
         "originalHeight": 2491,
         "variants": [
           {
-            "file": "assets/rooms/ceiling-160.webp",
+            "file": "assets/rooms/ceiling-finished-160.webp",
             "width": 160,
             "height": 107
           },
           {
-            "file": "assets/rooms/ceiling-540.webp",
+            "file": "assets/rooms/ceiling-finished-540.webp",
             "width": 540
           },
           {
-            "file": "assets/rooms/ceiling-860.webp",
+            "file": "assets/rooms/ceiling-finished-860.webp",
             "width": 860
           },
           {
-            "file": "assets/rooms/ceiling-1280.webp",
+            "file": "assets/rooms/ceiling-finished-1280.webp",
             "width": 1280
           },
           {
-            "file": "assets/rooms/ceiling-1680.webp",
+            "file": "assets/rooms/ceiling-finished-1680.webp",
             "width": 1680
           },
           {
-            "file": "assets/rooms/ceiling-2400.webp",
+            "file": "assets/rooms/ceiling-finished-2400.webp",
             "width": 2400
           }
         ],

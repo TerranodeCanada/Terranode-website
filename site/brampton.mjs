@@ -180,6 +180,7 @@ export function bramptonStory(project,photos,{image,escape,glyph}){
         <div><p>The timber comes down the wall in narrow ribs. From across the aisle, the two green frames line up above the ends of the bench.</p>${jump('seat','See the seating wall in 3D')}</div>
       </div>
       ${shot('bench',90)}
+      ${shot('dining',90)}
     </section>
   </article>`;
 }

@@ -612,7 +612,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- jabbar-assets -->[\s\S]*?<!-- \/jabbar-assets -->/g, '')
       .replace(/<!-- raju-assets -->[\s\S]*?<!-- \/raju-assets -->/g, '');
     if (project.storyLayout === 'brampton') {
-      html = html.replace('</head>', '<!-- brampton-assets --><link rel="stylesheet" href="brampton.css?v=1"><script type="module" src="brampton.js?v=1"></script><!-- /brampton-assets --></head>');
+      html = html.replace('</head>', '<!-- brampton-assets --><link rel="stylesheet" href="brampton.css?v=2"><script type="module" src="brampton.js?v=1"></script><!-- /brampton-assets --></head>');
     }
     if (project.storyLayout === 'jayHamilton') {
       html = html.replace('</head>', '<!-- hamilton-assets --><link rel="stylesheet" href="jay-hamilton.css?v=1"><script type="module" src="jay-hamilton.js?v=1"></script><!-- /hamilton-assets --></head>');
@@ -627,7 +627,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       html = html.replace('</head>', '<!-- jay-eto-assets --><link rel="stylesheet" href="jay-etobicoke.css?v=1"><script type="module" src="jay-etobicoke.js?v=1"></script><!-- /jay-eto-assets --></head>');
     }
     if (project.storyLayout === 'rajuEtobicoke') {
-      html = html.replace('</head>', '<!-- raju-assets --><link rel="stylesheet" href="raju-omlet.css?v=2"><script type="module" src="raju-omlet.js?v=3"></script><!-- /raju-assets --></head>');
+      html = html.replace('</head>', '<!-- raju-assets --><link rel="stylesheet" href="raju-omlet.css?v=2"><script type="module" src="raju-omlet.js?v=6"></script><!-- /raju-assets --></head>');
     }
     if (project.storyLayout === 'spiceBar') {
       html = html.replace('</head>', '<!-- spice-assets --><link rel="stylesheet" href="spice-bar.css?v=2"><script type="module" src="spice-bar.js?v=3"></script><!-- /spice-assets --></head>');

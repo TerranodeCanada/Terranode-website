@@ -10,7 +10,7 @@ const sound = `<button type="button" class="sound-key" hidden aria-label="Interf
 const versions = {
   'rooms.css':10, 'rooms.js':16, 'becoming.css':17, 'becoming.js':15,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':4, 'jabbar.css':5,
-  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':5, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':3
+  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':4
 };
 
 // Words carry the link. Use the lens only for the photographs that open

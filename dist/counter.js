@@ -580,7 +580,7 @@ export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
   let film;
   if(cinematic){
     const module=key==='raju-omlet' && cinematic==='chandelier'
-      ? await import('./chandelier-film.js?v=1')
+      ? await import('./chandelier-film.js?v=2')
       : key==='raju-omlet'
       ? await import('./etobicoke-film.js?v=1')
       : await import('./windsor-film.js?v=2');

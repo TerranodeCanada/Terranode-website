@@ -22,9 +22,16 @@ const sequence=[
 export function jayEtobicokeEdition(project){
  const existing=new Map(project.photos.map(p=>[p.id,p]));
  const photos=sequence.map(([key,chapter,caption])=>{
-   const source=key;
-   let p=existing.get(source);
-   if(!p && album[key]){const [originalWidth,originalHeight,alt]=album[key];p={id:'jay-eto-'+key,state:'cleared',originalWidth,originalHeight,alt,desktop:[50,50],mobile:[50,50],variants:[480,860,1440].map(width=>({file:`assets/stories/jay-eto-${key}-${width}.webp`,width,height:Math.round(width*originalHeight/originalWidth)}))}}
+   let p=existing.get(key);
+   if(!p && album[key]){
+     const [originalWidth,originalHeight,alt]=album[key];
+     const id='jay-eto-'+key;
+     const asset=['room','wall','windows'].includes(key) ? id+'-finished' : id;
+     const variants=[480,860,1440].map(width=>({
+       file:`assets/stories/${asset}-${width}.webp`,width,height:Math.round(width*originalHeight/originalWidth)
+     }));
+     p={id,state:'cleared',originalWidth,originalHeight,alt,desktop:[50,50],mobile:[50,50],variants};
+   }
    if(!p||p.state!=='cleared'||!p.variants?.length)return null;
    return {...p,chapter,caption,...(key==='blue'?{alt:'Blue and white chairs face the planted crest wall and windows beneath a faceted ceiling.'}:{})};
  });
