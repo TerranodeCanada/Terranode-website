@@ -68,7 +68,11 @@ const sector = p => p.category === 'residential' ? 'residential' : 'commercial';
 const commercialFirst = (a,b) => Number(sector(a)==='residential') - Number(sector(b)==='residential');
 // Keep the archive's composition independent of the home carousel and the
 // opening frame of a build sequence. A replacement must belong to this story.
-export const archiveCover = project => (project.archiveId && photoList(project).find(p=>p.id===project.archiveId && !p.video)) || cover(project);
+export function archiveCover(project) {
+  const { archiveId, archivePhoto } = project;
+  const photos = archivePhoto ? [archivePhoto, ...photoList(project)] : photoList(project);
+  return (archiveId && photos.find(p => p.id === archiveId && isPublishedPhoto(p) && !p.video)) || cover(project);
+}
 const thumbnail = project => {
   const image = archiveCover(project);
   return image ? src(image,160).file : '';
@@ -407,7 +411,7 @@ function related(project, projects, services = new Map()) {
     + (candidate.category === project.category ? 3 : 0) + (candidate.kind === project.kind ? 2 : 0)
     + (candidate.location === project.location ? 1 : 0);
   const relatedProject = siblings.slice(1,-1).filter(candidate=>score(candidate)>0).sort((a,b)=>score(b)-score(a))[0];
-  const jump = (item,label,cell) => `<a data-project-direction="${cell}"${item ? ' href="'+projectUrl(item)+'"' : ' hidden'}><small>${label}</small><span>${item ? escape(item.reference) : ''}</span><img loading="lazy" decoding="async" width="108" height="74" alt=""${item && thumbnail(item) ? ' src="'+escape(thumbnail(item))+'"' : ' hidden'}></a>`;
+  const jump = (item,label,cell) => `<a data-project-direction="${cell}"${item ? ' href="'+projectUrl(item)+'"' : ' hidden'}><small>${label}</small><span>${item ? escape(item.archiveTitle || item.reference) : ''}</span><img loading="lazy" decoding="async" width="108" height="74" alt=""${item && thumbnail(item) ? ' src="'+escape(thumbnail(item))+'"' : ' hidden'}></a>`;
   return `<section class="inset case-navigation" id="more-projects" aria-label="More projects"><div class="case-nav-head"><h2>Explore more projects</h2><a class="text-link all-work" href="projects#work">All projects</a></div><nav class="further" aria-label="Project navigation">
   ${jump(siblings.length>1 ? siblings.at(-1) : null,'Previous project','previous')}
   ${relatedProject ? jump(relatedProject,'Related project','related') : ''}
@@ -495,13 +499,17 @@ function verifyCatalog(projects) {
     const validMedia = overviewOnly
       ? project.placement === 'archive' && project.photos.length === 0 && project.coverId === '' && project.narrative?.trim()
       : cover(project)?.variants?.length;
-    if (project.archiveId && archiveCover(project)?.id !== project.archiveId) throw new Error('Check the archive photograph for '+project.slug);
+    const listingPhoto = archiveCover(project);
+    if ((project.archiveId && listingPhoto?.id !== project.archiveId) ||
+        (project.archivePhoto && (overviewOnly || listingPhoto !== project.archivePhoto))) {
+      throw new Error('Check the archive photograph for '+project.slug);
+    }
     if(!validSlug(project.slug) || slugs.has(project.slug) || slugs.has(projectUrl(project)) || !validMedia) {
       throw new Error('Check unique project addresses and cleared cover photographs.');
     }
     slugs.add(project.slug);
     slugs.add(projectUrl(project));
-    for(const photo of photoList(project)) {
+    for(const photo of photoList(project).concat(project.archivePhoto || [])) {
       if(!/^[a-zA-Z0-9_-]{1,100}$/.test(photo.id) || !photo.alt?.trim() ||
         !photo.variants.every(variant=>/^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(webp|avif|jpe?g|png)$/i.test(variant.file) && Number.isInteger(variant.width) && variant.width>0)) {
         throw new Error('Check public image details in '+project.slug+'.');
@@ -572,12 +580,16 @@ export function renderCatalog(projects, dir = siteRoot) {
   const homes = [...byPlacement('residential'), ...selected.filter(p=>sector(p)==='residential')];
   home = section(home,'home-selection',selection(commercial,projects.some(p=>p.franchise)));
   files.set('index.html',section(home,'home-residential',selection(homes,false,true)));
-  let work = withStyles(section(read('projects.html'),'work-reel',projects.length ? workReel(projects) : ''));
-  work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(projects,services)+'\n<!-- /portfolio-controls -->');
-  work = section(work,'work-grid',workGrid(projects,services));
+  const listings = projects.map(p => ({
+    ...p, title: p.archiveTitle || p.title, reference: p.archiveTitle || p.reference,
+    location: p.archiveLocation || p.location
+  }));
+  let work = withStyles(section(read('projects.html'),'work-reel',listings.length ? workReel(listings) : ''));
+  work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(listings,services)+'\n<!-- /portfolio-controls -->');
+  work = section(work,'work-grid',workGrid(listings,services));
   work=work.replace('class="portfolio overlay"','class="portfolio"').replace(/<link rel="preload" as="image"[^>]+>/g,'');
   work=schema(work,page=>{
-    page.mainEntity={'@type':'ItemList',itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,name:p.reference,url:canonical+projectUrl(p)}))};
+    page.mainEntity={'@type':'ItemList',itemListElement:listings.map((p,i)=>({'@type':'ListItem',position:i+1,name:p.reference,url:canonical+projectUrl(p)}))};
     if(illustrated.length) {
       const first=archiveCover(illustrated[0]);
       page.primaryImageOfPage={'@type':'ImageObject',contentUrl:canonical+first.variants.at(-1).file,description:first.alt};
@@ -668,7 +680,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     }
     files.set(own,html);
   }
-  files.set('portfolio-index.json',JSON.stringify(projects.map(p=>projectFacet(p,services.get(p.slug)))));
+  files.set('portfolio-index.json',JSON.stringify(listings.map(p=>projectFacet(p,services.get(p.slug)))));
 
   const knownHtml=readdirSync(dir).filter(file=>file.endsWith('.html'));
   const currentProjects = new Set(projects.map(projectFile));
