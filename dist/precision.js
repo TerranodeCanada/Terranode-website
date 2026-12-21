@@ -1,55 +1,57 @@
-// One short, original mechanical impulse. No samples, microphone or audio downloads.
+// Original mechanical clicks, generated locally on demand.
 (() => {
-  // A padded bottom-out excites the case, plate and cap. The return stop is
-  // quieter. Different cap sizes share the material but have different pitch.
-  function switchBuffer(ctx, kind) {
-    const [pitch, gain] = {wide:[.91,.135], normal:[1,.122], light:[1.105,.099]}[kind];
-    // Keep the excitation identical on 44.1 and 48 kHz output devices.
-    const rate=48000;
-    const buffer=ctx.createBuffer(1,Math.ceil(rate*.112),rate);
+  // Latch time in ms, body weight and texture seed. The lighter stroke
+  // breaks the repetition on adjacent presses of the same key.
+  const strokes=[[6.4,1.05,319], [5.8,1.04,930], [6.85,.33,9365], [6.12,1.07,9111]];
+  function switchBuffer(ctx, kind, variation) {
+    const [pitch, level] = {wide:[.97,1], normal:[1,.93], light:[1.042,.83], hover:[1.05,.17]}[kind];
+    const rate=48000, ms=rate/1000;
+    const buffer=ctx.createBuffer(1,ms*64,rate);
     const out=buffer.getChannelData(0);
-    let state=35431;
+    const [contact,wood,seed]=strokes[variation];
+    let state=seed;
     const noise=()=>((state=Math.imul(48271,state)>>>0)/2147483648-1);
-    // Frequency, damping time in seconds and relative energy. Damped modes
-    // keep the woody low midrange without a sustained electronic note.
-    const modes=[[143,.019,.37],[206,.015,.43],[304,.011,.44],[484,.012,.27],
-      [681,.007,.26],[863,.009,.135],[1370,.004,.175],[2010,.003,.06],[3140,.0015,.045]];
-    // Contact packets are short and aperiodic. All modes share the
-    // same excitation rather than allocating oscillators on every press.
-    const drive=new Float32Array(out.length);
-    for(const [start,life,level] of [[0,.73,.29],[3.15,1.6,1],[5.1,.64,.4],[9,1.3,.23],[55,1.28,.245],[56.7,1.18,.155]]){
-      const begin=Math.floor(rate*start/1000);
-      const samples=rate*life/1000;
-      for(let j=0;j<samples*8;j++)drive[begin+j]+=noise()*level*Math.exp(-j/samples);
+    const envelope=(dt,attack,decay)=>Math.exp(dt<0?dt/attack:-dt/decay);
+    // The stem brushes the housing just before the latch snaps into place.
+    let prev=0,upper=0,smooth=0;
+    for(let i=0;i<ms*22;i++){
+      const t=i/ms, d=t-contact;
+      const n=noise();
+      const brush=.49*envelope(t-.82,.49,1.17)+.22*envelope(d+1,.76,1.52);
+      const hit=envelope(d,.38,1.49)+.42*envelope(d-.48,.23,1.15);
+      const air=.6*n+.4*prev;
+      upper+=.42*(air-upper);
+      smooth+=.71*((air-upper)-smooth);
+      out[i]=.187*smooth*(brush+hit);
+      prev=n;
     }
-    for (const [hz, decay, strength] of modes) {
-      const delay=Math.floor(rate*noise()*.00065+rate*.00069);
-      const r=Math.exp(-1/(rate*decay));
+    // A short pressure pulse and its recoil, centred on contact.
+    const cusp=Math.round(ms*contact);
+    for(let j=-4;j<=4;j++) {
+      const t=(j-.32)/1.05;
+      out[cusp+j]=out[cusp+j]*Math.min(1,t*t*.21)-.296*t*Math.exp(-.5*t*t);
+    }
+    // Plate and shell modes [Hz, decay in ms, amplitude, delay in ms].
+    const modes=[
+      [2020,3.6,.018,0], [2290,3.1,.022,.14], [3240,2.2,.026,.31],
+      [3890,2.7,.02,-.09],[5220,2.1,.032,.26],
+      [114,13.9,.027,2.9], [172,12,.027,5.85], [220,12.8,.023,4.9],
+      [386,13,.029,3.35], [718,8.6,.025,4.45], [1190,5.4,.015,2.35]
+    ];
+    for(const [hz,tau,gain,delay] of modes){
+      const weight=hz<1500?wood:1;
       const w=2*Math.PI*hz*pitch/rate;
-      const a=2*r*Math.cos(w), b=r*r;
-      let y1=0, y2=0;
-      for(let i=0;i<out.length;i++){
-        const y=a*y1-b*y2+(i>=delay ? drive[i-delay] : 0);
-        out[i]+=strength*(y-y1);
-        y2=y1; y1=y;
+      const decay=Math.exp(-1/(ms*tau));
+      const k=2*decay*Math.cos(w);
+      const start=Math.round((contact+delay+noise()*.26)*ms);
+      let y1=weight*gain*Math.sin(w),y2=0;
+      for(let i=start;i<out.length;i++) {
+        out[i]+=y1;
+        const next=k*y1-decay*decay*y2;
+        y2=y1;y1=next;
       }
     }
-    let peak=0,low=0,stem=0;
-    const cut=1-Math.exp(-2*Math.PI*3400/rate);
-    for(let i=0;i<out.length;i++){
-      stem+=.45*(drive[i]-stem);
-      low+=cut*(out[i]+1.72*stem-low);
-      out[i]=Math.tanh(low*.43)*Math.min(1,i/(rate*.00055),(out.length-i)/(rate*.011));
-      peak=Math.max(peak,Math.abs(out[i]));
-    }
-    // Add only a low-passed copy of the original stroke. The direct path
-    // preserves the contact timing, plate detail and quieter return stop.
-    const bassCut=1-Math.exp(-2*Math.PI*186/rate);
-    let bass=0;
-    for(let i=0;i<out.length;i++){
-      bass+=bassCut*(out[i]-bass);
-      out[i]=(out[i]+.39*bass)*gain/peak;
-    }
+    for(let i=0;i<out.length;i++)out[i]*=level*Math.min(1,i/5,(out.length-i)/(ms*6));
     return buffer;
   }
 
@@ -57,7 +59,7 @@
   const Audio=window.AudioContext || window.webkitAudioContext;
   const preference='terranode.sound';
   const cache=new Map();
-  let on=false,context,voice,last=-Infinity;
+  let on=false,context,voice,last=-Infinity,previous=-1;
   function reflect(enabled) {
     on=enabled;
     if(!on) voice?.stop();
@@ -78,7 +80,7 @@
 
   // Prime the output during the deliberate press on Sound. It stays silent
   // until activation. Never start an audio context on page load or hover.
-  function prepare(kind) {
+  function prepare(kind, variation=0) {
     if (!context || context.state==='closed') {
       context=new Audio({latencyHint:'interactive'});
       cache.clear();
@@ -87,21 +89,14 @@
       const current=context;
       current.resume().catch(()=>{ if(context===current) reflect(false); });
     }
-    if (!cache.has(kind)) cache.set(kind,switchBuffer(context,kind));
-    return cache.get(kind);
+    const id=kind+variation;
+    if (!cache.has(id)) cache.set(id,switchBuffer(context,kind,variation));
+    return cache.get(id);
   }
 
-  function strike(hit) {
-    const now=performance.now();
-    // A new downstroke cuts off the preceding tail. Sliders need a longer
-    // guard because a single drag can fire many changes.
-    const separation=hit.matches('input[type=range]') ? 125 : 46;
-    if(!on || now-last<separation || document.hidden)return;
-    last=now;
-    const kind=hit.matches('.solid,.contact-key,.action,.ask,.card a,.sound-key') ? 'wide'
-      : hit.matches('[data-theme-set],[data-pair],[data-filter],[data-view],input,select') ? 'light' : 'normal';
+  function play(kind, variation) {
     try {
-      const buffer=prepare(kind);
+      const buffer=prepare(kind,variation);
       voice?.stop();
       const note=context.createBufferSource();
       note.buffer=buffer;
@@ -115,6 +110,32 @@
         if(voice===note && context.state!=='running')note.stop();
       },250);
     } catch { reflect(false); }
+  }
+
+  function strike(hit) {
+    const now=performance.now();
+    // A new downstroke cuts off the preceding tail. Sliders need a longer
+    // guard because a single drag can fire many changes.
+    const separation=hit.matches('input[type=range]') ? 125 : 46;
+    if(!on || now-last<separation || document.hidden)return;
+    last=now;
+    const kind=hit.matches('.solid,.contact-key,.action,.ask,.card a,.sound-key') ? 'wide'
+      : hit.matches('[data-theme-set],[data-pair],[data-filter],[data-view],input,select') ? 'light' : 'normal';
+    // Pick any stroke except the one we just heard. The first is primed.
+    previous=previous<0 ? 0 : (previous+1+Math.floor(Math.random()*(strokes.length-1)))%strokes.length;
+    play(kind,previous);
+  }
+
+  // Let the brass keys catch softly when a mouse settles on them. This
+  // never wakes audio or consumes the downstroke guard. A quick pass,
+  // immediate press, scroll or touch should not make an extra sound.
+  let brushTimer, lastBrush=-Infinity;
+  function brush() {
+    const now=performance.now();
+    if(!on || document.hidden || context?.state!=='running' ||
+       now-last<160 || now-lastBrush<240)return;
+    lastBrush=now;
+    play('hover',2);
   }
 
   // The link and focus ring stay fixed. Only its cap moves, so a deep press
@@ -134,6 +155,7 @@
     if(e.isTrusted && node && !node.matches(':disabled,[aria-disabled=true]'))return node;
   };
   function press(e){
+    clearTimeout(brushTimer);
     if(e.button>0 || e.isPrimary===false)return;
     if(e.repeat){
       if(e.key==='Enter') sounded=control(e);
@@ -224,6 +246,7 @@
   const targets = '.contact-key,.featured .card,.work-grid:not(.list) .card';
   let current, frame, x, y;
   function reset() {
+    clearTimeout(brushTimer);
     cancelAnimationFrame(frame);
     frame = 0;
     if (!current) return;
@@ -243,7 +266,12 @@
   function move(event) {
     if (event.pointerType !== 'mouse') return;
     const surface = event.target.closest(targets);
-    if (surface !== current) reset();
+    if (surface !== current) {
+      reset();
+      if(on && event.isTrusted && !event.buttons && surface?.matches('.contact-key')) {
+        brushTimer=setTimeout(brush,48);
+      }
+    }
     if (!surface) return;
     current = surface;
     x = event.clientX; y = event.clientY;

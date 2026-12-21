@@ -20,7 +20,7 @@ The private comparison file supplied with this review has seven screenshot pairs
 | Model setup, full fonts and distant photographs competed with the opening photograph. | The first picture and preload use identical AVIF widths with a WebP fallback. The alternate header logo and the console mark load when visible. The below-fold Atithi module has low fetch priority on the homepage. Five derivatives come from the existing 2000-pixel Mr. Puffs photograph. Licensed WOFF2 subsets retain the original WOFF fallback. Below-fold photo groups load on approach with no-script alternatives. Worker and model startup wait for intent or proximity. |
 | Rapid navigation could replace a photograph before decoding completed. | The carousel discards superseded transitions. The viewer holds the last frame while decoding, ignores stale responses, restores focus and honours reduced motion. Atithi adds slider progress, arrow navigation and accessible stage descriptions. |
 | The existing forms have different field arrangements. The change form has two combined Google answers. | Added consistent browser autofill and validation for name, email, telephone and organization. The change form combines the enhanced controls at submission and retains the native fallback. The callback needs a phone number. Offline, validation and receipt messages preserve entered values and direct the visitor to Google for the confirmation. |
-| Readable files were also the production distribution. | A separate, reproducible static build minifies 80 first-party JS/CSS files from 1,054,791 to 835,954 bytes before transport compression. It preserves ES module paths, workers and individual project pages. These are whole-site source sizes, separate from initial homepage transfer. |
+| Readable files were also the production distribution. | A separate, reproducible static build minifies 81 first-party JS/CSS files from 1,079,402 to 852,000 bytes before transport compression. It preserves ES module paths, workers and individual project pages. These are whole-site source sizes, separate from initial homepage transfer. |
 
 ### The London entrance
 
@@ -44,18 +44,20 @@ The site requests `shoreline.js` near the invitation. It draws the pine boughs, 
 
 ### The key action
 
-Sound starts muted. The site creates its audio context on a deliberate interaction. Mouse, pen and keyboard feedback begins on the downstroke. Touch waits for the completed tap to keep scrolling quiet. Separate presses have a 46 ms guard and sliders have a 125 ms guard. There are no hover sounds, microphone requests, audio downloads on the site, or changes to system output.
+Sound starts muted. A deliberate action opens audio. Mouse, pen and keyboard feedback begins on the downstroke. Touch waits for a completed tap to keep scrolling quiet. The site generates each sound locally and caches it for later presses. It makes no audio downloads or microphone requests.
 
-The listening preview compares the original sequence A with its bass adjustment. The active keys use the latter. Both takes use the same nine presses, the same 48 kHz synthesis and the same soft return within each 112 ms stroke. The response preserves the original attack and adds a low-passed copy. Measured over 80–220 Hz, the change was +2.07 dB on the large key, +1.99 dB on the medium key and +1.95 dB on the small switch. Across 1–6 kHz it stayed within +0.12 dB. The large key reached 10% of peak amplitude at 0.65 ms in both files.
+The private listening page plays the same nine presses twice. A is the previous version with extra bass. B is the new sound across the review site. I used the [Dverso Studio menu](https://dversostudio.io/) as a listening reference. The Terranode sound is original. A short catch gives way to a sharper snap and a muted wooden knock. Four variations change the contact timing, texture and weight. A press never repeats the last variation. In the four nominal large-key waveforms the signal crossed 10% of peak within 0.75 ms, with 90% of the energy delivered in 13–22 ms.
 
-| Local Chrome test | Original A | A with more bass |
+With Sound on and audio already active, the five brass keys make a quiet tick when the mouse rests on a new key for 48 ms. A quicker press cancels that tick. Touch and reduced motion skip this effect. A press takes priority over a hover, and releasing the key stays silent. Hover ticks are at least 240 ms apart. The minimum gap is 46 ms for presses and 125 ms for sliders.
+
+| Local Chrome test | A · Previous bass | B · Studio click |
 | --- | ---: | ---: |
-| Nominal impulse length | 112 ms | 112 ms |
-| Main key waveform peak | 4.92 ms | 5.10 ms |
-| Median input event to playback request, 24 warm presses | 0.4 ms | 0.5 ms |
-| Median request to audio graph observation | 10.3 ms | 10.6 ms |
-| Closely spaced presses registered, about 82 ms apart | 4 of 8 | 8 of 8 |
-| First sound activation in a fresh browser | 226 ms | 145 ms |
+| Nominal impulse length | 112 ms | 64 ms |
+| Median large-key waveform peak time | 5.10 ms | 6.38 ms |
+| Median input event to playback request, 24 warm presses | 0.5 ms | 0.6 ms |
+| Median request to audio graph observation | 10.6 ms | 12.9 ms |
+| Closely spaced presses registered, about 82 ms apart | 8 of 8 | 8 of 8 |
+| First sound activation in a fresh browser | 145 ms | 144 ms |
 
 Both warm runs produced 24 sounds for 24 presses. An AudioWorklet reported the graph event back to the main thread in a muted browser. The graph timing includes message delivery. It excludes the downstream speaker and room delay. The Mac reported a 48 kHz KEF USB output. No acoustic loopback measurement was made. The first activation can still take time while the browser opens audio.
 
@@ -69,18 +71,18 @@ The GitHub baseline’s homepage matched the public HTML when the review began. 
 | Lighthouse accessibility | 100 | 100 |
 | First contentful paint | 1.89 s | 1.51 s |
 | Largest contentful paint | 8.11 s | 2.48 s |
-| Layout shift | 0.0000 | 0.0012 |
+| Layout shift | 0.0000 | 0.0013 |
 | Total blocking time | 499 ms | 0 ms |
-| Initial transfer | 2,100,675 B | 192,375 B |
+| Initial transfer | 2,100,675 B | 192,599 B |
 
-The performance runs scored 60, 63 and 62 before and 97 in all three runs after the change. The new LCP samples ranged from 2,480.8 to 2,481.0 ms. None of the three mobile reports recorded a request for the shoreline artwork, sky or animation module during the initial load. A first pass with the new console measured 2.56 s. Adjusting the image and script priorities brought the median below the 2.5-second target without changing the photograph. The approximately 91% reduction covers the initial load. Opening a tour or scrolling loads the relevant media separately.
+The performance runs scored 60, 63 and 62 before and 97 in all three runs after the change. The new LCP samples ranged from 2,479.6 to 2,482.1 ms. None of the three mobile reports recorded a request for the shoreline artwork, sky or animation module during the initial load. A first pass with the new console measured 2.56 s. Adjusting the image and script priorities brought the median below the 2.5-second target without changing the photograph. The approximately 91% reduction covers the initial load. Opening a tour or scrolling loads the relevant media separately.
 
 A second test used Chrome Event Timing with a 16 ms observation threshold. It exercised 10 theme, carousel, Atithi, project filter and view changes per run, three times each at 390 and 1440 pixels, using taps and clicks without CPU throttling. The slowest reported interaction was 136 ms on the baseline and 96 ms in the initial preview. These are observed maxima in a scripted sample. Real-user INP and the 75th percentile of Core Web Vitals remain unmeasured. Do not infer INP from total blocking time.
 
 ## Verification
 
 - **Source and production build** passed. The checks cover 40 site pages, 23 project stories, 304 photographs, 38 public canonical graphs, assets, redirects, branding, links, three forms, project references, analytics consent and redacted URLs. Workspace, media and Studio tests use simulated services. The public distribution excludes internal app source.
-- **Browser coverage** included installed Chrome 159, Edge 159, Playwright Firefox 142 and WebKit 26 at 1440, 820 and 390 pixels. The checks covered keyboard focus, menu and Escape, themes, muted and enabled sound, galleries, project filtering, references, consent and form routing. Mobile and tablet checks use viewport and touch emulation. On the first preview, native macOS Safari received a manual check of London, carousel changes, 3D layers and the callback link. On the doorway build, a native Safari check opened the terracotta door, confirmed focus on the interactive London counter and inspected the contact links and opt-in switches. The subsequent shoreline update was tested in Chrome, Edge, Firefox and WebKit. The listening preview also passed tests of all five actions at 320, 390, 820 and 1440 pixels. No Safari automation settings were changed.
+- **Browser coverage** included installed Chrome 159, Edge 159, Playwright Firefox 142 and WebKit 26 at 1440, 820 and 390 pixels. The checks covered keyboard focus, menu and Escape, themes, muted and enabled sound, galleries, project filtering, references, consent and form routing. Mobile and tablet checks use viewport and touch emulation. On the first preview, native macOS Safari received a manual check of London, carousel changes, 3D layers and the callback link. On the doorway build, a native Safari check opened the terracotta door, confirmed focus on the interactive London counter and inspected the contact links and opt-in switches. The shoreline and updated click passed Chrome, Edge, Firefox and WebKit checks. The listening page was also checked at 1420 and 390 pixels for independent playback, activation, mute and one sound per press. The listening preview also passed tests of all five actions at 320, 390, 820 and 1440 pixels. No Safari automation settings were changed.
 - **Shoreline motion** passed the 12 browser and width combinations above. Checks compared the trees, heron, water and eagle frames before and after motion, a keyboard pause, an appearance change while paused, a reload and a change to the operating system motion preference. Chrome sampled about 30 water updates per second at 1440 and 390 pixels while the eagle was in flight. The artwork retains its position when the lettering changes during a pause. Offscreen updates stopped and resumed on return. A blocked animation module left the engraving and all five links available.
 - **Appearance and accessibility** included 17 homepage sizes from 320 to 1960 pixels, no horizontal overflow in the tested views, both themes, system changes, cross-tab sync, unavailable preference storage, delayed scripts, focus return, errors, reduced motion and no-JavaScript fallbacks. axe-core 4.11.0 reported zero violations for the WCAG A and AA tags through 2.2 across 40 initial states at 1366 × 850 light and 390 × 844 dark. These DOM scans excluded heavy media. Automated results cannot certify conformance, screen-reader usability or contrast over every moving photograph.
 - **Interactions** included all three homepage model entrances at desktop and phone sizes, keyboard activation, tour interruption, layer and kitchen controls, zoom, fast switching, worker and graphics fallbacks, project return state, old bookmarks and Atithi dragging. In the London test, the 95th-percentile frame interval was 16.7 ms on desktop and 16.8 ms in the phone-sized viewport. Both the manual door and the full guided tour reached the model. The shoreline checks covered widths from 320 to 1920 pixels for clipping and obstructed keys. Both sound switches stayed synchronized. The terracotta text selection and the entire signature fit the tested 1366 × 768, 1440 × 900, 1710 × 971 and 1920 × 1080 views. The sound engine deliberately drops stale audio after 250 ms. An unusually slow audio startup can leave a first press silent.

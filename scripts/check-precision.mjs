@@ -35,12 +35,13 @@ for (const name of names.length ? names : ['chrome']) {
       await page.addInitScript(()=>{
         // Observe the real synthesis without forwarding any form data.
         window.noteCount=0;
+        window.peaks=[];
         if(!window.AudioBufferSourceNode) return;
         const source=AudioBufferSourceNode.prototype, start=source.start;
         source.start=function(...args){
           const result=start.apply(this,args);
           window.noteCount++;
-          if (!window.firstStrike && this.buffer) {
+          if (this.buffer) {
             const pcm=this.buffer.getChannelData(0);
             let peak=0, position=0;
             for(let i=0;i<pcm.length;i++) {
@@ -48,7 +49,8 @@ for (const name of names.length ? names : ['chrome']) {
             }
             const rate=this.buffer.sampleRate;
             const onset=pcm.findIndex(sample=>Math.abs(sample)>=peak*.1)/rate;
-            window.firstStrike={peak, onset, peakTime:position/rate, duration:this.buffer.duration};
+            window.peaks.push(peak);
+            window.firstStrike??={peak, onset, peakTime:position/rate, duration:this.buffer.duration};
           }
           return result;
         };
@@ -79,8 +81,8 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await get('.rail-switch').getAttribute('aria-pressed'),'true');
         await page.waitForFunction(()=>window.noteCount===1);
         const stroke=await page.evaluate(()=>firstStrike);
-        assert(stroke.peak>.15 && stroke.peak<.18 && stroke.onset>=0 && stroke.onset<.001);
-        assert(stroke.peakTime<.006 && Math.abs(stroke.duration-.112)<.0001);
+        assert(stroke.peak>.17 && stroke.peak<.2 && stroke.onset>=0 && stroke.onset<.001);
+        assert(stroke.peakTime>.005 && stroke.peakTime<.007 && Math.abs(stroke.duration-.064)<.0001);
         await page.waitForTimeout(180);
         await press('[data-theme-set=light]','Enter');
         await page.waitForFunction(()=>window.noteCount===2);
@@ -285,6 +287,26 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await page.evaluate(()=>window.noteCount),3,'silent release');
         await click('.sound-key');
         assert.equal(await page.evaluate(()=>window.noteCount),3,'mute is silent');
+        if(width===1440) {
+          await page.emulateMedia({reducedMotion:'no-preference'});
+          const key=get('.contact-key');
+          await key.hover();
+          await page.waitForTimeout(180);
+          assert.equal(await page.evaluate(()=>window.noteCount),3,'muted hover');
+          await click('.sound-key.rail-switch');
+          await page.waitForTimeout(240);
+          await key.hover();
+          await page.waitForFunction(()=>window.noteCount===5);
+          const hover=await page.evaluate(()=>window.peaks.at(-1));
+          assert(hover>.02 && hover<.04,'quiet hover on brass keys only');
+          await page.mouse.down();
+          assert.equal(await page.evaluate(()=>window.noteCount),6,'hover never suppresses the press');
+          assert(await page.evaluate(()=>window.peaks.at(-1)>.14));
+          await page.mouse.move(2,2);
+          await page.mouse.up();
+          await click('.sound-key.rail-switch');
+          assert.equal(await page.evaluate(()=>window.noteCount),6,'silent drag away and mute');
+        }
         assert.deepEqual(errors,[]);
         console.log('PASS',width,'themes, sound, keyboard, navigation, layers, gallery, filters, console, shoreline, intercepted POSTs',posts.length);
       } finally { await ctx.close(); }
