@@ -83,7 +83,7 @@ export function jabbarStory(project, photos, {image, escape, glyph}) {
   return `<article class="j-story" id="gallery-title" aria-labelledby="project-title">
     <header class="j-cover">
       <div class="j-intro">
-        <a href="work.html" class="return">${glyph(-1)} All projects</a>
+        <a href="projects" class="return">${glyph(-1)} All projects</a>
         <div>
           <p class="j-kicker">Restaurant fit-out &nbsp; / &nbsp; Toronto, ON</p>
           <h1 id="project-title">${escape(project.title)}</h1>

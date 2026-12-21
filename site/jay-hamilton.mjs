@@ -112,7 +112,7 @@ export function hamiltonStory(project,photos,{image,escape,glyph}){
   return `<article class="jh-story" id="gallery-title" aria-labelledby="project-title">
     <header class="jh-hero jh-night" id="jh-top">
       <div class="jh-intro">
-        <a href="work.html" class="return">${glyph(-1)} All projects</a>
+        <a href="projects" class="return">${glyph(-1)} All projects</a>
         <div class="jh-title">
           <p class="jh-index"><i aria-hidden="true"></i> Restaurant fit-out &nbsp; / &nbsp; Ontario</p>
           <h1 id="project-title">${escape(project.title)}</h1>

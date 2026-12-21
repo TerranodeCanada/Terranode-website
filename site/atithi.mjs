@@ -80,7 +80,7 @@ export function atithiStory(project, photos, { image, escape, glyph }) {
   return `<article class="at-story">
   <header class="at-hero">
     <div class="at-hero-top">
-      <a class="return" href="work.html">${glyph(-1)} All projects</a>
+      <a class="return" href="projects">${glyph(-1)} All projects</a>
       <p>Restaurant renovation</p>
     </div>
     <div class="at-hero-copy">

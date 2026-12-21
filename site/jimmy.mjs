@@ -162,7 +162,7 @@ export function jimmyStory(project,photos,{escape,image,glyph}){
 
  return `<article class="jj" id="gallery-title" aria-labelledby="project-title">
  <header class="story-head inset">
-  <div class="story-top"><a href="work.html" class="return">${glyph(-1)} All projects</a><p>Restaurants &nbsp; / &nbsp; Windsor, ON</p></div>
+  <div class="story-top"><a href="projects" class="return">${glyph(-1)} All projects</a><p>Restaurants &nbsp; / &nbsp; Windsor, ON</p></div>
   <div class="jj-title"><h1 id="project-title">Jimmy John’s</h1><div class="jj-opening"><p>Follow the red line.<br>From a stripped interior to the first order.</p><div class="jj-actions">${video()}<a class="jj-quick" href="#chapter-3">${svg('<path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12m9-5-9 5-9-5"/>',19)} Explore in 3D</a></div></div></div>
  </header>
  <div class="jj-cover inset">${view('wide','After &nbsp; / &nbsp; One counter, two sides',90,1,true)}

@@ -100,7 +100,7 @@ export function royalStory(project,photos,{escape,image,glyph}) {
  }
  return `<article class="rr" id="gallery-title" aria-labelledby="project-title">
   <header class="story-head inset">
-   <div class="story-top"><a href="work.html" class="return">${glyph(-1)} All projects</a><p>Kitchen renovation &nbsp; / &nbsp; Ontario</p></div>
+   <div class="story-top"><a href="projects" class="return">${glyph(-1)} All projects</a><p>Kitchen renovation &nbsp; / &nbsp; Ontario</p></div>
    <div class="rr-title"><h1 id="project-title">${escape(project.title)}</h1>
     <div class="rr-opening"><p>Daylight falls across the island from two wide windows. A softer light comes through the stone itself.</p><div class="rr-actions">${video()}<a href="#chapter-3" class="rr-quick">${svg('<path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12m9-5-9 5-9-5"/>',19)} 3D cutaway</a></div></div>
    </div>

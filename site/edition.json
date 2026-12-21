@@ -247,7 +247,7 @@
   {
     "slug": "chicknville-windsor",
     "title": "Chicknville, Windsor",
-    "reference": "Chicknville, Windsor",
+    "reference": "Chick’n Ville",
     "category": "restaurants",
     "kind": "Restaurant fit-out",
     "location": "Windsor, Ontario",
@@ -1245,7 +1245,7 @@
   {
     "slug": "jimmy-johns",
     "title": "Jimmy John’s",
-    "reference": "Jimmy John’s · Windsor",
+    "reference": "Jimmy John’s",
     "category": "restaurants",
     "kind": "Quick service",
     "location": "Windsor, Ontario",
@@ -1712,7 +1712,7 @@
   {
     "slug": "atithi",
     "title": "Atithi",
-    "reference": "Atithi · Scarborough",
+    "reference": "Atithi",
     "category": "restaurants",
     "kind": "Restaurant interior",
     "location": "Scarborough, Ontario",
@@ -2209,7 +2209,7 @@
   {
     "slug": "mr-puffs-london",
     "title": "Mr. Puffs",
-    "reference": "Mr. Puffs, London",
+    "reference": "Mr. Puffs",
     "category": "restaurants",
     "kind": "Restaurant fit-out",
     "location": "London, Ontario",
@@ -3783,6 +3783,7 @@
   },
   {
     "slug": "raju-omlet",
+    "archiveId": "raju-chandelier",
     "title": "Raju Omlet",
     "reference": "Raju Omlet · Etobicoke",
     "category": "restaurants",
@@ -4632,6 +4633,7 @@
   },
   {
     "slug": "jay-etobicoke",
+    "archiveId": "jay-eto-room",
     "title": "Jay Bhavani",
     "reference": "Jay Bhavani · Etobicoke",
     "category": "restaurants",
@@ -4878,8 +4880,8 @@
   },
   {
     "slug": "oshawa-residential-study",
-    "title": "Oshawa residential project",
-    "reference": "Oshawa residential project",
+    "title": "Oshawa residence",
+    "reference": "Oshawa residence",
     "category": "residential",
     "kind": "Residential renovations",
     "location": "Oshawa, Ontario",
@@ -4893,7 +4895,7 @@
     "placement": "archive",
     "rank": 2,
     "seo": {
-      "title": "Oshawa residential project | Residential renovations | Terranode",
+      "title": "Oshawa residence | Residential renovations | Terranode",
       "description": "A black stair rail rises against white panelling in the foyer. The panelling continues into the living room, where a long window faces the trees. Across the kitchen, a covered deck opens onto the lawn.",
       "share": "room-185e266e36a8"
     },
@@ -5174,7 +5176,7 @@
   {
     "slug": "pita-pit-uxbridge",
     "title": "Pita Pit, Uxbridge",
-    "reference": "Pita Pit, Uxbridge",
+    "reference": "Pita Pit",
     "category": "restaurants",
     "kind": "Restaurant fit-out",
     "location": "Uxbridge, Ontario",
@@ -6010,7 +6012,7 @@
   {
     "slug": "jay-bhavani-brampton",
     "title": "Jay Bhavani, Brampton",
-    "reference": "Jay Bhavani, Brampton",
+    "reference": "Jay Bhavani · Brampton",
     "category": "restaurants",
     "kind": "Restaurant fit-out",
     "location": "Brampton, Ontario",
@@ -6273,8 +6275,8 @@
   },
   {
     "slug": "boston-pizza-warden",
-    "title": "Boston Pizza, Warden Avenue",
-    "reference": "Boston Pizza, Warden Avenue",
+    "title": "Boston Pizza",
+    "reference": "Boston Pizza",
     "category": "restaurants",
     "kind": "Commercial interiors",
     "location": "Markham, Ontario",
@@ -6282,14 +6284,14 @@
     "scope": "Interior refit work in the dining room and washrooms of the Markham restaurant.",
     "headline": "Putting the booths",
     "emphasis": "back together.",
-    "narrative": "The work at this Warden Avenue restaurant included a refit of the dining booths. The first interior views show the loose seats and panels. In the later photographs, the upholstered backs divide the tables along the wall.",
+    "narrative": "At Boston Pizza in Markham, we took the booths apart and refitted the seats and upholstered backs. The finished row gives each table a little privacy while leaving the aisle open for service.",
     "franchise": true,
     "coverId": "room-082f7b9126ab",
     "placement": "selected",
     "rank": 2,
     "seo": {
-      "title": "Boston Pizza, Warden Avenue | Commercial interiors | Terranode",
-      "description": "The work at this Warden Avenue restaurant included a refit of the dining booths. The first interior views show the loose seats and panels. In the later photographs, the upholstered backs divide the tables along the wall.",
+      "title": "Boston Pizza | Commercial interiors | Terranode",
+      "description": "At Boston Pizza in Markham, we took the booths apart and refitted the seats and upholstered backs. The finished row gives each table a little privacy while leaving the aisle open for service.",
       "share": "room-082f7b9126ab"
     },
     "photos": [
@@ -6519,8 +6521,9 @@
   },
   {
     "slug": "raju-omlet-kitchener",
+    "archiveId": "web-74ae9aff0378ae7d7e3b2021",
     "title": "Raju Omlet, Kitchener",
-    "reference": "Raju Omlet, Kitchener",
+    "reference": "Raju Omlet · Kitchener",
     "category": "restaurants",
     "kind": "Restaurant fit-out",
     "location": "Kitchener, Ontario",
@@ -7047,7 +7050,7 @@
   {
     "slug": "jay-bhavani-hamilton",
     "title": "Jay Bhavani, Hamilton",
-    "reference": "Jay Bhavani, Hamilton",
+    "reference": "Jay Bhavani · Hamilton",
     "category": "restaurants",
     "kind": "Restaurant fit-out",
     "location": "Hamilton, Ontario",
@@ -7581,7 +7584,7 @@
   {
     "slug": "ande-ka-funda-mississauga",
     "title": "Ande Ka Funda, Mississauga",
-    "reference": "Ande Ka Funda, Mississauga",
+    "reference": "Ande Ka Funda",
     "category": "restaurants",
     "kind": "Restaurant construction",
     "location": "Mississauga, Ontario",
@@ -7737,8 +7740,9 @@
   },
   {
     "slug": "jay-bhavani-kitchener",
+    "archiveId": "room-44733e8af8b4",
     "title": "Jay Bhavani, Kitchener",
-    "reference": "Jay Bhavani, Kitchener",
+    "reference": "Jay Bhavani · Kitchener",
     "category": "restaurants",
     "kind": "Restaurant construction",
     "location": "Kitchener, Ontario",

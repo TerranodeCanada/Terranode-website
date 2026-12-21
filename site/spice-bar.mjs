@@ -105,7 +105,7 @@ export function spiceStory(project, photos, {image, escape, glyph}) {
   return `<article class="sb-story" aria-labelledby="project-title">
     <header class="sb-hero">
       <div class="sb-hero-copy">
-        <a class="return" href="work.html">${glyph(-1)} All projects</a>
+        <a class="return" href="projects">${glyph(-1)} All projects</a>
         <div class="sb-title">
           <p class="sb-label">Restaurant fit-out</p>
           <h1 id="project-title">${escape(project.title)}</h1>

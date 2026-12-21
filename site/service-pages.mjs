@@ -1,3 +1,4 @@
+import { projectPath } from './project-paths.mjs';
 import { services, overview } from './services.mjs';
 import shares from './service-shares.json' with { type: 'json' };
 
@@ -85,7 +86,7 @@ export function renderServicePages(projects, assignments, {read, image, preload,
   const find = (slug,id)=>lookup(projects,slug,id);
   function credit(entry){
     const {project,place}=entry;
-    return `<a class="place-link" href="${project.slug}.html"><span>${esc(place || 'View project')}</span>${arrow}</a>`;
+    return `<a class="place-link" href="${projectPath(project.slug)}"><span>${esc(place || 'View project')}</span>${arrow}</a>`;
   }
   function cta(s) {
     const route = s===overview?'start.html':'start.html?service='+s.id;
@@ -106,7 +107,7 @@ export function renderServicePages(projects, assignments, {read, image, preload,
       const names = [...new Set([s.hero,s.preview,s.card[0],...s.examples.map(r=>r[0])])].map(slug=>slug&&find(slug)?.project.title).filter(Boolean);
       const terms = esc([s.terms,...names,...s.scope.map(r=>r[0])].join(' '));
       return `<section class="service-line" id="${s.anchor}" data-terms="${terms}">
-        ${shot ? `<figure><a class="frame" href="${shot.project.slug}.html">${image(shot.photo,{sizes:i===2?'(max-width:800px) 100vw, 54vw':wideSizes})}</a><figcaption>${credit(shot)}</figcaption></figure>` : ''}
+        ${shot ? `<figure><a class="frame" href="${projectPath(shot.project.slug)}">${image(shot.photo,{sizes:i===2?'(max-width:800px) 100vw, 54vw':wideSizes})}</a><figcaption>${credit(shot)}</figcaption></figure>` : ''}
         <div class="line-body"><p class="label">${number(i)} &nbsp; / &nbsp; ${label}</p>
           <h3>${shot ? split(s.cardTitle) : label}</h3>
           <p>${shot ? s.cardText : s.intro}</p>
@@ -134,7 +135,7 @@ export function renderServicePages(projects, assignments, {read, image, preload,
     <div class="service-stories" id="service-results">${lines}</div>
     <p class="no-match" hidden>Have something else in mind? <a href="start.html">Tell us about your project ${arrow}</a></p></div>
     ${movie}
-    <aside class="library inset"><a href="field-notes.html">Read our Field Notes ${arrow}</a><a href="work.html">View all projects ${arrow}</a></aside>
+    <aside class="library inset"><a href="field-notes.html">Read our Field Notes ${arrow}</a><a href="projects">View all projects ${arrow}</a></aside>
     ${cta(overview)}`;
   }
 
@@ -152,7 +153,7 @@ export function renderServicePages(projects, assignments, {read, image, preload,
       <div class="build-steps">${steps.map(([,name,description],i)=>`<div>
         <h3><span class="ordinal">${number(i)}</span> ${name}</h3><p>${description}</p>
       </div>`).join('\n')}</div>
-      <a class="text-link" href="mr-puffs-london.html">Follow the full build ${arrow}</a></div>
+      <a class="text-link" href="${projectPath('mr-puffs-london')}">Follow the full build ${arrow}</a></div>
       <div class="build-photos">${shots.map((shot,i)=>`<figure class="frame" id="step-photo-${i}"${i!==2?' hidden':''}>${image(shot.photo,{sizes:entrySizes})}</figure>`).join('\n')}</div>
     </section>`;
   }
@@ -161,7 +162,7 @@ export function renderServicePages(projects, assignments, {read, image, preload,
       const entry=find(slug,shot);
       if(!entry) return '';
       return `<article class="evidence">
-        <a href="${slug}.html"><figure class="frame">${image(entry.photo,{sizes:wideSizes})}</figure>
+        <a href="${projectPath(slug)}"><figure class="frame">${image(entry.photo,{sizes:wideSizes})}</figure>
         ${entry.place ? `<small>${esc(entry.place)}</small>` : ''}
         <h3>${headline} ${arrow}</h3></a><p>${copy}</p></article>`;
     }).join('\n');
@@ -191,7 +192,7 @@ export function renderServicePages(projects, assignments, {read, image, preload,
     <section class="faq inset"><div><p class="label mineral">Planning your project</p><h2>Before we <em>start.</em></h2></div><div>
       ${s.questions.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('\n')}
     </div></section>
-    <aside class="library inset">${readMore}${count ? `<a href="work.html?view=gallery&amp;service=${s.id}#work">Browse ${count} related ${count===1?'project':'projects'} ${arrow}</a>`:''}</aside>
+    <aside class="library inset">${readMore}${count ? `<a href="projects?view=gallery&amp;service=${s.id}#work">Browse ${count} related ${count===1?'project':'projects'} ${arrow}</a>`:''}</aside>
     ${cta(s)}`;
   }
   for (const [i,s] of [overview,...services].entries()){

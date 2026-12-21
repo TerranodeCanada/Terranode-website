@@ -1,6 +1,7 @@
 // Optional browser regression check. Start scripts/serve.mjs first, then run
 // with Playwright and a WebGL2-capable Chromium. No production dependency.
 import assert from 'node:assert/strict';
+import { projectPath } from '../site/project-paths.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.SCROLL_BASE_URL || 'http://127.0.0.1:4317/';
@@ -17,9 +18,9 @@ const projects = [
 
 async function checkSlide(page,[key,name,city,poster],still=false) {
   assert.equal(await page.locator('.slide.active').getAttribute('data-counter'),key);
-  assert.equal(await page.locator('.location a:visible').getAttribute('href'),key+'.html');
-  assert.equal(await page.locator('.project-story').getAttribute('href'),key+'.html');
-  assert.equal(await page.locator('.study-copy .project-call').getAttribute('href'),'start.html?call=1&project='+key);
+  assert.equal(await page.locator('.location a:visible').getAttribute('href'),projectPath(key));
+  assert.equal(await page.locator('.project-story').getAttribute('href'),projectPath(key));
+  assert.equal(await page.locator('.study-copy .project-call').getAttribute('href'),'start.html?call=1&project='+projectPath(key));
   assert.ok((await page.locator('.study-copy .label').innerText()).toLowerCase().includes(city.toLowerCase()));
   assert.equal(await page.locator('.model-still').getAttribute('src'),'assets/atelier/'+poster+'.webp');
   await page.locator('.model-still').evaluate(image=>image.decode());

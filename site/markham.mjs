@@ -159,7 +159,7 @@ export function markhamStory(project, photos, {image, escape, glyph}) {
     </div>`;
   const page = `<header class="london-head markham-head inset">
     <div class="london-name"><h1 id="project-title">${escape(project.title)}</h1><em>Ontario</em></div>
-    <a class="return" href="work.html">${glyph(-1)} All projects</a>
+    <a class="return" href="projects">${glyph(-1)} All projects</a>
     ${start('Play the build')}
   </header>
   <div class="inset story london markham" id="gallery-title">

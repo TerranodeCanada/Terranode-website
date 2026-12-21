@@ -3,7 +3,7 @@
   'use strict';
   const entries = {type:'entry.677959212', city:'entry.1343677549', idea:'entry.442279960', timing:'entry.1714427625'};
   const filterFor = (value,choices) => choices.includes(value) ? value : 'all';
-  const pageFor = (id,choices) => choices.find(p=>p.dataset.id === id);
+  const pageFor = (id,choices) => choices.find(p=>p.dataset.id === id || (id && p.dataset.path === id));
   const isValid = field => field.validity.valid && (!field.required || Boolean(field.value.trim()));
   function prepare(data,ref='') {
     for(const [key,fallback] of [[entries.type,'Other / not sure'],[entries.city,'Not provided'],[entries.timing,'Flexible / not sure']]){
@@ -175,9 +175,7 @@
     if(project && ref){
       if(!ref.value) ref.value=project.value;
       const back=$('.back-project');
-      const q=new URLSearchParams();
-      for(const key of ['from','view','slide','at','location','scopeFilter']) if(params.has(key)) q.set(key,params.get(key));
-      back.href=project.dataset.id+'.html'+(q.size?'?'+q:'');
+      back.href=project.dataset.path || project.dataset.id;
       back.textContent='Back to '+project.value;
     }
     const context=$('.service-context');
@@ -279,6 +277,25 @@
     });
     form.noValidate=true;
   }
+  // A single-use handoff keeps the return position in this tab. Bookmarks,
+  // copied links and new tabs always get an independent project address.
+  const visitKey='terranode.projects.visit';
+  function passVisit(event,visit){
+    if(event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+    const target=new URL(event.currentTarget.href);
+    if(target.origin!==location.origin || !visit)return;
+    try{
+      sessionStorage.setItem(visitKey,JSON.stringify({to:target.pathname+target.search, time:Date.now(),visit}));
+    }catch{}
+  }
+  function takeVisit(){
+    try{
+      const pending=JSON.parse(sessionStorage.getItem(visitKey));
+      sessionStorage.removeItem(visitKey);
+      if(pending?.to===location.pathname+location.search && Date.now()-pending.time<60000)return pending.visit;
+    }catch{}
+    return history.state?.visit;
+  }
   function enhance(path){
     const {searchParams:params,hash}=new URL(path,'https://terranode.ca/');
     const button=$('.menu');
@@ -287,8 +304,24 @@
     $('.system').onclick=()=>appearance('system');
     appearance();setPosition();serviceMenu();home(params);viewer();enquiry(params);
     const id=document.body.dataset.page;
-    if(id==='work' || (params.has('from') && $('.return'))){
-      import('./portfolio.js?v=1').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor}))
+    const project=document.body.classList.contains('project');
+    let visit=takeVisit();
+    if((project || id==='start') && params.has('from')){
+      visit={filter:params.get('from'),view:params.get('view'),slide:params.get('slide'),
+        top:params.get('at'),location:params.get('location'),service:params.get('scopeFilter')};
+      for(const key of ['from','view','slide','at','location','scopeFilter'])params.delete(key);
+    }
+    if(project || id==='work' || (id==='start' && visit)){
+      const next=(project || id==='work') ? location.pathname.replace(/\.html$/,'') : location.pathname;
+      remember({visit},next+(params.size?'?'+params:'')+hash);
+    }
+    if(visit && (project || id==='start')){
+      for(const link of all('.further a,.return,.all-work,.back-project,a[href^="start.html?project="]')){
+        link.addEventListener('click',event=>passVisit(event,visit));
+      }
+    }
+    if(id==='work' || (project && visit)){
+      import('./portfolio.js?v=2').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor,visit,passVisit}))
         .catch(error=>{
           console.warn('Using the standard project gallery.',error);
           document.querySelector('.archive-controls')?.setAttribute('hidden','');
@@ -303,7 +336,7 @@
       let url;
       if(['#spaces','#spaces-title','#services','#film-title','#entrance-film'].includes(hash))url='services.html'+(hash==='#services'?'':hash);
       if(id==='index'){
-        if(['#work','#work-title'].includes(hash))url='work.html';
+        if(['#work','#work-title'].includes(hash))url='projects';
         if(['#about','#about-title','#dipesh-name','#manjil-name'].includes(hash))url='about.html'+(hash==='#about-title'?'':hash);
         if(hash==='#welcome-title')url='index.html#approach';
       }

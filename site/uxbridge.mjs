@@ -70,7 +70,7 @@ export function uxbridgeStory(project,photos,{image,escape,glyph}) {
   return `<article class="ux-story" id="gallery-title" aria-labelledby="project-title">
     <header class="ux-cover ux-night" id="ux-top">
       <div class="ux-intro">
-        <a href="work.html" class="return">${glyph(-1)} All projects</a>
+        <a href="projects" class="return">${glyph(-1)} All projects</a>
         <div><p class="ux-label">Restaurant fit-out &nbsp; / &nbsp; Ontario</p>
           <h1 id="project-title">${escape(project.title)}</h1>
           <p class="ux-lede">At Pita Pit, one low wall gives the lunch crowd two paths. Turn left for a seat by the windows. Keep straight to order.</p>

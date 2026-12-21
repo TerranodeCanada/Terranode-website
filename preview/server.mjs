@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { cpSync, createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync, rmSync } from 'node:fs';
 import { basename, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { projectFile } from '../site/project-paths.mjs';
 import { renderCatalog, siteRoot, escape, validSlug } from '../site/render.mjs';
 import { PhotoError, processPhoto, uploadLimit } from './media.mjs';
 import { actionOnProject, clean, createProject, currentRelease, day, draftCatalog, normaliseSubmission, openStore, projectFor,
@@ -370,7 +371,7 @@ export function createPreview({port=4326,dataDirectory,accessCode,clock=()=>new 
         if(draft) {
           requireSession(req);
           const project=projectFor(store.view(),draft[1]);
-          const name=draft[2]||project.slug+'.html';
+          const name=draft[2] ? validSlug(draft[2]) ? draft[2]+'.html' : draft[2] : projectFile(project);
           if(name.startsWith('assets/published/')&&assetName.test(basename(name)))return file(res,req,derivatives,basename(name));
           const pages=renderCatalog(draftCatalog(store.view(),project));
           if(pages.has(name)||name.endsWith('.html')&&existsSync(join(siteRoot,basename(name)))&&name===basename(name)) {

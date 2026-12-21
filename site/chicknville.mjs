@@ -120,7 +120,7 @@ export function chicknvilleStory(project,photos,{image,escape,glyph}) {
   }
   const html=`<header class="london-head cv-head inset">
     <div class="london-name"><h1 id="project-title">${escape(project.title)}</h1><em>${escape(project.location)}</em></div>
-    <a class="return" href="work.html">${glyph(-1)} All projects</a>
+    <a class="return" href="projects">${glyph(-1)} All projects</a>
     ${start('Play the build')}
   </header>
   <div class="inset story london cv" id="gallery-title">

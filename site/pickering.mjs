@@ -135,7 +135,7 @@ export function pickeringStory(project,photos,{escape,image,glyph}) {
  }
  return `<article class="pk" id="gallery-title" aria-labelledby="project-title">
   <header class="story-head inset">
-   <div class="story-top"><a href="work.html" class="return">${glyph(-1)} All projects</a><p>Residential &nbsp; / &nbsp; Pickering, ON</p></div>
+   <div class="story-top"><a href="projects" class="return">${glyph(-1)} All projects</a><p>Residential &nbsp; / &nbsp; Pickering, ON</p></div>
    <div class="pk-title"><h1 id="project-title">${escape(project.title)}</h1>
     <div class="pk-opening"><p>Follow the high windows from the first timber partitions to the kitchen sink.</p><div class="pk-actions">${video()}<a href="#chapter-3" class="pk-quick">${svg('<path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12m9-5-9 5-9-5"/>',19)} 3D cutaway</a></div></div>
    </div>

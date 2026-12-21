@@ -64,7 +64,7 @@ export function windsorStory(project, photos, {image, escape, glyph}) {
   const phaseButtons = phases.map(([id, name, date, iso]) =>
     `<button type="button" aria-controls="phase-${id}" data-phase="${id}">${name}<time datetime="${iso}">${date}</time></button>`);
   return `<header class="inset windsor-head">
-    <div class="story-top"><a href="work.html" class="return">${glyph(-1)} All projects</a><p>${escape(project.kind)} &nbsp; / &nbsp; <span class="season">Aug – Dec </span>2025</p></div>
+    <div class="story-top"><a href="projects" class="return">${glyph(-1)} All projects</a><p>${escape(project.kind)} &nbsp; / &nbsp; <span class="season">Aug – Dec </span>2025</p></div>
     <div class="windsor-title"><h1 id="project-title">${escape(project.title)}</h1><p><em>${escape(project.location)}</em></p></div>
   </header>
   <div class="inset story windsor" id="gallery-title">

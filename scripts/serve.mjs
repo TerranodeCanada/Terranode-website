@@ -21,6 +21,8 @@ const server = createServer(async (request, response) => {
     if (file !== root && !file.startsWith(root + sep)) {
       response.writeHead(403); response.end('Forbidden'); return;
     }
+    // Match the static host's extensionless HTML lookup.
+    if (/^\/[a-z][a-z0-9-]*$/.test(pathname)) file += '.html';
     if ((await stat(file)).isDirectory()) file = resolve(file, 'index.html');
     const content = await readFile(file);
     const headers = { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' };

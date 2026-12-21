@@ -1,6 +1,6 @@
 # Terranode website
 
-The Terranode Inc. design and construction website. Twenty-four pages, local photography, SVG brand assets, HTML, CSS and JavaScript. No framework, installed dependencies, build step, AI APIs or ChatGPT runtime are required.
+The Terranode Inc. design and construction website. Local photography, SVG brand assets, HTML, CSS and JavaScript. No framework, installed dependencies, build step, AI APIs or ChatGPT runtime are required.
 
 The current homepage opens on the full-screen restaurant overlay. See [Website and Workspace release](docs/WORKSPACE-UPGRADE-REVIEW.md) for the Google editor build, private staging, intake and release workflow.
 
@@ -14,24 +14,26 @@ npm start
 
 Open http://127.0.0.1:4317. No dependency installation is needed. The preview server uses Node’s standard library. The deployed website requires only the contents of `dist`.
 
+Project links use short paths like `/projects` and `/boston-pizza`. The host and local server serve the matching `.html` files. The public names and old link redirects are defined in `site/project-paths.mjs`. Keep internal project IDs stable and use `archiveId` to choose a Projects cover from a project’s cleared photography.
+
 ## Files
 
 | Location | Purpose |
 | --- | --- |
 | `dist/index.html` | Homepage, project highlights and introduction |
-| `dist/work.html` | Seven prior team projects with a carousel, filters, gallery and index |
+| `dist/projects.html` | Commercial and residential projects with a carousel, filters, gallery and index |
 | `dist/services.html` | Capabilities, examples and the captioned Markham film |
 | `dist/restaurant-construction.html`, `dist/commercial-interiors.html` | Restaurant and franchise planning |
 | `dist/preconstruction.html`, `dist/project-management.html`, `dist/residential-renovations.html` | Planning, coordination and residential work |
 | `dist/field-notes.html` | Journal index |
 | `dist/restaurant-layout.html`, `dist/comparing-estimates.html`, `dist/franchise-site-walk.html` | Field Notes for prospective clients |
 | `dist/about.html` | Founders and approach |
-| `dist/raju-omlet.html` | Raju Omlet project |
+| `dist/raju-omlet-etobicoke.html` | Raju Omlet Etobicoke project |
 | `dist/royal-rouge.html` | Royal Rouge project |
 | `dist/pickering-basement.html` | Pickering basement project |
 | `dist/atithi.html` | Atithi project |
-| `dist/jay-etobicoke.html` | Jay Bhavani Etobicoke project |
-| `dist/jay-windsor.html` | Jay Bhavani Windsor project |
+| `dist/jay-bhavani-etobicoke.html` | Jay Bhavani Etobicoke project |
+| `dist/jay-bhavani-windsor.html` | Jay Bhavani Windsor project |
 | `dist/jimmy-johns.html` | Jimmy John’s Windsor project |
 | `dist/start.html` | Project enquiry |
 | `dist/change-request.html` | Existing project change request |

@@ -1,5 +1,5 @@
 // Only the Projects page and visits from a filtered collection need the archive.
-export function portfolio(params, { $, all, remember, loadPhoto, filterFor }) {
+export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visit, passVisit }) {
   function group(buttons,select) {
     buttons.forEach((el,i)=>{
       el.addEventListener('click',()=>select(el));
@@ -17,46 +17,34 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor }) {
   const slug=value=>typeof value==='string' && /^[a-z][a-z0-9-]{0,63}$/.test(value) ? value : '';
   const locationValue=value=>typeof value==='string' ? value.slice(0,150) : '';
   const offset=value=>Number.isFinite(Number(value)) ? Math.max(0,Math.min(Math.round(Number(value)),99999)) : 0;
-  function archivePath(group,view,slide,top,place,service){
+  function archivePath({filter,view,location,service,slide}){
     const q=new URLSearchParams();
-    if(group!=='all')q.set('filter',group);
-    q.set('view',view);
-    if(slug(slide))q.set('slide',slide);
-    if(place)q.set('location',place);
+    if(filter!=='all')q.set('filter',filter);
+    if(view!=='gallery' || filter!=='all')q.set('view',view);
+    if(view==='immersive' && slug(slide))q.set('slide',slide);
+    if(location)q.set('location',location);
     if(service)q.set('service',service);
-    if(offset(top))q.set('at',offset(top));
-    return 'work.html'+(q.size?'?'+q:'');
+    return 'projects'+(q.size?'?'+q:'');
   }
   const matches=(p,group,place,service)=>(group==='all' || p.category===group || group==='franchise'&&p.franchise)
     && (!place || p.location===place) && (!service || p.services.includes(service));
   const back=$('.return');
-  if(back && params.has('from')){
-    const from=slug(params.get('from'))||'all', view=mode(params.get('view'));
-    const place=locationValue(params.get('location')), service=slug(params.get('scopeFilter'));
-    const slide=slug(params.get('slide')), top=offset(params.get('at'));
-    const q=new URLSearchParams({from,view});
-    if(slide)q.set('slide',slide);
-    if(top)q.set('at',top);
-    if(place)q.set('location',place);
-    if(service)q.set('scopeFilter',service);
-    const backPath=archivePath(from,view,slide,top,place,service);
+  if(back && visit){
+    const from=slug(visit.filter)||'all', view=mode(visit.view);
+    const place=locationValue(visit.location), service=slug(visit.service);
+    const backPath=archivePath({filter:from,view,slide:visit.slide,location:place,service});
     for(const a of [back,$('.all-work')].filter(Boolean))a.href=backPath;
-    function carry(a){
-      const url=new URL(a.href);
-      for(const [key,value] of q)url.searchParams.set(key,value);
-      a.href=url.pathname+url.search+url.hash;
-    }
-    all('.further a[href], a[href^="start.html?project="]').forEach(carry);
     if(from!=='all' || place || service){
       const previous=$('[data-project-direction=previous]'),next=$('[data-project-direction=next]');
-      previous.hidden=next.hidden=true;
+      if(!previous || !next)return;
       // The cached index contains only the public project fields needed for navigation.
-      fetch('portfolio-index.json').then(response=>response.ok?response.json():[]).then(rows=>{
+      fetch('portfolio-index.json?v=2').then(response=>response.ok?response.json():[]).then(rows=>{
         const filtered=rows.filter(p=>matches(p,from,place,service));
         const i=filtered.findIndex(p=>p.slug===document.body.dataset.page);
         if(i<0)return;
+        previous.hidden=next.hidden=true;
         const update=(a,p)=>{
-          a.href=p.slug+'.html';carry(a);a.querySelector('span').textContent=p.reference;
+          a.href=p.path;a.querySelector('span').textContent=p.reference;
           const thumbnail=a.querySelector('img');
           thumbnail.hidden=!p.cover;
           if(p.cover)thumbnail.src=p.cover;
@@ -69,7 +57,6 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor }) {
         if(related){
           const path=new URL(related.href).pathname.split('/').at(-1);
           if([previous,next].some(a=>!a.hidden && new URL(a.href).pathname.endsWith('/'+path)))related.hidden=true;
-          else if(!filtered.some(p=>p.slug+'.html'===path))related.href=path;
         }
       }).catch(()=>{});
     }
@@ -80,21 +67,19 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor }) {
   const filters=all('[data-filter]'), views=all('[data-view]'), pad=n=>String(n).padStart(2,'0');
   const placeField=$('#archive-location'), serviceField=$('#archive-service');
   const supported=(field,value)=>field && Array.from(field.options).some(o=>o.value===value) ? value : '';
-  let filter=filterFor(params.get('filter'),filters.map(b=>b.dataset.filter));
-  let view=mode(params.get('view'));
-  let place=supported(placeField,params.get('location')), service=supported(serviceField,params.get('service'));
-  let active=plates.findIndex(el=>el.dataset.key===params.get('slide'));
+  let filter=filterFor(visit?.filter ?? params.get('filter'),filters.map(b=>b.dataset.filter));
+  let view=mode(visit?.view ?? params.get('view'));
+  let place=supported(placeField,visit?.location ?? params.get('location')), service=supported(serviceField,visit?.service ?? params.get('service'));
+  const initial=visit?.slide || params.get('slide');
+  let active=plates.findIndex(el=>el.dataset.key===initial || el.querySelector('a').getAttribute('href')===initial);
   let subset=[];
   if(params.has('slide') && !params.has('view') && !place && !service && filter==='all')view='immersive';
-  const key=()=>plates[active]?.dataset.key||'';
-  const state=()=>({filter,view,slide:key(),location:place,service});
-  const makeLink=(el,top=0)=>{
-    const base=el.getAttribute('href').split('?')[0];
-    const q=new URLSearchParams({from:filter,view,slide:base.replace('.html',''),at:offset(top)});
-    if(place)q.set('location',place);
-    if(service)q.set('scopeFilter',service);
-    el.href=base+'?'+q;
-  };
+  const state=(top=0)=>({filter,view,slide:plates[active]?.querySelector('a').getAttribute('href')||'',location:place,service,top});
+  function save(top=0){
+    const visit=state(top);
+    remember({visit},archivePath(visit));
+    return visit;
+  }
   const empty=$('#archive-empty');
   if(!screen){
     empty.hidden=false;empty.querySelector('p').textContent='There are no published projects to browse.';
@@ -133,13 +118,12 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor }) {
     pick.setAttribute('aria-pressed','true');
     if(view==='immersive'){
       displayPlate(active);
-      makeLink(plates[active].querySelector('a'));
       if(strip.scrollWidth>strip.clientWidth)strip.scrollLeft+=pick.getBoundingClientRect().left-strip.getBoundingClientRect().left-(strip.clientWidth-pick.offsetWidth)/2;
       $('.readout').textContent=pad(pos+1)+' / '+pad(subset.length);
       $('.track').style.setProperty('--fraction',(pos+1)/subset.length);
       $('#reel-status').textContent=pick.getAttribute('aria-label')+', '+(pos+1)+' of '+subset.length;
     }
-    if(change)remember({...state(),top:0},archivePath(filter,view,key(),0,place,service));
+    if(change)save();
   }
   const advance=delta=>select(subset[(subset.indexOf(active)+delta+subset.length)%subset.length]);
   function render(change=false){
@@ -157,7 +141,6 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor }) {
       if(show){
         subset.push(i);
         totals[card.dataset.group==='residential'?'residential':'commercial']++;
-        makeLink(card.querySelector('a'));
       }
     });
     headings.forEach(heading=>{
@@ -174,7 +157,7 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor }) {
     $('.archive-toggle').textContent='Browse '+subset.length+' '+(subset.length===1?'project':'projects');
     all('[data-move]').forEach(button=>button.disabled=subset.length<2);
     if(subset.length)select(active,change);
-    else if(change)remember({...state(),top:0},archivePath(filter,view,'',0,place,service));
+    else if(change)save();
   }
   render();
   const goSection=destination=>{
@@ -226,13 +209,14 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor }) {
     const dx=e.clientX-start[0],dy=e.clientY-start[1];release();
     if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2)advance(dx>0?-1:1);
   });
-  for(const a of all('.plate a,.work-grid .card a:not(.study-link)'))a.addEventListener('click',()=>{
+  for(const a of all('.plate a,.work-grid .card a:not(.study-link)'))a.addEventListener('click',event=>{
     const y=Math.round(scrollY);if(a.closest('.plate'))view='immersive';
     else if(view==='immersive')view='gallery';
     if(a.closest('.card'))active=cards.indexOf(a.closest('.card'));
-    makeLink(a,y);remember({...state(),top:y},archivePath(filter,view,key(),y,place,service));
+    passVisit(event,save(y));
   });
-  const top=offset(params.get('at'));
+  const top=offset(visit?.top ?? params.get('at'));
+  if(params.has('at') || params.has('slide'))save(top);
   if(top>0&&top<1e5)requestAnimationFrame(()=>window.scrollTo(0,top));
 
 }

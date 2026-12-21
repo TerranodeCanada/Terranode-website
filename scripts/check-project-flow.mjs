@@ -26,13 +26,45 @@ async function check(viewport) {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width,path+' overflow');
   };
   const archive=async()=>{
-    await go('work.html');
-    await page.waitForSelector('.work-grid .card a[href*="from=all"]');
+    await go('projects');
+    await page.waitForFunction(()=>document.querySelector('.reel').hidden);
+    assert.ok(await $('.work-grid .card > a:first-child, .plate a').evaluateAll(links=>links.every(a=>/^[a-z0-9-]+$/.test(a.getAttribute('href')))));
   };
   const listed=async expected=>assert.deepEqual(
     await $('.work-grid .card:visible').evaluateAll(rows=>rows.map(s=>s.dataset.key)),expected.map(p=>p.slug));
   await archive();
   await listed(businesses.concat(homes));
+
+  // A project URL is safe to copy regardless of how the collection was filtered.
+  await $('[data-filter=franchise]').click();
+  await $('[data-view=list]').click();
+  const boston=$('.card a[href="boston-pizza"]');
+  await boston.evaluate(a=>a.scrollIntoView({block:'center',behavior:'instant'}));
+  const y=await page.evaluate(()=>scrollY);
+  await boston.click();
+  await page.waitForURL(base+'boston-pizza');
+  assert.equal(await $('#project-title').innerText(),'Boston Pizza');
+  await $('.return[href*="filter=franchise"]').waitFor();
+  await page.reload();
+  await $('.return[href*="filter=franchise"]').waitFor();
+  assert.equal(page.url(),base+'boston-pizza');
+  await $('.return').click();
+  await page.waitForSelector('.work-grid.list');
+  assert.equal(await $('[data-filter=franchise]').getAttribute('aria-pressed'),'true');
+  await page.waitForFunction(y=>Math.abs(scrollY-y)<12,y);
+  await page.goto(base+'boston-pizza-warden.html?from=all&view=gallery&at=440&slide=boston-pizza-warden#scope-title');
+  await page.waitForURL(base+'boston-pizza#scope-title');
+  await $('.return').click();
+  await page.waitForFunction(()=>Math.abs(scrollY-440)<10);
+  assert.equal(page.url(),base+'projects');
+  await go('start.html?project=boston-pizza-warden');
+  assert.equal(await $('#reference').inputValue(),'Boston Pizza');
+  assert.equal(await $('.back-project').getAttribute('href'),'boston-pizza');
+  await go('start.html?project=boston-pizza');
+  assert.equal(await $('#reference').inputValue(),'Boston Pizza');
+  console.log('PASS',viewport.width,'clean project paths, saved list position, old bookmarks, chapters and form references');
+
+  await archive();
   await $('[data-view=list]').click();
   await listed(businesses.concat(homes));
   await $('[data-filter=residential]').click();

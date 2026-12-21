@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { publicEdition, cover, homePhoto, photoList, escape } from '../site/render.mjs';
+import { projectPath, projectFile, oldAddresses } from '../site/project-paths.mjs';
+import { publicEdition, archiveCover, cover, homePhoto, photoList, escape } from '../site/render.mjs';
 import { studies } from '../dist/counter-studies.js';
 import { planting, strips, finCount, lengths } from '../dist/brampton-plan.js';
 import { spiceLayout } from '../dist/spice-views.js';
@@ -23,11 +24,19 @@ const entryPages = readdirSync(dist).filter(f => f.endsWith('.html'));
 if (!edition || entryPages.includes(retired)) {
   const redirect = readFileSync(resolve(dist,retired), 'utf8');
   assert.match(redirect, /<meta name="robots" content="noindex, follow">/);
-  assert.match(redirect, /<meta http-equiv="refresh" content="0;url=work\.html\?filter=residential">/);
-  assert.ok(redirect.includes('href="work.html?filter=residential"'));
+  assert.match(redirect, /<meta http-equiv="refresh" content="0;url=projects\?filter=residential">/);
+  assert.ok(redirect.includes('href="projects?filter=residential"'));
   assert.doesNotMatch(redirect, /<img|<script|<video|data-shot|catalog:project-gallery/i);
 }
-const files = entryPages.filter(file=>file!==retired);
+const aliases=oldAddresses(catalogSeed);
+for (const [file,path] of aliases) {
+  const old=readFileSync(resolve(dist,file),'utf8');
+  assert.ok(old.includes('location.replace("'+path+'"+location.search+location.hash)'),file+' preserves bookmarks');
+  assert.ok(old.includes('href="'+path+'"') && old.includes('content="0;url='+path+'"'),file+' no-script fallback');
+  assert.ok(old.includes('content="noindex, follow"'));
+  assert.ok(existsSync(resolve(dist,path+'.html')) && !aliases.has(path+'.html'),file+' direct destination');
+}
+const files = entryPages.filter(file=>file!==retired && !aliases.has(file));
 const pages = Object.fromEntries(files.map(f => [f, readFileSync(resolve(dist, f), 'utf8')]));
 for (const html of Object.values(pages)) assert.ok(!html.includes(retired),'No public links to the retired page');
 const idsFor = html => [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
@@ -35,13 +44,16 @@ const manifestPath = resolve(root, '.openai/hosting.json');
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : null;
 const sources = JSON.parse(readFileSync(resolve(root, 'project-sources.json'), 'utf8'));
 if (manifest) assert.equal(manifest.static.directory, 'dist');
-const projectPages = catalogSeed.map(project=>project.slug+'.html');
+const projectPages = catalogSeed.map(projectFile);
+const prettyFiles=new Set(['projects.html',...projectPages]);
+const publicPath=file=>file==='index.html'?'':prettyFiles.has(file)?file.slice(0,-5):file;
+assert.equal(prettyFiles.size,1+catalogSeed.length,'Distinct project addresses');
 assert.equal(files.length, 17+projectPages.length, 'Shared site pages and current construction projects');
 for (const html of Object.values(pages)) assert.ok(!/chatgpt|openai|siwc/i.test(html), 'Pages have no ChatGPT runtime requirement');
 const shareImage = 'terranode-a-square-of-sun-bb1f2f22.jpg';
 const shareAlt = 'A stone entrance shaped like the Terranode T frames a terracotta square and sunlit sandstone stairs.';
 assert.ok(createHash('sha256').update(readFileSync(resolve(dist, shareImage))).digest('hex').startsWith('bb1f2f2205144178'));
-const navOrder = ['index.html','work.html','services.html','restaurant-construction.html','commercial-interiors.html','preconstruction.html','project-management.html','residential-renovations.html','field-notes.html','about.html','team.html','start.html'];
+const navOrder = ['index.html','projects','services.html','restaurant-construction.html','commercial-interiors.html','preconstruction.html','project-management.html','residential-renovations.html','field-notes.html','about.html','team.html','start.html'];
 const descriptions = new Set();
 const titles = new Set();
 const photos = new Set();
@@ -52,7 +64,7 @@ for (const [file, html] of Object.entries(pages)) {
   assert.doesNotMatch(menuPhoto, /Atithi|Scarborough|rooms\/tile-/, file+' no previous project caption in Services');
   assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),navOrder, file+' navigation');
   assert.ok(html.includes('data-mode="release"') && !/data-test|test-receipt|fail-test|method="dialog"|[?&]test=/i.test(html), file+' production only');
-  const project = catalogSeed.find(item => item.slug + '.html' === file);
+  const project = catalogSeed.find(item => projectFile(item) === file);
   const picture = project?.photos.find(item => item.state==='cleared' && item.id === project.seo.share)
     || project?.photos.find(item=>item.id===project.coverId);
   const service = [overview,...serviceList].find(entry=>file===entry.id+'.html');
@@ -76,7 +88,7 @@ for (const [file, html] of Object.entries(pages)) {
   assert.equal((html.match(/src="measurement\.js/g)||[]).length,file==='team.html'?0:1);
   descriptions.add(html.match(/<meta name="description" content="([^"]+)"/)?.[1]);
   for(const [,img] of html.matchAll(/data-shot="([\w-]+)"/g))photos.add(img);
-  const canonical = `https://terranode.ca/${file === 'index.html' ? '' : file}`;
+  const canonical = `https://terranode.ca/${publicPath(file)}`;
   assert.equal((html.match(/rel="canonical"/g) || []).length, 1, `${file}: one canonical URL`);
   assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`), `${file}: canonical URL`);
   assert.equal((html.match(/<meta name="description"/g) || []).length, 1, `${file}: one search description`);
@@ -103,7 +115,10 @@ for (const [file, html] of Object.entries(pages)) {
       continue;
     }
     const parsed = new URL(url, 'https://terranode.ca/' + file);
-    const asset = decodeURIComponent(parsed.pathname.slice(1));
+    const path = decodeURIComponent(parsed.pathname.slice(1));
+    const asset = prettyFiles.has(path+'.html') ? path+'.html' : path;
+    assert.ok(!aliases.has(asset),file+' linked to legacy route '+url);
+    if(prettyFiles.has(asset) && !url.startsWith('#'))assert.equal(path,publicPath(asset),file+' links directly to '+asset);
     const fragment = parsed.hash.slice(1);
     if (asset) assert.ok(existsSync(resolve(dist, asset)), `${file}: missing asset ${url}`);
     if (fragment) assert.ok(idsFor(pages[asset || file]).includes(fragment), `${file}: missing anchor ${url}`);
@@ -157,7 +172,7 @@ for (const [file, html] of Object.entries(pages)) {
 const sitemap = readFileSync(resolve(dist, 'sitemap.xml'), 'utf8');
 const indexedPages = files.filter(file => !['change-request.html', 'team.html'].includes(file));
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-assert.deepEqual(sitemapUrls.sort(), indexedPages.map(file => `https://terranode.ca/${file === 'index.html' ? '' : file}`).sort(), 'Sitemap lists exactly the public indexable pages');
+assert.deepEqual(sitemapUrls.sort(), indexedPages.map(file => `https://terranode.ca/${publicPath(file)}`).sort(), 'Sitemap lists exactly the public indexable pages');
 const robots = readFileSync(resolve(dist, 'robots.txt'), 'utf8');
 assert.ok(robots.includes('Sitemap: https://terranode.ca/sitemap.xml'), 'Robots file points to sitemap');
 assert.ok(!robots.includes('Disallow: /team.html'), 'Crawler can read the team gateway noindex directive');
@@ -231,7 +246,7 @@ const homepage = pages['index.html'];
 // in the lighting sequence. Atithi keeps one gallery entry per photograph and
 // revisits selected images in the hero, construction sequence and room studies.
 for (const [file,html] of Object.entries(pages)) {
-  if (file==='work.html') continue;
+  if (file==='projects.html') continue;
   const shots=Array.from(html.matchAll(/data-shot="([^"]+)"/g),m=>m[1]);
   if (file==='markham-home-renovation.html') {
     const id=cover(catalogSeed.find(p=>p.slug==='markham-home-renovation')).id;
@@ -249,11 +264,11 @@ for (const [file,html] of Object.entries(pages)) {
 }
 const homeSections = [...homepage.matchAll(/<!-- catalog:home-[^>]*-->([\s\S]*?)<!-- \/catalog:home-/g)].map(match=>match[1]);
 for (const p of catalogSeed) {
-  assert.ok(homeSections.filter(html=>html.includes('href="'+p.slug+'.html"')).length<=1,p.slug+' repeated on homepage');
+  assert.ok(homeSections.filter(html=>html.includes('href="'+projectPath(p.slug)+'"')).length<=1,p.slug+' repeated on homepage');
 }
 const services = pages['services.html'];
 const about = pages['about.html'];
-const work = pages['work.html'];
+const work = pages['projects.html'];
 const opening = homepage.match(/<section class="hero"[\s\S]*?<\/section>/)?.[0] || '';
 const illustrated = catalogSeed.filter(cover);
 if(illustrated.length) {
@@ -277,7 +292,7 @@ if(illustrated.length) {
   assert.ok(homepage.includes('Design and construction in Ontario'));
   assert.equal(opening,'');
 }
-assert.ok(homepage.includes('href="work.html"'));
+assert.ok(homepage.includes('href="projects"'));
 const filmTag = services.match(/<video\s[^>]+>/)?.[0] ?? '';
 assert.ok(filmTag.includes('preload="none"') && filmTag.includes('controls') && filmTag.includes('playsinline'), 'Deliberate movie playback');
 assert.ok(!filmTag.includes('autoplay'));
@@ -306,12 +321,27 @@ const homes = catalogSeed.filter(p=>p.category==='residential');
 const order = commercial.concat(homes).map(p=>p.slug);
 const keys = (html,pattern) => Array.from(html.matchAll(pattern),m=>m[1]);
 assert.deepEqual(serviceIndex.map(p=>p.slug), order);
+assert.deepEqual(serviceIndex.map(p=>p.path),order.map(projectPath));
+for(const project of catalogSeed) {
+  const shot = archiveCover(project);
+  const pieces = work.split('data-key="'+project.slug+'"').slice(1).map(part=>part.split('</article>')[0]);
+  assert.equal(pieces.length,2,project.slug+' plate and card');
+  for(const item of pieces){
+    assert.ok(item.includes('href="'+projectPath(project.slug)+'"'),project.slug+' shareable link');
+    if (shot) assert.ok(item.includes('data-shot="'+shot.id+'"'),project.slug+' archive photo');
+  }
+  if(shot)assert.ok(shot.variants.some(v=>v.file===serviceIndex.find(item=>item.slug===project.slug).cover));
+}
+if (pages['boston-pizza.html']) {
+  assert.match(pages['boston-pizza.html'],/<h1 id="project-title">Boston Pizza<\/h1>/);
+  assert.doesNotMatch(work+pages['boston-pizza.html'],/Warden Avenue/);
+}
 assert.deepEqual(keys(work,/<article class="plate[^"]*" data-key="([^"]+)"/g), order);
 assert.deepEqual(keys(work,/<article class="card" data-key="([^"]+)"/g), order);
 assert.deepEqual(keys(pages['start.html'],/<option [^>]*data-id="([^"]+)"/g), order);
 const workGraph=JSON.parse(work.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
 const list=workGraph['@graph'].find(n=>n.mainEntity?.['@type']==='ItemList')?.mainEntity;
-assert.deepEqual(list.itemListElement.map(p=>p.url),order.map(key=>'https://terranode.ca/'+key+'.html'));
+assert.deepEqual(list.itemListElement.map(p=>p.url),order.map(key=>'https://terranode.ca/'+projectPath(key)));
 const selectedKeys=keys(homepage,/<article class="card" data-key="([^"]+)"/g);
 assert.deepEqual(selectedKeys, selectedKeys.filter(key=>commercial.some(p=>p.slug===key)).concat(selectedKeys.filter(key=>homes.some(p=>p.slug===key))));
 if(commercial.length&&homes.length){
@@ -357,8 +387,8 @@ for (const v of ['list','gallery','immersive']) assert.ok(work.includes('data-vi
 assert.ok(work.includes('data-filter="all"'));
 for (const page of projectPages) {
   const site=pages[page];
-  const record=catalogSeed.find(p=>p.slug+'.html'===page);
-  assert.ok(work.includes('href="'+page+'"') && site.includes('<p class="label">Project scope</p>'));
+  const record=catalogSeed.find(p=>projectFile(p)===page);
+  assert.ok(work.includes('href="'+publicPath(page)+'"') && site.includes('<p class="label">Project scope</p>'));
   for (const [,text] of site.matchAll(/<span data-caption>(.*?)<\/span>/g)) {
     assert.equal(text, escape(record.location?.trim() || ''), page + ' location label');
   }
@@ -545,7 +575,7 @@ for (const page of projectPages) {
     for(const file of ['royal-rouge.js','royal-rouge-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
   }
   if (record.storyLayout==='jayWindsor') {
-    assert.equal(page,'jay-windsor.html');
+    assert.equal(page,'jay-bhavani-windsor.html');
     const shots=photoList(record), clips=shots.filter(p=>p.video);
     assert.equal(shots.length-clips.length,16);
     assert.deepEqual(clips.map(p=>[p.view,p.video.seconds]),[['hood',6],['floor',6],['pan',8],['walk',8]]);
@@ -569,10 +599,10 @@ for (const page of projectPages) {
   }
   if (record.storyLayout==='chicknville') {
     const views=photoList(record), keys=views.map(item=>item.view);
-    assert.equal(page,'chicknville-windsor.html');
+    assert.equal(page,'chicknville.html');
     const card=work.split('<article class="card" data-key="chicknville-windsor"')[1]?.split('</article>')[0];
     assert.ok(card?.includes('<h3>'+escape(record.title)+'</h3>'));
-    assert.ok(card.includes('href="chicknville-windsor.html"'));
+    assert.ok(card.includes('href="chicknville"'));
     assert.ok(card.includes('class="view-link">15 photos · 3 videos · 3D model '));
     assert.ok(site.includes('class="cv-trigger"'));
     assert.deepEqual(keys.slice(0,3),['empty','fitting','room']);
@@ -598,7 +628,7 @@ for (const page of projectPages) {
     for(const file of ['chicknville.js','chicknville-model.js'])execFileSync(process.execPath,['--check',resolve(dist,file)]);
   }
   if (record.storyLayout==='london') {
-    assert.equal(page, 'mr-puffs-london.html');
+    assert.equal(page, 'mr-puffs.html');
     const photos = photoList(record);
     const scenes = [...site.matchAll(/data-scenes="([^"]+)"/g)].map(m => m[1].split(' '));
     assert.equal(scenes.length, 7);
@@ -686,7 +716,7 @@ for (const page of projectPages) {
     assert.deepEqual([...site.matchAll(/data-stage="([^"]+)"/g)].map(m=>m[1]),sequence.map(p=>escape(p.chapter)),page+' viewer chapters');
   }
 }
-for (const p of catalogSeed) assert.ok(pages[p.slug+'.html'].includes('<h1 id="project-title">'+escape(p.title)+'</h1>'), `${p.slug}: named project page`);
+for (const p of catalogSeed) assert.ok(pages[projectFile(p)].includes('<h1 id="project-title">'+escape(p.title)+'</h1>'), `${p.slug}: named project page`);
 for (const image of sources.images) {
   // The public Studio package retains only images selected by the approved edition or used
   // elsewhere on the current site. The original V4 checkout includes its historical variants.
@@ -733,7 +763,7 @@ assert.equal((work.match(/data-pick="/g)||[]).length, projectPages.length);
 for (const page of indexedPages) {
  const data=JSON.parse(pages[page].match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
  const node=data['@graph'].find(n=>n['@id']?.endsWith('#page'));
- assert.equal(node.url, page==='index.html'?'https://terranode.ca/':'https://terranode.ca/'+page);
+ assert.equal(node.url, 'https://terranode.ca/'+publicPath(page));
  if(node.mainEntity?.['@type']==='Service'){
    assert.ok(pages[page].includes('start.html?service='+page.slice(0,-5)));
    assert.ok(runtime.includes(page.slice(0,-5)));

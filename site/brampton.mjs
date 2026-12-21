@@ -98,7 +98,7 @@ export function bramptonStory(project,photos,{image,escape,glyph}){
   return `<article class="br-story" id="gallery-title" aria-labelledby="project-title">
     <header class="br-hero br-dark" id="br-top">
       <div class="br-title">
-        <a href="work.html" class="return">${glyph(-1)} All projects</a>
+        <a href="projects" class="return">${glyph(-1)} All projects</a>
         <div class="br-deck">
           <p class="br-kicker"><i aria-hidden="true"></i> Restaurant fit-out &nbsp; / &nbsp; 2025</p>
           <h1 id="project-title">${escape(project.title)}</h1>

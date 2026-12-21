@@ -105,7 +105,7 @@ export function jayStory(project,photos,{escape,image,glyph}) {
  }
  return `<article class="jb" id="gallery-title" aria-labelledby="project-title">
   <header class="story-head inset">
-   <div class="story-top"><a href="work.html" class="return">${glyph(-1)} All projects</a><p>Restaurant fit-out &nbsp; / &nbsp; Windsor, Ontario</p></div>
+   <div class="story-top"><a href="projects" class="return">${glyph(-1)} All projects</a><p>Restaurant fit-out &nbsp; / &nbsp; Windsor, Ontario</p></div>
    <div class="jb-title"><h1 id="project-title">${escape(project.title)}</h1>
     <div class="jb-opening"><p>Two waves of blue and yellow hang above the tables. The work began underfoot.</p><div class="jb-actions">${video()}<a href="#chapter-4" class="jb-quick">${svg('<path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12m9-5-9 5-9-5"/>',19)} 3D cutaway</a></div></div>
    </div>

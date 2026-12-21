@@ -42,7 +42,7 @@ export function londonStory(project, photos, {image, escape, glyph}) {
     `<button type="button" data-scenes="${shots.join(' ')}" data-period="${date}" data-phase="${phase}" data-title="${name}" aria-label="${i+1}. ${labels[i]}, ${date}"><span>${labels[i]}</span></button>`);
   const content = `<header class="london-head inset">
     <div class="london-name"><h1 id="project-title">${escape(project.title)}</h1><em>${escape(project.location)}</em></div>
-    <a class="return" href="work.html">${glyph(-1)} All projects</a>
+    <a class="return" href="projects">${glyph(-1)} All projects</a>
     ${startButton('Play the build')}
   </header>
   <div class="inset story london" id="gallery-title">

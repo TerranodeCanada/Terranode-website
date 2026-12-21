@@ -86,7 +86,7 @@ export function rajuStory(project, photos, {image,escape,glyph}) {
         <a class="ro-lamp-target" data-enter-light href="#light-studio" aria-label="Enter the 3D walkthrough through the chandelier" title="Follow the chandelier into 3D"><span aria-hidden="true">3D ↗</span></a>
       </div>
       <div class="ro-cover-copy">
-        <a class="return" href="work.html">${glyph(-1)} All projects</a>
+        <a class="return" href="projects">${glyph(-1)} All projects</a>
         <div><p class="ro-kicker">Restaurant fit-out · Etobicoke, Ontario</p><h1 id="project-title">${escape(project.title)}</h1>
           <p class="ro-deck">A chandelier over a tree. A ribbon of yellow seating. Across the room, light falls in slender lines through a timber counter.</p>
           <div class="ro-cover-actions"><a class="ro-primary" data-enter-light href="#light-studio">Follow the lights in 3D <span aria-hidden="true">↗</span></a>

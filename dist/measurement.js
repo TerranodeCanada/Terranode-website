@@ -31,7 +31,8 @@
     loaded=true;
     window.dataLayer=window.dataLayer||[];
     window['ga-disable-'+id]=false;
-    const path=page==='index'?'/':'/'+page+'.html';
+    const canonical=document.querySelector('link[rel=canonical]')?.href;
+    const path=canonical ? new URL(canonical).pathname : page==='index'?'/':'/'+page+'.html';
     let referrer='';
     try { const u=new URL(document.referrer); if(/^https?:$/.test(u.protocol)) referrer=u.origin+'/'; } catch {}
     tag('consent','default',{ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied', analytics_storage:'granted'});

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { projectPath, projectFile, oldAddresses, redirectPage } from './project-paths.mjs';
 import { studies } from '../dist/counter-studies.js';
 import { windsorStory } from './windsor.mjs';
 import { serviceAssignments, renderServicePages } from './service-pages.mjs';
@@ -51,7 +52,7 @@ export const validSlug = value => typeof value === 'string' && /^[a-z][a-z0-9]*(
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 const canonical = 'https://terranode.ca/';
-const projectUrl = project => project.slug + '.html';
+const projectUrl = project => projectPath(project.slug);
 const src = (photo, width) => photo.variants.find(variant => variant.width >= width) ?? photo.variants.at(-1);
 export const cover = project => project?.photos.find(photo => photo.id === project.coverId && photo.state === 'cleared');
 const isPublishedPhoto = photo => photo.state === 'cleared' && photo.variants?.length > 0;
@@ -64,10 +65,20 @@ const categoryLabel = key => ({
 // Keep editorial order within each collection, including future Studio releases.
 const sector = p => p.category === 'residential' ? 'residential' : 'commercial';
 const commercialFirst = (a,b) => Number(sector(a)==='residential') - Number(sector(b)==='residential');
-const thumbnail = project => cover(project) ? src(cover(project),160).file : '';
+// Keep the archive's composition independent of the home carousel and the
+// opening frame of a build sequence. A replacement must belong to this story.
+export const archiveCover = project => (project.archiveId && photoList(project).find(p=>p.id===project.archiveId && !p.video)) || cover(project);
+const thumbnail = project => {
+  const image = archiveCover(project);
+  return image ? src(image,160).file : '';
+};
+const projectName = project => {
+  const city = project.location?.split(',')[0];
+  return city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
+};
 const projectType = project => [project.kind, project.location].filter(Boolean).map(escape).join(' &nbsp; / &nbsp; ');
 const projectFacet = (project, services=[]) => ({
-  slug:project.slug, reference:project.reference, category:project.category, franchise:project.franchise,
+  slug:project.slug, path:projectUrl(project), reference:project.reference, category:project.category, franchise:project.franchise,
   location:project.location, services:services.map(s=>s.id), cover:thumbnail(project)
 });
 // Only a verified location belongs on a project photo. Never substitute alt text.
@@ -152,8 +163,8 @@ function counterStudy(key, hidden) {
     <p class="label">${escape(info.name)} &nbsp; / &nbsp; ${escape(info.city)}, ON</p>
     <h2 id="detail-title">${escape(info.title[0])}<br><em>${escape(info.title[1])}</em></h2>
     <p>${escape(info.copy)}</p>
-    <a class="text-link project-story" href="${key}.html">Follow the build ↗</a>
-    <a class="text-link project-call" href="start.html?call=1&amp;project=${key}">Request a call</a>
+    <a class="text-link project-story" href="${projectPath(key)}">Follow the build ↗</a>
+    <a class="text-link project-call" href="start.html?call=1&amp;project=${projectPath(key)}">Request a call</a>
   </div>
 </section>`;
 }
@@ -167,9 +178,9 @@ function featureMedia(views) {
     videos + (videos === 1 ? ' video' : ' videos') + ' · 3D model';
 }
 
-function projectCard(project, artworkSizes, services = [], onHome = false) {
-  const picture = onHome ? homePhoto(project) : cover(project);
-  const art = picture ? image(picture, {sizes: artworkSizes}) : `<p class="card-summary">${escape(project.narrative)}</p>`;
+function projectCard(project, artworkSizes, services = [], { onHome = false, wide = false, priority = false } = {}) {
+  const picture = onHome ? homePhoto(project) : archiveCover(project);
+  const art = picture ? image(picture, {sizes: artworkSizes, priority}) : `<p class="card-summary">${escape(project.narrative)}</p>`;
   const views = photoList(project);
   const count = views.length;
   const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
@@ -185,13 +196,13 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
     project.storyLayout === 'jabbar' ? count + ' photos · 3D assembly' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
   const city = project.location.split(',')[0];
-  const title = city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
+  const title = projectName(project);
   if (onHome) {
-    const names = {'chicknville-windsor':'Chick’n Ville', 'boston-pizza-warden':'Boston Pizza', 'markham-home-renovation':'Markham residence'};
+    const names = {'chicknville-windsor':'Chick’n Ville', 'markham-home-renovation':'Markham residence'};
     const detail = {'jimmy-johns':'Opening night', 'boston-pizza-warden':'Dining room refit', 'chicknville-windsor':'Kitchen & dining room', 'jabbarbhai-biriyani':'Storefront & interior', 'subway':'Franchise fit-out', 'markham-home-renovation':'Backlit stone'};
     return `<article class="card" data-key="${project.slug}"><a href="${projectUrl(project)}"><div class="frame">${art}</div><div class="card-line"><h3>${escape(names[project.slug] || title)}</h3><b aria-hidden="true">↗</b></div><div class="card-note">${escape([detail[project.slug] || project.kind,city && !title.startsWith(city)?city:''].filter(Boolean).join(' · '))}</div></a></article>`;
   }
-  return `<article class="card" data-key="${project.slug}" data-group="${escape(project.category)}" data-location="${escape(project.location)}" data-services="${escape(services.map(s=>s.id).join(' '))}"${project.franchise ? ' data-franchise' : ''}>
+  return `<article class="card" data-key="${project.slug}"${wide?' data-wide':''} data-group="${escape(project.category)}" data-location="${escape(project.location)}" data-services="${escape(services.map(s=>s.id).join(' '))}"${project.franchise ? ' data-franchise' : ''}>
   <a href="${projectUrl(project)}">
     <div class="frame${picture ? '' : ' summary-frame'}">${art}</div>
     <div class="card-line"><h3>${escape(title)}</h3><span>${escape(project.location)}</span></div>
@@ -204,14 +215,14 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
 function selection(projects, franchise, homes=false) {
   if (!projects.length) return '';
   const id = homes ? 'residential' : 'selected';
-  const cards = projects.map(p => projectCard(p, '(max-width: 700px) 100vw, 46vw', [], true));
+  const cards = projects.map(p => projectCard(p, '(max-width: 700px) 100vw, 46vw', [], {onHome:true}));
   return `<section id="${id}" class="inset selection${homes ? ' home-residence' : ''}" aria-labelledby="${id}-title">
     <div class="split-title">
       <h2 id="${id}-title">${homes ? 'Residential' : 'Commercial'} <em>projects.</em></h2>
-      <a class="text-link" href="work.html${homes ? '?filter=residential' : ''}">${homes ? 'View all homes' : 'View all projects'} ↗</a>
+      <a class="text-link" href="projects${homes ? '?filter=residential' : ''}">${homes ? 'View all homes' : 'View all projects'} ↗</a>
     </div>
     <div class="featured">${cards.join('\n')}</div>
-    ${!homes && franchise ? '<a class="text-link chain-link" href="work.html?filter=franchise&amp;view=gallery#work">More franchise projects ↗</a>' : ''}
+    ${!homes && franchise ? '<a class="text-link chain-link" href="projects?filter=franchise&amp;view=gallery#work">More franchise projects ↗</a>' : ''}
   </section>`;
 }
 
@@ -230,21 +241,30 @@ function workGrid(projects, services) {
   return ['commercial','residential'].map(key => {
     const group = projects.filter(p => sector(p) === key);
     if (!group.length) return '';
-    const cards = group.map(p => projectCard(p, '(max-width: 700px) 100vw, (max-width: 1050px) 46vw, 30vw', services.get(p.slug)));
+    // Pair wide photographs, then follow with a trio. Keep a final trio together.
+    const cards = group.map((p,i) => {
+      const left = group.length - (i-i%5);
+      const wide = left === 4 || (left !== 3 && i%5 < 2);
+      const sizes = '(max-width: 700px) 90vw, (max-width: 1050px) 45vw, ' + (wide ? '45vw' : '30vw');
+      return projectCard(p, sizes, services.get(p.slug), {wide, priority: p === projects[0]});
+    });
     return `<h2 class="sector" data-sector="${key}">${categoryLabel(key)} <span>${group.length} ${group.length===1?'project':'projects'}</span></h2>\n${cards.join('\n')}`;
   }).join('\n');
 }
 
 function workReel(projects) {
   return `<section class="reel" tabindex="0" aria-label="Project photographs" aria-roledescription="carousel">
-  ${projects.map((project,index) => `<article class="plate${index ? '' : ' current'}" data-key="${project.slug}"${index ? ' inert aria-hidden="true"' : ''}>
-    <div class="panorama${cover(project) ? '' : ' text-panorama'}">${cover(project) ? image(cover(project),{sizes:'max(100vw, '+Math.round(94*cover(project).originalWidth/cover(project).originalHeight)+'svh)',wait:true,draggable:false}) : ''}</div>
+  ${projects.map((project,index) => {
+    const shot=archiveCover(project);
+    return `<article class="plate${index ? '' : ' current'}" data-key="${project.slug}"${index ? ' inert aria-hidden="true"' : ''}>
+    <div class="panorama${shot ? '' : ' text-panorama'}">${shot ? image(shot,{sizes:'max(100vw, '+Math.round(100*shot.originalWidth/shot.originalHeight)+'svh)',wait:true,draggable:false}) : ''}</div>
     <div class="caption"><p class="kicker">${locationLabel(project)}</p>
-      <h2>${escape(project.title)}</h2>${cover(project) ? '' : '<p class="reel-summary">'+escape(project.narrative)+'</p>'}<a class="text-link" href="${projectUrl(project)}">View project <span aria-hidden="true">↗</span></a>
-    </div></article>`).join('\n')}
+      <h2>${escape(projectName(project))}</h2>${shot ? '' : '<p class="reel-summary">'+escape(project.narrative)+'</p>'}<a class="text-link" href="${projectUrl(project)}">View project <span aria-hidden="true">↗</span></a>
+    </div></article>`;
+  }).join('\n')}
   <div class="deck"><a class="archive-toggle" href="#work">Browse ${projects.length} ${projects.length===1?'project':'projects'}</a>
     <div class="picks" role="group" aria-label="Choose a project">${projects.map((project,index) =>
-      `<button data-pick="${index}" aria-label="${escape(project.reference)}" title="${escape(project.reference)}" aria-pressed="${index===0}">${cover(project) ? `<img src="${thumbnail(project)}" width="108" height="74" alt="" draggable="false" loading="lazy" fetchpriority="low">` : `<span class="pick-title" aria-hidden="true">${escape(project.title)}</span>`}</button>`).join('')}</div>
+      `<button data-pick="${index}" aria-label="${escape(project.reference)}" title="${escape(project.reference)}" aria-pressed="${index===0}">${thumbnail(project) ? `<img src="${thumbnail(project)}" width="108" height="74" alt="" draggable="false" loading="lazy" fetchpriority="low">` : `<span class="pick-title" aria-hidden="true">${escape(projectName(project))}</span>`}</button>`).join('')}</div>
     <div class="slide-nav"><span class="readout">01 / ${String(projects.length).padStart(2,'0')}</span>${arrows('data-move','project')}</div><div class="track"></div>
   </div><span class="sr" id="reel-status" role="status" aria-atomic="true"></span>
 </section>`;
@@ -311,7 +331,7 @@ function chapterGallery(project, services) {
     return `<section id="chapter-${i+1}" class="chapter" tabindex="-1" aria-label="${escape(title)}">${rows.join('\n')}</section>`;
   });
   return `<header class="story-head inset">
-    <div class="story-top"><a href="work.html" class="return">${glyph(-1)} All projects</a><p>${projectType(project)}</p></div>
+    <div class="story-top"><a href="projects" class="return">${glyph(-1)} All projects</a><p>${projectType(project)}</p></div>
     <h1 id="project-title">${escape(project.title)}</h1>
   </header>
   <div class="inset story" id="gallery-title">
@@ -352,7 +372,7 @@ function gallery(project, services = []) {
   const count = photoList(project).length;
   const pictureLink = currentCover ? `<a href="#${photos.length ? 'gallery-title' : 'photo-'+escape(currentCover.id)}">${count} ${count === 1 ? 'photograph' : 'photographs'}</a>` : '';
   const serviceLinks = services.map(service=>`<a href="${escape(service.href)}">${escape(service.name)}</a>`).join('');
-  return `<section class="project-hero"><div class="project-head"><a href="work.html" class="return text-link">All projects</a><h1 id="project-title">${escape(project.title)}</h1>
+  return `<section class="project-hero"><div class="project-head"><a href="projects" class="return text-link">All projects</a><h1 id="project-title">${escape(project.title)}</h1>
     <p>${projectType(project)}</p></div>${currentCover ? figure(currentCover,true) : ''}</section>
   <nav class="inset project-contents" aria-label="On this project"><a href="#scope-title">Scope</a>${pictureLink}<a href="#more-projects">More projects</a></nav>
   <section id="scope-title" class="inset narrative"><div><p class="label">Project scope</p><p>${escape(project.scope)}</p><a class="text-link" href="start.html?project=${project.slug}">Discuss a similar space</a></div>
@@ -370,7 +390,7 @@ function related(project, projects, services = new Map()) {
     + (candidate.location === project.location ? 1 : 0);
   const relatedProject = siblings.slice(1,-1).filter(candidate=>score(candidate)>0).sort((a,b)=>score(b)-score(a))[0];
   const jump = (item,label,cell) => `<a data-project-direction="${cell}"${item ? ' href="'+projectUrl(item)+'"' : ' hidden'}><small>${label}</small><span>${item ? escape(item.reference) : ''}</span><img loading="lazy" decoding="async" width="108" height="74" alt=""${item && thumbnail(item) ? ' src="'+escape(thumbnail(item))+'"' : ' hidden'}></a>`;
-  return `<section class="inset case-navigation" id="more-projects" aria-label="More projects"><div class="case-nav-head"><h2>Explore more projects</h2><a class="text-link all-work" href="work.html#work">All projects</a></div><nav class="further" aria-label="Project navigation">
+  return `<section class="inset case-navigation" id="more-projects" aria-label="More projects"><div class="case-nav-head"><h2>Explore more projects</h2><a class="text-link all-work" href="projects#work">All projects</a></div><nav class="further" aria-label="Project navigation">
   ${jump(siblings.length>1 ? siblings.at(-1) : null,'Previous project','previous')}
   ${relatedProject ? jump(relatedProject,'Related project','related') : ''}
   ${jump(siblings[0],'Next project','next')}</nav></section>`;
@@ -417,7 +437,7 @@ function projectMetadata(html, project, templateSlug) {
   html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escape(title)}</title>`)
     .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`)
     .replace(`data-page="${templateSlug}"`, `data-page="${project.slug}"`)
-    .replaceAll(`start.html?project=${templateSlug}`, `start.html?project=${project.slug}`);
+    .replace(/href="start\.html\?project=[\w-]+"/g, `href="start.html?project=${projectUrl(project)}"`);
   for (const [key,value] of Object.entries({title, description:desc, url, image:canonical+share.file,
     'image:secure_url':canonical+share.file, 'image:type': share.file.endsWith('.jpg') ? 'image/jpeg' : 'image/webp',
     'image:alt':alt, 'image:width':width, 'image:height':height})) html = setMeta(html,'property','og:'+key,value);
@@ -439,7 +459,7 @@ function projectMetadata(html, project, templateSlug) {
   return html;
 }
 
-const publicScript = html => html.replace(/rooms\.js\?v=(?:[5-9]|1[0-2])\b/g,'rooms.js?v=13').replace(/rooms\.css\?v=[5-7]\b/g,'rooms.css?v=8');
+const publicScript = html => html.replace(/rooms\.js\?v=(?:[5-9]|1[0-3])\b/g,'rooms.js?v=14').replace(/rooms\.css\?v=[5-7]\b/g,'rooms.css?v=8');
 // One cacheable stylesheet serves the archive and the project navigation.
 const withStyles = html => publicScript(html.replace(/<link rel="stylesheet" href="portfolio\.css\?v=\d+">|<style id="portfolio-style">[\s\S]*?<\/style>/g,'')
   .replace('</head>','<link rel="stylesheet" href="portfolio.css?v=2"></head>'));
@@ -451,16 +471,18 @@ const schema = (html, update) => html.replace(/(<script type="application\/ld\+j
   return before + htmlJson(graph) + after;
 });
 function verifyCatalog(projects) {
-  const slugs = new Set();
+  const slugs = new Set(['work','projects']);
   for(const project of projects) {
     const overviewOnly = project.publicationMode === 'text-only';
     const validMedia = overviewOnly
       ? project.placement === 'archive' && project.photos.length === 0 && project.coverId === '' && project.narrative?.trim()
       : cover(project)?.variants?.length;
-    if(!validSlug(project.slug) || slugs.has(project.slug) || !validMedia) {
+    if (project.archiveId && archiveCover(project)?.id !== project.archiveId) throw new Error('Check the archive photograph for '+project.slug);
+    if(!validSlug(project.slug) || slugs.has(project.slug) || slugs.has(projectUrl(project)) || !validMedia) {
       throw new Error('Check unique project addresses and cleared cover photographs.');
     }
     slugs.add(project.slug);
+    slugs.add(projectUrl(project));
     for(const photo of photoList(project)) {
       if(!/^[a-zA-Z0-9_-]{1,100}$/.test(photo.id) || !photo.alt?.trim() ||
         !photo.variants.every(variant=>/^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(webp|avif|jpe?g|png)$/i.test(variant.file) && Number.isInteger(variant.width) && variant.width>0)) {
@@ -481,7 +503,7 @@ function workControls(projects, services) {
   filters.sort(([a],[b])=>Number(a==='residential')-Number(b==='residential'));
   const categoryButtons = [['all','All projects'], ...filters].map(([id,label])=>
     `<button data-filter="${escape(id)}" aria-pressed="${id==='all'}">${escape(label)}</button>`).join('');
-  const select = (id,name,options) => `<label for="archive-${id}">${name}<select id="archive-${id}"><option value="">All ${name.toLowerCase()}s</option>${options.map(([value,label])=>`<option value="${escape(value)}">${escape(label)}</option>`).join('')}</select></label>`;
+  const select = (id,name,options) => `<label for="archive-${id}"><span class="sr">${name}</span><select id="archive-${id}"><option value="">All ${name.toLowerCase()}s</option>${options.map(([value,label])=>`<option value="${escape(value)}">${escape(label)}</option>`).join('')}</select></label>`;
   const locations = [...new Set(projects.map(p=>p.location).filter(Boolean))].sort();
   const scopes = new Map(projects.flatMap(p=>(services.get(p.slug)||[]).map(s=>[s.id,s.name])));
   return `<div class="archive-controls"><div class="tools"><div class="filters" role="group" aria-label="Filter projects">${categoryButtons}</div>
@@ -491,8 +513,9 @@ function workControls(projects, services) {
 }
 
 export function retiredCatalogFiles(previous,current) {
-  const active = new Set(current.map(projectUrl));
-  return previous.map(projectUrl).filter(file=>!active.has(file));
+  const pages = rows => new Set([...rows.map(projectFile), ...oldAddresses(rows).keys()]);
+  const active = pages(current);
+  return [...pages(previous)].filter(file=>!active.has(file));
 }
 
 export function renderCatalog(projects, dir = siteRoot) {
@@ -534,23 +557,23 @@ export function renderCatalog(projects, dir = siteRoot) {
   const homes = [...byPlacement('residential'), ...selected.filter(p=>sector(p)==='residential')];
   home = section(home,'home-selection',selection(commercial,projects.some(p=>p.franchise)));
   files.set('index.html',publicScript(section(home,'home-residential',selection(homes,false,true))));
-  let work = withStyles(section(read('work.html'),'work-reel',projects.length ? workReel(projects) : ''));
+  let work = withStyles(section(read('projects.html'),'work-reel',projects.length ? workReel(projects) : ''));
   work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(projects,services)+'\n<!-- /portfolio-controls -->');
   work = section(work,'work-grid',workGrid(projects,services));
   work=work.replace('class="portfolio overlay"','class="portfolio"').replace(/<link rel="preload" as="image"[^>]+>/g,'');
   work=schema(work,page=>{
     page.mainEntity={'@type':'ItemList',itemListElement:projects.map((p,i)=>({'@type':'ListItem',position:i+1,name:p.reference,url:canonical+projectUrl(p)}))};
     if(illustrated.length) {
-      const first=cover(illustrated[0]);
+      const first=archiveCover(illustrated[0]);
       page.primaryImageOfPage={'@type':'ImageObject',contentUrl:canonical+first.variants.at(-1).file,description:first.alt};
     } else delete page.primaryImageOfPage;
   });
-  files.set('work.html',work);
+  files.set('projects.html',work);
   const start=section(read('start.html'),'references',projects.map(project =>
-    `<option value="${escape(project.reference)}" data-id="${project.slug}"></option>`).join('\n'));
+    `<option value="${escape(project.reference)}" data-path="${projectUrl(project)}" data-id="${project.slug}"></option>`).join('\n'));
   files.set('start.html',publicScript(start));
   for (const project of projects) {
-    const own = projectUrl(project);
+    const own = projectFile(project);
     const exists = existsSync(join(dir,own));
     const template = exists ? read(own) : readFileSync(new URL('project-template.html',import.meta.url),'utf8');
     if(!template.includes('<!-- catalog:project-gallery -->')) throw new Error('Project address is used by a site page: '+project.slug);
@@ -633,7 +656,8 @@ export function renderCatalog(projects, dir = siteRoot) {
   files.set('portfolio-index.json',JSON.stringify(projects.map(p=>projectFacet(p,services.get(p.slug)))));
 
   const knownHtml=readdirSync(dir).filter(file=>file.endsWith('.html'));
-  const currentProjects = new Set(projects.map(projectUrl));
+  const currentProjects = new Set(projects.map(projectFile));
+  for (const [name,path] of oldAddresses(projects)) files.set(name, redirectPage(path));
   const retired = new Set(knownHtml.filter(file=>read(file).includes('<!-- catalog:project-gallery -->') && !currentProjects.has(file)));
   const activeImages = new Set(projects.flatMap(p=>p.photos.filter(isPublishedPhoto).flatMap(photo=>photo.variants.map(v=>v.file))));
   const removedImages = new Set(catalogSeed.flatMap(p=>p.photos.flatMap(photo=>photo.variants.map(v=>v.file))).filter(file=>!activeImages.has(file)));
@@ -645,7 +669,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     let page=original;
     if (retired.size || removedImages.size) {
       // The original public service and editorial pages contain hand-selected examples.
-      page=page.replace(/<a\b[^>]*href="([^"?#]+)(?:[?#][^"]*)?"[^>]*>[\s\S]*?<\/a>/g,(link,href)=>retired.has(href)?'':link);
+      page=page.replace(/<a\b[^>]*href="([^"?#]+)(?:[?#][^"]*)?"[^>]*>[\s\S]*?<\/a>/g,(link,href)=>retired.has(href) || retired.has(href+'.html') ? '' : link);
       page=page.replace(/<section [^>]*class="[^"]*\bcloser\b[^"]*"[^>]*>[\s\S]*?<\/section>/g,block=>includesRemovedImage(block)?'':block);
       page=page.replace(/<div class="svc-photo">[\s\S]*?<\/div>|<figure\b[^>]*>[\s\S]*?<\/figure>/g,block=>includesRemovedImage(block)?'':block);
       page=page.replace(/<img\b[^>]+>/g,tag=>includesRemovedImage(tag)?'':tag);
@@ -655,10 +679,10 @@ export function renderCatalog(projects, dir = siteRoot) {
     if(page!==original) files.set(file,page);
     if(!/<meta name="robots" content="[^"]*noindex/.test(page)) indexable.push(file);
   }
-  const byUrl = new Map(projects.map(p=>[projectUrl(p),photoList(p)]));
+  const byUrl = new Map(projects.map(p=>[projectFile(p),photoList(p)]));
   const sitemap=indexable.sort().map(file=>{
     const pictures = [...new Set((byUrl.get(file)||[]).map(photo=>photo.variants.at(-1).file))];
-    return '<url><loc>'+canonical+(file==='index.html'?'':file)+'</loc>'+pictures.map(path=>'<image:image><image:loc>'+canonical+escape(path)+'</image:loc></image:image>').join('')+'</url>';
+    return '<url><loc>'+canonical+(file==='index.html'?'':file==='projects.html'||byUrl.has(file)?file.slice(0,-5):file)+'</loc>'+pictures.map(path=>'<image:image><image:loc>'+canonical+escape(path)+'</image:loc></image:image>').join('')+'</url>';
   });
   files.set('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+sitemap.join('\n')+'\n</urlset>\n');
   for(const [file,body] of files) if(file.endsWith('.html')) files.set(file,body.replace(/[ \t]+$/gm,''));
