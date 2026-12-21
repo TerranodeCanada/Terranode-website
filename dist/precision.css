@@ -115,9 +115,12 @@ body :is(.solid,.action,.slide-nav button,.ask,.model-bar button):active { box-s
   .work-grid:not(.list) .card a:hover .frame, .featured .card a:hover .frame { box-shadow:0 .85rem 1.9rem #091c1221 }
 }
 
-/* A lakeshore engraved into the same basalt as the Terranode footer.
-   All artwork is decorative, lazy and independent of the link text. */
+/* The sky and copperplate use the masthead's day/night setting. The
+   engraved plate stays visible even without JavaScript or animation. */
 body .invite#begin {
+  --key-accent:#803722;
+  --etching-strength:.91;
+  --rail:#513a26;
   position:relative;
   isolation:isolate; overflow:clip;
   display:grid;
@@ -126,19 +129,49 @@ body .invite#begin {
   gap:clamp(2.5rem,3.95vw,6rem);
   padding:clamp(4.6rem,6.6vw,11rem) 0 clamp(9.5rem,15vw,26rem);
   text-align:center;
-  background:radial-gradient(ellipse at 49% 4%,#63503729,transparent 65%),
-    linear-gradient(#091d163b,#0b1e17a1 81%,transparent),var(--inverse);
-  color:var(--chalk);
+  color:var(--ink);
+  background:linear-gradient(#fbebd27a,#fcedd595 74%,#c3a57a57),var(--finish);
+}
+[data-theme=dark] body .invite#begin {
+  --key-accent:var(--accent);
+  --etching-strength:.77;
+  --rail:#ead6b8;
+  background:linear-gradient(#061e269c,#031b23bc 78%,transparent),var(--inverse);
 }
 .invite#begin .shoreline {
-  position:absolute; bottom:0; left:-5.7%; z-index:-1;
-  width:107%; max-width:none; height:auto; pointer-events:none;
-  mix-blend-mode:screen; opacity:.56;
-  mask-image:linear-gradient(transparent,#000 7%,#000 84%,transparent 100%);
+  position:absolute; bottom:0; left:-5.7%;
+  width:107%; aspect-ratio:2060/763;
+  pointer-events:none;
 }
+.shoreline .sky,.shoreline .etching {
+  position:absolute; inset:0;
+  mask-image:linear-gradient(transparent,#000 7%,#000 89%,transparent);
+}
+.shoreline .sky {
+  overflow:hidden;
+  background:radial-gradient(ellipse 28% 29% at 69.13% 67%,#fff3beaf,#ffcb8059 48%,transparent),
+    linear-gradient(transparent 49%,#ffce8026 74%,#a367332b 83%,#53483126 84%,transparent);
+}
+.shoreline .sky img { display:block; width:100%; height:200%; max-width:none }
+.shoreline .etching {
+  opacity:var(--etching-strength); mix-blend-mode:multiply;
+  filter:grayscale(.73) brightness(1.52) invert(1) hue-rotate(-30deg);
+}
+.shoreline .etching img { display:block; width:100%; height:100% }
+.shoreline canvas { position:absolute; display:block }
+[data-theme=dark] .shoreline .sky {
+  background:radial-gradient(ellipse 22% 28% at 69.13% 63%,#ffde9947,#9bb1a81f 46%,transparent),
+    linear-gradient(transparent 53%,#539c9a20 78%,#82baac2e 83%,#00172438 84%,transparent);
+}
+[data-theme=dark] .shoreline .sky img { transform:translateY(-50%) }
+[data-theme=dark] .shoreline .etching {
+  mix-blend-mode:screen;
+  filter:saturate(.72) brightness(1.04);
+}
+.invite#begin :is(.invitation-copy,.contact-console) { position:relative }
 .invitation-copy { width:min(68%,100rem) }
 .invite#begin .label {
-  color:#e8bf9c; display:flex; align-items:center; justify-content:center; gap:1.1em;
+  color:var(--key-accent); display:flex; align-items:center; justify-content:center; gap:1.1em;
   font:var(--letter); letter-spacing:.205em; margin:0 0 clamp(1.12rem,1.6vw,2.5rem);
 }
 .invite#begin .label::before,.invite#begin .label::after {
@@ -150,9 +183,9 @@ body .invite#begin {
 .invite#begin .label::after { transform:scaleX(-1) }
 .invite#begin h2 {
   margin:0; font:400 clamp(3.15rem,6.2vw,10.5rem)/1 var(--type);
-  letter-spacing:-.049em; color:var(--chalk);
+  letter-spacing:-.049em; color:inherit;
 }
-.invite#begin h2 em { color:var(--accent) }
+.invite#begin h2 em { color:var(--key-accent) }
 .contact-console {
   --diameter:clamp(5.4rem,8.05vw,13.5rem);
   --depth:calc(var(--diameter)*.086);
@@ -176,10 +209,10 @@ body .invite#begin {
   display:flex; align-items:center;
   flex-direction:column; position:relative;
   min-width:0; padding-inline:.18rem;
-  color:var(--chalk); font:400 clamp(.92rem,1.17vw,1.6rem)/1.35 Text,Arial,sans-serif;
+  color:inherit; font:400 clamp(.92rem,1.17vw,1.6rem)/1.35 Text,Arial,sans-serif;
   letter-spacing:-.012em; text-wrap:balance;
   touch-action:manipulation; -webkit-tap-highlight-color:transparent;
-  text-shadow:0 1px 3px #111d14;
+  text-shadow:0 1px 3px var(--paper);
 }
 .key-label { margin-top:calc(var(--depth) + .95em) }
 /* Each well stays put. Its button has separate layers for the ring,
@@ -240,7 +273,7 @@ body .invite#begin {
 .impression.storefront { width:63% }
 .contact-key:focus-visible { outline:none; box-shadow:none }
 .contact-key:focus-visible .keycap {
-  outline:2px solid #ffdca5; outline-offset:calc(var(--depth) + 4px);
+  outline:2px solid var(--key-accent); outline-offset:calc(var(--depth) + 4px);
 }
 .contact-key:focus-visible .key-label { text-decoration:underline; text-underline-offset:.25em }
 .contact-key:is(.pressed,:active) .key-face {
@@ -249,7 +282,7 @@ body .invite#begin {
 .contact-key:is(.pressed,:active) .keycap { box-shadow:0 2px 4px #0d0d08a3 }
 .contact-key:is(.pressed,:active) .keycap::before { transform:translateY(2px) }
 .console-rail {
-  display:flex; justify-content:center; color:#ead6b8;
+  display:flex; justify-content:center; gap:clamp(.2rem,1vw,1.25rem); color:var(--rail);
   margin-top:clamp(1.2rem,2vw,3rem);
 }
 .console-rail .rail-switch {
@@ -282,7 +315,7 @@ body .invite#begin {
     transform:perspective(35rem) translateY(-2px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
   }
   .contact-key:hover:not(:active,.pressed) .key-face { filter:brightness(1.065) }
-  .contact-key:hover .key-label,.rail-switch:hover { color:#ffd9b0 }
+  .contact-key:hover .key-label,.console-rail .rail-switch:hover { color:var(--key-accent) }
 }
 @media (prefers-reduced-motion:no-preference) {
   .keycap { transition:transform 270ms cubic-bezier(.19,1.49,.35,1),box-shadow 175ms ease-out }
@@ -299,11 +332,14 @@ body .invite#begin {
 @media (max-width:1060px) {
   .contact-console { width:63%; --diameter:8.6vw }
   .contact-key { font-size:clamp(.86rem,1.31vw,.96rem) }
-  .invite#begin .shoreline { opacity:.53; width:110%; left:-7.2% }
+  .invite#begin .shoreline { width:110%; left:-7.2% }
 }
 @media (max-width:760px) {
-  body .invite#begin { gap:2.5rem; padding:3.75rem 0 30vw }
-  .invite#begin .shoreline { opacity:.67; width:100%; left:0 }
+  body .invite#begin { gap:2.5rem; padding:3.75rem 0 35vw }
+  .invite#begin .shoreline { width:100%; left:0 }
+  .shoreline .sky img { transform-origin:69.13% 42%; transform:scale(1.65) }
+  [data-theme=dark] .shoreline .sky img { transform:translateY(-50%) scale(1.65); transform-origin:69.13% 92% }
+  .console-rail .rail-switch { gap:.48rem; font-size:.69rem }
   .invitation-copy { width:90% }
   .invite#begin h2 { font-size:clamp(2.8rem,12.5vw,4.3rem) }
   .invite#begin h2 em { display:block }

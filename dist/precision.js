@@ -147,6 +147,25 @@
     if(e.isTrusted && e.target.matches('input[type=range],select'))strike(e.target);
   });
 
+  // Keep the still engraving until the invitation approaches the viewport.
+  const shore = document.querySelector('#begin .shoreline');
+  if (shore && 'IntersectionObserver' in window && !navigator.connection?.saveData) {
+    const still = matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active), print');
+    const near = new IntersectionObserver(([entry])=>{
+      if (!entry.isIntersecting || still.matches) return;
+      near.disconnect();
+      still.removeEventListener('change', observe);
+      import('./shoreline.js?v=1').then(({mount})=>mount(shore, still))
+        .catch(()=>{ /* A blocked module or image leaves the original print in place. */ });
+    }, {rootMargin:'260px 0px'});
+    function observe() {
+      if (still.matches) near.disconnect();
+      else near.observe(shore);
+    }
+    still.addEventListener('change', observe);
+    observe();
+  }
+
   const allow = matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
   const targets = '.contact-key,.featured .card,.work-grid:not(.list) .card';
   let current, frame, x, y;

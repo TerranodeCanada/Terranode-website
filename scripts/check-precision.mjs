@@ -79,6 +79,8 @@ for (const name of names.length ? names : ['chrome']) {
         await page.waitForFunction(()=>document.querySelector('.mast.scrolled .logo-horizontal')?.naturalWidth>0 &&
           [...document.querySelectorAll('#begin img')].every(img=>img.naturalWidth>0));
         assert.equal(await page.locator('#begin .impression').count(),5);
+        assert(await get('.shore-switch').isHidden());
+        assert.equal(await page.locator('.shoreline canvas').count(),0);
         assert(await page.locator('#begin .key-label').evaluateAll(labels=>labels.every(label=>
           label.innerText.trim() && label.scrollWidth<=label.clientWidth+1 && label.getBoundingClientRect().right<=innerWidth+1)));
         await click('[data-theme-set=dark]');
@@ -164,8 +166,40 @@ for (const name of names.length ? names : ['chrome']) {
           assert.equal(await page.locator('main form').count(),0);
           assert.equal(await page.locator('main a[href^="https://script.google.com/"]').count(),1);
         }
+        // Start in reduced motion. Turning it off in place must enhance the
+        // original plate. The lake and the sound preference are independent.
+        await go('atithi#begin');
+        await get('.console-rail').scrollIntoViewIfNeeded();
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        await get('.shore-switch').waitFor({state:'visible'});
+        await page.waitForFunction(()=>document.querySelectorAll('.shoreline canvas').length===3);
+        const snapshots=()=>page.locator('.shoreline canvas').evaluateAll(nodes=>nodes.map(n=>n.toDataURL()));
+        const initial=await snapshots();
+        await page.waitForTimeout(420);
+        const next=await snapshots();
+        assert(next.every((frame,i)=>frame!==initial[i]),'branches, bird and lake move independently');
+        await press('.shore-switch','Space');
+        assert.equal(await get('.shore-switch').getAttribute('aria-pressed'),'false');
+        const frozen=await snapshots();
+        const sky=()=>get('.sky img').evaluate(node=>getComputedStyle(node).transform);
+        const night=await sky();
+        await click('[data-theme-set=light]');
+        await page.waitForTimeout(260);
+        assert.notEqual(await sky(),night);
+        assert.deepEqual(await snapshots(),frozen,'changing the sky preserves the paused pose');
+        assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'false');
+        await page.reload();
+        await get('.shore-switch').scrollIntoViewIfNeeded();
+        assert.equal(await get('.shore-switch').getAttribute('aria-pressed'),'false');
+        await click('.shore-switch');
+        await page.waitForFunction(()=>document.querySelectorAll('.shoreline canvas').length===3);
+        await page.emulateMedia({reducedMotion:'reduce'});
+        await get('.shore-switch').waitFor({state:'hidden'});
+        const reduced=await snapshots();
+        await page.waitForTimeout(300);
+        assert.deepEqual(await snapshots(),reduced,'new system preference halts motion');
         assert.deepEqual(errors,[]);
-        console.log('PASS',width,'themes, sound, keyboard, navigation, layers, gallery, filters, console, intercepted POSTs',posts.length);
+        console.log('PASS',width,'themes, sound, keyboard, navigation, layers, gallery, filters, console, shoreline, intercepted POSTs',posts.length);
       } finally { await ctx.close(); }
     }
   } finally { await browser.close(); }

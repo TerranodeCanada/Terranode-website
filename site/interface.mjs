@@ -36,7 +36,10 @@ function invitation(_, heading, href, firstLink) {
     `<span class="impression ${cut}"><img src="assets/field/impressions.webp" width="840" height="560" alt="" loading="lazy"></span>` +
     `</span></span><span class="key-label">${label}</span></a>`;
   return `<section class="invite" id="begin" aria-labelledby="invitation-title">
-  <img class="shoreline" loading="lazy" decoding="async" src="assets/field/shore.webp" srcset="assets/field/shore-small.webp 1040w, assets/field/shore.webp 2060w" sizes="100vw" width="2060" height="763" alt="">
+  <div class="shoreline" aria-hidden="true">
+    <div class="sky"><img src="assets/lake-sky.svg" loading="lazy" width="2060" height="1526" alt=""></div>
+    <div class="etching"><img loading="lazy" decoding="async" src="assets/field/shore.webp" srcset="assets/field/shore-small.webp 1040w, assets/field/shore.webp 2060w" sizes="(max-width: 760px) 100vw, 108vw" width="2060" height="763" alt=""></div>
+  </div>
   <div class="invitation-copy"><div class="label">Get in touch</div><h2 id="invitation-title">${heading}</h2></div>
   <nav class="contact-console" aria-label="Contact and projects">
     <div class="key-bed">
@@ -50,6 +53,10 @@ function invitation(_, heading, href, firstLink) {
       <button hidden type="button" class="sound-key rail-switch" aria-label="Interface sound" aria-pressed="false">
         <span class="switch-track"><span><img src="terranode-symbol.svg" loading="lazy" alt="" width="20" height="20"></span></span>
         <span>Sound</span>
+      </button>
+      <button hidden type="button" class="shore-switch rail-switch" aria-label="Shoreline motion" aria-pressed="true">
+        <span class="switch-track"><span><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 7q2-3 4 0t4 0t4 0t4 0M1 11q2-3 4 0t4 0t4 0t4 0" stroke="#26352f" stroke-width="1.9" fill="none"/></svg></span></span>
+        <span>Motion</span>
       </button>
     </div>
   </nav>
@@ -78,7 +85,7 @@ export function applyInterface(page) {
       (tag, attr, file) => versions[file] ? `${attr}="${file}?v=${versions[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=3"><script defer src="precision.js?v=3"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=4"><script defer src="precision.js?v=4"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace('<div class="utilities">', `<div class="utilities">${sound}`)
     .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">([\s\S]*?)<\/a>[\s\S]*?<\/section>/g, invitation)

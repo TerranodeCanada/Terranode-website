@@ -110,6 +110,9 @@ for (const [file, html] of Object.entries(pages)) {
     for(const key of controls) {
       assert.match(key, /class="key-label">[^<]+<\/span>/, `${file}: text remains available without artwork`);
     }
+    assert.match(html, /<div class="shoreline" aria-hidden="true">/, file+' decorative landscape');
+    assert.match(html, /<img src="assets\/lake-sky\.svg" loading="lazy"[^>]*alt=""/, file+' defer day and night sky');
+    assert.equal((html.match(/<button hidden [^>]*class="shore-switch rail-switch"[^>]*aria-pressed="true"/g) || []).length, 1, file+' one optional motion switch');
     const artwork=[...html.matchAll(/<img [^>]*src="assets\/field\/[^>]*>/g)];
     assert.equal(artwork.length,11,`${file}: lakeshore, five identical rims and five impressions`);
     for(const [tag] of artwork) assert(tag.includes('alt=""') && tag.includes('loading="lazy"'),`${file}: defer decorative artwork`);
