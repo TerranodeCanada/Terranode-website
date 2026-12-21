@@ -70,7 +70,7 @@
   const preference='terranode.sound';
   const cache=new Map();
   let on=false,context,voice,last=-Infinity,previous=-1;
-  let linkNote, pendingNavigation;
+  let linkNote, pendingNavigation, linkPulse, forwarded;
   function reflect(enabled) {
     on=enabled;
     if(!on) voice?.stop();
@@ -196,7 +196,7 @@
     const hit=control(e);
     if(e.type==='keydown' && !(e.key==='Enter' || (e.key===' ' && !hit?.matches('a'))))return;
     release(true);
-    touch=lastTap=sounded=linkNote=null;
+    touch=lastTap=sounded=linkNote=linkPulse=null;
     // Wake the device when a finger lands. Confirm the tap on pointerup
     // so a scroll through the console never makes a sound.
     if(e.pointerType==='touch' && hit) {
@@ -233,7 +233,7 @@
     }
   },{capture:true,passive:true});
   document.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')release();},true);
-  const cancel=()=>{release(true);touch=lastTap=sounded=linkNote=null;};
+  const cancel=()=>{release(true);touch=lastTap=sounded=linkNote=linkPulse=null;};
   document.addEventListener('pointercancel',cancel,true);
   window.addEventListener('blur',cancel);
   window.addEventListener('pagehide',cancel);
@@ -245,19 +245,39 @@
     }
   });
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  // One short downstroke and a lighter return. Keep the brass keys' original
+  // single tap. Rapid repeats still operate the control, without a buzz.
+  const pressReturn=[7,32,4];
+  const pulseLength=pressReturn.reduce((total,ms)=>total+ms);
+  const tactileTaps=new WeakSet();
+  let lastPulse=-Infinity;
+  function touchFeedback(event,hit) {
+    if(reduced.matches || document.hidden || event.button || event.altKey || event.ctrlKey ||
+       event.metaKey || event.shiftKey || !hit.matches('button,a[href]'))return;
+    const brass=hit.matches('.contact-key');
+    const now=performance.now();
+    if(!brass && now-lastPulse<180)return;
+    if(!brass)lastPulse=now;
+    tactileTaps.add(event);
+    try {
+      const sent=navigator.vibrate?.(brass?9:pressReturn);
+      if(sent && !brass && hit.matches('a[href]'))linkPulse={hit,until:now+pulseLength};
+    } catch { /* System haptics may be unavailable. */ }
+    // A subpixel lift marks the return even on devices with one native tap.
+    if(!brass && !hit.matches('.door-target,[data-large],.card a,.plate a')) {
+      hit.animate?.([{transform:'translateY(.8px)'},{transform:'translateY(-.35px)',offset:.38},
+        {transform:'translateY(0)'}],{duration:115,composite:'add',easing:'ease-out'});
+    }
+  }
   document.addEventListener('click',e=>{
     const hit=control(e);
     if(!hit)return;
-    // WebKit forwards a second click from the cap's label to its switch.
-    if(hit.matches('.contact-key') && e.composedPath()[0] instanceof HTMLInputElement)return;
-    // Only a real touch activation of a contact link gets a single pulse.
-    // It is independent of audio and can be declined by the phone.
+    // Ignore the second click WebKit sends from the label to its switch.
+    if(hit.matches('button,a') && e.composedPath()[0] instanceof HTMLInputElement)return;
     // Some engines report a compatibility mouse click after a touch.
-    const tapped=e.pointerType==='touch' || (e.detail && hit===lastTap);
+    const tapped=hit===lastTap && (e.pointerType==='touch' || e.detail);
     lastTap=null;
-    if(tapped && hit.matches('.contact-key') && !reduced.matches) {
-      try { navigator.vibrate?.(9); } catch { /* Visual feedback still works. */ }
-    }
+    if(tapped)touchFeedback(e,hit);
     const played=hit===sounded;
     sounded=null;
     if(hit.matches('.sound-key')){
@@ -279,72 +299,117 @@
   function cancelNavigation() { clearTimeout(pendingNavigation); }
   window.addEventListener('pagehide',cancelNavigation);
   window.addEventListener('popstate',cancelNavigation);
-  function deferLink(link,activate) {
+  function deferLink(link) {
     const stroke=linkNote;
-    linkNote=null;
+    const pulseEnd=linkPulse?.hit===link ? linkPulse.until : 0;
+    linkNote=linkPulse=null;
     cancelNavigation();
-    if(!on || !stroke || stroke.hit!==link || stroke.note!==voice ||
-       link.matches('[download],[ping],[referrerpolicy],[rel~=noreferrer]') ||
+    const audio=stroke?.hit===link ? stroke.note.context : null;
+    if((!audio && !pulseEnd) || link.matches('[download],[ping],[referrerpolicy],[rel~=noreferrer]') ||
        (link.target && link.target!=='_self') || !(link instanceof HTMLAnchorElement))return;
     const {href,protocol,origin,pathname,search}=link;
     if(!/^https?:$/.test(protocol) || origin!==location.origin ||
        (pathname===location.pathname && search===location.search))return;
-    const audio=stroke.note.context;
-    // The strike carries most of its energy in the first 24 ms. Never
-    // hold the link indefinitely if output is suspended or slow to wake.
-    const remaining=()=>24-1000*(audio.currentTime-stroke.start);
-    if(remaining()<=0 || audio.state==='closed')return;
+    // Protect just the attack and any accepted return pulse, concurrently.
+    const remaining=()=>Math.max(pulseEnd-performance.now(),
+      audio && on && voice===stroke.note && audio.state!=='closed' ? 24-1000*(audio.currentTime-stroke.start) : 0);
+    if(remaining()<=0)return;
     const deadline=performance.now()+84;
     function follow() {
       const wait=remaining(),budget=deadline-performance.now();
-      if(wait>0 && budget>0 && on && voice===stroke.note) {
+      if(wait>0 && budget>0) {
         pendingNavigation=setTimeout(follow,Math.min(budget,Math.max(4,wait)));
-      } else if(activate) activate();
-      else location.assign(href);
+      } else location.assign(href);
     }
     follow();
     return true;
   }
   window.addEventListener('click',e=>{
-    const link=control(e);
+    const link=forwarded && e.target===forwarded ? forwarded : control(e);
     if(!link?.matches('a[href]') || e.defaultPrevented || !e.cancelable ||
        e.button || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey)return;
     if(deferLink(link))e.preventDefault();
   });
 
-  // Keep the anchor, caption and keyboard behaviour intact. On iPhone the
-  // brass face itself labels a native switch. WebKit supplies one haptic
-  // on a real tap. A scripted switch click would not produce feedback.
+  // iPhone gives one native click per gesture. Slot the actual artwork or
+  // text into its label. The original link/button retains focus, semantics
+  // and handlers. Never synthesize a second switch activation.
   if(/iPhone/.test(navigator.userAgent) && !navigator.vibrate &&
      'switch' in HTMLInputElement.prototype && Element.prototype.attachShadow) {
     const enabled=matchMedia('(pointer:coarse) and (prefers-reduced-motion:no-preference)');
-    for(const cap of document.querySelectorAll('#begin .contact-key .keycap')) {
-      const link=cap.closest('a');
+    const eligible='button:not([type=submit],[type=reset]),a[href]:not(.contact-key,[download])';
+    function install(cap,action,brass=false) {
+      if(cap.shadowRoot)return;
       const face=document.createElement('label');
       const contact=document.createElement('input');
       contact.type='checkbox';
       contact.switch=true;
       contact.hidden=true;
-      face.style.cssText='display:block;height:100%;touch-action:manipulation';
+      face.style.cssText=brass?'display:block;height:100%;touch-action:manipulation':'display:contents';
       face.append(document.createElement('slot'),contact);
-      // Keep the two internal clicks local. Only the original link action
-      // should bubble to the rest of the page, including for mail and new tabs.
+      function activate(){
+        if(!action.isConnected || action.matches(':disabled,[aria-disabled=true]'))return;
+        forwarded=action;
+        try { action.click(); } finally { forwarded=null; }
+      }
       face.addEventListener('click',e=>{
         e.stopPropagation();
-        if(!e.isTrusted)e.preventDefault();
+        if(!e.isTrusted || e.defaultPrevented){e.preventDefault();return;}
+        if(e.target!==contact && !tactileTaps.has(e)){
+          e.preventDefault();
+          activate();
+        }
       });
-      const activate=()=>link.click();
       contact.addEventListener('change',e=>{
-        if(e.isTrusted && !deferLink(link,activate))activate();
+        if(e.isTrusted)activate();
       });
-      function syncContact() {
-        face.style.pointerEvents=enabled.matches?'auto':'none';
-        contact.disabled=!enabled.matches;
+      const root=cap.attachShadow({mode:'open'});
+      if(brass) {
+        const sync=()=>{
+          face.style.pointerEvents=enabled.matches?'auto':'none';
+          contact.disabled=!enabled.matches;
+        };
+        sync();
+        enabled.addEventListener('change',sync);
       }
-      syncContact();
-      enabled.addEventListener('change',syncContact);
-      cap.attachShadow({mode:'open'}).append(face);
+      else face.setAttribute('part','face');
+      root.append(face);
     }
+    for(const cap of document.querySelectorAll('#begin .contact-key .keycap')) {
+      install(cap,cap.closest('a'),true);
+    }
+    function enhance(action) {
+      if(!(action instanceof HTMLButtonElement || action instanceof HTMLAnchorElement) ||
+         !action.matches(eligible) || action.closest('form,#measurement-choice,[contenteditable]') ||
+         action.querySelector('input,select,textarea,video,canvas,button,a[href]'))return;
+      let cap=action.firstElementChild;
+      if(cap?.localName!=='tn-press') {
+        cap=document.createElement('tn-press');
+        cap.append(...action.childNodes);
+        action.append(cap);
+      }
+      install(cap,action);
+    }
+    // Project viewers create controls on demand and some update their text.
+    function scan(node) {
+      if(node.nodeType!==1)return;
+      if(node.matches(eligible))enhance(node);
+      else node.querySelectorAll(eligible).forEach(enhance);
+    }
+    function syncKeys() {
+      if(enabled.matches)scan(document.body);
+      else document.querySelectorAll('tn-press').forEach(cap=>cap.replaceWith(...cap.childNodes));
+    }
+    syncKeys();
+    enabled.addEventListener('change',syncKeys);
+    new MutationObserver(records=>{
+      if(!enabled.matches)return;
+      for(const {target,addedNodes} of records) {
+        if(!addedNodes.length || !target.isConnected)continue;
+        if(target.matches(eligible))enhance(target);
+        else addedNodes.forEach(scan);
+      }
+    }).observe(document.body,{childList:true,subtree:true});
   }
   document.addEventListener('change',e=>{
     if(e.isTrusted && e.target.matches('input[type=range],select'))strike(e.target);

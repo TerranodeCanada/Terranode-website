@@ -103,12 +103,31 @@ async function check(touch) {
   await activate(keys.last());
   assert.deepEqual((await result()).taps,[],'Reduced motion skips vibration');
   assert.equal((await result()).sounds.length,1);
+  const next = page.locator('[data-slide="1"]');
+  await activate(next);
+  assert.deepEqual((await result()).taps,[],'Reduced motion also skips button feedback');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await reset();
   const ordinary = page.locator('.hero .call-link').first();
   await activate(ordinary);
   assert.deepEqual((await result()).sounds.map(s=>s.phase),[touch?'pointerup':'pointerdown']);
-  assert.deepEqual((await result()).taps,[]);
+  assert.deepEqual((await result()).taps,touch?[[7,32,4]]:[]);
+  if (touch) {
+    // Fix the clock for the guard only. Both real taps must change slides.
+    await reset();
+    await page.evaluate(() => {
+      const t = performance.now()+200;
+      performance.now = () => t;
+      window.advances = 0;
+      document.querySelector('.hero').addEventListener('roomturn',()=>advances++);
+    });
+    await next.tap();
+    await next.tap();
+    assert.equal(await page.evaluate(()=>advances),2);
+    assert.deepEqual((await result()).taps,[[7,32,4]],'Rapid taps share one press and return');
+    await page.evaluate(()=>{delete performance.now;});
+    await page.waitForTimeout(245);
+  }
   // Observe native actions after the site's own handlers. Intercept them
   // here so the test never opens an email app or an external website.
   await page.evaluate(() => {
@@ -131,6 +150,18 @@ async function check(touch) {
     await ordinary.click({modifiers:['Shift']});
   }
   assert.deepEqual(await page.evaluate(()=>nativeActions),touch?[true,true]:[true,true,true]);
+  if(touch) {
+    await visit('/');
+    await sound.waitFor();
+    await page.evaluate(()=>{window.blockLinks=false;});
+    await activate(sound);
+    await page.waitForTimeout(200);
+    await activate(ordinary);
+    await page.waitForURL('**/start.html?call=1');
+    await sound.waitFor();
+    await activate(sound);
+    assert.equal(await sound.getAttribute('aria-pressed'),'true');
+  }
   await visit('atithi');
   await sound.waitFor();
   assert.equal(await sound.getAttribute('aria-pressed'),'true','Sound preference persists');
