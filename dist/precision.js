@@ -148,7 +148,7 @@
   });
 
   const allow = matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
-  const targets = '.contact-console,.featured .card,.work-grid:not(.list) .card';
+  const targets = '.contact-key,.featured .card,.work-grid:not(.list) .card';
   let current, frame, x, y;
   function reset() {
     cancelAnimationFrame(frame);
@@ -165,7 +165,7 @@
     const vertical = Math.max(0, Math.min(1,(y-rect.top)/rect.height));
     current.style.setProperty('--rx', (0.5-vertical)*2.6+'deg');
     current.style.setProperty('--ry', (horizontal-0.5)*3.1+'deg');
-    if (current.matches('.contact-console')) current.style.setProperty('--shine', (25+horizontal*52)+'%');
+    if (current.matches('.contact-key')) current.style.setProperty('--shine', (25+horizontal*52)+'%');
   }
   function move(event) {
     if (event.pointerType !== 'mouse') return;

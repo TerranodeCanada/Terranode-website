@@ -26,21 +26,31 @@ function simplifyLinks(html) {
   });
 }
 
-function invitation(_, heading, href, title) {
+function invitation(_, heading, href, firstLink) {
+  // Keep the original service or project wording on repeated catalog builds.
+  const title = firstLink.replace(/<[^>]*>/g,'').replace(/[↗→]/g,'').trim();
   const callback = href + (href.includes('?') ? '&amp;' : '?') + 'call=1';
-  const key = (link, mark, label, attrs='') =>
-    `<a class="contact-key" href="${link}"${attrs}><span class="keycap"><span class="key-face">${icon(mark)}<span>${label}</span></span></span></a>`;
+  const key = (link, cut, label, attrs='') =>
+    `<a class="contact-key" href="${link}"${attrs}><span class="keycap"><span class="key-face">` +
+    `<img class="bezel" src="assets/field/brass.webp" width="368" height="368" alt="" loading="lazy">` +
+    `<span class="impression ${cut}"><img src="assets/field/impressions.webp" width="840" height="560" alt="" loading="lazy"></span>` +
+    `</span></span><span class="key-label">${label}</span></a>`;
   return `<section class="invite" id="begin" aria-labelledby="invitation-title">
-  <div><div class="label">Get in touch</div><h2 id="invitation-title">${heading}</h2></div>
+  <img class="shoreline" loading="lazy" decoding="async" src="assets/field/shore.webp" srcset="assets/field/shore-small.webp 1040w, assets/field/shore.webp 2060w" sizes="100vw" width="2060" height="763" alt="">
+  <div class="invitation-copy"><div class="label">Get in touch</div><h2 id="invitation-title">${heading}</h2></div>
   <nav class="contact-console" aria-label="Contact and projects">
-    <div class="console-rail"><i></i><img src="terranode-symbol.svg" loading="lazy" alt="" width="26" height="26"><b></b>
-      <button hidden type="button" class="sound-key rail-switch" aria-label="Interface sound" aria-pressed="false">${icon('muted')}${icon('sound')}<span>Sound</span></button><i></i></div>
     <div class="key-bed">
-      ${key(href, 'talk', title.trim())}
-      ${key(callback, 'call', 'Request a call')}
-      ${key('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry', 'mail', 'Email Terranode')}
-      ${key('https://www.instagram.com/terranodecanada/', 'instagram', 'Instagram', ' target="_blank" rel="noopener noreferrer"')}
-      ${key('projects', 'projects', 'Explore projects')}
+      ${key(href, 'drawing', title)}
+      ${key(callback, 'rotary', 'Request a call')}
+      ${key('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry', 'seal', 'Email Terranode')}
+      ${key('https://www.instagram.com/terranodecanada/', 'camera', 'Instagram', ' target="_blank" rel="noopener noreferrer"')}
+      ${key('projects', 'storefront', 'Explore projects')}
+    </div>
+    <div class="console-rail">
+      <button hidden type="button" class="sound-key rail-switch" aria-label="Interface sound" aria-pressed="false">
+        <span class="switch-track"><span><img src="terranode-symbol.svg" loading="lazy" alt="" width="20" height="20"></span></span>
+        <span>Sound</span>
+      </button>
     </div>
   </nav>
 </section>`;
@@ -68,10 +78,10 @@ export function applyInterface(page) {
       (tag, attr, file) => versions[file] ? `${attr}="${file}?v=${versions[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=2"><script defer src="precision.js?v=2"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=3"><script defer src="precision.js?v=3"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace('<div class="utilities">', `<div class="utilities">${sound}`)
-    .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">(?:(?:<span class="keycap"><span class="key-face">)?<svg.*?<\/svg><span>)?([^<]+)[\s\S]*?<\/section>/g, invitation)
+    .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">([\s\S]*?)<\/a>[\s\S]*?<\/section>/g, invitation)
     .replace(/(aria-label="Zoom in">)\+/g, (_, tag) => tag + icon('plus'))
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>|<[^>]+>|[↗↙↘↑↓←→↶↷×−‹›]/g,
       token => marks[token] ? icon(marks[token]) : token));

@@ -6,7 +6,6 @@
   --accent: #e8b692;
   --cut: color-mix(in srgb, var(--ink) 42%, var(--paper));
   --letter: 700 var(--label)/1.3 Text, Arial, sans-serif;
-  --key-label: 700 var(--small)/1.3 Text, Arial, sans-serif;
   --seat: 0 2px 0 #08181138, 0 4px 8px #08181112, inset 0 1px #fff3;
   --pressed: 0 1px 0 #08181124, inset 0 2px 3px #08181120;
   --press: 72ms;
@@ -116,208 +115,219 @@ body :is(.solid,.action,.slide-nav button,.ask,.model-bar button):active { box-s
   .work-grid:not(.list) .card a:hover .frame, .featured .card a:hover .frame { box-shadow:0 .85rem 1.9rem #091c1221 }
 }
 
-/* A stepped faceplate, satin grain and recessed key bed. All five are real links. */
+/* A lakeshore engraved into the same basalt as the Terranode footer.
+   All artwork is decorative, lazy and independent of the link text. */
 body .invite#begin {
   position:relative;
+  isolation:isolate; overflow:clip;
   display:grid;
-  grid-template-columns:.85fr 1.15fr;
-  gap:clamp(2.5rem,6vw,9rem);
-  align-items:center;
-  padding:clamp(5rem,9vw,14rem) var(--g);
-  color:var(--ink);
-  background:radial-gradient(ellipse at 78% 30%,#fff2,transparent 53%),var(--panel);
-  border-top:1px solid var(--line);
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  gap:clamp(2.5rem,3.95vw,6rem);
+  padding:clamp(4.6rem,6.6vw,11rem) 0 clamp(9.5rem,15vw,26rem);
+  text-align:center;
+  background:radial-gradient(ellipse at 49% 4%,#63503729,transparent 65%),
+    linear-gradient(#091d163b,#0b1e17a1 81%,transparent),var(--inverse);
+  color:var(--chalk);
 }
-.home .invite#begin {
-  background:radial-gradient(ellipse at 71% 45%,#bca7761f,transparent 55%),var(--inverse);
-  color:var(--chalk); border:0;
+.invite#begin .shoreline {
+  position:absolute; bottom:0; left:-5.7%; z-index:-1;
+  width:107%; max-width:none; height:auto; pointer-events:none;
+  mix-blend-mode:screen; opacity:.56;
+  mask-image:linear-gradient(transparent,#000 7%,#000 84%,transparent 100%);
 }
-.invite#begin .label { font:var(--letter); letter-spacing:.16em; margin-bottom:1.5rem }
-.invite#begin h2 { font-size:clamp(3rem,5.95vw,11rem); letter-spacing:-.05em; line-height:.95 }
-.invite#begin h2 em { display:block; color:var(--clay) }
-.home .invite#begin h2 em { color:var(--accent) }
-/* A chamfered aluminium case around a recessed switch plate. */
+.invitation-copy { width:min(68%,100rem) }
+.invite#begin .label {
+  color:#e8bf9c; display:flex; align-items:center; justify-content:center; gap:1.1em;
+  font:var(--letter); letter-spacing:.205em; margin:0 0 clamp(1.12rem,1.6vw,2.5rem);
+}
+.invite#begin .label::before,.invite#begin .label::after {
+  content:""; width:clamp(3rem,5vw,8rem); height:.42em;
+  background:linear-gradient(#c6815f 0 0) right center/.42em 100%,
+    linear-gradient(90deg,transparent,#bf956b) left center/calc(100% - 1em) 1px;
+  background-repeat:no-repeat;
+}
+.invite#begin .label::after { transform:scaleX(-1) }
+.invite#begin h2 {
+  margin:0; font:400 clamp(3.15rem,6.2vw,10.5rem)/1 var(--type);
+  letter-spacing:-.049em; color:var(--chalk);
+}
+.invite#begin h2 em { color:var(--accent) }
 .contact-console {
-  --rim:clamp(.94rem,1.6vw,2.1rem);
-  --r:clamp(1.03rem,1.7vw,2rem);
-  --depth:clamp(.74rem,1.18vw,1.28rem);
-  --travel-y:calc(var(--depth)*.64);
-  --shell:clamp(.64rem,1vw,1.16rem);
-  width:100%; min-width:0;
-  padding:0 var(--rim) var(--rim);
-  position:relative;
-  color:#182c23;
-  border:1px solid #c5baaa;
-  border-radius:var(--r);
-  background:
-    radial-gradient(ellipse 54% 120% at var(--shine,28%) 0%,#fff9,transparent),
-    repeating-linear-gradient(0deg,#5547390b 0 1px,#f9efdb0b 1px 2px,transparent 2px 4px),
-    linear-gradient(117deg,#aea392,#e6ded1 30%,#b9b2a5 52%,#ded7ca 86%,#aaa08f);
-  box-shadow:inset 0 2px 1px #fff,inset 2px 0 1px #fff8,inset 0 -2px 1px #6a5d4944,inset -2px 0 1px #47321e6b,
-    0 1px 1px #fffeed,0 5px #817769,0 8px #645c52,0 10px #4e4840,0 12px 0 #2f2a24,
-    0 16px 12px #0e120e70,0 42px 68px -19px #05140fb0;
-}
-.console-rail {
-  display:flex; gap:clamp(.72rem,1.23vw,1.6rem);
-  align-items:center; height:clamp(3.7rem,4.65vw,5.6rem);
-}
-.console-rail img { width:clamp(1.46rem,2.32vw,2.8rem); filter:drop-shadow(0 1px 0 #fffc) }
-.console-rail b {
-  width:19%; height:.91rem;
-  margin-right:auto;
-  background:repeating-linear-gradient(90deg,#443f39 0 1px,#726d66 1px 2px,#fff9 2px 3px,transparent 3px 6px);
-  mask:linear-gradient(0deg,transparent,#000 12% 87%,transparent);
-}
-.console-rail i {
-  width:.58rem; height:.58rem; border-radius:50%;
-  background:linear-gradient(135deg,#b4ab9c 40%,#554e43 43% 56%,#dcd5c9 60%);
-  box-shadow:0 1px 0 #fffd,inset 0 1px 2px #261e15aa;
-}
-.console-rail i:last-child { rotate:80deg }
-.console-rail .rail-switch {
-  position:relative; display:flex; align-items:center; gap:.59em;
-  width:auto; height:2.15rem; padding:0 .84rem;
-  border-radius:7px;
-  font:700 .76rem/1 Text,Arial,sans-serif; letter-spacing:.025em;
-  color:#182c23;
-  background:linear-gradient(#fcf7eb,#e3dbc9);
-  box-shadow:inset 0 1px #fff,0 3px #958979,0 3px 0 1px #4a4137,0 1px 0 2px #534f45,0 5px 4px #201a1555;
-}
-.rail-switch::before,.contact-key:first-child .key-face::after {
-  content:""; border-radius:50%; width:.52em; height:.52em;
-  background:#524d40; box-shadow:inset 0 1px 2px #110f0c,0 1px 1px #fff8;
-}
-.rail-switch[aria-pressed=true]::before,.contact-key:first-child .key-face::after {
-  background:#ffe7b6; box-shadow:0 0 .67em #ffba45,0 0 0 1.5px #533419;
-}
-.rail-switch.pressed,.rail-switch:active {
-  translate:0 2px; transition-duration:32ms;
-  box-shadow:inset 0 1px 3px #0002,0 1px #8c8475,0 1px 0 1px #40372d,0 -1px 0 2px #302a22;
+  --diameter:clamp(5.4rem,8.05vw,13.5rem);
+  --depth:calc(var(--diameter)*.086);
+  --travel-y:calc(var(--depth)*.83);
+  width:min(63%,108rem); min-width:0;
 }
 .key-bed {
-  display:grid; grid-template-columns:repeat(6,minmax(0,1fr));
-  gap:clamp(.22rem,.33vw,.48rem); padding:clamp(.45rem,.56vw,.7rem);
-  background:#171a16;
-  border-radius:calc(var(--r)*.57);
-  box-shadow:inset 0 5px 8px #030504,0 1px 1px #fffd,0 -1px 1px #554c3d,0 0 0 2px #897f70;
-  isolation:isolate;
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  position:relative;
+}
+/* A single engraved rule visible between the five brass collars. */
+.key-bed::before {
+  content:""; position:absolute;
+  top:calc(var(--diameter)*.52); left:10%; right:10%;
+  height:1px;
+  background:linear-gradient(90deg,#836b49,#c3a376,#836b49);
+  box-shadow:0 1px 1px #08120c;
 }
 .contact-key {
-  --top:#f5f1e6; --base:#e4ddce; --light:#fffef7;
-  --flank:#afa796; --foot:#8e8679;
-  display:grid;
-  position:relative;
-  /* Only the cap slips into the socket. The receiving plate stays fixed. */
-  clip-path:inset(-3px 0 0 round var(--shell));
-  grid-column:span 2; min-width:0;
-  border-radius:var(--shell);
-  color:#20352d;
-  font:var(--key-label); letter-spacing:-.015em;
-  touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
+  display:flex; align-items:center;
+  flex-direction:column; position:relative;
+  min-width:0; padding-inline:.18rem;
+  color:var(--chalk); font:400 clamp(.92rem,1.17vw,1.6rem)/1.35 Text,Arial,sans-serif;
+  letter-spacing:-.012em; text-wrap:balance;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  text-shadow:0 1px 3px #111d14;
 }
-.contact-key:nth-child(-n+2) { grid-column:span 3 }
-.contact-key:first-child {
-  --top:#38534a; --base:#263d35; --light:#587067; --flank:#172a24; --foot:#0e1b17; color:#fffdf4;
+.key-label { margin-top:calc(var(--depth) + .95em) }
+/* Each well stays put. Its button has separate layers for the ring,
+   the metal sidewall and the illustrated enamel face. */
+.contact-key::before {
+  content:""; position:absolute;
+  top:calc(var(--diameter)*-.045);
+  width:calc(var(--diameter)*1.105);
+  height:calc(var(--diameter)*1.16);
+  border-radius:50%;
+  background:radial-gradient(ellipse,#0e0c07 62%,#2c210f 65%,#0b0d09 69%,#7c6944 71%);
+  box-shadow:0 -1px 1px #050c0b,0 1px 1px #d4b47885,0 6px 11px #04100666;
 }
-.contact-key:nth-child(2) {
-  --top:#a95031; --base:#964126; --light:#d67a56; --flank:#742d18; --foot:#58200f; color:#fffdf4;
+.keycap, .key-face {
+  position:relative; width:var(--diameter); height:var(--diameter);
+  border-radius:50%; pointer-events:none;
 }
 .keycap {
-  display:grid; position:relative;
-  padding:calc(var(--depth)*.27) calc(var(--depth)*.44) var(--depth);
-  border-radius:var(--shell); pointer-events:none;
-  background:linear-gradient(90deg,var(--flank),var(--light) 3%,var(--flank) 9% 91%,var(--foot) 98%);
-  box-shadow:inset 0 1px 1px #fffa,inset 0 -2px 1px #01070288,0 4px 5px #0009;
-  transform-origin:50% 75%;
+  background:linear-gradient(90deg,#171009,#805432 6%,#b99055 20%,#714826 37%,#382616 69%,#5e3e1e 92%,#22160d);
+  box-shadow:0 var(--depth) 0 #191009,0 calc(var(--depth) * 1.3) calc(var(--depth)*1.7) #030a08ab;
 }
-/* A solid front skirt behind a shallow, dished top. The light falls
-   from the upper left across the top and breaks on the front edge. */
 .keycap::before {
-  content:""; position:absolute; height:calc(var(--depth)*1.8);
-  inset:auto 0 0; border-radius:0 0 var(--shell) var(--shell);
-  background:linear-gradient(90deg,var(--foot),transparent 4% 94%,#14120c45),linear-gradient(var(--base),var(--flank) 59%,var(--foot));
-  box-shadow:inset 0 -1px 1px #0c0d0b91;
-  clip-path:polygon(4% 0,96% 0,100% 100%,0 100%);
+  content:""; position:absolute; inset:0; transform:translateY(var(--depth));
+  border-radius:inherit; background:inherit;
+  box-shadow:inset 0 -2px 2px #221509, inset 0 -3px 1px #9a6c39;
 }
 .key-face {
-  position:relative; display:flex; flex-direction:column;
-  justify-content:space-between; align-items:flex-start;
-  min-height:clamp(6.55rem,8.4vw,11rem);
-  gap:1.2rem; padding:clamp(.94rem,1.25vw,1.75rem);
-  border-radius:calc(var(--shell)*.79);
-  background:
-    radial-gradient(ellipse 69% 69% at 50% 30%,#130f0b10,transparent 97%),
-    linear-gradient(158deg,var(--top) 12%,var(--base) 84%);
-  box-shadow:inset 0 1px 1px #fff6,inset 1px 0 1px #fff3,inset 0 -1px 2px #ffffff24,
-    inset 0 -5px 12px #fffbf017,inset 0 4px 10px #17120812,
-    0 1px 2px #29231257,0 -1px 1px var(--light);
-  overflow-wrap:normal;
-  text-shadow:0 1px #fff8;
+  display:grid; place-items:center; overflow:hidden; isolation:isolate;
+  background:#e5cd9f; box-shadow:inset 0 0 0 .35em #866440,0 1px 2px #1e1209;
 }
-.contact-key:nth-child(-n+2) .key-face { text-shadow:0 1px 1px #15100c4d }
-.contact-key:first-child .key-face::after { position:absolute; right:1.18em; top:1.34em; width:.4em; height:.4em }
-.contact-key .tn-icon { width:1.66em; height:1.66em; stroke-width:1.64; filter:drop-shadow(0 1px 0 #0001) }
-.contact-key:focus-visible { z-index:1; outline:none; box-shadow:none }
-.contact-key:focus-visible .key-face { outline:2px solid currentColor; outline-offset:-6px }
+.key-face .bezel {
+  position:absolute; top:-1.8%; left:-1.25%;
+  max-width:none; width:103.5%; height:103.5%;
+  filter:saturate(.76);
+}
+.key-face::after {
+  content:""; position:absolute; inset:0;
+  border-radius:inherit;
+  background:radial-gradient(ellipse 65% 40% at var(--shine,28%) 4%,#fff2ce46,transparent 98%);
+  box-shadow:inset 0 1px 1px #f5dfad8f,inset 0 -1px 2px #301e0cac;
+}
+/* All five ink impressions share one 3 × 2 plate. */
+.impression {
+  position:relative; display:block; overflow:hidden;
+  width:69%; aspect-ratio:1; mix-blend-mode:multiply;
+}
+.impression img {
+  position:absolute; left:0; top:0; width:300%; height:200%; max-width:none;
+  filter:contrast(1.075); opacity:.91;
+}
+.impression.drawing { width:65%; translate:0 -5% }
+.impression.rotary { width:70%; translate:3% -5% }
+.impression.rotary img, .impression.storefront img { left:-100% }
+.impression.seal { width:73%; translate:2.5% -4% }
+.impression.seal img { left:-200% }
+.impression.camera { width:71% }
+.impression.camera img,.impression.storefront img { top:-100% }
+.impression.storefront { width:63% }
+.contact-key:focus-visible { outline:none; box-shadow:none }
+.contact-key:focus-visible .keycap {
+  outline:2px solid #ffdca5; outline-offset:calc(var(--depth) + 4px);
+}
+.contact-key:focus-visible .key-label { text-decoration:underline; text-underline-offset:.25em }
+.contact-key:is(.pressed,:active) .key-face {
+  filter:brightness(.91); box-shadow:0 2px 1px #160e08;
+}
+.contact-key:is(.pressed,:active) .keycap { box-shadow:0 2px 4px #0d0d08a3 }
+.contact-key:is(.pressed,:active) .keycap::before { transform:translateY(2px) }
+.console-rail {
+  display:flex; justify-content:center; color:#ead6b8;
+  margin-top:clamp(1.2rem,2vw,3rem);
+}
+.console-rail .rail-switch {
+  display:inline-flex; align-items:center; gap:.72rem;
+  width:auto; min-height:var(--hit); border-radius:.3em;
+  font:700 clamp(.72rem,.85vw,.97rem)/1.3 Text,Arial,sans-serif;
+  text-transform:uppercase; letter-spacing:.16em;
+  color:inherit; background:transparent;
+  padding:0 .5rem;
+}
+.switch-track {
+  position:relative; display:flex; align-items:center;
+  width:3.06rem; height:1.46rem; padding:.12rem;
+  background:#151913;
+  border:1px solid #997a51; border-radius:2rem;
+  box-shadow:0 1px 1px #fcdaa73d,inset 0 4px 5px #0008;
+}
+.switch-track span {
+  display:grid; place-items:center;
+  width:1.26rem; height:1.26rem; border-radius:50%;
+  background:linear-gradient(128deg,#e2cd9b,#bd955b);
+  box-shadow:inset 0 1px #fff1b1, 0 1px 4px #0008;
+}
+.switch-track img { width:86% }
+.rail-switch[aria-pressed=true] .switch-track { background-color:#9d4a31; border-color:#d5ac71 }
+.rail-switch[aria-pressed=true] .switch-track span { transform:translateX(1.43rem) }
+.rail-switch.pressed .switch-track span { filter:brightness(.84) }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  .contact-console {
-    transform:perspective(83rem) rotateX(calc(7deg + var(--rx,0deg))) rotateY(calc(-3deg + var(--ry,0deg)));
-    transition:transform var(--drift);
+  .contact-key:hover .keycap {
+    transform:perspective(35rem) translateY(-2px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
   }
-  .contact-console:has(:focus-visible) { transform:none }
-  .contact-key:hover .keycap { transform:translateY(-1.5px) rotateX(-1deg) }
-  .contact-key:hover .key-face { filter:brightness(1.035) }
+  .contact-key:hover:not(:active,.pressed) .key-face { filter:brightness(1.065) }
+  .contact-key:hover .key-label,.rail-switch:hover { color:#ffd9b0 }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .keycap { transition:transform 240ms cubic-bezier(.19,1.52,.35,1),box-shadow 155ms ease-out }
-  .key-face { transition:filter 170ms ease-out,box-shadow 160ms ease-out }
+  .keycap { transition:transform 270ms cubic-bezier(.19,1.49,.35,1),box-shadow 175ms ease-out }
+  .keycap::before { transition:transform 250ms cubic-bezier(.22,1.36,.34,1) }
+  .key-face,.switch-track { transition:filter .17s ease-out,background-color .16s ease-out }
+  .switch-track span { transition:transform var(--return) }
   .contact-key:is(.pressed,:active) .keycap {
-    transform:translateY(var(--travel-y)) rotateX(2deg) scale(.987);
+    transform:translateY(var(--travel-y)) rotateX(3deg) scale(.987);
     transition-duration:43ms; transition-timing-function:cubic-bezier(.42,0,.81,.75);
   }
+  .contact-key:is(.pressed,:active) .key-face,
+  .contact-key:is(.pressed,:active) .keycap::before { transition-duration:43ms }
 }
-.contact-key:is(.pressed,:active) .keycap { box-shadow:0 1px 1px #000b,inset 0 2px 1px #0004 }
-.contact-key:is(.pressed,:active) .key-face {
-  filter:brightness(.94);
-  box-shadow:inset 0 4px 10px #0002,inset 0 -1px 1px #fff5,0 1px 0 #0002;
-  transition-duration:43ms;
+@media (max-width:1060px) {
+  .contact-console { width:63%; --diameter:8.6vw }
+  .contact-key { font-size:clamp(.86rem,1.31vw,.96rem) }
+  .invite#begin .shoreline { opacity:.53; width:110%; left:-7.2% }
 }
-@media (max-width:1050px) {
-  body .invite#begin { grid-template-columns:.76fr 1.24fr; gap:4vw }
-  .contact-key { font-size:.87rem }
-  .key-face { min-height:6rem; padding:.86rem }
+@media (max-width:760px) {
+  body .invite#begin { gap:2.5rem; padding:3.75rem 0 30vw }
+  .invite#begin .shoreline { opacity:.67; width:100%; left:0 }
+  .invitation-copy { width:90% }
+  .invite#begin h2 { font-size:clamp(2.8rem,12.5vw,4.3rem) }
+  .invite#begin h2 em { display:block }
+  .contact-console { width:min(93%,33rem); --diameter:clamp(4rem,18.8vw,6rem) }
+  .key-bed { grid-template-columns:repeat(6,minmax(0,1fr)); row-gap:1.6rem }
+  .key-bed::before { display:none }
+  .contact-key { grid-column:span 2; font-size:clamp(.86rem,3.56vw,1rem) }
+  .contact-key:nth-child(-n+2) { grid-column:span 3; --diameter:clamp(4.5rem,21vw,6.6rem) }
+  .contact-key:first-child { padding-left:4vw }
+  .contact-key:nth-child(2) { padding-right:4vw }
+  .key-label { max-width:14ch }
+  .console-rail { margin-top:1rem }
 }
-@media (max-width:840px) {
-  body .invite#begin { grid-template-columns:minmax(0,1fr); gap:2.3rem; padding-block:4.7rem }
-  .invite#begin h2 { font-size:clamp(2.6rem,8vw,4.4rem) }
-  .invite#begin h2 em { display:inline }
-  .invite#begin .label { margin-bottom:1.2rem }
-  .contact-key { font-size:.95rem }
-}
-@media(max-width:540px) {
-  .contact-console { --rim:.72rem; --r:1rem; --depth:.63rem; --shell:.55rem }
-  .console-rail { height:3.32rem; gap:.6rem }
-  .console-rail i { width:.42rem; height:.42rem }
-  .console-rail .rail-switch { height:1.94rem; font-size:.7rem; padding-inline:.68rem }
-  .contact-key { font-size:clamp(.8rem,3.36vw,.92rem) }
-  .key-face { min-height:5.45rem; padding:.67rem .48rem; gap:.57rem }
-  .contact-key .tn-icon { width:1.48em; height:1.48em }
-  .key-bed { padding:.3rem; gap:.19rem }
-}
-@media(max-width:370px) {
-  .contact-key { font-size:.75rem }
-  .key-face { padding:.65rem .27rem }
-  .contact-console { --rim:.46rem; --depth:.54rem }
-}
-@media(prefers-reduced-motion:reduce) {
-  .rail-switch.pressed,.rail-switch:active { translate:none }
-}
-@media(forced-colors:active) {
+@media (forced-colors:active) {
   .key-face,.themes button[aria-pressed=true] { border:1px solid ButtonText }
   .tn-icon { stroke:currentColor }
   summary::after,.build-steps button::after { forced-color-adjust:none; background:CanvasText }
-  .console-rail { visibility:hidden }
+  .shoreline { display:none }
+  .contact-key:focus-visible { outline:2px solid Highlight }
+  .rail-switch[aria-pressed=true] .switch-track { background:Highlight }
+}
+@media print {
+  .shoreline,.console-rail { display:none }
+  body .invite#begin { color:inherit; padding-block:2rem }
 }
 
 /* Inset fields and discrete control groups keep the edit state legible. */

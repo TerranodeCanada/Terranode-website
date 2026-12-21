@@ -75,9 +75,12 @@ for (const name of names.length ? names : ['chrome']) {
         await click('.rail-switch');
         assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'false');
         await page.waitForFunction(()=>!document.querySelector('.rail-switch').classList.contains('pressed'));
-        // Both marks are lazy while the hero is in view.
-        await page.waitForFunction(()=>['.mast.scrolled .logo-horizontal','.console-rail img']
-          .every(sel=>document.querySelector(sel)?.naturalWidth>0));
+        // The mark, the lakeshore and the enamel keys load near the invitation.
+        await page.waitForFunction(()=>document.querySelector('.mast.scrolled .logo-horizontal')?.naturalWidth>0 &&
+          [...document.querySelectorAll('#begin img')].every(img=>img.naturalWidth>0));
+        assert.equal(await page.locator('#begin .impression').count(),5);
+        assert(await page.locator('#begin .key-label').evaluateAll(labels=>labels.every(label=>
+          label.innerText.trim() && label.scrollWidth<=label.clientWidth+1 && label.getBoundingClientRect().right<=innerWidth+1)));
         await click('[data-theme-set=dark]');
         assert.equal(await page.evaluate(()=>window.noteCount),0);
         assert.equal(await page.locator('.contact-key').count(),5);

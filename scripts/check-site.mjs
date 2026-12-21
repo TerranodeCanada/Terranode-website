@@ -104,7 +104,15 @@ for (const [file, html] of Object.entries(pages)) {
   if (!['about.html','start.html','team.html','trade-partner.html','change-request.html'].includes(file)) {
     const routes = Array.from(html.matchAll(/class="contact-key" href="([^"]+)"/g), m=>m[1]);
     assert.equal(routes.length, 5, `${file}: complete contact console`);
-    assert.equal((html.match(/class="keycap"><span class="key-face"/g) || []).length, 5, `${file}: five sculpted key faces`);
+    const controls = [...html.matchAll(/<a class="contact-key" [^>]*>([\s\S]*?)<\/a>/g)].map(m=>m[1]);
+    assert.deepEqual(controls.map(k=>/class="impression ([a-z]+)"/.exec(k)?.[1]),
+      ['drawing','rotary','seal','camera','storefront'], `${file}: contact artwork follows the five destinations`);
+    for(const key of controls) {
+      assert.match(key, /class="key-label">[^<]+<\/span>/, `${file}: text remains available without artwork`);
+    }
+    const artwork=[...html.matchAll(/<img [^>]*src="assets\/field\/[^>]*>/g)];
+    assert.equal(artwork.length,11,`${file}: lakeshore, five identical rims and five impressions`);
+    for(const [tag] of artwork) assert(tag.includes('alt=""') && tag.includes('loading="lazy"'),`${file}: defer decorative artwork`);
     assert.equal((html.match(/<button hidden [^>]*class="sound-key rail-switch"[^>]*aria-pressed="false"/g) || []).length, 1, `${file}: opt-in sound on the console`);
     const [enquire,call,email,social,projects] = routes;
     assert.match(enquire, /^start\.html(?:\?|$)/);
