@@ -242,7 +242,45 @@
         "chapter": "Lights on"
       }
     ],
-    "homeId": "room-ad796cc80864"
+    "homeId": "room-ad796cc80864",
+    "archiveId": "album-markham-home-renovation",
+    "archivePhoto": {
+      "id": "album-markham-home-renovation",
+      "originalWidth": 1058,
+      "originalHeight": 1880,
+      "variants": [
+        {
+          "file": "assets/album-covers/markham-home-renovation-69a63719-160.webp",
+          "width": 160,
+          "height": 284
+        },
+        {
+          "file": "assets/album-covers/markham-home-renovation-69a63719-540.webp",
+          "width": 540,
+          "height": 960
+        },
+        {
+          "file": "assets/album-covers/markham-home-renovation-69a63719-860.webp",
+          "width": 860,
+          "height": 1528
+        },
+        {
+          "file": "assets/album-covers/markham-home-renovation-69a63719-1058.webp",
+          "width": 1058,
+          "height": 1880
+        }
+      ],
+      "alt": "White columns frame the two-storey entrance of a red-brick Markham home.",
+      "desktop": [
+        50,
+        16
+      ],
+      "mobile": [
+        50,
+        16
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "chicknville-windsor",
@@ -575,7 +613,51 @@
         "chapter": "After"
       }
     ],
-    "homeId": "room-890195c36e87"
+    "homeId": "room-890195c36e87",
+    "archiveTitle": "ChicknVille Windsor Node (C)",
+    "archiveId": "album-chicknville-windsor",
+    "archivePhoto": {
+      "id": "album-chicknville-windsor",
+      "originalWidth": 2848,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/chicknville-windsor-441718cc-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/album-covers/chicknville-windsor-441718cc-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/album-covers/chicknville-windsor-441718cc-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/album-covers/chicknville-windsor-441718cc-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/album-covers/chicknville-windsor-441718cc-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "alt": "The red Chick’n Ville sign above the glass storefront in Windsor.",
+      "desktop": [
+        46,
+        50
+      ],
+      "mobile": [
+        46,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "jay-windsor",
@@ -908,7 +990,51 @@
         "chapter": "After"
       }
     ],
-    "homeId": "leaves"
+    "homeId": "leaves",
+    "archiveTitle": "JBV Windsor Node (C)",
+    "archiveId": "album-jay-windsor",
+    "archivePhoto": {
+      "id": "album-jay-windsor",
+      "originalWidth": 3204,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/jay-windsor-3f555820-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/album-covers/jay-windsor-3f555820-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/album-covers/jay-windsor-3f555820-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/album-covers/jay-windsor-3f555820-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/album-covers/jay-windsor-3f555820-1920.webp",
+          "width": 1920,
+          "height": 1280
+        }
+      ],
+      "alt": "The Jay Bhavani Vadapav sign and food photographs above and across the Windsor storefront.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "pickering-basement",
@@ -1240,7 +1366,50 @@
         "state": "cleared",
         "chapter": "Finished rooms"
       }
-    ]
+    ],
+    "archiveId": "album-pickering-basement",
+    "archivePhoto": {
+      "id": "album-pickering-basement",
+      "originalWidth": 2746,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/album-covers/pickering-basement-a292b8bb-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/album-covers/pickering-basement-a292b8bb-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/album-covers/pickering-basement-a292b8bb-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/album-covers/pickering-basement-a292b8bb-1280.webp",
+          "width": 1280,
+          "height": 721
+        },
+        {
+          "file": "assets/album-covers/pickering-basement-a292b8bb-1920.webp",
+          "width": 1920,
+          "height": 1081
+        }
+      ],
+      "alt": "A stone-fronted Pickering house with a covered entrance and an upper balcony.",
+      "desktop": [
+        49,
+        50
+      ],
+      "mobile": [
+        49,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "jimmy-johns",
@@ -1707,7 +1876,46 @@
     ],
     "homeId": "room-5b20d6ec0045",
     "storyLayout": "windsor",
-    "storyType": "Before & after"
+    "storyType": "Before & after",
+    "archiveTitle": "Jimmy John’s Windsor Node (C)",
+    "archiveId": "album-jimmy-johns",
+    "archivePhoto": {
+      "id": "album-jimmy-johns",
+      "originalWidth": 1080,
+      "originalHeight": 1920,
+      "variants": [
+        {
+          "file": "assets/album-covers/jimmy-johns-b41928a9-160.webp",
+          "width": 160,
+          "height": 284
+        },
+        {
+          "file": "assets/album-covers/jimmy-johns-b41928a9-540.webp",
+          "width": 540,
+          "height": 960
+        },
+        {
+          "file": "assets/album-covers/jimmy-johns-b41928a9-860.webp",
+          "width": 860,
+          "height": 1529
+        },
+        {
+          "file": "assets/album-covers/jimmy-johns-b41928a9-1080.webp",
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "alt": "A round red and black Jimmy John’s Sandwiches sign hangs in the window.",
+      "desktop": [
+        50,
+        58
+      ],
+      "mobile": [
+        50,
+        58
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "atithi",
@@ -2046,7 +2254,51 @@
         ],
         "chapter": "After"
       }
-    ]
+    ],
+    "archiveTitle": "Atithi Scarborough Node (C)",
+    "archiveId": "album-atithi",
+    "archivePhoto": {
+      "id": "album-atithi",
+      "originalWidth": 3204,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/atithi-08b267cb-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/album-covers/atithi-08b267cb-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/album-covers/atithi-08b267cb-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/album-covers/atithi-08b267cb-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/album-covers/atithi-08b267cb-1920.webp",
+          "width": 1920,
+          "height": 1280
+        }
+      ],
+      "alt": "Wood panelling separates the white service counter from a set dining table beneath a green painting.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "royal-rouge",
@@ -2204,7 +2456,51 @@
       }
     ],
     "homeId": "island",
-    "storyType": "Kitchen tour"
+    "storyType": "Kitchen tour",
+    "archiveLocation": "Scarborough, Ontario",
+    "archiveId": "album-royal-rouge",
+    "archivePhoto": {
+      "id": "album-royal-rouge",
+      "originalWidth": 3204,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/royal-rouge-5bdd5875-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/album-covers/royal-rouge-5bdd5875-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/album-covers/royal-rouge-5bdd5875-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/album-covers/royal-rouge-5bdd5875-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/album-covers/royal-rouge-5bdd5875-1600.webp",
+          "width": 1600,
+          "height": 1067
+        }
+      ],
+      "alt": "A white two-storey home with a covered entrance and a broad front lawn at Royal Rouge.",
+      "desktop": [
+        46,
+        50
+      ],
+      "mobile": [
+        46,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "mr-puffs-london",
@@ -3197,7 +3493,51 @@
     ],
     "storyLayout": "london",
     "storyType": "Build timeline",
-    "homeId": "room-bfa29d3328ab"
+    "homeId": "room-bfa29d3328ab",
+    "archiveTitle": "Mr. Puffs London Node (C)",
+    "archiveId": "album-mr-puffs-london",
+    "archivePhoto": {
+      "id": "album-mr-puffs-london",
+      "originalWidth": 1602,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/mr-puffs-london-965b0f46-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/album-covers/mr-puffs-london-965b0f46-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/album-covers/mr-puffs-london-965b0f46-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/album-covers/mr-puffs-london-965b0f46-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/album-covers/mr-puffs-london-965b0f46-1602.webp",
+          "width": 1602,
+          "height": 2136
+        }
+      ],
+      "alt": "A cellophane-wrapped gift basket tied with an orange bow at Mr. Puffs.",
+      "desktop": [
+        50,
+        3
+      ],
+      "mobile": [
+        50,
+        3
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "spice-bar",
@@ -3466,7 +3806,52 @@
         "chapter": "After"
       }
     ],
-    "homeId": "room-09454fe98612"
+    "homeId": "room-09454fe98612",
+    "archiveTitle": "Spice Bar Scarborough Node (C)",
+    "archiveLocation": "Scarborough, Ontario",
+    "archiveId": "album-spice-bar",
+    "archivePhoto": {
+      "id": "album-spice-bar",
+      "originalWidth": 3204,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/spice-bar-64068bd4-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/album-covers/spice-bar-64068bd4-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/album-covers/spice-bar-64068bd4-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/album-covers/spice-bar-64068bd4-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/album-covers/spice-bar-64068bd4-1920.webp",
+          "width": 1920,
+          "height": 1280
+        }
+      ],
+      "alt": "Gold Spice Bar lettering above two dark storefront windows with circular Indian Street Food emblems.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "residential-addition-and-basement",
@@ -3779,7 +4164,8 @@
           }
         ]
       }
-    ]
+    ],
+    "archiveId": "rear-extension"
   },
   {
     "slug": "raju-omlet",
@@ -4169,7 +4555,8 @@
         "rendering": true
       }
     ],
-    "homeId": "room-79d829498223"
+    "homeId": "room-79d829498223",
+    "archiveTitle": "Raju Omlet Etobicoke Node (C)"
   },
   {
     "slug": "jabbarbhai-biriyani",
@@ -4629,11 +5016,14 @@
         "chapter": "Opening"
       }
     ],
-    "homeId": "jabbar-9136"
+    "homeId": "jabbar-9136",
+    "archiveTitle": "Jabbarbhai Biriyani, Scarborough Node (C)",
+    "archiveLocation": "Scarborough, Ontario",
+    "archiveId": "jabbar-9136"
   },
   {
     "slug": "jay-etobicoke",
-    "archiveId": "jay-eto-room",
+    "archiveId": "album-jay-etobicoke",
     "title": "Jay Bhavani",
     "reference": "Jay Bhavani · Etobicoke",
     "category": "restaurants",
@@ -4876,7 +5266,50 @@
         "chapter": "Kitchen"
       }
     ],
-    "storyType": "Restaurant tour"
+    "storyType": "Restaurant tour",
+    "archiveTitle": "JBV Etobicoke Node (C)",
+    "archivePhoto": {
+      "id": "album-jay-etobicoke",
+      "originalWidth": 2848,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/jay-etobicoke-9f156343-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/album-covers/jay-etobicoke-9f156343-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/album-covers/jay-etobicoke-9f156343-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/album-covers/jay-etobicoke-9f156343-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/album-covers/jay-etobicoke-9f156343-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "alt": "A Jay Bhavani food mural above blue bench seating and white tables in Etobicoke.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "oshawa-residential-study",
@@ -5171,7 +5604,8 @@
       }
     ],
     "storyType": "Home tour",
-    "homeId": "room-9732ad96fce1"
+    "homeId": "room-9732ad96fce1",
+    "archiveId": "room-9732ad96fce1"
   },
   {
     "slug": "pita-pit-uxbridge",
@@ -6007,7 +6441,51 @@
       }
     ],
     "storyType": "Construction",
-    "storyLayout": "uxbridge"
+    "storyLayout": "uxbridge",
+    "archiveTitle": "Pita Pit Uxbridge Node (C)",
+    "archiveId": "album-pita-pit-uxbridge",
+    "archivePhoto": {
+      "id": "album-pita-pit-uxbridge",
+      "originalWidth": 1708,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/pita-pit-uxbridge-29094d0b-160.webp",
+          "width": 160,
+          "height": 200
+        },
+        {
+          "file": "assets/album-covers/pita-pit-uxbridge-29094d0b-540.webp",
+          "width": 540,
+          "height": 675
+        },
+        {
+          "file": "assets/album-covers/pita-pit-uxbridge-29094d0b-860.webp",
+          "width": 860,
+          "height": 1076
+        },
+        {
+          "file": "assets/album-covers/pita-pit-uxbridge-29094d0b-1280.webp",
+          "width": 1280,
+          "height": 1601
+        },
+        {
+          "file": "assets/album-covers/pita-pit-uxbridge-29094d0b-1708.webp",
+          "width": 1708,
+          "height": 2136
+        }
+      ],
+      "alt": "The glass service counter and overhead menu screens inside Pita Pit in Uxbridge.",
+      "desktop": [
+        50,
+        0
+      ],
+      "mobile": [
+        50,
+        0
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "jay-bhavani-brampton",
@@ -6271,7 +6749,9 @@
         "chapter": "Seating"
       }
     ],
-    "storyType": "Installation"
+    "storyType": "Installation",
+    "archiveTitle": "JBV Brampton Node (C)",
+    "archiveId": "br-dining"
   },
   {
     "slug": "boston-pizza-warden",
@@ -6517,11 +6997,55 @@
         "rendering": true
       }
     ],
-    "homeId": "room-082f7b9126ab"
+    "homeId": "room-082f7b9126ab",
+    "archiveTitle": "Boston Pizza Warden Node (C)",
+    "archiveId": "album-boston-pizza-warden",
+    "archivePhoto": {
+      "id": "album-boston-pizza-warden",
+      "originalWidth": 2848,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/boston-pizza-warden-786ffc53-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/album-covers/boston-pizza-warden-786ffc53-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/album-covers/boston-pizza-warden-786ffc53-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/album-covers/boston-pizza-warden-786ffc53-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/album-covers/boston-pizza-warden-786ffc53-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "alt": "Red Boston Pizza lettering and a welcome-back banner over the restaurant entrance.",
+      "desktop": [
+        46,
+        50
+      ],
+      "mobile": [
+        46,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "raju-omlet-kitchener",
-    "archiveId": "web-74ae9aff0378ae7d7e3b2021",
+    "archiveId": "album-raju-omlet-kitchener",
     "title": "Raju Omlet, Kitchener",
     "reference": "Raju Omlet · Kitchener",
     "category": "restaurants",
@@ -6781,7 +7305,50 @@
         ],
         "chapter": "After"
       }
-    ]
+    ],
+    "archiveTitle": "Raju Omlet Kitchener Node (C)",
+    "archivePhoto": {
+      "id": "album-raju-omlet-kitchener",
+      "originalWidth": 3204,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/raju-omlet-kitchener-d242e90f-160.webp",
+          "width": 160,
+          "height": 107
+        },
+        {
+          "file": "assets/album-covers/raju-omlet-kitchener-d242e90f-540.webp",
+          "width": 540,
+          "height": 360
+        },
+        {
+          "file": "assets/album-covers/raju-omlet-kitchener-d242e90f-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/album-covers/raju-omlet-kitchener-d242e90f-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/album-covers/raju-omlet-kitchener-d242e90f-1920.webp",
+          "width": 1920,
+          "height": 1280
+        }
+      ],
+      "alt": "A long red bench and tables beneath a food mural lead to the service counter in Kitchener.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "karnavati",
@@ -7045,7 +7612,52 @@
         "chapter": "Tile and trim"
       }
     ],
-    "storyType": "Construction"
+    "storyType": "Construction",
+    "archiveTitle": "Karnavati Scarborough Node (C)",
+    "archiveLocation": "Scarborough, Ontario",
+    "archiveId": "album-karnavati",
+    "archivePhoto": {
+      "id": "album-karnavati",
+      "originalWidth": 2848,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/karnavati-93269f3f-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/album-covers/karnavati-93269f3f-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/album-covers/karnavati-93269f3f-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/album-covers/karnavati-93269f3f-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/album-covers/karnavati-93269f3f-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "alt": "A red-tiled counter faces the wood-look floor and yellow illustrated wall at Karnavati.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "jay-bhavani-hamilton",
@@ -7309,7 +7921,9 @@
         "chapter": "The counter"
       }
     ],
-    "storyType": "Installation"
+    "storyType": "Installation",
+    "archiveTitle": "JBV Hamilton Node (C)",
+    "archiveId": "jh-graphic"
   },
   {
     "slug": "subway",
@@ -7579,7 +8193,52 @@
       }
     ],
     "storyType": "Restaurant tour",
-    "homeId": "web-06489ea3c3f308c61fc90408"
+    "homeId": "web-06489ea3c3f308c61fc90408",
+    "archiveTitle": "Subway Scarborough Node (C)",
+    "archiveLocation": "Scarborough, Ontario",
+    "archiveId": "album-subway",
+    "archivePhoto": {
+      "id": "album-subway",
+      "originalWidth": 3392,
+      "originalHeight": 1908,
+      "variants": [
+        {
+          "file": "assets/album-covers/subway-269e2a7d-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/album-covers/subway-269e2a7d-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/album-covers/subway-269e2a7d-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/album-covers/subway-269e2a7d-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/album-covers/subway-269e2a7d-1920.webp",
+          "width": 1920,
+          "height": 1080
+        }
+      ],
+      "alt": "The green and yellow Subway sign on a storefront along a row of shops in Scarborough.",
+      "desktop": [
+        49,
+        50
+      ],
+      "mobile": [
+        49,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "ande-ka-funda-mississauga",
@@ -7736,11 +8395,45 @@
         "chapter": "Existing layout"
       }
     ],
-    "storyType": "Before construction"
+    "storyType": "Before construction",
+    "archiveTitle": "Ande Ka Funda Mississauga Node (C)",
+    "archiveId": "album-ande-ka-funda-mississauga",
+    "archivePhoto": {
+      "id": "album-ande-ka-funda-mississauga",
+      "originalWidth": 699,
+      "originalHeight": 1020,
+      "variants": [
+        {
+          "file": "assets/album-covers/ande-ka-funda-mississauga-ba6437d4-160.webp",
+          "width": 160,
+          "height": 233
+        },
+        {
+          "file": "assets/album-covers/ande-ka-funda-mississauga-ba6437d4-540.webp",
+          "width": 540,
+          "height": 788
+        },
+        {
+          "file": "assets/album-covers/ande-ka-funda-mississauga-ba6437d4-699.webp",
+          "width": 699,
+          "height": 1020
+        }
+      ],
+      "alt": "The Ande ka Funda name and yellow egg emblem above the glass storefront.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    }
   },
   {
     "slug": "jay-bhavani-kitchener",
-    "archiveId": "room-44733e8af8b4",
+    "archiveId": "album-jay-bhavani-kitchener",
     "title": "Jay Bhavani, Kitchener",
     "reference": "Jay Bhavani · Kitchener",
     "category": "restaurants",
@@ -7889,6 +8582,49 @@
         "chapter": "Kitchen and lighting"
       }
     ],
-    "storyType": "Installation"
+    "storyType": "Installation",
+    "archiveTitle": "JBV Kitchener Node (C)",
+    "archivePhoto": {
+      "id": "album-jay-bhavani-kitchener",
+      "originalWidth": 2848,
+      "originalHeight": 2136,
+      "variants": [
+        {
+          "file": "assets/album-covers/jay-bhavani-kitchener-b08e7e04-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/album-covers/jay-bhavani-kitchener-b08e7e04-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/album-covers/jay-bhavani-kitchener-b08e7e04-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/album-covers/jay-bhavani-kitchener-b08e7e04-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/album-covers/jay-bhavani-kitchener-b08e7e04-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "alt": "Dining tables line a turquoise mural wall beneath pendant lights at Jay Bhavani in Kitchener.",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared"
+    }
   }
 ]

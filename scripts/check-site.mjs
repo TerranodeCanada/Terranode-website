@@ -383,6 +383,12 @@ for(const project of catalogSeed) {
     assert.ok(item.includes('href="'+projectPath(project.slug)+'"'),project.slug+' shareable link');
     if (shot) assert.ok(item.includes('data-shot="'+shot.id+'"'),project.slug+' archive photo');
   }
+  if (project.archiveTitle) {
+    const title = escape(project.archiveTitle);
+    assert.ok(pieces[0].includes('<h2>'+title+'</h2>'),project.slug+' immersive album title');
+    assert.ok(pieces[1].includes('<h3>'+title+'</h3>'),project.slug+' gallery and index album title');
+    assert.equal(serviceIndex.find(item=>item.slug===project.slug).reference,project.archiveTitle);
+  }
   if(shot)assert.ok(shot.variants.some(v=>v.file===serviceIndex.find(item=>item.slug===project.slug).cover));
 }
 if (pages['boston-pizza.html']) {
@@ -669,7 +675,7 @@ for (const page of projectPages) {
     const views=photoList(record), keys=views.map(item=>item.view);
     assert.equal(page,'chicknville.html');
     const card=work.split('<article class="card" data-key="chicknville-windsor"')[1]?.split('</article>')[0];
-    assert.ok(card?.includes('<h3>'+escape(record.title)+'</h3>'));
+    assert.ok(card?.includes('<h3>'+escape(record.archiveTitle || record.title)+'</h3>'));
     assert.ok(card.includes('href="chicknville"'));
     assert.ok(card.includes('class="view-link">15 photos · 3 videos · 3D model</span>'));
     assert.ok(site.includes('class="cv-trigger"'));
