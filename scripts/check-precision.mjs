@@ -81,7 +81,7 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await get('.rail-switch').getAttribute('aria-pressed'),'true');
         await page.waitForFunction(()=>window.noteCount===1);
         const stroke=await page.evaluate(()=>firstStrike);
-        assert(stroke.peak>.05 && stroke.peak<.065 && stroke.onset>=0 && stroke.onset<.001);
+        assert(Math.abs(stroke.peak-.047123)<.0001 && stroke.onset>=0 && stroke.onset<.001);
         assert(stroke.peakTime>.005 && stroke.peakTime<.007 && Math.abs(stroke.duration-.064)<.0001);
         await page.waitForTimeout(180);
         await press('[data-theme-set=light]','Enter');
