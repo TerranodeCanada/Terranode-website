@@ -28,8 +28,15 @@ svg.tn-icon {
 }
 .i-left, .i-back { rotate:180deg }
 .i-redo { scale:-1 1 }
-button:has(> .tn-icon:only-child) { line-height:1 }
-button > svg.tn-icon:only-child { vertical-align:middle }
+button:has(> .tn-icon:only-child, > tn-press > .tn-icon:only-child) { line-height:1 }
+button > svg.tn-icon:only-child,button > tn-press > svg.tn-icon:only-child { vertical-align:middle }
+tn-press { display:contents }
+:where(:is(button, #main-nav a, .solid, .action, .text-link, .ask, .model-link, .study-link, [data-enter-light]):has(> tn-press)) { position:relative }
+/* Cover padding as well as lettering on keys. Leave wrapped inline links
+   and photographs in their own text and image bounds. */
+:is(button, #main-nav a, .solid, .action, .text-link, .ask, .model-link, .study-link, [data-enter-light]) > tn-press::part(face)::before {
+  content:""; position:absolute; inset:0; touch-action:manipulation;
+}
 a[data-large] { cursor:zoom-in }
 a[data-large] .i-enlarge { width:1em; height:1em; stroke-width:1.7 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {

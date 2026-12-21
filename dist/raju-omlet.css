@@ -54,7 +54,7 @@
 .ro-choices {border-top:1px solid var(--ro-rule)}
 .ro-choices button {width:100%;display:grid;grid-template-columns:4.1em 1fr auto;align-items:center;gap:.65rem;text-align:left;color:#dedbd0;border-bottom:1px solid var(--ro-rule);min-height:64px;padding:clamp(.8rem,1.5vw,1.8rem) .3rem}
 .ro-choices button[aria-pressed=true] {color:var(--ro-light)}
-.ro-choices button>span {font:400 .77rem/1.3 Text,Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.ro-choices button span {font:400 .77rem/1.3 Text,Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase}
 .ro-choices strong {font:400 clamp(1.5rem,2.6vw,3.5rem)/1.1 var(--type)}
 .ro-choices i {font:400 1rem/1 Text,Arial,sans-serif;transform:rotate(45deg)}
 .ro-frames .ro-frame {aspect-ratio:4/3}

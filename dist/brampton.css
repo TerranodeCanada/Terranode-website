@@ -35,7 +35,7 @@
 .br-deck p:last-child{font-size:clamp(1.02rem,1.32vw,1.6rem);color:var(--quiet);max-width:32ch;margin-top:1.5em;line-height:1.52}
 .br-kicker i{display:inline-block;width:2.45rem;height:1.06rem;background:var(--check);background-size:1.85rem 100%}
 .br-follow{color:var(--clay)}
-.br-follow>span{display:grid;place-items:center;border:1px solid var(--line);width:3.05em;height:3.05em;border-radius:50%;transition:background-color .23s,color .23s}
+.br-follow span{display:grid;place-items:center;border:1px solid var(--line);width:3.05em;height:3.05em;border-radius:50%;transition:background-color .23s,color .23s}
 .br-follow:hover span,.br-views button[aria-pressed=true]:hover{color:var(--paper)!important;background:var(--clay)}
 .br-dock,.br-model,.br-stage{min-width:0}
 .br-dock{align-self:center}
@@ -211,7 +211,7 @@ body:has(.br-expanded[open]){overflow:hidden}
   .br-deck p:last-child{font-size:1rem;max-width:46ch;line-height:1.42;margin-top:.75rem}
   .br-dock{order:2;width:100%;min-height:calc(min(66vw,415px) + 183px)}
   .br-follow{order:3;align-self:flex-start;margin-top:.38em}
-  .br-follow>span{width:2.6em;height:2.6em}
+  .br-follow span{width:2.6em;height:2.6em}
   .br-stage{height:min(66vw,415px);margin-block:.38rem 0}
   .br-views{border-top:1px solid var(--line);justify-content:space-around}
   .br-model button{font-size:.9rem}

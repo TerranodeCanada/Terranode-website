@@ -81,6 +81,60 @@ try {
   await page.evaluate(()=>{window.stay=false;});
   await tap(4);
   await page.waitForURL(new URL('projects',base).href);
+  await page.locator('.mast .sound-key').waitFor();
+  // Watch a real control and the native switch independently. A press on
+  // the artwork must reach the page once even when haptics are suppressed.
+  async function checkPress(selector) {
+    const key=page.locator(selector).first();
+    await key.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    await key.evaluate(control=>{
+      const input=control.querySelector('tn-press')?.shadowRoot?.querySelector('input');
+      if(!input?.switch)throw Error('Missing press face for '+control.outerHTML.slice(0,90));
+      window.observed={actions:0,switches:0};
+      input.addEventListener('change',e=>{if(e.isTrusted)observed.switches++;},{once:true});
+      control.addEventListener('click',()=>observed.actions++);
+    });
+    await key.tap();
+    assert.deepEqual(await page.evaluate(()=>observed),{actions:1,switches:1},selector);
+  }
+  await checkPress('[data-filter=residential]');
+  assert.equal(await page.locator('[data-filter=residential]').getAttribute('aria-pressed'),'true');
+  await checkPress('[data-view=list]');
+  await checkPress('[data-view=immersive]');
+  await checkPress('[data-move="1"]');
+  async function open(path) {
+    await page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
+    await page.locator('.mast .sound-key').waitFor();
+    assert.equal(await page.getByRole('switch').count(),0);
+  }
+  await open('/');
+  await checkPress('[data-slide="1"]');
+  assert.equal(await page.locator('.counter span').first().textContent(),'02');
+  await checkPress('.menu');
+  await page.getByRole('link',{name:'Projects',exact:true}).first().waitFor();
+  await page.locator('#main-nav a[href="projects"]').tap();
+  await page.waitForURL(new URL('projects',base).href);
+  await open('atithi');
+  await checkPress('[data-pair="0"]');
+  await checkPress('[data-room-view="1"]');
+  await checkPress('a[data-large]:visible');
+  await checkPress('dialog[open] [data-step="1"]');
+  await checkPress('dialog[open] .close-viewer');
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  await open('raju-omlet-etobicoke');
+  await checkPress('[data-step-photo="2"]');
+  await checkPress('[data-enter-light]:visible');
+  await checkPress('dialog[open] .ro-close');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>!document.querySelector('tn-press'));
+  await page.locator('[data-step-photo="0"]').tap();
+  assert.equal(await page.locator('[data-step-photo="0"]').getAttribute('aria-pressed'),'true');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>document.querySelector('tn-press'));
+  assert.equal(await page.locator('tn-press tn-press').count(),0);
+  await open('start.html');
+  assert.equal(await page.locator('form tn-press, #measurement-choice tn-press').count(),0);
   assert.deepEqual(errors,[]);
-  console.log('PASS: five trusted switch changes, link destinations, sound, keyboard, reduced motion, callback and projects.');
+  console.log('PASS: contact keys, navigation, sound, keyboard, reduced motion, filters, carousel, photos and walkthrough.');
 } finally { await browser.close(); }
