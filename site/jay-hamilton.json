@@ -1,0 +1,547 @@
+{
+  "slug": "jay-bhavani-hamilton",
+  "storyLayout": "jayHamilton",
+  "storyType": "Restaurant fit-out",
+  "coverId": "jh-lit",
+  "headline": "A pattern in",
+  "emphasis": "two places.",
+  "scope": "Service counters, tile finishes, kitchen pass cabinetry, feature wall and lighting.",
+  "narrative": "At Jay Bhavani in Hamilton, a row of seven circles runs along the kitchen counter. Two steps up, five more sit beneath an existing timber canopy.",
+  "seo": {
+    "title": "Jay Bhavani, Hamilton | Restaurant fit-out | Terranode",
+    "description": "Explore Terranode’s Jay Bhavani fit-out in Hamilton. Turn the two service counters in 3D, assemble the tile pattern and uncover the lighting behind the dining room sign.",
+    "share": "jh-lit"
+  },
+  "photos": [
+    {
+      "id": "jh-original",
+      "chapter": "The original room",
+      "caption": "The old counter stepped up beside the glass case. The square kitchen pass is just behind it.",
+      "date": "19 April",
+      "alt": "A high dark wood counter with a lower section beside the display case and a pass in the wall.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/jh-original-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/jh-original-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/jh-original-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jh-original-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jh-original-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    },
+    {
+      "id": "jh-nook",
+      "chapter": "The original room",
+      "caption": "Two steps led to low seating under an open timber canopy.",
+      "date": "19 April",
+      "alt": "The timber structure around a raised alcove with red cushions, lanterns and a low wooden screen.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "variants": [
+        {
+          "file": "assets/stories/jh-nook-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/jh-nook-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/jh-nook-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jh-nook-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jh-nook-2048.webp",
+          "width": 2048,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "jh-door",
+      "chapter": "Strip-out",
+      "caption": "At the entrance, the old finish came off in layers.",
+      "date": "29 May",
+      "alt": "A partly stripped wall, exposed patching and floor protection beside the front door.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/jh-door-160.webp",
+          "width": 160,
+          "height": 214
+        },
+        {
+          "file": "assets/stories/jh-door-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jh-door-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jh-door-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jh-door-1512.webp",
+          "width": 1512,
+          "height": 2016
+        }
+      ]
+    },
+    {
+      "id": "jh-crew",
+      "chapter": "Counter installation",
+      "caption": "The crew fits the shorter counter between the steps and the rear posts.",
+      "date": "26 June",
+      "alt": "Two installers working on the white return and top of the patterned counter beneath timber joists.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 3840,
+      "originalHeight": 2160,
+      "variants": [
+        {
+          "file": "assets/stories/jh-crew-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/stories/jh-crew-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/stories/jh-crew-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/jh-crew-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jh-crew-2048.webp",
+          "width": 2048,
+          "height": 1152
+        }
+      ]
+    },
+    {
+      "id": "jh-hatch",
+      "chapter": "Kitchen pass",
+      "caption": "Four cabinet doors sit below the kitchen opening.",
+      "date": "26 June",
+      "alt": "A square serving hatch in the relief tile wall with new white cabinetry below.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/jh-hatch-160.webp",
+          "width": 160,
+          "height": 214
+        },
+        {
+          "file": "assets/stories/jh-hatch-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jh-hatch-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jh-hatch-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jh-hatch-1512.webp",
+          "width": 1512,
+          "height": 2016
+        }
+      ]
+    },
+    {
+      "id": "jh-wrap",
+      "chapter": "Kitchen pass",
+      "caption": "The white top turns down to the floor at the end of the run.",
+      "date": "26 June",
+      "alt": "The full depth of the smooth white end panel alongside the patterned counter face.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/jh-wrap-160.webp",
+          "width": 160,
+          "height": 214
+        },
+        {
+          "file": "assets/stories/jh-wrap-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jh-wrap-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jh-wrap-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/jh-wrap-1512.webp",
+          "width": 1512,
+          "height": 2016
+        }
+      ]
+    },
+    {
+      "id": "jh-pair",
+      "chapter": "The two counters",
+      "caption": "The long counter leads the eye up the steps to the shorter run.",
+      "date": "26 June",
+      "alt": "The long counter at left leads towards the raised counter beneath four lights in the existing timber canopy.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1086,
+      "originalHeight": 1448,
+      "variants": [
+        {
+          "file": "assets/stories/jh-pair-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/jh-pair-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jh-pair-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jh-pair-1086.webp",
+          "width": 1086,
+          "height": 1448
+        }
+      ]
+    },
+    {
+      "id": "jh-dining",
+      "chapter": "Dining wall",
+      "caption": "The dining wall in April, with orange paint above the dark panelling.",
+      "date": "19 April",
+      "alt": "An orange wall behind the old dining tables, with exposed black ceiling ducts above.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "variants": [
+        {
+          "file": "assets/stories/jh-dining-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/jh-dining-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/jh-dining-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jh-dining-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jh-dining-2048.webp",
+          "width": 2048,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "jh-led",
+      "chapter": "Panel installation",
+      "caption": "Four lines of light modules inside the black frame.",
+      "date": "5:56 pm",
+      "alt": "An installer connects the light modules in a long open frame above the dining room panelling.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "variants": [
+        {
+          "file": "assets/stories/jh-led-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/jh-led-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/jh-led-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jh-led-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jh-led-2048.webp",
+          "width": 2048,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "jh-graphic",
+      "chapter": "Panel installation",
+      "caption": "The blue graphic fills the space between the ducts and the wood trim.",
+      "date": "7:15 pm",
+      "alt": "Jay Bhavani’s blue and yellow food graphic above the dark wall panelling.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/jh-graphic-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/jh-graphic-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/jh-graphic-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jh-graphic-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jh-graphic-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    },
+    {
+      "id": "jh-flute",
+      "chapter": "Entrance",
+      "caption": "The reflections pick up the gold edges of the vertical ribs.",
+      "date": "24 August",
+      "alt": "Light runs along a fluted metal wall beside the glass doors.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1086,
+      "originalHeight": 1448,
+      "variants": [
+        {
+          "file": "assets/stories/jh-flute-160.webp",
+          "width": 160,
+          "height": 213
+        },
+        {
+          "file": "assets/stories/jh-flute-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/jh-flute-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/jh-flute-1086.webp",
+          "width": 1086,
+          "height": 1448
+        }
+      ]
+    },
+    {
+      "id": "jh-lit",
+      "chapter": "Service counter",
+      "caption": "The finished service counter, looking straight through to the kitchen.",
+      "date": "24 August",
+      "alt": "Seven black floral circles run beneath a strip of warm light. Two tills and a curved display case sit above.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/jh-lit-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/jh-lit-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/jh-lit-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/jh-lit-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/jh-lit-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ]
+    }
+  ]
+}

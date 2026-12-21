@@ -365,6 +365,22 @@ for (const page of projectPages) {
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
 
+  if (record.storyLayout === 'jayHamilton') {
+    assert.equal(record.slug,'jay-bhavani-hamilton');
+    assert.equal(record.coverId,'jh-lit');
+    const shots = new Set(photoList(record).map(p=>p.id));
+    const cameras = [...site.matchAll(/data-scene="([^"]+)" data-ref="([^"]+)"/g)];
+    assert.deepEqual(cameras.map(m=>m[1]),['room','pass','canopy','layers']);
+    for(const [,name,id] of cameras) {
+      assert.ok(shots.has('jh-'+id), 'Hamilton view has a matching site photograph');
+      assert.ok(existsSync(resolve(dist,'assets/stories/jh-'+name+'.webp')), 'Hamilton static view '+name);
+    }
+    for(const id of ['led','graphic']) assert.ok(shots.has('jh-'+id));
+    assert.equal((site.match(/class="jh-quarters"/g)||[]).length,1);
+    assert.ok(site.includes('jh-entrance.mp4') && site.includes('data-plan="old"') && site.includes('data-plan="new"'));
+    for (const file of ['jay-hamilton-model.js','jay-hamilton.js']) execFileSync(process.execPath,['--check',resolve(dist,file)]);
+  }
+
   if (record.storyLayout === 'uxbridge') {
     assert.equal(record.slug,'pita-pit-uxbridge');
     assert.deepEqual([...site.matchAll(/data-camera="([^"]+)"/g)].map(m=>m[1]),['room','plan','layers']);

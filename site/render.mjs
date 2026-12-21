@@ -15,6 +15,7 @@ import { atithiHero, atithiHeroSizes, atithiStory } from './atithi.mjs';
 import { spiceEdition, spiceHeroSizes, spiceStory } from './spice-bar.mjs';
 import { rajuEdition, rajuHeroSizes, rajuStory } from './raju-omlet.mjs';
 import { jayEtobicokeEdition, jayEtobicokeHeroSizes, jayEtobicokeStory } from './jay-etobicoke.mjs';
+import { hamiltonStory } from './jay-hamilton.mjs';
 import { uxbridgeStory } from './uxbridge.mjs';
 import { jabbarEdition, jabbarHeroSizes, jabbarStory } from './jabbar.mjs';
 
@@ -29,7 +30,7 @@ const editionFile = new URL('edition.json', import.meta.url);
 function readPublicEdition() {
   if (!existsSync(editionFile)) return catalogSeed;
   const projects = JSON.parse(readFileSync(editionFile, 'utf8'));
-  const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi'].map(name =>
+  const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi', 'jay-hamilton'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
   return projects.map(project => {
     if (project.slug === 'jabbarbhai-biriyani' && !project.storyLayout) return jabbarEdition(project);
@@ -177,6 +178,7 @@ function projectCard(project, artworkSizes, services = [], onHome = false) {
     project.storyLayout === 'spiceBar' ? count + ' photos · 3D studio' :
     project.storyLayout === 'rajuEtobicoke' ? count + ' photos · 3D walkthrough' :
     project.storyLayout === 'jayEtobicoke' ? count + ' photos · 3D room' :
+    project.storyLayout === 'jayHamilton' ? count + ' photos · Film · 3D counters' :
     project.storyLayout === 'uxbridge' ? count + ' photos · 3D build' :
     project.storyLayout === 'jabbar' ? count + ' photos · 3D assembly' :
     count ? count + (count === 1 ? ' photograph' : ' photographs') : 'Project overview';
@@ -251,6 +253,7 @@ function workReel(projects) {
 function chapterGallery(project, services) {
   const photos = photoList(project);
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'jayHamilton') return hamiltonStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'uxbridge') return uxbridgeStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'jabbar') return jabbarStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'jayEtobicoke') return jayEtobicokeStory(project, photos, { image, escape, glyph }) + scope;
@@ -390,9 +393,10 @@ function projectMetadata(html, project, templateSlug) {
     const story = ordered.length && ordered.every(p=>p.chapter);
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
-    if (project.storyLayout === 'uxbridge') {
+    if (['uxbridge', 'jayHamilton'].includes(project.storyLayout)) {
+      const poster = project.storyLayout === 'jayHamilton' ? 'jh-room' : 'ux-room';
       html = html.replace(/<link rel="preload" as="image"[^>]+>/g,'')
-        .replace(/<meta name="viewport"[^>]+>/, tag => tag + '<link rel="preload" as="image" href="assets/stories/ux-room.webp" fetchpriority="high">');
+        .replace(/<meta name="viewport"[^>]+>/, tag => tag + '<link rel="preload" as="image" href="assets/stories/' + poster + '.webp" fetchpriority="high">');
     } else if (project.storyLayout === 'jabbar') html = preload(html, ordered[0], jabbarHeroSizes);
     else if (project.storyLayout === 'jayEtobicoke') html = preload(html, ordered[0], jayEtobicokeHeroSizes);
     else if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
@@ -561,9 +565,13 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- atithi-assets -->[\s\S]*?<!-- \/atithi-assets -->/g, '')
       .replace(/<!-- spice-assets -->[\s\S]*?<!-- \/spice-assets -->/g, '')
       .replace(/<!-- jay-eto-assets -->[\s\S]*?<!-- \/jay-eto-assets -->/g, '')
+      .replace(/<!-- hamilton-assets -->[\s\S]*?<!-- \/hamilton-assets -->/g, '')
       .replace(/<!-- uxbridge-assets -->[\s\S]*?<!-- \/uxbridge-assets -->/g, '')
       .replace(/<!-- jabbar-assets -->[\s\S]*?<!-- \/jabbar-assets -->/g, '')
       .replace(/<!-- raju-assets -->[\s\S]*?<!-- \/raju-assets -->/g, '');
+    if (project.storyLayout === 'jayHamilton') {
+      html = html.replace('</head>', '<!-- hamilton-assets --><link rel="stylesheet" href="jay-hamilton.css?v=1"><script type="module" src="jay-hamilton.js?v=1"></script><!-- /hamilton-assets --></head>');
+    }
     if (project.storyLayout === 'uxbridge') {
       html = html.replace('</head>', '<!-- uxbridge-assets --><link rel="stylesheet" href="uxbridge.css?v=2"><script type="module" src="uxbridge.js?v=2"></script><!-- /uxbridge-assets --></head>');
     }
