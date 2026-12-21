@@ -2,14 +2,14 @@ import { applyInterface } from './interface.mjs';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { projectPath, projectFile, oldAddresses, redirectPage } from './project-paths.mjs';
+import { projectPath, projectFile, oldAddresses, redirectPage, residentialIdentity } from './project-paths.mjs';
 import { studies } from '../dist/counter-studies.js';
 import { windsorStory } from './windsor.mjs';
 import { serviceAssignments, renderServicePages } from './service-pages.mjs';
 import { markhamStory } from './markham.mjs';
 import { jimmyStory } from './jimmy.mjs';
 import { pickeringStory } from './pickering.mjs';
-import { royalStory } from './royal-rouge.mjs';
+import { royalStory, royalHeroSizes } from './royal-rouge.mjs';
 import { jayStory } from './jay-windsor.mjs';
 import { chicknvilleStory } from './chicknville.mjs';
 import { londonStory } from './london.mjs';
@@ -23,7 +23,7 @@ import { uxbridgeStory } from './uxbridge.mjs';
 import { jabbarEdition, jabbarHeroSizes, jabbarStory } from './jabbar.mjs';
 
 export const siteRoot = fileURLToPath(new URL('../dist/', import.meta.url));
-export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
+export const catalogSeed = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8')).map(residentialIdentity);
 // The private editor's initial project records also contain internal provenance. A reviewed
 // Drive release stores only its approved public image and project fields in this optional file.
 const editionFile = new URL('edition.json', import.meta.url);
@@ -48,7 +48,7 @@ function readPublicEdition() {
     return page;
   });
 }
-export const publicEdition = readPublicEdition();
+export const publicEdition = readPublicEdition().map(residentialIdentity);
 export const validSlug = value => typeof value === 'string' && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value) && value.length <= 64;
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
@@ -90,6 +90,9 @@ const responsiveSizes = '(max-width: 720px) 100vw, (max-width: 1100px) 67vw, 62v
 const openingSizes = '(max-width: 540px) max(100vw, min(68svh, 580px)), (max-aspect-ratio: 1/1) max(100vw, 92svh), 100vw';
 // Keep a photographic fallback for other catalog shots and older browsers.
 function heroSource(photo, sizes) {
+  if (photo.id === 'rr-foyer' && sizes === royalHeroSizes) {
+    return [960,1440,1920,2400].map(w => `assets/stories/rr-entrance-${w}.avif ${w}w`).join(', ');
+  }
   return sizes === openingSizes && photo.id === 'room-bfa29d3328ab'
     ? [540,860,1280,1600,2000].map(w => `assets/stories/${photo.id}-${w}.avif ${w}w`).join(', ') : '';
 }
@@ -98,10 +101,13 @@ const glyph = (direction = 1) => `<svg aria-hidden="true" width="19" height="19"
 const arrows = (attribute, label) => [-1, 1].map(direction =>
   `<button type="button" aria-label="${direction === -1 ? 'Previous' : 'Next'} ${label}" ${attribute}="${direction}">${glyph(direction)}</button>`).join('');
 
+const phoneEntrance='assets/stories/rr-entrance-portrait.avif';
 function preload(html, photo, sizes) {
   const srcset = photo.variants.map(item => item.file + ' ' + item.width + 'w').join(', ');
   const avif = heroSource(photo,sizes);
-  const tag = '<link rel="preload" as="image" fetchpriority="high" '+(avif ? 'type="image/avif" ' : '')+'imagesrcset="' + escape(avif || srcset) + '" imagesizes="' + sizes + '">';
+  const phone=avif && sizes===royalHeroSizes;
+  const prefix=phone ? `<link rel="preload" as="image" fetchpriority="high" type="image/avif" media="(max-width:480px)" href="${phoneEntrance}">` : '';
+  const tag = prefix+'<link rel="preload" as="image" fetchpriority="high" '+(phone?'media="(min-width:480.01px)" ':'')+(avif ? 'type="image/avif" ' : '')+'imagesrcset="' + escape(avif || srcset) + '" imagesizes="' + sizes + '">';
   return html.replace(/<link rel="preload" as="image"[^>]+>/g,'')
     .replace(/<meta name="viewport"[^>]+>/, viewport => viewport + tag);
 }
@@ -113,7 +119,8 @@ function image(photo, options = {}) {
   const attribute = wait ? 'data-wait-' : '';
   const tag = `<img class="${classes}" data-shot="${escape(photo.id)}"${options.counter ? ` data-counter="${escape(options.counter)}"` : ''} ${attribute}src="${escape(file)}" ${attribute}srcset="${escape(srcset)}" sizes="${sizes}" width="${photo.originalWidth}" height="${photo.originalHeight}" alt="${escape(photo.alt)}" style="--point:${point(photo.desktop)};--portrait:${point(photo.mobile)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${escape(decoding)}"${draggable ? '' : ' draggable="false"'}>`;
   const avif = priority && heroSource(photo,sizes);
-  return avif ? `<picture><source type="image/avif" srcset="${avif}" sizes="${sizes}">${tag}</picture>` : tag;
+  const portrait = avif && sizes===royalHeroSizes ? `<source type="image/avif" media="(max-width:480px)" srcset="${phoneEntrance}">` : '';
+  return avif ? `<picture>${portrait}<source type="image/avif" srcset="${avif}" sizes="${sizes}">${tag}</picture>` : tag;
 }
 
 function section(html, name, content) {
@@ -180,12 +187,12 @@ function counterStudy(key, hidden) {
 }
 
 
-function featureMedia(views) {
+function featureMedia(views, modelLabel = '3D model') {
   // The lightbox includes the video posters and any virtual staging.
   const photos = views.filter(p => !p.video && !p.staged && p.view !== 'staged').length;
   const videos = views.filter(p => p.video).length;
   return photos + (photos === 1 ? ' photo' : ' photos') + ' · ' +
-    videos + (videos === 1 ? ' video' : ' videos') + ' · 3D model';
+    videos + (videos === 1 ? ' video' : ' videos') + ' · ' + modelLabel;
 }
 
 function projectCard(project, artworkSizes, services = [], { onHome = false, wide = false, priority = false } = {}) {
@@ -194,7 +201,8 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
   const views = photoList(project);
   const count = views.length;
   const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
-    ['chicknville','jayWindsor','royalRouge','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
+    project.storyLayout === 'royalRouge' ? featureMedia(views,'2 studies in 3D') :
+    ['chicknville','jayWindsor','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
     project.storyLayout === 'markham' ? count + ' views · 3D study' :
     project.storyLayout === 'atithi' ? count + ' photos · Lightbox study' :
     project.storyLayout === 'spiceBar' ? count + ' photos · 3D studio' :
@@ -208,7 +216,7 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
   const city = project.location.split(',')[0];
   const title = projectName(project);
   if (onHome) {
-    const names = {'chicknville-windsor':'Chick’n Ville', 'markham-home-renovation':'Markham residence'};
+    const names = {'chicknville-windsor':'Chick’n Ville'};
     const detail = {'jimmy-johns':'Opening night', 'boston-pizza-warden':'Dining room refit', 'chicknville-windsor':'Kitchen & dining room', 'jabbarbhai-biriyani':'Storefront & interior', 'subway':'Franchise fit-out', 'markham-home-renovation':'Backlit stone'};
     return `<article class="card" data-key="${project.slug}"><a href="${projectUrl(project)}"><div class="frame">${art}</div><div class="card-line"><h3>${escape(names[project.slug] || title)}</h3><b aria-hidden="true">↗</b></div><div class="card-note">${escape([detail[project.slug] || project.kind,city && !title.startsWith(city)?city:''].filter(Boolean).join(' · '))}</div></a></article>`;
   }
@@ -435,7 +443,8 @@ function projectMetadata(html, project, templateSlug) {
     else if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
     else if (project.storyLayout === 'spiceBar') html = preload(html, ordered[0], spiceHeroSizes);
     else if (project.storyLayout === 'rajuEtobicoke') html = preload(html, ordered[0], rajuHeroSizes);
-    else if (['jayWindsor','royalRouge','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
+    else if (project.storyLayout === 'royalRouge') html = preload(html,ordered[0],royalHeroSizes);
+    else if (['jayWindsor','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
     else if (project.storyLayout === 'chicknville') html = preload(html,ordered[2],'(max-width:700px) 100vw, 60vw');
     else if (['london','markham'].includes(project.storyLayout)) html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
     else html = preload(html,story ? ordered[0] : cover(project),story ? sizes : projectSizes);
@@ -528,6 +537,7 @@ export function retiredCatalogFiles(previous,current) {
 }
 
 export function renderCatalog(projects, dir = siteRoot) {
+  projects = projects.map(residentialIdentity);
   verifyCatalog(projects);
   // A new export from the studio may still carry historic project notes.
   projects = projects.map(project => ({
@@ -634,7 +644,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     }
     if (project.storyLayout === 'royalRouge') {
       if (project.slug !== 'royal-rouge') throw new Error('The kitchen study belongs to Royal Rouge.');
-      html = html.replace('</head>', '<!-- royal-assets --><link rel="stylesheet" href="royal-rouge.css?v=1"><script defer src="royal-rouge.js?v=1"></script><!-- /royal-assets --></head>');
+      html = html.replace('</head>', '<!-- royal-assets --><link rel="stylesheet" href="royal-rouge.css?v=2"><script defer src="royal-rouge.js?v=2"></script><script defer src="rouge-journey.js?v=1"></script><!-- /royal-assets --></head>');
     }
     if (project.storyLayout === 'jayWindsor') {
       if (project.slug !== 'jay-windsor') throw new Error('The ceiling study belongs to Jay Bhavani Windsor.');
@@ -663,7 +673,7 @@ export function renderCatalog(projects, dir = siteRoot) {
   const knownHtml=readdirSync(dir).filter(file=>file.endsWith('.html'));
   const currentProjects = new Set(projects.map(projectFile));
   for (const [name,path] of oldAddresses(projects)) files.set(name, redirectPage(path));
-  const retired = new Set(knownHtml.filter(file=>read(file).includes('<!-- catalog:project-gallery -->') && !currentProjects.has(file)));
+  const retired = new Set(knownHtml.filter(file=>read(file).includes('<!-- catalog:project-gallery -->') && !currentProjects.has(file) && !files.has(file)));
   const activeImages = new Set(projects.flatMap(p=>p.photos.filter(isPublishedPhoto).flatMap(photo=>photo.variants.map(v=>v.file))));
   const removedImages = new Set(catalogSeed.flatMap(p=>p.photos.flatMap(photo=>photo.variants.map(v=>v.file))).filter(file=>!activeImages.has(file)));
   const includesRemovedImage = markup => [...markup.matchAll(/(?:src|data-wait-src)="([^"]+)"/g)].some(match=>removedImages.has(match[1]));

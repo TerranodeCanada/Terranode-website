@@ -10,8 +10,7 @@ const pickering = 'pickering-basement';
 
 export const labels = {
   [puffs]: 'Mr. Puffs', [warden]: 'Boston Pizza', [chick]: 'Chick’n Ville',
-  [windsor]: 'Jimmy John’s', [markham]: 'Markham kitchen', [oshawa]: 'Oshawa home',
-  [pickering]: 'Pickering basement', subway: 'Subway'
+  [windsor]: 'Jimmy John’s', subway: 'Subway'
 };
 
 // The public gallery includes both photography and architectural renderings.

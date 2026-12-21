@@ -1,3 +1,4 @@
+import { batch } from './rouge-geometry.js';
 // Royal Rouge, a photographic interpretation in relative units. Each zone can be
 // cut away independently. The two-tone stone and lighting are illustrative.
 export function kitchen(T,canvas) {
@@ -236,29 +237,8 @@ export function kitchen(T,canvas) {
   box(section,inside,2.104,1.421,.561,.854,.012,2.091);
   box(section,steel,2.097,1.43,.561,.973,.005,1.113);
   box(section,dark,1.59,1.43,.561,.043,.004,.027);
-  // Combine static meshes by material so that rotating the study is inexpensive.
-  function batch(root) {
-    root.updateMatrixWorld(true);
-    let parts=new Map();
-    root.traverse(obj=>{
-      if(!obj.isMesh)return;
-      if(!parts.has(obj.material))parts.set(obj.material,{position:[],normal:[],uv:[],index:[]});
-      const target=parts.get(obj.material),geo=obj.geometry.clone().applyMatrix4(obj.matrixWorld);
-      const offset=target.position.length/3;
-      for(const key of ['position','normal','uv'])for(const v of geo.attributes[key].array)target[key].push(v);
-      if(geo.index)for(const k of geo.index.array)target.index.push(k+offset);
-      else for(let i=0;i<geo.attributes.position.count;i++)target.index.push(offset+i);
-      geo.dispose()
-    });
-    root.clear();
-    for(const [mat,info] of parts.entries()){
-      const geo=new T.BufferGeometry();geo.setIndex(info.index);
-      for(const key of ['position','normal','uv'])geo.setAttribute(key,new T.Float32BufferAttribute(info[key],key==='uv'?2:3));
-      mesh(root,geo,mat,0,0,0)
-    }
-  }
   for(const g of [floor,back,side,west,island,cafe]){
-    batch(g);
+    batch(T,g);
     g.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=g!==floor&&g!==west}})
   }
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;

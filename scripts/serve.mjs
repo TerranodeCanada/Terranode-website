@@ -1,9 +1,13 @@
 import { createServer } from 'node:http';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), process.argv.includes('--production') ? '../build' : '../dist');
+const production = process.argv.includes('--production');
+const compress = promisify(gzip);
+const root = resolve(dirname(fileURLToPath(import.meta.url)), production ? '../build' : '../dist');
 const port = Number(process.env.PORT || 4317);
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -27,6 +31,17 @@ const server = createServer(async (request, response) => {
     const content = await readFile(file);
     const headers = { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' };
     let body = content;
+    // Model compressed static delivery for production previews. Keep binary
+    // assets, especially byte-range video, in their original representation.
+    if (production && /\.(html|css|js|json|svg)$/.test(file)) {
+      headers.Vary = 'Accept-Encoding';
+      const acceptsGzip = (request.headers['accept-encoding'] || '').split(',').some(
+        value => /^gzip(?:\s*;\s*q=(?!0(?:\.0+)?$)[01](?:\.\d+)?)?$/i.test(value.trim()));
+      if (acceptsGzip) {
+        body = await compress(content);
+        headers['Content-Encoding'] = 'gzip';
+      }
+    }
     // The native video controls request individual byte ranges when seeking.
     if (extname(file) === '.mp4') {
       headers['Accept-Ranges'] = 'bytes';

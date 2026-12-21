@@ -18,10 +18,10 @@ const start = (label, i=0) => `<button class="replay-build" type="button" data-s
 function timeline(glyph) {
   const steps = moments.map(([phase, date, title, label, views], i) =>
     `<button type="button" data-scenes="${views}" data-period="${date}" data-phase="${phase}" data-title="${title}" aria-label="${i+1}. ${label}, ${phase}, ${date}"><span>${label}</span></button>`);
-  return `<dialog class="build-player markham-film" id="build-player" aria-label="Markham renovation timeline">
+  return `<dialog class="build-player markham-film" id="build-player" aria-label="Alai Node I renovation timeline">
     <div class="film-wrap">
       <div class="film-heading">
-        <div><b>Markham</b><span>Ontario</span></div>
+        <div><b>Alai Node I</b><span>Markham, Ontario</span></div>
         <button type="button" class="end-build" aria-label="Close timeline"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </div>
       <div class="film-board"></div>
@@ -158,7 +158,7 @@ export function markhamStory(project, photos, {image, escape, glyph}) {
       <p>${description}</p>
     </div>`;
   const page = `<header class="london-head markham-head inset">
-    <div class="london-name"><h1 id="project-title">${escape(project.title)}</h1><em>Ontario</em></div>
+    <div class="london-name"><h1 id="project-title">${escape(project.title)}</h1><em>Markham, Ontario</em></div>
     <a class="return" href="projects">${glyph(-1)} All projects</a>
     ${start('Play the build')}
   </header>
