@@ -1,14 +1,15 @@
-// Studio B Felt. Generate each sound locally on demand.
+// Studio B Felt. The link has the same damped shell, with an earlier latch.
 (() => {
   // Latch time in ms, body weight and texture seed. Keep the four strikes
   // close in weight so a run of presses has no sudden, bright outlier.
   const strokes=[[6.4,1.05,319], [5.8,1.04,930], [6.85,1.014,9365], [6.12,1.07,9111]];
   function switchBuffer(ctx, kind, variation) {
-    const [pitch, level] = {wide:[.95,.68], normal:[.98,.62], light:[1.01,.55], hover:[.99,.092]}[kind];
+    const [pitch, level] = {wide:[.95,.68], link:[1.02,.60], normal:[.98,.62], light:[1.01,.55], hover:[.99,.092]}[kind];
     const rate=48000, ms=rate/1000;
     const buffer=ctx.createBuffer(1,ms*64,rate);
     const out=buffer.getChannelData(0);
-    const [contact,wood,seed]=strokes[variation];
+    const [latch,wood,seed]=strokes[variation];
+    const contact=kind==='link' ? latch*.49 : latch;
     // Temper the upper contact independently of the body on each strike.
     const felt=[0.975,0.962,0.819,1.011][variation];
     let state=seed;
@@ -69,6 +70,7 @@
   const preference='terranode.sound';
   const cache=new Map();
   let on=false,context,voice,last=-Infinity,previous=-1;
+  let linkNote, pendingNavigation;
   function reflect(enabled) {
     on=enabled;
     if(!on) voice?.stop();
@@ -87,25 +89,38 @@
     addEventListener('storage',e=>{ if(e.key===preference || e.key===null) sync(); });
   }
 
-  // Prime the output during the deliberate press on Sound. It stays silent
-  // until activation. Never start an audio context on page load or hover.
-  function prepare(kind, variation=0) {
+  function sample(kind,variation) {
+    const id=kind+variation;
+    if (!cache.has(id)) cache.set(id,switchBuffer(context,kind,variation));
+    return cache.get(id);
+  }
+  // Fill the remaining contact and link variations off the input path.
+  function warmSamples() {
+    if(!on || !context || document.hidden)return;
+    for(let i=0;i<strokes.length;i++) {
+      sample('link',i);
+      sample('wide',i);
+    }
+  }
+  // Only open the device on a user gesture. A saved preference alone
+  // must never cause playback on load, on hover or on history traversal.
+  function prepare() {
     if (!context || context.state==='closed') {
-      context=new Audio({latencyHint:'interactive'});
+      try { context=new Audio({latencyHint:.003}); }
+      catch { context=new Audio({latencyHint:'interactive'}); }
       cache.clear();
     }
     if (context.state!=='running') {
       const current=context;
       current.resume().catch(()=>{ if(context===current) reflect(false); });
     }
-    const id=kind+variation;
-    if (!cache.has(id)) cache.set(id,switchBuffer(context,kind,variation));
-    return cache.get(id);
   }
 
   function play(kind, variation) {
     try {
-      const buffer=prepare(kind,variation);
+      prepare();
+      const first=!cache.size;
+      const buffer=sample(kind,variation);
       voice?.stop();
       const note=context.createBufferSource();
       note.buffer=buffer;
@@ -115,9 +130,14 @@
       // Queue on the input event itself, even as a cold device wakes up.
       // A blocked device must not replay a stale press on a future gesture.
       note.start();
+      if(first) {
+        if(window.requestIdleCallback) requestIdleCallback(warmSamples,{timeout:600});
+        else setTimeout(warmSamples,100);
+      }
       if(context.state!=='running')setTimeout(()=>{
         if(voice===note && context.state!=='running')note.stop();
       },250);
+      return note;
     } catch { reflect(false); }
   }
 
@@ -128,11 +148,14 @@
     const separation=hit.matches('input[type=range]') ? 125 : 46;
     if(!on || now-last<separation || document.hidden)return;
     last=now;
-    const kind=hit.matches('.solid,.contact-key,.action,.ask,.card a,.sound-key') ? 'wide'
+    const kind=hit.matches('.contact-key,.sound-key') ? 'wide'
+      : hit.matches('a[href]') ? 'link'
+      : hit.matches('.solid,.action,.ask') ? 'wide'
       : hit.matches('[data-theme-set],[data-pair],[data-filter],[data-view],input,select') ? 'light' : 'normal';
-    // Pick any stroke except the one we just heard. The first is primed.
+    // Pick any stroke except the one we just heard.
     previous=previous<0 ? 0 : (previous+1+Math.floor(Math.random()*(strokes.length-1)))%strokes.length;
-    play(kind,previous);
+    const note=play(kind,previous);
+    if(note && hit.matches('a[href]'))linkNote={hit,note,start:context.currentTime};
   }
 
   // Let the brass keys catch softly when a mouse settles on them. This
@@ -149,7 +172,7 @@
 
   // The link and focus ring stay fixed. Only its cap moves, so a deep press
   // at the edge cannot move the link out from under the pointer.
-  let held,started=0,sounded;
+  let held,started=0,sounded,touch,lastTap;
   const springs=new WeakMap();
   function release(immediate=false){
     const cap=held;
@@ -157,7 +180,7 @@
     held=null;
     const lift=()=>{cap.classList.remove('pressed');springs.delete(cap);};
     if(immediate)lift();
-    else springs.set(cap,setTimeout(lift,Math.max(0,64-(performance.now()-started))));
+    else springs.set(cap,setTimeout(lift,Math.max(0,48-(performance.now()-started))));
   }
   const control=e=>{
     const node=e.target.closest?.('a[href],button,summary,input[type=checkbox]');
@@ -165,7 +188,7 @@
   };
   function press(e){
     clearTimeout(brushTimer);
-    if(e.button>0 || e.isPrimary===false)return;
+    if(!e.isTrusted || e.button>0 || e.isPrimary===false)return;
     if(e.repeat){
       if(e.key==='Enter') sounded=control(e);
       return;
@@ -173,41 +196,66 @@
     const hit=control(e);
     if(e.type==='keydown' && !(e.key==='Enter' || (e.key===' ' && !hit?.matches('a'))))return;
     release(true);
-    sounded=null;
-    if(!hit)return;
-    if(hit.matches('.contact-key,.rail-switch')){
+    touch=lastTap=sounded=linkNote=null;
+    // Wake the device when a finger lands. Confirm the tap on pointerup
+    // so a scroll through the console never makes a sound.
+    if(e.pointerType==='touch' && hit) {
+      touch={hit,id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp};
+    }
+    if(hit?.matches('.contact-key,.rail-switch')){
       held=hit;
       clearTimeout(springs.get(hit));
       started=performance.now();
       hit.classList.add('pressed');
     }
-    if(hit.matches('.sound-key')){
-      if(!on && e.pointerType!=='touch'){
-        try { prepare('wide'); } catch { /* Retry on activation. */ }
-      }
-      return;
+    const toggle=hit?.matches('.sound-key');
+    if((toggle && !on) || (on && context?.state!=='running' && (!hit || touch))) {
+      try { prepare(); } catch { /* Retry on activation. */ }
     }
-    // Mouse, pen and keyboard sound on the downstroke. A touchscreen
-    // confirms the tap on click so scrolling over a key stays silent.
-    if(on && e.pointerType!=='touch'){
+    if(on && hit && !toggle && !touch){
       sounded=hit;
       strike(hit);
     }
   }
   document.addEventListener('pointerdown',press,{capture:true,passive:true});
   document.addEventListener('keydown',press,true);
-  document.addEventListener('pointerup',()=>release(),true);
+  document.addEventListener('pointerup',e=>{
+    if(!e.isTrusted || !e.isPrimary)return;
+    release();
+    if(!touch || touch.id!==e.pointerId)return;
+    const {hit,x,y,time}=touch;
+    touch=null;
+    if(control(e)!==hit || e.timeStamp-time>=600 || Math.hypot(e.clientX-x,e.clientY-y)>=12)return;
+    lastTap=hit;
+    if(on && !hit.matches('.sound-key')) {
+      sounded=hit;
+      strike(hit);
+    }
+  },{capture:true,passive:true});
   document.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')release();},true);
-  const cancel=()=>{release(true);sounded=null;};
+  const cancel=()=>{release(true);touch=lastTap=sounded=linkNote=null;};
   document.addEventListener('pointercancel',cancel,true);
   window.addEventListener('blur',cancel);
   window.addEventListener('pagehide',cancel);
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden) { cancel(); voice?.stop(); }
+    if(document.hidden) {
+      cancel();
+      // A new tab can take focus before the 64 ms stroke has finished.
+      if(context?.state!=='running')voice?.stop();
+    }
   });
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   document.addEventListener('click',e=>{
     const hit=control(e);
     if(!hit)return;
+    // Only a real touch activation of a contact link gets a single pulse.
+    // It is independent of audio and can be declined by the phone.
+    // Some engines report a compatibility mouse click after a touch.
+    const tapped=e.pointerType==='touch' || (e.detail && hit===lastTap);
+    lastTap=null;
+    if(tapped && hit.matches('.contact-key') && !reduced.matches) {
+      try { navigator.vibrate?.(9); } catch { /* Visual feedback still works. */ }
+    }
     const played=hit===sounded;
     sounded=null;
     if(hit.matches('.sound-key')){
@@ -216,6 +264,48 @@
       try { localStorage.setItem(preference,on?'on':'off'); } catch {}
     } else if(on && !played)strike(hit);
   },true);
+  // Some browsers only unlock Web Audio at the end of a touch gesture.
+  document.addEventListener('touchend',e=>{
+    if(e.isTrusted && on && context && context.state!=='running') {
+      try { prepare(); } catch { /* A silent tap still follows the link. */ }
+    }
+  },{capture:true,passive:true});
+
+  // A fast local navigation can destroy the audio graph before its first
+  // output block. Only protect the attack if the device still needs time.
+  // Run after the gallery, project history and other document listeners.
+  function cancelNavigation() { clearTimeout(pendingNavigation); }
+  window.addEventListener('pagehide',cancelNavigation);
+  window.addEventListener('popstate',cancelNavigation);
+  window.addEventListener('click',e=>{
+    if(!e.isTrusted)return;
+    const stroke=linkNote;
+    linkNote=null;
+    const link=control(e);
+    if(!link?.matches('a[href]'))return;
+    cancelNavigation();
+    if(!on || !stroke || stroke.hit!==link || stroke.note!==voice ||
+       e.defaultPrevented || !e.cancelable || e.button || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey ||
+       link.matches('[download],[ping],[referrerpolicy],[rel~=noreferrer]') ||
+       (link.target && link.target!=='_self') || !(link instanceof HTMLAnchorElement))return;
+    const {href,protocol,origin,pathname,search}=link;
+    if(!/^https?:$/.test(protocol) || origin!==location.origin ||
+       (pathname===location.pathname && search===location.search))return;
+    const audio=stroke.note.context;
+    // The strike carries most of its energy in the first 24 ms. Never
+    // hold the link indefinitely if output is suspended or slow to wake.
+    const remaining=()=>24-1000*(audio.currentTime-stroke.start);
+    if(remaining()<=0 || audio.state==='closed')return;
+    e.preventDefault();
+    const deadline=performance.now()+84;
+    function follow() {
+      const wait=remaining(),budget=deadline-performance.now();
+      if(wait>0 && budget>0 && on && voice===stroke.note) {
+        pendingNavigation=setTimeout(follow,Math.min(budget,Math.max(4,wait)));
+      } else location.assign(href);
+    }
+    follow();
+  });
   document.addEventListener('change',e=>{
     if(e.isTrusted && e.target.matches('input[type=range],select'))strike(e.target);
   });
