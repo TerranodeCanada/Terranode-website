@@ -1,0 +1,68 @@
+import { build } from 'esbuild';
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = fileURLToPath(new URL('.',import.meta.url));
+const read = path => readFileSync(join(here,path),'utf8');
+const inline = ['.jpg','.svg','.woff2'];
+async function bundle(entry) {
+  const result = await build({entryPoints:[join(here,entry)],bundle:true,write:false,
+    loader:Object.fromEntries(inline.map(ext=>[ext,'dataurl']))});
+  return result.outputFiles[0].text;
+}
+async function page() {
+  const [css,js] = await Promise.all([bundle('project.css'),bundle('app.mjs')]);
+  return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="icon" href="data:,"><title>Terranode · Master Project Template</title>
+    <style>${css}</style></head>
+    <body><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
+    <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
+    <div id="toast" role="status"></div>
+    <script>${js.replaceAll('</script','<\\/script')}</script></body></html>`;
+}
+
+// This review server is intentionally isolated from production and Drive.
+if (process.argv[2]==='--export') {
+  writeFileSync(process.argv[3],await page());
+} else {
+  const port = Number(process.env.PORT || 4471);
+  const host = '127.0.0.1:'+port;
+  const dir = join(tmpdir(),'terranode-template-review-'+port);
+  mkdirSync(dir,{recursive:true,mode:0o700});
+  const state = join(dir,'demo.json');
+  const load = () => existsSync(state) ? JSON.parse(readFileSync(state,'utf8')) : {revision:0};
+  createServer(async (req,res)=>{
+    function reply(status,body={},type='application/json') {
+      res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store',
+        'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'});
+      res.end(typeof body==='string'?body:JSON.stringify(body));
+    }
+    try {
+      if (req.headers.host!==host) return reply(403);
+      if (req.url==='/draft' && ![undefined,'same-origin','none'].includes(req.headers['sec-fetch-site'])) return reply(403);
+      if (req.method==='GET' && req.url==='/') return reply(200,await page(),'text/html');
+      if (req.url!=='/draft') return reply(404);
+      if (req.method==='GET') return reply(200,load());
+      if (req.method!=='PUT' || req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json') return reply(403);
+      let raw='';
+      req.setEncoding('utf8');
+      for await (const chunk of req) {
+        raw+=chunk;
+        if(raw.length>2000000) return reply(413);
+      }
+      const {revision,projects} = JSON.parse(raw);
+      if (!Array.isArray(projects) || !projects.length) return reply(400);
+      if (revision!==load().revision) return reply(409);
+      writeFileSync(state+'.tmp',JSON.stringify({revision:revision+1,projects}),{mode:0o600});
+      renameSync(state+'.tmp',state);
+      return reply(200,{revision:revision+1});
+    } catch(err) {
+      console.error(err.message);
+      return reply(500);
+    }
+  }).listen(port,'127.0.0.1',()=>console.log('Terranode project review at http://'+host));
+}

@@ -1,0 +1,404 @@
+import logo from '../dist/terranode-logo-reverse.svg';
+import symbol from '../dist/terranode-symbol.svg';
+import { $, e, btn, icon, ib, date, money, tag, title, card, empty, sortTasks } from './ui.mjs';
+import { sample } from './sample.mjs';
+import { quantityFromDimensions, iso, cents, percent, uid, blankProject, blankLine, totals, proposal, filled, price } from './model.mjs';
+import { overview, timeline } from './overview.mjs';
+import { estimate, rows, sourcing } from './estimate.mjs';
+import { quotes, invoices, clientView, documentView, signed } from './documents.mjs';
+import { panel, lineForm, getLine, lineCalc, taskForm, settings, costForm, getRates, orderForm, invoiceForm } from './forms.mjs';
+
+const sections = [
+  ['Overview','LayoutDashboard'],['Estimate','Calculator'],['Quotes','FileText'],
+  ['Schedule','CalendarDays'],['Sourcing','Package'],['Invoices','ReceiptText'],['Actual costs','Wallet']
+];
+const dialog=$('dialog');
+const offline=location.protocol==='file:';
+let projects, p, revision=0, view='Overview', client=false, filter, undo, timer;
+let saving=false, dirty=false, conflict=false, error=false;
+let edit=null, draftInvoice;
+const resetFilter=()=>{filter={rates:false,cat:'',bucket:'',search:'',closed:new Set(),fold:false,actual:view==='Actual costs'}};
+const saveStatus=()=>offline?'Session preview':conflict?'Reload changes':error?'Retry save':dirty||saving?'Saving…':'Saved locally';
+function status() {
+  const el=$('#saved');
+  if (!el) return;
+  el.innerHTML=icon(error||conflict?'Info':offline?'Eye':'CloudCheck')+`<span>${saveStatus()}</span>`;
+  el.classList.toggle('accent',error||conflict);
+  el.title=saveStatus();
+}
+async function save() {
+  if(offline||saving||conflict)return;
+  saving=true;
+  error=false;
+  status();
+  try {
+    while(dirty) {
+      dirty=false;
+      const r=await fetch('/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,projects})});
+      if(!r.ok){conflict=r.status===409;throw Error();}
+      revision=(await r.json()).revision;
+    }
+  } catch {
+    dirty=true;
+    error=true;
+    notify(conflict?'Another tab has saved changes. Reload to review.':'Save failed. Choose Retry save to try again.');
+  } finally {saving=false;status()}
+}
+function change(label,fn,full=true) {
+  undo=structuredClone(p);
+  fn();
+  p.activity.unshift({label,date:iso()});
+  dirty=true;
+  save();
+  if(full) render();
+}
+function notify(message,canUndo=false) {
+  const toast=$('#toast');
+  clearTimeout(timer);
+  toast.innerHTML=e(message)+(canUndo?btn('undo','Undo','Undo2','link'):'');
+  toast.classList.add('show');
+  timer=setTimeout(()=>toast.classList.remove('show'),4500);
+}
+function selectProject(id) {
+  p=projects.find(x=>x.id===id)||projects[0];
+  if(!offline)sessionStorage.setItem('tn-project',p.id);
+  undo=null;
+  $('#toast').classList.remove('show');
+  client=false;
+  go('Overview');
+}
+function go(name) {
+  view=name;
+  resetFilter();
+  render();
+  window.scrollTo(0,0);
+  $('main h1')?.focus({preventScroll:true});
+}
+function nav() {
+  const group=(label,items)=>`<div class="section-title">${label}</div>${items.map(([name,ico])=>
+    btn('go',`<span>${name}</span>`,ico,'nav-item',name,`title="${name}" ${view===name?'aria-current="page"':''}`)).join('')}`;
+  return `<div class="shade" data-action="hide"></div><aside id="sidebar">
+    <div class="brand"><img src="${e(logo)}" alt="Terranode"><img src="${e(symbol)}" alt="Terranode">${ib('hide','Close navigation','X','','ib mobile')}</div>
+    <nav aria-label="Project">
+      ${group('Project',sections.slice(0,5))}
+      ${group('Financials',sections.slice(5))}
+      <div class="rule"></div>
+      ${btn('settings','<span>Project settings</span>','Settings','nav-item','','title="Project settings"')}
+    </nav>
+    <div class="spacer"></div>
+    <div class="side-bottom">
+      ${btn('about','<span>Template preview</span>','Info','nav-item','','title="About this preview"')}
+      <div class="user"><span class="avatar">TN</span><span>Terranode<small>Administrator</small></span>
+        ${ib('collapse','Collapse sidebar','PanelLeftClose','','ib desktop')}</div>
+    </div>
+    </aside>`;
+}
+
+function header() {
+  return `<header id="top">
+    ${client?`<b>Client view</b>`:
+      ib('nav','Open navigation','Menu','','ib mobile')+ib('collapse','Expand sidebar','PanelLeftOpen','','ib expand')+
+      `<div class="crumb"><div class="anchored">${btn('projects',`<span>${e(p.name)}</span>`+icon('ChevronDown',15),'FolderKanban','switch','','aria-expanded="false"')}</div>
+        <span class="trail">${icon('ChevronRight',14)} ${view}</span></div>`}
+    <div class="spacer"></div>
+    ${btn('saved','','','link','','id="saved"')}
+    ${btn('client',`<span>${client?'Back to project':'Client view'}</span>`,client?'ArrowLeft':'Eye','btn client-button','','aria-label="'+(client?'Exit client view':'Client view')+'"')}
+    ${client?'':`<div class="anchored">${btn('quick',`<span>Quick add</span>`+icon('ChevronDown',14),'Plus','btn primary quick','','aria-label="Quick add" aria-expanded="false"')}</div>`}
+  </header>`;
+}
+
+function schedule() {
+  const tasks=sortTasks(p);
+  return title('Schedule','Plan activities, assign responsibilities and track completion.',btn('task','New task','Plus','btn primary'))+
+    card('Project timeline',timeline(p))+(tasks.length?card('Activities',tasks.map(t=>btn('task',`<span class="grow">${e(t.name)}<small>${e(t.owner)}</small></span><span>${date(t.start)} – ${date(t.end)}</span>${tag(t.status)}${icon('Pencil',16)}`,'','listrow',t.id)).join('')):'');
+}
+
+function render() {
+  document.body.classList.toggle('client',client);
+  document.body.classList.remove('nav-open');
+  const pages={'Overview':overview,'Estimate':estimate,'Quotes':quotes,'Schedule':schedule,
+    'Sourcing':sourcing,'Invoices':invoices,'Actual costs':estimate};
+  document.title=`${client?'Client preview':view} · ${p.name} | Terranode`;
+  $('#app').innerHTML=(client?'':nav())+`<div id="work">${header()}<main>
+    ${client?clientView(p):pages[view](p,totals(p),filter)}
+    </main></div>`;
+  status();
+}
+
+function popup(b,items) {
+  if(b.getAttribute('aria-expanded')==='true'){hidePop();return}
+  hidePop();
+  b.setAttribute('aria-expanded','true');
+  b.insertAdjacentHTML('afterend',`<div class="popover">${items}</div>`);
+  $('.popover button').focus();
+}
+function hidePop() {
+  const pop=$('.popover');
+  if(!pop) return;
+  pop.previousElementSibling.setAttribute('aria-expanded','false');
+  pop.remove();
+}
+function show(html) {
+  dialog.innerHTML=html;
+  if(!dialog.open) dialog.showModal();
+  dialog.querySelector('.scroll').scrollTop=0;
+  dialog.querySelector('input:not([type=radio])')?.focus({preventScroll:true});
+}
+function confirmAction(label,detail,action,id,ok) {
+  show(panel(label,`<p>${e(detail)}</p>`,btn('close','Cancel')+btn(action,ok,'','btn primary',id)));
+}
+function openForm(action,id) {
+  const l=p.lines.find(x=>x.id===id);
+  const t=p.tasks.find(x=>x.id===id);
+  edit={action,id};
+  switch(action){
+    case 'new':return show(settings(blankProject(),true));
+    case 'settings':return show(settings(p,false));
+    case 'line':return show(lineForm(l||blankLine(+(id||filter.cat||0)),!l,p.markup));
+    case 'order':return show(orderForm(l));
+    case 'cost':return show(costForm(l));
+    case 'task':return show(taskForm(t));
+    case 'invoice':return show(invoiceForm(p));
+  }
+}
+
+function updated(label,fn,canUndo=false) {
+  const top=$('.grid-scroll')?.scrollTop||0;
+  const left=$('.grid-scroll')?.scrollLeft||0;
+  dialog.close();
+  change(label,fn);
+  $('.grid-scroll')?.scrollTo(left,top);
+  notify(label,canUndo);
+}
+
+dialog.addEventListener('submit',event=>{
+  event.preventDefault();
+  const form=event.target;
+  const f=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,v.trim()]));
+  const warn=message=>{$('#message').textContent=message;$('#message').scrollIntoView({block:'nearest'})};
+  if([...form.querySelectorAll('[required]')].some(el=>!el.value.trim()))return warn('Please fill in the required fields.');
+  const {action,id}=edit;
+  const l=p.lines.find(x=>x.id===id);
+  switch(action){
+    case 'settings':case 'new': {
+      f.code=f.code.toUpperCase();
+      if(projects.some(x=>x.code===f.code&&(action==='new'||x!==p)))return warn('This project ID is already in use.');
+      ['markup','tax','validity','cover'].forEach(k=>f[k]=+f[k]);
+      if(action==='new'){
+        const item={...blankProject(),...f};
+        projects.push(item);
+        dialog.close();
+        dirty=true;save();
+        selectProject(item.id);
+        notify('Project created');
+      }else updated('Project settings updated',()=>Object.assign(p,f));
+      break;
+    }
+    case 'line':{
+      const next=getLine(f);
+      if(!next.rates.some(filled)&&!filled(next.fixed))return warn('Enter a rate or a fixed sell price.');
+      const item={...(l||blankLine()),...next};
+      try {price(item,p.markup)} catch {return warn('Amount too large. Check rates and quantity.')}
+      if(!l){
+        const rates=filter.rates;
+        resetFilter();
+        filter.rates=rates;
+      }
+      updated((l?'Edited ':'Added ')+item.name,()=>{
+        if(l)Object.assign(l,item);else p.lines.push(item);
+        if(item.scope!=='Both')p.option=item.scope;
+      },true);
+      break;
+    }
+    case 'task':{
+      if(f.end<f.start)return warn('Finish must be on or after the start date.');
+      const t=p.tasks.find(x=>x.id===id);
+      updated((t?'Updated ':'Added ')+f.name,()=>t?Object.assign(t,f):p.tasks.push({id:uid(),...f}),true);
+      break;
+    }
+    case 'cost':updated('Recorded costs for '+l.name,()=>Object.assign(l,{actual:getRates(f),receipt:f.receipt}),true);break;
+    case 'order':updated('Updated order for '+l.name,()=>Object.assign(l,f),true);break;
+    case 'invoice':{
+      const q=signed(p);
+      const sales=cents(f.amount), tax=percent(sales,q.taxRate);
+      draftInvoice={kind:'invoice',name:q.name,site:q.site,client:q.client,date:iso(),due:f.due,
+        ref:'INV-'+p.code+'-'+String(p.invoices.length+1).padStart(3,'0'),quote:q.ref,
+        label:f.label,sales,tax,taxRate:q.taxRate,total:sales+tax,status:'Unpaid'};
+      show(panel('Preview invoice',documentView(draftInvoice,true),btn('close','Cancel')+btn('saveBill','Save sample invoice','Save','btn primary'),true));
+      break;
+    }
+  }
+});
+dialog.addEventListener('input',({target})=>{
+  const calc=$('#calc');
+  if(calc){
+    const form=$('form',dialog);
+    if(target.name==='qty')for(const field of form.querySelectorAll('[name^=dim]'))field.value='';
+    const item=getLine(Object.fromEntries(new FormData(form)));
+    try{
+      if(target.name.startsWith('dim')){
+        item.qty=quantityFromDimensions(item.dimensions);
+        form.elements.qty.value=item.qty;
+      }
+      calc.innerHTML=lineCalc(item,p.markup)
+    }catch{calc.textContent='Check rates and quantities.'}
+  }
+});
+
+function refreshRows() {
+  const pane=$('.grid-scroll');
+  const left=pane?.scrollLeft||0,top=pane?.scrollTop||0;
+  $('#rows').innerHTML=rows(totals(p),filter);
+  const grid=$('.grid-scroll');
+  if(grid)grid.scrollTo(left,top);
+}
+function updateLine(el) {
+  const line=p.lines.find(l=>l.id===el.dataset.line);
+  const key=el.dataset.field;
+  if(!el.checkValidity()) {
+    el.value=key.startsWith('rate')?line.rates[key.slice(-1)]:line[key];
+    notify('Check the value. Quantities must be positive and waste must be between 0 and 100%.');
+    return;
+  }
+  const value=key==='quote'?el.checked:el.value;
+  const next=structuredClone(line);
+  if(key.startsWith('rate')){
+    next.rates[+key.slice(-1)]=value;
+    if(!next.rates.some(filled)&&!filled(next.fixed)){
+      el.value=line.rates[+key.slice(-1)];
+      return notify('Enter at least one rate, including zero, or a fixed price.');
+    }
+  }else {
+    next[key]=value;
+    if(key==='qty')next.dimensions=[];
+  }
+  try{price(next,p.markup)}catch{el.value=key.startsWith('rate')?line.rates[+key.slice(-1)]:line[key];notify('Check line amount.');return}
+  change('Updated '+line.name,()=>Object.assign(line,next),false);
+  // Keep the active field and its siblings in place for tab-through editing.
+  const temp=document.createElement('div');
+  temp.innerHTML=estimate(p,totals(p),filter);
+  for(const selector of ['.metrics','.totalbar']) $(selector).innerHTML=$(selector,temp).innerHTML;
+  for(const selector of ['.grid-row > span', '.grid-row > b','.grid-row > .numeric','.group-row > b']) {
+    const cells=document.querySelectorAll(selector);
+    temp.querySelectorAll(selector).forEach((n,i)=>{if(cells[i]) cells[i].textContent=n.textContent});
+  }
+}
+document.addEventListener('change',({target:el})=>{
+  if(el.dataset.line)return updateLine(el);
+  if(el.id==='scope'){
+    resetFilter();
+    change('Switched to '+el.value+' scope',()=>p.option=el.value);
+  }
+  if(el.id==='category'||el.id==='bucket') {
+    filter[el.id==='category'?'cat':'bucket']=el.value;
+    refreshRows();
+  }
+});
+document.addEventListener('input',({target:el})=>{
+  if(el.id==='search'){filter.search=el.value;refreshRows()}
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'){
+    $('.popover')?.previousElementSibling.focus();
+    hidePop();
+    document.body.classList.remove('nav-open');
+  }
+  if(ev.key==='Enter'&&ev.target.matches('input[type=number][data-field]')){
+    ev.preventDefault();
+    const inputs=[...document.querySelectorAll('[data-field="'+ev.target.dataset.field+'"]')];
+    const next=inputs[inputs.indexOf(ev.target)+1];
+    if(next){next.focus();next.select()}else ev.target.blur();
+  }
+});
+
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-action]');
+  const {action,id}=b?.dataset||{};
+  if(!['projects','quick'].includes(action))hidePop();
+  if(!b)return;
+  const q=p?.quotes.find(x=>x.ref===id);
+  const bill=p?.invoices.find(x=>x.ref===id);
+  const print=ib('print','Print or save as PDF','Printer');
+  switch(action) {
+    case 'close':return dialog.close();
+    case 'nav':document.body.classList.add('nav-open');return $('#sidebar button').focus();
+    case 'hide':document.body.classList.remove('nav-open');return $('#top button').focus();
+    case 'collapse':return document.body.classList.toggle('collapsed');
+    case 'go':return go(id);
+    case 'client':client=!client;return go(view);
+    case 'projects':return popup(b,projects.map(x=>btn('selectProject',e(x.name),x===p?'Check':'FolderKanban','menu-item',x.id)).join('')+btn('new','New project','FolderPlus','menu-item'));
+    case 'selectProject':return selectProject(id);
+    case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+btn('new','New project','FolderPlus','menu-item'));
+    case 'toggle':filter.closed.has(+id)?filter.closed.delete(+id):filter.closed.add(+id);refreshRows();return $('.group[data-id="'+id+'"]')?.focus();
+    case 'clear':resetFilter();return render();
+    case 'fold':filter.fold=!filter.fold;filter.closed=new Set(filter.fold?p.lines.map(l=>l.cat):[]);return render();
+    case 'rates':filter.rates=!!+id;filter.bucket='';return render();
+    case 'bucket':go('Estimate');filter.bucket=id;return render();
+    case 'line':case 'task':case 'order':case 'cost':case 'settings':case 'new':case 'invoice':return openForm(action,id);
+    case 'undo':
+      if(undo){Object.assign(p,undo);undo=null;dirty=true;save();render();notify('Undone')}
+      return;
+    case 'delete':return confirmAction('Remove '+(edit.action==='task'?'task':'item')+'?',edit.action==='task'?'This will update the project schedule.':'Linked cost and sourcing entries will also be removed. Saved documents stay unchanged.','remove',edit.id,'Remove');
+    case 'remove':{
+      const key=edit.action==='task'?'tasks':'lines';
+      updated('Removed '+p[key].find(x=>x.id===id).name,()=>p[key]=p[key].filter(x=>x.id!==id),true);
+      return;
+    }
+    case 'quote':{
+      const draft=proposal(p);
+      if(!draft.groups.length)return show(panel('Quote preview',empty('Include at least one estimate item first.'),btn('editEstimate','Open estimate','Calculator','btn primary')));
+      const footer=signed(p)?'Contract already accepted':btn('saveQuote','Save for client review','Save','btn primary');
+      return show(panel('Quote preview',documentView(draft,true),print+btn('editEstimate','Edit estimate')+footer,true));
+    }
+    case 'editEstimate':dialog.close();return go('Estimate');
+    case 'saveQuote':{
+      const snapshot=proposal(p);
+      updated('Saved '+snapshot.ref,()=>{
+        p.quotes.forEach(q=>{if(q.option===snapshot.option&&q.status==='Pending')q.status='Superseded'});
+        p.quotes.unshift({...snapshot,status:'Pending'});
+      });
+      go('Quotes');
+      return show(panel('Revision saved',`<p>${e(snapshot.ref)} is ready in the sample client view. No email was sent.</p>`,btn('close','Done')+btn('asClient','Open client view','Eye','btn primary')));
+    }
+    case 'asClient':dialog.close();client=true;return go(view);
+    case 'revision':{
+      const buttons=client&&q.status==='Pending'?btn('decline','Decline','','btn',id)+btn('accept','Accept quote','Check','btn primary',id):btn('close','Close');
+      return show(panel('Quote revision',documentView(q),print+buttons,true));
+    }
+    case 'accept':case 'decline':return confirmAction(action==='accept'?'Accept quote?':'Decline quote?',id+' · '+money(q.total,true)+' including HST. This records a sample decision only.',action==='accept'?'accepted':'declined',id,'Confirm');
+    case 'accepted':case 'declined':
+      return updated('Quote '+action+' · '+id,()=>{
+        q.status=action==='accepted'?'Accepted':'Declined';
+        q.decided=iso();
+        if(q.status==='Accepted')p.quotes.forEach(other=>{if(other.status==='Pending')other.status='Superseded'});
+      });
+    case 'saveBill':return updated('Saved '+draftInvoice.ref,()=>p.invoices.unshift(draftInvoice));
+    case 'bill':return show(panel('Invoice',documentView(bill),print+(!client&&bill.status==='Unpaid'?btn('paid','Record full payment','Check','btn primary',id):btn('close','Close')),true));
+    case 'paid':return confirmAction('Record payment?',money(bill.total,true)+' for '+bill.ref,'confirmPaid',id,'Mark paid');
+    case 'confirmPaid':return updated('Payment recorded · '+id,()=>{bill.status='Paid';bill.paid=iso()});
+    case 'print':return window.print();
+    case 'activity':return show(panel('Project activity',p.activity.map(a=>`<div class="event"><i></i><span>${e(a.label)}</span><small>${date(a.date,true)}</small></div>`).join('')||empty('No activity yet.')));
+    case 'saved':
+      if(conflict)return confirmAction('Reload saved copy?','Changes in this tab that could not be saved will be lost.','reload','','Reload');
+      if(error)return save();
+      // The saved indicator also explains the scope of this preview.
+    case 'about':return show(panel('Master Project Template',`<p>This is a design preview using sample records. No live clients, emails or Drive files are connected.</p><p>${offline?'Changes last until this file is reloaded.':'Edits are saved on this Mac in temporary review storage.'}</p><p>Choose New project to start with an empty template, or open Estimate to try a takeoff and preview a quote.</p>`,btn('close','Done')));
+    case 'reload':dirty=false;return location.reload();
+  }
+});
+
+async function start(){
+  try{
+    const data=offline?{}:await (await fetch('/draft')).json();
+    revision=data.revision||0;
+    projects=data.projects||[sample()];
+    selectProject(offline?null:sessionStorage.getItem('tn-project'));
+    if(!offline&&!data.projects){dirty=true;save()}
+  }catch(error){
+    console.error(error);
+    $('#app').innerHTML=empty('Could not load the preview.',btn('reload','Try again'));
+  }
+}
+window.addEventListener('beforeunload',ev=>{if(!offline&&(dirty||saving)){ev.preventDefault();ev.returnValue=true}});
+start();
