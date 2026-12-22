@@ -1,4 +1,5 @@
 import {phases,projectEdits,totals,iso,shift} from './model.mjs';
+import {normalize} from './hub-data.mjs';
 import {$,btn,icon,covers,e,money,date} from './ui.mjs';
 
 const coverNames=['Living room','Dining room','Restaurant booths'];
@@ -95,7 +96,8 @@ function breakdown(t,draft,previous) {
       <strong>${money(t.total,true)}</strong></div>`;
 }
 
-export function mountSettings(form,p,projects,filter,{save,preview,status,canUndo,amounts}) {
+export function mountSettings(form,p,projects,filter,{save,preview,status,canUndo,amounts,clients}) {
+  const shared=projects.some(job=>job!==p&&!job.archivedOn&&job.clientId===p.clientId);
   const submit=$('[type=submit]',form);
   const discard=$('.discard-settings',form);
   const undo=$('.settings-undo',form);
@@ -117,6 +119,11 @@ export function mountSettings(form,p,projects,filter,{save,preview,status,canUnd
   let last=p,priced=amounts,cover=p.cover;
   function refresh() {
     const {values,errors,changed}=projectEdits(Object.fromEntries(new FormData(form)),projects,p);
+    if(changed.includes('client')&&values.client){
+      if(shared)errors.client='This client has multiple projects. Rename in Operating Hub → Clients.';
+      else if(clients.some(c=>c.id!==p.clientId&&normalize(c.name)===normalize(values.client)))
+        errors.client='This client already exists. Assign them in the Operating Hub.';
+    }
     const draft={...p,...values};
     let t;
     if(!errors.markup&&!errors.tax&&!errors.validity){

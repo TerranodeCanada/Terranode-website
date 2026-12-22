@@ -20,19 +20,48 @@ export function editor(label,content,save,removable=false) {
   return `<form>${panel(label,`<div class="fields">${content}</div><p id="message" role="alert"></p>`,footer)}</form>`;
 }
 
-export function newProjectForm(p) {
-  return editor('Create project',
-    hint('Template preview · Use sample details only.')+
+export function newProjectForm(p,clients=[],editing=false) {
+  const choices=clients.map(c=>[c.id,c.name+(c.contact?' · '+c.contact:'')]);
+  const locked=editing&&(p.quotes.length||p.invoices.length);
+  return editor(editing?'Edit project':'Create project',
     field('Project name','name',p.name,'required maxlength="70"','full')+
     field('Project ID','code',p.code,'required maxlength="26" pattern="[A-Za-z0-9_\\-]+" title="Use letters, numbers, underscores or dashes"')+
     select('Phase','phase',p.phase,phases)+
-    field('Client','client',p.client,'required maxlength="70"')+field('Location','site',p.site,'required maxlength="100"')+
+    (locked?`<input type="hidden" name="clientId" value="${e(p.clientId)}"><p class="full hint">Client · ${e(p.client)} · Saved documents on file</p>`:
+      (clients.length?select('Client','clientId',p.clientId||'',[['','New client…'],...choices],'full'):'')+
+      field('Client name','client','','required maxlength="70" placeholder="Name or company"','full hub-client-name'))+
+    field('Location','site',p.site,'required maxlength="100"')+
+    field('Project lead','lead',p.lead,'maxlength="70" placeholder="Optional"')+
     `<fieldset class="full"><legend>Project cover</legend><div class="covers">${covers.map((url,i)=>`<label><input type="radio" name="cover" value="${i}" ${p.cover===i?'checked':''} aria-label="Cover ${i+1}"><img src="${url}" alt=""></label>`).join('')}</div></fieldset>`+
+    `<details class="full measure"><summary>Drive folder &amp; quote settings</summary><div class="fields">`+
+    field('Google Drive folder (admin only)','folder',p.folder,'maxlength="500" placeholder="Paste folder link or ID"','full')+
     field('Markup on cost (%)','markup',p.markup,'type="number" min="0" max="500" step="0.01" required')+
     field('HST (%)','tax',p.tax,'type="number" min="0" max="100" step="0.01" required')+
     field('Quote validity (days)','validity',p.validity,'type="number" min="1" max="365" required')+
     select('Active scope','option',p.option,['Base','Extended'])+
-    area('Client-facing quote notes','terms',p.terms),'Create project');
+    area('Client-facing quote notes','terms',p.terms)+'</div></details>',editing?'Save changes':'Create project');
+}
+
+export function mountClientPicker(dialog) {
+  const select=dialog.querySelector('select[name=clientId]');
+  if(!select)return;
+  const name=dialog.querySelector('[name=client]');
+  select.onchange=()=>{name.disabled=name.closest('label').hidden=!!select.value};
+  select.onchange();
+}
+
+export function profileForm(kind,person={}) {
+  const vendor=kind==='vendor',label=vendor?'vendor':'client';
+  return editor((person.id?'Edit ':'New ')+label,
+    field(vendor?'Company name':'Client or company','name',person.name,'required maxlength="'+(vendor?80:70)+'"')+
+    field('Primary contact','contact',person.contact,'maxlength="80"')+
+    field('Email','email',person.email,'type="email" maxlength="160"')+
+    field('Phone','phone',person.phone,'type="tel" maxlength="35"')+
+    (vendor?field('Trade or service','trade',person.trade,'maxlength="80"')+
+      field('Regions served','region',person.region,'maxlength="100"'):'')+
+    field('Next action','next',person.next,'maxlength="120"')+
+    field('Follow-up date','followUp',person.followUp,'type="date"')+
+    area('Internal notes','notes',person.notes),person.id?'Save changes':'Add '+label);
 }
 
 export function lineForm(l,fresh,markup) {

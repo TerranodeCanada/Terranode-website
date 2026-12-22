@@ -5,6 +5,8 @@ import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,read
 import {sample,invoiceSample,vendorSample} from './sample.mjs';
 import {vendorDirectory,vendorProjects,vendorInvoice} from './vendor-data.mjs';
 import {clientProject,clientProgress} from './client-data.mjs';
+import {hubSample} from './hub-sample.mjs';
+import {reconcileContacts,saveContact,saveProject,archiveProject,linkedJobs,nextCode,projectSummary,contactSummary,hubMatches} from './hub-data.mjs';
 import assert from 'node:assert/strict';
 import { blankLine, blankProject, compareCosts, decideRevision, editActual, editItem, iso, moveLine, price, projectEdits, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
 
@@ -579,4 +581,102 @@ test('recording a vendor invoice checks dates, cents and duplicate numbers withi
   v.invoices.push(bill);
   assert.ok(vendorInvoice(v,{...fields,ref:'inv 1'}).error);
   assert.ok(vendorInvoice({invoices:[]},fields).bill);
+});
+
+test('Hub migration preserves separate clients with the same name and explicit vendor identities',()=>{
+  const {projects,vendorId}=vendorSample(),contacts=[];
+  projects.forEach(p=>p.client='Lee');
+  reconcileContacts(projects,contacts);
+  const ids=projects.map(p=>p.clientId);
+  reconcileContacts(projects,contacts);
+  assert.equal(new Set(ids).size,projects.length);
+  assert.deepEqual(projects.map(p=>p.clientId),ids);
+  assert.equal(contacts.length,projects.length+1);
+  assert.deepEqual(linkedJobs(projects,contacts.find(c=>c.id===vendorId)),projects);
+  assert.deepEqual(linkedJobs(projects,contacts.find(c=>c.id===ids[1])),[projects[1]]);
+});
+
+test('creating a project for a returning client starts with a clean template and its own code',()=>{
+  const {projects,contacts}=hubSample();
+  const original=projects[0],clientId=original.clientId,count=contacts.length;
+  const code=nextCode(projects);
+  const fields={name:'Garden room',code,clientId,site:'Ajax',folder:'https://drive.google.com/drive/folders/0123456789a?usp=sharing'};
+  assert.match(saveProject(projects,contacts,{...fields,folder:'https://example.com/0123456789a'}).error,/folder/);
+  const {item}=saveProject(projects,contacts,fields);
+  assert.equal(item.folder,'0123456789a');
+  assert.notEqual(item.id,original.id);
+  assert.equal(item.clientId,clientId);
+  assert.equal(item.client,original.client);
+  assert.equal(contacts.length,count);
+  assert.deepEqual([item.lines,item.tasks,item.quotes,item.invoices,item.vendors||[]],[[],[],[],[],[]]);
+  assert.match(saveProject(projects,contacts,fields).error,/already in use/);
+  assert.match(saveProject(projects,contacts,{clientId:projects[2].clientId},original).error,/saved client documents/);
+  assert.equal(original.clientId,clientId);
+});
+
+test('contact details stay private and renaming a client preserves historical records',()=>{
+  const {projects,contacts}=hubSample();
+  const original=projects[0],archive=projects.at(-1),client=contacts.find(c=>c.id===original.clientId);
+  const name=client.name,quotes=structuredClone(original.quotes),invoices=structuredClone(original.invoices);
+  const update={...client,name:'New display name',notes:'Internal only'};
+  assert.equal(saveContact(projects,contacts,'client',client.id,update).person,client);
+  assert.equal(original.client,update.name);
+  assert.equal(archive.client,name);
+  assert.deepEqual(original.quotes,quotes);
+  assert.deepEqual(original.invoices,invoices);
+  original.folder='PrivateFolder123';
+  const previews=[clientProject(original),vendorProjects(projects,original.vendors[0].id)];
+  assert.doesNotMatch(JSON.stringify(previews),/Internal only|PrivateFolder123|@example.com/);
+  assert.match(saveContact(projects,contacts,'client',null,{name:'Other',email:client.email.toUpperCase()}).error,/already exists/);
+});
+
+test('archiving hides only that job from vendor previews and keeps the portfolio and invoices',()=>{
+  const {projects,contacts}=hubSample();
+  const job=projects[0],id=job.vendors[0].id,person=contacts.find(c=>c.id===id);
+  const bills=structuredClone(job.vendors[0].invoices);
+  const before=vendorProjects(projects,id);
+  archiveProject(job,contacts,'  Final walkthrough complete  ');
+  assert.equal(job.closeout,'Final walkthrough complete');
+  assert.deepEqual(vendorProjects(projects,id),before.slice(1));
+  assert.ok(contactSummary(projects,person).jobs.includes(job));
+  assert.ok(!contactSummary(projects,person).live.includes(job));
+  saveContact(projects,contacts,'vendor',id,{...person,name:'Renamed company'});
+  assert.notEqual(job.vendors[0].name,person.name);
+  archiveProject(job,contacts);
+  assert.equal(vendorProjects(projects,id).length,before.length);
+  assert.equal(job.vendors[0].name,person.name);
+  assert.deepEqual(job.vendors[0].invoices,bills);
+  job.vendors[0].active=false;
+  assert.ok(!linkedJobs(projects,person).includes(job));
+});
+
+test('project attention uses real task status and separates client and vendor balances',()=>{
+  const {projects:[cedar,restaurant,house,empty]}=hubSample();
+  const row=projectSummary(cedar);
+  assert.equal(row.progress,50);
+  assert.equal(row.due,1286000);
+  assert.equal(row.owing,585000);
+  assert.equal(projectSummary(empty).progress,null);
+  assert.equal(projectSummary(house).alerts[0].page,'Schedule');
+  assert.equal(projectSummary(restaurant).alerts[0].ref,restaurant.quotes[0].ref);
+  cedar.invoices[0].due=shift(iso(),-1);
+  cedar.vendors[0].invoices[0].due=shift(iso(),-3);
+  assert.deepEqual(projectSummary(cedar).alerts.map(a=>a.page),['Vendor','Invoices']);
+  cedar.vendors[0].active=false;
+  assert.equal(projectSummary(cedar).owing,0);
+  assert.equal(projectSummary(cedar).due,row.due);
+});
+
+test('directory search handles accents and multiple words across linked jobs and trades',()=>{
+  const {projects,contacts}=hubSample();
+  const vendor=contacts.find(c=>c.id===projects[0].vendors[0].id);
+  assert.ok(hubMatches(contactSummary(projects,vendor),'CAFE   millwork'));
+  assert.ok(hubMatches(projectSummary(projects[0]),'Parker Northline muskoka'));
+  assert.ok(!hubMatches(projectSummary(projects[0]),'Parker Juniper'));
+  const fields={name:'Lee',next:'Call about materials',followUp:iso()};
+  const {person}=saveContact(projects,contacts,'client',null,fields);
+  assert.equal(contactSummary(projects,person).alerts[0].title,fields.next);
+  assert.equal(contactSummary(projects,person,shift(iso(),-1)).alerts.length,0);
+  assert.match(saveContact(projects,contacts,'client',person.id,{...fields,next:''}).error,/follow-up/);
+  assert.equal(person.next,fields.next);
 });

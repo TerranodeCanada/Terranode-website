@@ -4,9 +4,10 @@ import {balance,paidAmount,readAmount,validDate,issuedInvoices} from './billing.
 // Each project owns its assignments. IDs can be reused explicitly across jobs.
 // A matching supplier, responsible party or company name never grants a job.
 export const activeVendors=p=>(p.vendors||[]).filter(v=>v.active===true&&v.id);
-export function vendorDirectory(projects) {
+export function vendorDirectory(projects,contacts=[]) {
   const vendors=new Map();
   for(const p of projects)for(const {id,name} of p.vendors||[])vendors.set(id,{id,name});
+  for(const c of contacts)if(c.kind==='vendor')vendors.set(c.id,{id:c.id,name:c.name});
   return [...vendors.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
 
@@ -14,6 +15,7 @@ export function vendorProjects(projects,vendorId) {
   if(!vendorId)return [];
   const list=[];
   for(const p of projects) {
+    if(p.archivedOn)continue;
     const assignment=activeVendors(p).find(v=>v.id===vendorId);
     if(!assignment)continue;
     const ids=new Set(assignment.taskIds);

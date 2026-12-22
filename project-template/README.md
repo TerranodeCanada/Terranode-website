@@ -6,6 +6,17 @@ Run `npm ci` and `npm run preview:project` from the repository root with Node 20
 
 For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate`, `--quotes`, `--schedule`, `--sourcing`, `--invoices`, `--actual-costs` or `--project-settings` to start on that page. The invoice export includes a fictional accepted quote, a paid invoice and a partial payment. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
 
+## Operating Hub
+
+Choose **Operating Hub** in the sidebar or project switcher, or open http://127.0.0.1:4471/#operating-hub to use the existing local projects. To try a fuller fictional portfolio without changing that workspace, run `node project-template/preview.mjs --operating-hub` from the repository root and open http://127.0.0.1:4474/#operating-hub. To create a self-contained review copy, run `node project-template/preview.mjs --export /tmp/Terranode-Operating-Hub.html --operating-hub`. The file version resets on reload.
+
+- **Projects** searches names, IDs, locations, leads, clients and assigned vendors. Filter by phase or choose **Needs attention** for late work, unpaid overdue invoices, pending quotes and projects on hold. Select a row for its details. On small screens use the back arrow to return to the list. The action bar stays available while long lists scroll.
+- **New project** starts a blank Master Project Template. Choose an existing client or create one. A Drive folder link or ID under quote settings opens the folder in a separate tab for the administrator. It does not change Drive permissions. Select **Open project** to edit the template, or open the schedule, quote or balance directly.
+- **Clients** and **Vendors** keep contact details, follow-ups, private notes and linked projects together. Start a project from a client profile or choose **Assign project** from a vendor profile. An assignment specifies the scope, site instructions and visible tasks. The eye opens the corresponding preview. Only an explicit assignment links a vendor to a project.
+- **Archive** asks for confirmation and an optional closeout summary. Archived projects stay in the portfolio with read-only schedule and document views. Reopen a project to resume editing. Removing an assignment or archiving a project does not erase its invoices.
+
+Existing projects without a client ID receive separate profiles even when their client names match. Client name corrections in Project settings retain the profile. Use Clients to rename a shared profile. For projects with saved client documents, changing the assigned client is disabled. Saved documents retain their original details.
+
 ## Walkthrough
 
 1. Use the project switcher to start from a blank project, or open Estimate in the sample.
@@ -56,7 +67,7 @@ The client example uses the fictional Cedar Ridge project with an accepted quote
 
 ## Boundaries
 
-The editable app's Client view and Vendor view simulate portals inside the admin demo. Keep that app and its exports internal. Its browser receives admin data and its Exit preview button returns to admin tools. Documents are samples and decisions are local. Real portal access requires authentication, project and assignment authorization on the server, scoped data projections, storage and audit, plus workbook reconciliation before use. The prototype does not sync workbooks, issue contracts, collect payments, automate schedule dependencies or implement all invoice rules. The Operations Hub, accounts, live access management and vendor submissions are deferred.
+The editable app's Client view and Vendor view simulate portals inside the admin demo. Keep that app and its exports internal. Its browser receives admin data and its Exit preview button returns to admin tools. Documents are samples and decisions are local. Real portal access requires authentication, project and assignment authorization on the server, scoped data projections, storage and audit, plus workbook reconciliation before use. The prototype does not sync workbooks, issue contracts, collect payments, automate schedule dependencies or implement all invoice rules. Accounts, live access management and vendor submissions are deferred.
 
 Run `npm run check:project` to test representative calculation, quote, scheduling, sourcing and invoice cases. The model uses the template's five rates, input quantities at four decimal places, per-component rounding, material waste and pack rounding. The tests do not establish full workbook parity. Verify the workbook independently before operational use.
 

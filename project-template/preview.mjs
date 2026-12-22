@@ -21,10 +21,11 @@ async function example() {
   return vendorOnly?renderer.vendorWalkthrough():renderer.clientSample();
 }
 const vendorOnly=process.argv.includes('--vendor-view');
+const hub=process.argv.includes('--operating-hub');
 const readOnly=vendorOnly||process.argv.includes('--client-view');
 async function page() {
   const [css,content] = await Promise.all([bundle('project.css'),readOnly?example():bundle('app.mjs')]);
-  const start=['estimate','quotes','schedule','sourcing','invoices','actual-costs','project-settings'].find(key=>process.argv.includes('--'+key))||'overview';
+  const start=['estimate','quotes','schedule','sourcing','invoices','actual-costs','project-settings','operating-hub'].find(key=>process.argv.includes('--'+key))||'overview';
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="icon" href="data:,"><title>Terranode · ${vendorOnly?'Vendor portal sample':readOnly?'Client portal sample':'Master Project Template'}</title>
@@ -47,7 +48,7 @@ if (process.argv[2]==='--export') {
     res.end(html);
   }).listen(port,'127.0.0.1',()=>console.log('Terranode portal sample at http://127.0.0.1:'+port));
 } else {
-  const port = Number(process.env.PORT || 4471);
+  const port = Number(process.env.PORT || (hub?4474:4471));
   const host = '127.0.0.1:'+port;
   const dir = join(tmpdir(),'terranode-template-review-'+port);
   mkdirSync(dir,{recursive:true,mode:0o700});
@@ -72,10 +73,11 @@ if (process.argv[2]==='--export') {
         raw+=chunk;
         if(raw.length>2000000) return reply(413);
       }
-      const {revision,projects} = JSON.parse(raw);
-      if (!Array.isArray(projects) || !projects.length) return reply(400);
-      if (revision!==load().revision) return reply(409);
-      writeFileSync(state+'.tmp',JSON.stringify({revision:revision+1,projects}),{mode:0o600});
+      const saved=load();
+      const {revision,projects,contacts=saved.contacts||[]} = JSON.parse(raw);
+      if (!Array.isArray(projects) || !projects.length || !Array.isArray(contacts)) return reply(400);
+      if (revision!==saved.revision) return reply(409);
+      writeFileSync(state+'.tmp',JSON.stringify({revision:revision+1,projects,contacts}),{mode:0o600});
       renameSync(state+'.tmp',state);
       return reply(200,{revision:revision+1});
     } catch(err) {

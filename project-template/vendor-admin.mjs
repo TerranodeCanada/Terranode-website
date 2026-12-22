@@ -29,8 +29,8 @@ function manage(p,v) {
     <small>Local preview only. No invitations or payments are sent.</small></div>`,done);
 }
 
-function assignmentForm(projects,p,v) {
-  const directory=vendorDirectory(projects).filter(x=>!activeVendors(p).some(a=>a.id===x.id));
+function assignmentForm(directory,p,v) {
+  directory=directory.filter(x=>!activeVendors(p).some(a=>a.id===x.id));
   const tasks=sortTasks(p).map(t=>`<label class="check"><input type="checkbox" name="tasks"
     value="${e(t.id)}" ${v?.taskIds.includes(t.id)?'checked':''}><span>${e(t.name)}
     <small>${range(t.start,t.end,true)}</small></span></label>`).join('');
@@ -58,10 +58,11 @@ function invoiceForm(p,v) {
 }
 
 // Stay on the administrator's original project when leaving a multi-project preview.
-export function vendorPreview(projects,origin,{dialog,show,refresh,commit},saved={}) {
-  let job=projects.find(p=>p.id===saved.job)||origin;
+export function vendorPreview(projects,origin,{dialog,show,refresh,commit,contacts},saved={}) {
+  let job=projects.find(p=>p.id===saved.job&&!p.archivedOn)||origin;
   let vendorId=activeVendors(job).find(v=>v.id===saved.id)?.id||activeVendors(job)[0]?.id;
-  let example,list,index,v,action,bill;
+  let v=activeVendors(job).find(x=>x.id===vendorId);
+  let example,list,index,action,bill;
   const redraw=()=>{dialog.close();refresh()};
   function render() {
     v=activeVendors(job).find(x=>x.id===vendorId);
@@ -96,7 +97,7 @@ export function vendorPreview(projects,origin,{dialog,show,refresh,commit},saved
     }
     if(example)return;
     if(key==='assignVendor'||key==='editVendor'){
-      show(assignmentForm(projects,job,key==='editVendor'?v:null));
+      show(assignmentForm(vendorDirectory(projects,contacts),job,key==='editVendor'?v:null));
       const select=dialog.querySelector('[name=existing]');
       if(select)select.onchange=()=>{
         const name=dialog.querySelector('[name=company]');
@@ -106,6 +107,7 @@ export function vendorPreview(projects,origin,{dialog,show,refresh,commit},saved
           'Reassigning restores this vendor’s previous invoices for this project. No invitation will be sent.':
           'For this preview only. No invitation will be sent.';
       };
+      if(select&&id){select.value=id;select.onchange();dialog.querySelector('[name=scope]').focus()}
       return;
     }
     if(!v)return;
@@ -131,7 +133,7 @@ export function vendorPreview(projects,origin,{dialog,show,refresh,commit},saved
   function submit(form,f,warn) {
     if(example||!dialog.open)return;
     if(action==='assignVendor'||action==='editVendor'){
-      const directory=vendorDirectory(projects);
+      const directory=vendorDirectory(projects,contacts);
       const known=directory.find(x=>x.id===f.existing);
       if(!known&&action==='assignVendor'&&directory.some(x=>x.name.toLowerCase()===f.company.toLowerCase()))
         return warn('This vendor already exists. Choose the existing company or edit its assignment.');

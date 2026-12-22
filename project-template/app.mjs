@@ -2,7 +2,7 @@ import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, empty } from './ui.mjs';
 import { sample,invoiceSample } from './sample.mjs';
-import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine, saveRevision, decideRevision, projectEdits } from './model.mjs';
+import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine, saveRevision, decideRevision } from './model.mjs';
 import { overview } from './overview.mjs';
 import { schedule, mountPlan } from './schedule.mjs';
 import { sourcing, mountOrders } from './sourcing.mjs';
@@ -12,20 +12,24 @@ import { actualCosts, mountCosts } from './actual.mjs';
 import { clientProject } from './client-data.mjs';
 import { clientView, scheduleList } from './documents.mjs';
 import { vendorPreview } from './vendor-admin.mjs';
+import { operatingHub } from './hub.mjs';
+import { clients,nextCode,reconcileContacts,renameProfile,saveProject } from './hub-data.mjs';
+import { hubSample } from './hub-sample.mjs';
 import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
 import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
 import { enableLineDrag } from './move.mjs';
 import { settingsPage, mountSettings } from './settings.mjs';
-import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, newProjectForm, orderForm, paymentForm } from './forms.mjs';
+import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, newProjectForm, mountClientPicker, orderForm, paymentForm } from './forms.mjs';
 
 const sections = [
   ['Overview','LayoutDashboard'],['Estimate','Calculator'],['Quotes','FileText'],
   ['Schedule','CalendarDays'],['Sourcing','Package'],['Invoices','ReceiptText'],['Actual costs','Wallet'],['Project settings','Settings']
 ];
+const hubName='Operating Hub';
 const dialog=$('dialog');
 const offline=location.protocol==='file:';
-let projects, p, revision=0, view='Overview', client=false, clientData, vendor, filter, undo, timer;
+let projects, contacts, hub, p, revision=0, view='Overview', client=false, clientData, vendor, filter, undo, timer;
 let saving=false, dirty=false, conflict=false, error=false;
 let edit=null, draftInvoice, reviewedQuote, estimatePosition, settingsEditor;
 const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false}};
@@ -36,6 +40,7 @@ function status() {
   el.innerHTML=icon(error||conflict?'Info':settingsEditor?.pending?'Pencil':offline?'Eye':'CloudCheck')+`<span>${saveStatus()}</span>`;
   el.classList.toggle('accent',error||conflict);
   el.title=saveStatus();
+  el.setAttribute('aria-label',el.title);
 }
 async function save() {
   if(offline||saving||conflict)return;
@@ -45,7 +50,7 @@ async function save() {
   try {
     while(dirty) {
       dirty=false;
-      const r=await fetch('/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,projects})});
+      const r=await fetch('/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,projects,contacts})});
       if(!r.ok){conflict=r.status===409;throw Error();}
       revision=(await r.json()).revision;
     }
@@ -70,8 +75,8 @@ function notify(message,canUndo=false) {
   toast.classList.add('show');
   timer=setTimeout(()=>toast.classList.remove('show'),4500);
 }
-function selectProject(id,initialView='Overview') {
-  p=projects.find(x=>x.id===id)||projects[0];
+function selectProject(id,initialView='Overview',ref) {
+  p=projects.find(x=>x.id===id&&!x.archivedOn)||projects.find(x=>!x.archivedOn)||projects[0];
   if(!offline)sessionStorage.setItem('tn-project',p.id);
   undo=null;
   estimatePosition=null;
@@ -79,15 +84,32 @@ function selectProject(id,initialView='Overview') {
   const saved=history.state;
   client=location.hash==='#client-view'&&!offline;
   vendor=location.hash==='#vendor-view'&&!offline?previewVendor(saved?.project===p.id?saved.vendor:undefined):null;
-  if((client||vendor)&&sections.some(([page])=>page===saved?.returnTo))initialView=saved.returnTo;
-  go(initialView,saved?.project===p.id?saved.ref:'');
+  if((client||vendor)&&(saved?.returnTo===hubName||sections.some(([page])=>page===saved?.returnTo)))initialView=saved.returnTo;
+  go(initialView,ref??(saved?.project===p.id?saved.ref:''));
+}
+function hubCommit(label) {
+  undo=null;
+  reconcileContacts(projects,contacts);
+  dirty=true;
+  save();
+  notify(label);
+}
+function hubPreview(job,id) {
+  if(job.archivedOn)return;
+  p=job;
+  undo=null;
+  if(!offline)sessionStorage.setItem('tn-project',p.id);
+  if(id)vendor=previewVendor({id,job:p.id});
+  else client=true;
+  go(hubName);
 }
 function previewVendor(saved) {
   const refresh=()=>go(view,filter.ref);
-  return vendorPreview(projects,p,{dialog,show,refresh,commit(job,label){
+  return vendorPreview(projects,p,{dialog,show,refresh,contacts,commit(job,label){
     dialog.close();
     undo=null;
     job.activity.unshift({label,date:iso()});
+    reconcileContacts(projects,contacts);
     dirty=true;
     save();
     refresh();
@@ -95,6 +117,7 @@ function previewVendor(saved) {
   }},saved);
 }
 function go(name,ref='') {
+  if(p.archivedOn){name=hubName;client=false;vendor=null}
   $('#toast').classList.remove('show');
   if(view==='Estimate'&&name==='Quotes'&&$('.takeoff')){
     estimatePosition={filter,option:p.option,scroll:$('.grid-scroll')?.scrollTop||0,y:window.scrollY};
@@ -110,7 +133,7 @@ function go(name,ref='') {
   render();
   if(restore)$('.grid-scroll')?.scrollTo(0,restore.scroll);
   window.scrollTo(0,restore?.y||0);
-  $('main h1')?.focus({preventScroll:true});
+  $('#app h1')?.focus({preventScroll:true});
 }
 function nav() {
   const link=([name,ico])=>btn('go',`<span>${name}</span>`,ico,'nav-item',name,`title="${name}" ${view===name?'aria-current="page"':''}`);
@@ -118,6 +141,7 @@ function nav() {
   return `<div class="shade" data-action="hide"></div><aside id="sidebar">
     <div class="brand"><img src="${e(logo)}" alt="Terranode"><img src="${e(symbol)}" alt="Terranode">${ib('hide','Close navigation','X','','ib mobile')}</div>
     <nav aria-label="Project">
+      ${btn('go','<span>Operating Hub</span>','PanelsTopLeft','nav-item hub-home',hubName,'aria-label="Operating Hub" title="Operating Hub"')}
       ${group('Project',sections.slice(0,5))}
       ${group('Financials',sections.slice(5,7))}
       <div class="rule"></div>
@@ -184,14 +208,21 @@ function render() {
     return status();
   }
   clientData=null;
+  if(view===hubName){
+    document.title='Operating Hub | Terranode';
+    return hub.render();
+  }
   const amounts=totals(p);
   $('#app').innerHTML=nav()+`<div id="work">${header()}<main>${pages[view](p,amounts,filter)}</main></div>`;
   if($('.settings-page')){
     settingsEditor=mountSettings($('.settings-page'),p,projects,filter,{
-      status,amounts,canUndo:undo?.settings,
+      status,amounts,canUndo:undo?.settings,clients:clients(contacts),
       preview:draft=>show(panel('Draft quote',proposalView(proposal(draft)),btn('close','Back to settings'),true)),
       save:values=>{
-        change('Updated project settings',()=>Object.assign(p,values),false);
+        change('Updated project settings',()=>{
+          if(values.client!==p.client)renameProfile(projects,contacts.find(c=>c.id===p.clientId),values.client);
+          Object.assign(p,values);
+        },false);
         undo.settings=true;
         render();
         $('main h1').focus({preventScroll:true});
@@ -276,7 +307,9 @@ function openForm(action,id) {
   const t=p.tasks.find(x=>x.id===id);
   edit={action,id};
   switch(action){
-    case 'new':return show(newProjectForm(blankProject()));
+    case 'new':
+      show(newProjectForm({...blankProject(),code:nextCode(projects)},clients(contacts)));
+      return mountClientPicker(dialog);
     case 'move':
       show(moveForm(l,totals(p).lines));
       return $('[name=moveCat]',dialog).focus();
@@ -333,14 +366,13 @@ dialog.addEventListener('submit',event=>{
   const warn=message=>{$('#message').textContent=message;$('#message').scrollIntoView({block:'nearest'})};
   if([...form.querySelectorAll('[required]:enabled')].some(el=>!el.value.trim()))return warn('Please fill in the required fields.');
   if(vendor)return vendor.submit(form,f,warn);
+  if(view===hubName&&!client)return hub.submit(form,f,warn);
   const {action,id}=edit;
   const l=p.lines.find(x=>x.id===id);
   switch(action){
     case 'new': {
-      const {values,errors}=projectEdits(f,projects);
-      if(Object.keys(errors).length)return warn(Object.values(errors)[0]);
-      const item={...blankProject(),...values};
-      projects.push(item);
+      const {item,error}=saveProject(projects,contacts,f);
+      if(error)return warn(error);
       dialog.close();
       dirty=true;save();
       selectProject(item.id);
@@ -554,6 +586,7 @@ function perform(b) {
   if(!['projects','quick'].includes(action))hidePop();
   if(!b)return;
   if(vendor&&!['close','print','vendor','saved','reload'].includes(action))return vendor.perform(action,id);
+  if(view===hubName&&!client&&!vendor&&!['close','saved','reload','about'].includes(action))return hub.perform(action,id);
   const source=clientData||p;
   const q=source?.quotes.find(x=>x.ref===id);
   const bill=source?.invoices.find(x=>x.ref===id);
@@ -566,7 +599,7 @@ function perform(b) {
     case 'go':return go(id);
     case 'client':client=!client;return go(view,filter.ref);
     case 'vendor':vendor=vendor?null:previewVendor();return go(view,filter.ref);
-    case 'projects':return popup(b,projects.map(x=>btn('selectProject',e(x.name),x===p?'Check':'FolderKanban','menu-item',x.id)).join('')+btn('new','New project','FolderPlus','menu-item'));
+    case 'projects':return popup(b,btn('go',hubName,'PanelsTopLeft','menu-item',hubName)+projects.filter(x=>!x.archivedOn).map(x=>btn('selectProject',e(x.name),x===p?'Check':'FolderKanban','menu-item',x.id)).join('')+btn('new','New project','FolderPlus','menu-item'));
     case 'selectProject':return selectProject(id);
     case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+btn('new','New project','FolderPlus','menu-item'));
     case 'scheduleTask':go('Schedule');return focusTask(id,'move');
@@ -588,6 +621,8 @@ function perform(b) {
         if(task)filter.range=task.previous;
         const move=view==='Estimate'&&!client&&undo.move;
         if(move)filter=move.previous;
+        if(undo.settings&&p.client!==undo.project.client)
+          renameProfile(projects,contacts.find(c=>c.id===p.clientId),undo.project.client);
         Object.assign(p,undo.project);undo=null;dirty=true;save();render();
         $('.grid-scroll,.plan-scroll,.supply-scroll')?.scrollTo(0,top);
         if(cost){
@@ -677,13 +712,13 @@ function perform(b) {
       if(error)return save();
       if(settingsEditor?.pending)return settingsEditor.save();
       // The saved indicator also explains the scope of this preview.
-    case 'about':return show(panel('Master Project Template',`<p>This is a design preview using sample records. No live clients, emails or Drive files are connected.</p><p>${offline?'Changes last until this file is reloaded.':'Edits are saved on this Mac in temporary review storage.'}</p><p>Choose New project to start with an empty template, or open Estimate to try a takeoff and preview a quote.</p>`,btn('close','Done')));
+    case 'about':return show(panel(view===hubName?hubName:'Master Project Template',`<p>This is an internal preview. Use sample records only. No invitations are sent and Drive folders are links only.</p><p>${offline?'Changes last until this file is reloaded.':'Edits are saved on this Mac in temporary review storage.'}</p><p>${view===hubName?'Select a project to see its team and schedule. Use Clients and Vendors to see all the work linked to each profile.':'Choose New project to start with an empty template, or open Estimate to try a takeoff and preview a quote.'}</p>`,btn('close','Done')));
     case 'reload':dirty=false;settingsEditor=null;return location.reload();
   }
 }
 
 const pageKey=name=>name.toLowerCase().replace(' ','-');
-const linkedPage=()=>sections.find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
+const linkedPage=()=>[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 window.addEventListener('hashchange',()=>{
   const target=linkedPage();
   if(!p||dialog.open)return;
@@ -706,7 +741,11 @@ async function start(){
   try{
     const data=offline?{}:await (await fetch('/draft')).json();
     revision=data.revision||0;
-    projects=data.projects||[offline&&document.body.dataset.start==='invoices'?invoiceSample():sample()];
+    const seed=!data.projects&&document.body.dataset.start==='operating-hub'?hubSample():data;
+    projects=seed.projects||[offline&&document.body.dataset.start==='invoices'?invoiceSample():sample()];
+    contacts=seed.contacts||[];
+    reconcileContacts(projects,contacts);
+    hub=operatingHub(projects,contacts,{dialog,show,status,commit:hubCommit,open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
     if(!offline&&!data.projects){dirty=true;save()}
   }catch(error){
