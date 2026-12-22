@@ -4,7 +4,7 @@
   // close in weight so a run of presses has no sudden, bright outlier.
   const strokes=[[6.4,1.05,319], [5.8,1.04,930], [6.85,1.014,9365], [6.12,1.07,9111]];
   function switchBuffer(ctx, kind, variation) {
-    const [pitch, level] = {wide:[.95,.68], link:[1.02,.60], normal:[.98,.62], light:[1.01,.55], hover:[.99,.092]}[kind];
+    const [pitch, level] = {key:[.80,.56], wide:[.95,.68], link:[1.02,.60], normal:[.98,.62], light:[1.01,.55], hover:[.99,.092]}[kind];
     const rate=48000, ms=rate/1000;
     const buffer=ctx.createBuffer(1,ms*64,rate);
     const out=buffer.getChannelData(0);
@@ -57,9 +57,11 @@
     }
     // Round the latch edge before caching the stroke. The constant 48 kHz
     // synthesis rate keeps the damping independent of the output device.
+    // Soften the initial edge on the contact keys while retaining the low wooden resonance.
+    const smoothing=kind==='key' ? .215 : .342;
     let damped=0;
     for(let i=0;i<out.length;i++){
-      damped+=0.342*(out[i]-damped);
+      damped+=smoothing*(out[i]-damped);
       out[i]=damped*1.05*level*Math.min(1,i/5,(out.length-i)/(ms*6));
     }
     return buffer;
@@ -100,6 +102,7 @@
     for(let i=0;i<strokes.length;i++) {
       sample('link',i);
       sample('wide',i);
+      sample('key',i);
     }
   }
   // Only open the device on a user gesture. A saved preference alone
@@ -148,7 +151,8 @@
     const separation=hit.matches('input[type=range]') ? 125 : 46;
     if(!on || now-last<separation || document.hidden)return;
     last=now;
-    const kind=hit.matches('.contact-key,.sound-key') ? 'wide'
+    const kind=hit.matches('.contact-key') ? 'key'
+      : hit.matches('.sound-key') ? 'wide'
       : hit.matches('a[href]') ? 'link'
       : hit.matches('.solid,.action,.ask') ? 'wide'
       : hit.matches('[data-theme-set],[data-pair],[data-filter],[data-view],input,select') ? 'light' : 'normal';
@@ -341,15 +345,15 @@
   if(/iPhone/.test(navigator.userAgent) && !navigator.vibrate &&
      'switch' in HTMLInputElement.prototype && Element.prototype.attachShadow) {
     const enabled=matchMedia('(pointer:coarse) and (prefers-reduced-motion:no-preference)');
-    const eligible='button:not([type=submit],[type=reset]),a[href]:not(.contact-key,[download])';
-    function install(cap,action,brass=false) {
+    const eligible='button:not([type=submit],[type=reset]),a[href]:not([download])';
+    function install(cap,action) {
       if(cap.shadowRoot)return;
       const face=document.createElement('label');
       const contact=document.createElement('input');
       contact.type='checkbox';
       contact.switch=true;
       contact.hidden=true;
-      face.style.cssText=brass?'display:block;height:100%;touch-action:manipulation':'display:contents';
+      face.style.display='contents';
       face.append(document.createElement('slot'),contact);
       function activate(){
         if(!action.isConnected || action.matches(':disabled,[aria-disabled=true]'))return;
@@ -368,19 +372,8 @@
         if(e.isTrusted)activate();
       });
       const root=cap.attachShadow({mode:'open'});
-      if(brass) {
-        const sync=()=>{
-          face.style.pointerEvents=enabled.matches?'auto':'none';
-          contact.disabled=!enabled.matches;
-        };
-        sync();
-        enabled.addEventListener('change',sync);
-      }
-      else face.setAttribute('part','face');
+      face.setAttribute('part','face');
       root.append(face);
-    }
-    for(const cap of document.querySelectorAll('#begin .contact-key .keycap')) {
-      install(cap,cap.closest('a'),true);
     }
     function enhance(action) {
       if(!(action instanceof HTMLButtonElement || action instanceof HTMLAnchorElement) ||
