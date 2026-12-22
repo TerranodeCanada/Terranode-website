@@ -180,7 +180,11 @@
     held=null;
     const lift=()=>{cap.classList.remove('pressed');springs.delete(cap);};
     if(immediate)lift();
-    else springs.set(cap,setTimeout(lift,Math.max(0,48-(performance.now()-started))));
+    else {
+      // Let a quick tap complete the downstroke without delaying the click.
+      const minimum=cap.matches('.contact-key') ? 95 : 48;
+      springs.set(cap,setTimeout(lift,Math.max(0,minimum-(performance.now()-started))));
+    }
   }
   const control=e=>{
     const node=e.target.closest?.('a[href],button,summary,input[type=checkbox]');
@@ -245,8 +249,7 @@
     }
   });
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-  // One short downstroke and a lighter return. Keep the brass keys' original
-  // single tap. Rapid repeats still operate the control, without a buzz.
+  // One short downstroke and a lighter return. Rapid repeats still operate the control.
   const pressReturn=[7,32,4];
   const pulseLength=pressReturn.reduce((total,ms)=>total+ms);
   const tactileTaps=new WeakSet();
@@ -254,17 +257,18 @@
   function touchFeedback(event,hit) {
     if(reduced.matches || document.hidden || event.button || event.altKey || event.ctrlKey ||
        event.metaKey || event.shiftKey || !hit.matches('button,a[href]'))return;
-    const brass=hit.matches('.contact-key');
     const now=performance.now();
-    if(!brass && now-lastPulse<180)return;
-    if(!brass)lastPulse=now;
+    const contactKey=hit.matches('.contact-key');
+    // Keep each key independent when tapping across the contact row.
+    if(!contactKey && now-lastPulse<180)return;
+    if(!contactKey)lastPulse=now;
     tactileTaps.add(event);
     try {
-      const sent=navigator.vibrate?.(brass?9:pressReturn);
-      if(sent && !brass && hit.matches('a[href]'))linkPulse={hit,until:now+pulseLength};
+      const sent=navigator.vibrate?.(pressReturn);
+      if(sent && hit.matches('a[href]'))linkPulse={hit,until:now+pulseLength};
     } catch { /* System haptics may be unavailable. */ }
     // A subpixel lift marks the return even on devices with one native tap.
-    if(!brass && !hit.matches('.door-target,[data-large],.card a,.plate a')) {
+    if(!contactKey && !hit.matches('.door-target,[data-large],.card a,.plate a')) {
       hit.animate?.([{transform:'translateY(.8px)'},{transform:'translateY(-.35px)',offset:.38},
         {transform:'translateY(0)'}],{duration:115,composite:'add',easing:'ease-out'});
     }

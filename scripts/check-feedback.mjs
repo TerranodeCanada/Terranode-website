@@ -62,7 +62,7 @@ async function check(touch) {
   await sound.waitFor();
   assert.equal(await sound.getAttribute('aria-pressed'),'false');
   await activate(keys.first());
-  assert.deepEqual(await result(), {sounds:[],taps:touch?[9]:[]}, 'Silent by default, haptics independent');
+  assert.deepEqual(await result(), {sounds:[],taps:touch?[[7,32,4]]:[]}, 'Silent by default, haptics independent');
   await activate(sound);
   assert.equal(await page.locator('.sound-key[aria-pressed=true]').count(),2);
   assert.equal((await result()).sounds.length,1);
@@ -73,7 +73,7 @@ async function check(touch) {
     assert.equal(sounds.length,1, 'One contact stroke per activation of key '+i);
     assert.equal(sounds[0].length,.064);
     assert.equal(sounds[0].phase,touch?'pointerup':'pointerdown');
-    assert.deepEqual(taps,touch?[9]:[]);
+    assert.deepEqual(taps,touch?[[7,32,4]]:[]);
   }
   await reset();
   await keys.first().evaluate(a => a.click());
@@ -143,7 +143,7 @@ async function check(touch) {
     await reset();
     await activate(keys.nth(i));
     assert.equal((await result()).sounds.length,1);
-    assert.deepEqual((await result()).taps,touch?[9]:[]);
+    assert.deepEqual((await result()).taps,touch?[[7,32,4]]:[]);
   }
   if(!touch) {
     await reset();
