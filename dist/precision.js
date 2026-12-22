@@ -73,17 +73,17 @@
   const cache=new Map();
   let on=false,context,voice,last=-Infinity,previous=-1;
   let linkNote, pendingNavigation, linkPulse, forwarded;
-  // Josh Comeau, Button Sounds, ASUS Keyboard (soft), down8. See assets/sounds/credits.txt.
+  // Layered stereo contact sound using Josh Comeau’s Button Sounds. See assets/sounds/credits.txt.
   // Keep the synthesized key available while the recording loads or if it fails.
   let contactSound,loadingContact=false;
   async function loadContactSound(){
     if(loadingContact || contactSound || !document.querySelector('.contact-key'))return;
     loadingContact=true;
     try {
-      const response=await fetch('assets/sounds/contact-soft.wav');
+      const response=await fetch('assets/sounds/contact-soft.wav?v=2');
       if(!response.ok)return;
       const data=await response.arrayBuffer();
-      const decoder=new OfflineAudioContext(1,1,48000);
+      const decoder=new OfflineAudioContext(2,1,48000);
       contactSound=await decoder.decodeAudioData(data);
     } catch { /* A missing recording must never interrupt a link. */ }
     finally { loadingContact=false; }
