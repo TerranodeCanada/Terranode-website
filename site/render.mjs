@@ -1,3 +1,4 @@
+import { andeEdition, andeHeroSizes, andeStory } from './ande-ka-funda.mjs';
 import { applyInterface } from './interface.mjs';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +19,7 @@ import { spiceEdition, spiceHeroSizes, spiceStory } from './spice-bar.mjs';
 import { rajuEdition, rajuHeroSizes, rajuStory } from './raju-omlet.mjs';
 import { jayEtobicokeEdition, jayEtobicokeHeroSizes, jayEtobicokeStory } from './jay-etobicoke.mjs';
 import { bramptonStory } from './brampton.mjs';
+import { bostonEdition, bostonStory, bostonHeroSizes } from './boston.mjs';
 import { hamiltonStory } from './jay-hamilton.mjs';
 import { uxbridgeStory } from './uxbridge.mjs';
 import { jabbarEdition, jabbarHeroSizes, jabbarStory } from './jabbar.mjs';
@@ -36,6 +38,8 @@ function readPublicEdition() {
   const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi', 'jay-hamilton', 'brampton'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
   return projects.map(project => {
+    if (project.slug === 'ande-ka-funda-mississauga' && !project.storyLayout) return andeEdition(project);
+    if (project.slug === 'boston-pizza-warden' && !project.storyLayout) return bostonEdition(project);
     if (project.slug === 'jabbarbhai-biriyani' && !project.storyLayout) return jabbarEdition(project);
     if (project.slug === 'jay-etobicoke' && !project.storyLayout) return jayEtobicokeEdition(project);
     if (project.slug === 'raju-omlet' && !project.storyLayout) return rajuEdition(project);
@@ -209,10 +213,12 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
     ['chicknville','jayWindsor','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
     project.storyLayout === 'markham' ? count + ' views · Film · 2 studies in 3D' :
     project.storyLayout === 'atithi' ? count + ' photos · Lightbox study' :
+    project.storyLayout === 'ande' ? count + ' photos · Film · 3D study' :
     project.storyLayout === 'spiceBar' ? count + ' photos · 3D studio' :
     project.storyLayout === 'rajuEtobicoke' ? count + ' photos · 3D walkthrough' :
     project.storyLayout === 'jayEtobicoke' ? count + ' photos · 3D room' :
     project.storyLayout === 'brampton' ? count + ' photos · Film · 3D build' :
+    project.storyLayout === 'boston' ? count + ' images · Film · 2 studies in 3D' :
     project.storyLayout === 'jayHamilton' ? count + ' photos · Film · 3D counters' :
     project.storyLayout === 'uxbridge' ? count + ' photos · 3D build' :
     project.storyLayout === 'jabbar' ? count + ' photos · 3D assembly' :
@@ -226,7 +232,7 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
   }
   return `<article class="card" data-key="${project.slug}"${wide?' data-wide':''} data-group="${escape(project.category)}" data-location="${escape(project.location)}" data-services="${escape(services.map(s=>s.id).join(' '))}"${project.franchise ? ' data-franchise' : ''}>
   <a href="${projectUrl(project)}">
-    <div class="frame${picture ? '' : ' summary-frame'}">${art}</div>
+    <div class="frame${picture ? '' : ' summary-frame'}">${art}${project.storyLayout==='boston' ? '<span class="bp-preview"><span>Explore the room</span><b>3D</b></span>' : ''}</div>
     <div class="card-line"><h3>${escape(title)}</h3><span>${escape(project.location)}</span></div>
     <div class="card-note">${escape(project.storyType || project.kind)}<span class="view-link">${media} <span aria-hidden="true">↗</span></span></div>
   </a>
@@ -296,7 +302,9 @@ function workReel(projects) {
 // the printed page and the keyboard / swipe sequence in the full-screen viewer.
 function chapterGallery(project, services) {
   const photos = photoList(project);
+  if (project.storyLayout === 'boston') return bostonStory(project, photos, { image, escape });
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'ande') return andeStory(project, photos, { image, escape }) + scope;
   if (project.storyLayout === 'brampton') return bramptonStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'jayHamilton') return hamiltonStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'uxbridge') return uxbridgeStory(project, photos, { image, escape, glyph }) + scope;
@@ -442,9 +450,11 @@ function projectMetadata(html, project, templateSlug) {
     if (poster) {
       html = html.replace(/<link rel="preload" as="image"[^>]+>/g,'')
         .replace(/<meta name="viewport"[^>]+>/, tag => tag + '<link rel="preload" as="image" href="assets/stories/' + poster + '.webp" fetchpriority="high">');
-    } else if (project.storyLayout === 'jabbar') html = preload(html, ordered[0], jabbarHeroSizes);
+    } else if (project.storyLayout === 'ande') html = preload(html,cover(project),andeHeroSizes);
+    else if (project.storyLayout === 'jabbar') html = preload(html, ordered[0], jabbarHeroSizes);
     else if (project.storyLayout === 'jayEtobicoke') html = preload(html, ordered[0], jayEtobicokeHeroSizes);
     else if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
+    else if (project.storyLayout === 'boston') html = preload(html, ordered[0], bostonHeroSizes);
     else if (project.storyLayout === 'spiceBar') html = preload(html, ordered[0], spiceHeroSizes);
     else if (project.storyLayout === 'rajuEtobicoke') html = preload(html, ordered[0], rajuHeroSizes);
     else if (project.storyLayout === 'royalRouge') html = preload(html,ordered[0],royalHeroSizes);
@@ -590,6 +600,8 @@ export function renderCatalog(projects, dir = siteRoot) {
     location: p.archiveLocation || p.location
   }));
   let work = withStyles(section(read('projects.html'),'work-reel',listings.length ? workReel(listings) : ''));
+  work = work.replace(/<link rel="stylesheet" href="boston-entry\.css\?v=\d+">/g,'');
+  if (listings.some(p=>p.storyLayout==='boston')) work=work.replace('</head>','<link rel="stylesheet" href="boston-entry.css?v=1"></head>');
   work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(listings,services)+'\n<!-- /portfolio-controls -->');
   work = section(work,'work-grid',workGrid(listings,services));
   work=work.replace('class="portfolio overlay"','class="portfolio"').replace(/<link rel="preload" as="image"[^>]+>/g,'');
@@ -612,6 +624,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     const templateSlug = template.match(/<body data-page="([^"]+)"/)[1];
     const page = section(section(template,'project-gallery',gallery(project,services.get(project.slug))),'related-projects',related(project,projects,services));
     let html = withStyles(projectMetadata(page,project,templateSlug))
+      .replace(/<!-- ande-assets -->[\s\S]*?<!-- \/ande-assets -->/g, '')
       .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '')
       .replace(/<!-- jimmy-assets -->[\s\S]*?<!-- \/jimmy-assets -->/g, '')
       .replace(/<!-- pickering-assets -->[\s\S]*?<!-- \/pickering-assets -->/g, '')
@@ -624,10 +637,17 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- spice-assets -->[\s\S]*?<!-- \/spice-assets -->/g, '')
       .replace(/<!-- jay-eto-assets -->[\s\S]*?<!-- \/jay-eto-assets -->/g, '')
       .replace(/<!-- brampton-assets -->[\s\S]*?<!-- \/brampton-assets -->/g, '')
+      .replace(/<!-- boston-assets -->[\s\S]*?<!-- \/boston-assets -->/g, '')
       .replace(/<!-- hamilton-assets -->[\s\S]*?<!-- \/hamilton-assets -->/g, '')
       .replace(/<!-- uxbridge-assets -->[\s\S]*?<!-- \/uxbridge-assets -->/g, '')
       .replace(/<!-- jabbar-assets -->[\s\S]*?<!-- \/jabbar-assets -->/g, '')
       .replace(/<!-- raju-assets -->[\s\S]*?<!-- \/raju-assets -->/g, '');
+    if (project.storyLayout === 'ande') {
+      html = html.replace('</head>', '<!-- ande-assets --><link rel="stylesheet" href="ande.css?v=2"><script type="module" src="ande.js?v=2"></script><!-- /ande-assets --></head>');
+    }
+    if (project.storyLayout === 'boston') {
+      html = html.replace('</head>', '<!-- boston-assets --><link rel="stylesheet" href="boston.css?v=2"><script type="module" src="boston.js?v=2"></script><!-- /boston-assets --></head>');
+    }
     if (project.storyLayout === 'brampton') {
       html = html.replace('</head>', '<!-- brampton-assets --><link rel="stylesheet" href="brampton.css?v=3"><script type="module" src="brampton.js?v=1"></script><!-- /brampton-assets --></head>');
     }

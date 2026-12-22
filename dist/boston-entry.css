@@ -1,0 +1,14 @@
+/* Retain the owner's selected entrance shot in the archive. */
+.bp-preview {
+  display:flex; gap:.85em; align-items:center; position:absolute; bottom:1rem; right:1rem;
+  color:#f5f2e9; background:#192d26ed; padding:.55em .82em; font:700 .8rem/1.4 Text,sans-serif;
+  transition:background .3s; border:1px solid #f5f2e970;
+}
+.bp-preview b { font-variant-numeric:tabular-nums; font-size:.85rem; letter-spacing:.09em }
+.bp-preview span { border-right:1px solid #f5f2e965;padding-right:.85em }
+.list .bp-preview { display:none }
+.portfolio [data-key="boston-pizza-warden"] a:is(:hover,:focus-visible) .bp-preview { background:#873f28 }
+@media (prefers-reduced-motion:no-preference) {
+  .portfolio .work-grid:not(.list) [data-key="boston-pizza-warden"] a:is(:hover,:focus-visible) .bp-preview { transform:translateY(-.3rem) }
+  .bp-preview { transition:background .3s,transform .5s var(--ease) }
+}
