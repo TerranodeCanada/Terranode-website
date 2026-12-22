@@ -22,7 +22,7 @@
     // Each still remains usable while its own renderer is loading or when
     // hardware acceleration is unavailable.
     for (const item of portraits) {
-      import('./about-portrait.js?v=4').then(module => module.createPortrait(item.photo))
+      import('./about-portrait.js?v=5').then(module => module.createPortrait(item.photo))
         .then(renderer => {
           if (renderer) item.renderer = renderer;
           else item.frame.classList.add('still-depth');
@@ -156,7 +156,7 @@
         if (press?.item === item) press = null;
         if (type === 'pointerup' && event.pointerType !== 'touch') return;
         item.pending = null;
-        item.renderer?.leave();
+        item.renderer?.leave(type === 'pointerup');
         item.targetX = item.targetY = 0;
         schedule();
       });

@@ -1,4 +1,4 @@
-import { greetingFor } from './portrait-greeting.js?v=1';
+import { greetingFor } from './portrait-greeting.js?v=2';
 
 // The two frames have different poses. Coordinates below refer to the full
 // photograph, before it is scaled for the screen. The seam is in empty space
@@ -243,8 +243,8 @@ export async function createDuo(photo) {
   function approach(x,y,seconds) {
     for (const greeting of greetings) greeting.approach(x*shot.size[0],y*shot.size[1],seconds);
   }
-  function leave() {
-    for (const greeting of greetings) greeting.leave();
+  function leave(tap) {
+    for (const greeting of greetings) greeting.leave(tap);
   }
 
   function draw(seconds) {

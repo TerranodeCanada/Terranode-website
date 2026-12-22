@@ -21,7 +21,7 @@
   function prepare() {
     if (loading) return;
     loading = true;
-    import('./founders-portrait.js?v=3').then(m => m.createDuo(photo)).then(result => {
+    import('./founders-portrait.js?v=4').then(m => m.createDuo(photo)).then(result => {
       renderer = result;
       if (pending && allowed()) renderer?.approach(pending.x, pending.y, seconds);
       pending = null;
@@ -81,7 +81,7 @@
   function centerPointer(event) {
     if (event && !event.isPrimary) return;
     pending = null;
-    renderer?.leave();
+    renderer?.leave(event?.type === 'pointerup' && event.pointerType === 'touch');
     targetX = targetY = 0;
     schedule();
   }

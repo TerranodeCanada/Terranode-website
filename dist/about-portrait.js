@@ -1,4 +1,4 @@
-import { greetingFor } from './portrait-greeting.js?v=1';
+import { greetingFor } from './portrait-greeting.js?v=2';
 
 // Relief meshes fitted to the two original seated portraits. All measurements
 // are in the 1440 × 2160 image plane. Each portrait ends at its own ledge height.
