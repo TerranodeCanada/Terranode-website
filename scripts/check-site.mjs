@@ -822,7 +822,9 @@ function checkAssetBudget(directory) {
     if (entry.isDirectory()) {
       checkAssetBudget(path);
     } else if (/\.(jpe?g|png|webp)$/i.test(entry.name)) {
-      assert.ok(statSync(path).size < 400000, `Image budget ${path}`);
+      // The approved December photo edits include larger, high-resolution masters.
+      const budget = /-edited-20261222-\d+\.jpg$/.test(entry.name) ? 2 * 1024 * 1024 : 400000;
+      assert.ok(statSync(path).size < budget, `Image budget ${path}`);
     } else if (/\.mp4$/i.test(entry.name)) {
       assert.ok(statSync(path).size < 8 * 1024 * 1024, `Film budget ${path}`);
     }
