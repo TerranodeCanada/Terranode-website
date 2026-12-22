@@ -1,0 +1,653 @@
+{
+  "slug": "turnstone-node",
+  "title": "Turnstone Node",
+  "reference": "Turnstone Node",
+  "storyLayout": "houseWalk",
+  "category": "residential",
+  "kind": "Basement renovation",
+  "location": "Pickering, Ontario",
+  "role": "Construction by Terranode",
+  "scope": "Walkout basement renovation in Pickering with a fitted kitchen, a built-in window seat, a glass shower and a laundry alcove.",
+  "headline": "A room",
+  "emphasis": "at garden level.",
+  "narrative": "Under a raised deck, a door opens into what used to be a home gym. A bench now fills the window recess beside it. A kitchen, bath and laundry fit behind that garden wall.",
+  "franchise": false,
+  "coverId": "ts-suite",
+  "placement": "archive",
+  "rank": 4,
+  "seo": {
+    "title": "Turnstone Node | Basement renovation in Pickering | Terranode",
+    "description": "Follow a walkout basement renovation in Pickering from exposed joists to a kitchen, a window seat and a door onto the garden. Explore the room in 3D.",
+    "share": "ts-suite"
+  },
+  "photos": [
+    {
+      "id": "ts-entry",
+      "view": "entry",
+      "chapter": "The garden entrance",
+      "alt": "A high timber deck shelters a glazed door and a two-part window in the brick wall below.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        44,
+        61
+      ],
+      "originalWidth": 1920,
+      "originalHeight": 1081,
+      "variants": [
+        {
+          "file": "assets/stories/ts-entry-320.webp",
+          "width": 320,
+          "height": 180
+        },
+        {
+          "file": "assets/stories/ts-entry-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/ts-entry-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/ts-entry-1280.webp",
+          "width": 1280,
+          "height": 721
+        },
+        {
+          "file": "assets/stories/ts-entry-1920.webp",
+          "width": 1920,
+          "height": 1081
+        }
+      ]
+    },
+    {
+      "id": "ts-gym",
+      "view": "gym",
+      "chapter": "Before · The home gym",
+      "alt": "An exercise bike and weight bench stand below exposed ducts and a steel beam.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2616,
+      "originalHeight": 1962,
+      "variants": [
+        {
+          "file": "assets/stories/ts-gym-320.webp",
+          "width": 320,
+          "height": 240
+        },
+        {
+          "file": "assets/stories/ts-gym-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/ts-gym-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/ts-gym-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/ts-gym-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "id": "ts-slab",
+      "view": "slab",
+      "chapter": "Construction · The open floor",
+      "alt": "A stack of lumber on the concrete floor below the steel beam and open joists.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2048,
+      "originalHeight": 1536,
+      "variants": [
+        {
+          "file": "assets/stories/ts-slab-320.webp",
+          "width": 320,
+          "height": 240
+        },
+        {
+          "file": "assets/stories/ts-slab-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/ts-slab-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/ts-slab-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/ts-slab-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "id": "ts-frame",
+      "view": "frame",
+      "chapter": "Construction · The garden wall",
+      "alt": "Timber studs and ducts meet the wall with a low window beside the open door.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2048,
+      "originalHeight": 1536,
+      "variants": [
+        {
+          "file": "assets/stories/ts-frame-320.webp",
+          "width": 320,
+          "height": 240
+        },
+        {
+          "file": "assets/stories/ts-frame-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/ts-frame-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/ts-frame-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/ts-frame-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "id": "ts-chase",
+      "view": "chase",
+      "chapter": "Construction · Services",
+      "alt": "Framing closes around the services while the joists above remain visible.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1472,
+      "originalHeight": 1962,
+      "variants": [
+        {
+          "file": "assets/stories/ts-chase-320.webp",
+          "width": 320,
+          "height": 427
+        },
+        {
+          "file": "assets/stories/ts-chase-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/ts-chase-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/ts-chase-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/stories/ts-chase-1472.webp",
+          "width": 1472,
+          "height": 1962
+        }
+      ]
+    },
+    {
+      "id": "ts-joinery",
+      "view": "joinery",
+      "chapter": "Construction · Cabinet installation",
+      "alt": "Pale kitchen cabinets take shape below the basement window.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1472,
+      "originalHeight": 1962,
+      "variants": [
+        {
+          "file": "assets/stories/ts-joinery-320.webp",
+          "width": 320,
+          "height": 427
+        },
+        {
+          "file": "assets/stories/ts-joinery-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/ts-joinery-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/ts-joinery-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/stories/ts-joinery-1472.webp",
+          "width": 1472,
+          "height": 1962
+        }
+      ]
+    },
+    {
+      "id": "ts-plaster",
+      "view": "plaster",
+      "chapter": "Garden wall · Drywall",
+      "alt": "Daylight enters the unfinished space through the open door and recessed window.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1600,
+      "originalHeight": 1200,
+      "variants": [
+        {
+          "file": "assets/stories/ts-plaster-320.webp",
+          "width": 320,
+          "height": 240
+        },
+        {
+          "file": "assets/stories/ts-plaster-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/ts-plaster-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/ts-plaster-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/ts-plaster-1600.webp",
+          "width": 1600,
+          "height": 1200
+        }
+      ]
+    },
+    {
+      "id": "ts-suite",
+      "view": "suite",
+      "chapter": "Garden wall · Finished room",
+      "alt": "A grey sofa faces the kitchen with a cushioned window seat beside the glass door.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        46,
+        54
+      ],
+      "originalWidth": 2000,
+      "originalHeight": 1500,
+      "variants": [
+        {
+          "file": "assets/stories/ts-suite-320.webp",
+          "width": 320,
+          "height": 240
+        },
+        {
+          "file": "assets/stories/ts-suite-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/ts-suite-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/ts-suite-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/ts-suite-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "id": "ts-well",
+      "view": "well",
+      "chapter": "Window detail · The well",
+      "alt": "Looking down into a metal window well against the brick wall.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 960,
+      "originalHeight": 1280,
+      "variants": [
+        {
+          "file": "assets/stories/ts-well-320.webp",
+          "width": 320,
+          "height": 427
+        },
+        {
+          "file": "assets/stories/ts-well-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/ts-well-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/ts-well-960.webp",
+          "width": 960,
+          "height": 1280
+        }
+      ]
+    },
+    {
+      "id": "ts-sill",
+      "view": "sill",
+      "chapter": "Window detail · Inside",
+      "alt": "Deep white window reveals in a freshly painted room.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1472,
+      "originalHeight": 1962,
+      "variants": [
+        {
+          "file": "assets/stories/ts-sill-320.webp",
+          "width": 320,
+          "height": 427
+        },
+        {
+          "file": "assets/stories/ts-sill-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/ts-sill-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/ts-sill-1280.webp",
+          "width": 1280,
+          "height": 1706
+        },
+        {
+          "file": "assets/stories/ts-sill-1472.webp",
+          "width": 1472,
+          "height": 1962
+        }
+      ]
+    },
+    {
+      "id": "ts-bath",
+      "view": "bath",
+      "chapter": "Bathroom · Glass enclosure",
+      "alt": "A frameless glass shower with a black shower panel, large pale tiles and a grey floor.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2000,
+      "originalHeight": 1500,
+      "variants": [
+        {
+          "file": "assets/stories/ts-bath-320.webp",
+          "width": 320,
+          "height": 240
+        },
+        {
+          "file": "assets/stories/ts-bath-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/ts-bath-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/ts-bath-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/ts-bath-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "id": "ts-wash",
+      "view": "wash",
+      "chapter": "Laundry · The alcove",
+      "alt": "Stacked white laundry machines tucked into a narrow alcove beside a panelled door.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2000,
+      "originalHeight": 1500,
+      "variants": [
+        {
+          "file": "assets/stories/ts-wash-320.webp",
+          "width": 320,
+          "height": 240
+        },
+        {
+          "file": "assets/stories/ts-wash-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/ts-wash-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/ts-wash-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/ts-wash-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "id": "ts-porch",
+      "view": "porch",
+      "chapter": "Outside · Under the deck",
+      "alt": "Posts and the underside of the deck frame the lawn and open land beyond.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1920,
+      "originalHeight": 1081,
+      "variants": [
+        {
+          "file": "assets/stories/ts-porch-320.webp",
+          "width": 320,
+          "height": 180
+        },
+        {
+          "file": "assets/stories/ts-porch-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/ts-porch-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/ts-porch-1280.webp",
+          "width": 1280,
+          "height": 721
+        },
+        {
+          "file": "assets/stories/ts-porch-1920.webp",
+          "width": 1920,
+          "height": 1081
+        }
+      ]
+    },
+    {
+      "id": "ts-horizon",
+      "view": "horizon",
+      "chapter": "A view across the water",
+      "alt": "A path curves past a pond and tall grasses on the far side of the fence.",
+      "caption": "Pickering, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1920,
+      "originalHeight": 1081,
+      "variants": [
+        {
+          "file": "assets/stories/ts-horizon-320.webp",
+          "width": 320,
+          "height": 180
+        },
+        {
+          "file": "assets/stories/ts-horizon-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/ts-horizon-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/ts-horizon-1280.webp",
+          "width": 1280,
+          "height": 721
+        },
+        {
+          "file": "assets/stories/ts-horizon-1920.webp",
+          "width": 1920,
+          "height": 1081
+        }
+      ]
+    }
+  ],
+  "storyType": "Basement renovation",
+  "homeId": "ts-suite",
+  "archiveId": "ts-suite"
+}

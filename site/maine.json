@@ -1,0 +1,575 @@
+{
+  "slug": "oshawa-residential-study",
+  "storyLayout": "houseWalk",
+  "scope": "Roofing, stair and wall details, living room, kitchen and covered deck in Oshawa.",
+  "headline": "From the ridge",
+  "emphasis": "to the garden.",
+  "narrative": "A white chimney marks the roof above Maine Node. Inside, a black iron stair climbs two storeys through a grid of white panelling. Follow the windows to the covered deck.",
+  "seo": {
+    "title": "Oshawa residence | Residential renovations | Terranode",
+    "description": "See Maine Node in Oshawa from the roof down. Explore the shingle courses in 3D, compare two views of the foyer and follow the kitchen out to the covered deck.",
+    "share": "room-c69a48b200aa"
+  },
+  "photos": [
+    {
+      "id": "room-c69a48b200aa",
+      "originalWidth": 2749,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/room-c69a48b200aa-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/stories/room-c69a48b200aa-540.webp",
+          "width": 540,
+          "height": 303
+        },
+        {
+          "file": "assets/stories/room-c69a48b200aa-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/room-c69a48b200aa-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-c69a48b200aa-2000.webp",
+          "width": 2000,
+          "height": 1125
+        }
+      ],
+      "alt": "Decorative black balusters trace the timber stair beside a glazed entry.",
+      "caption": "Oshawa, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Entry · The stair hall",
+      "view": "door"
+    },
+    {
+      "id": "mn-crew",
+      "view": "crew",
+      "chapter": "Roof · The first courses",
+      "alt": "Roofers at work beside the white chimney, a strip of the old roof visible in the foreground.",
+      "caption": "Oshawa, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1200,
+      "originalHeight": 1600,
+      "variants": [
+        {
+          "file": "assets/stories/mn-crew-320.webp",
+          "width": 320,
+          "height": 427
+        },
+        {
+          "file": "assets/stories/mn-crew-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/mn-crew-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/mn-crew-1200.webp",
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    },
+    {
+      "id": "mn-wrap",
+      "view": "wrap",
+      "chapter": "Roof · Underlay",
+      "alt": "Bundles of shingles spaced across the black underlay beside the chimney.",
+      "caption": "Oshawa, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1200,
+      "originalHeight": 1600,
+      "variants": [
+        {
+          "file": "assets/stories/mn-wrap-320.webp",
+          "width": 320,
+          "height": 427
+        },
+        {
+          "file": "assets/stories/mn-wrap-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/mn-wrap-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/mn-wrap-1200.webp",
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    },
+    {
+      "id": "mn-field",
+      "view": "field",
+      "chapter": "Roof · Running the courses",
+      "alt": "A row of new grey shingles crosses the slope above the street.",
+      "caption": "Oshawa, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1472,
+      "originalHeight": 1962,
+      "variants": [
+        {
+          "file": "assets/stories/mn-field-320.webp",
+          "width": 320,
+          "height": 427
+        },
+        {
+          "file": "assets/stories/mn-field-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/mn-field-860.webp",
+          "width": 860,
+          "height": 1146
+        }
+      ]
+    },
+    {
+      "id": "mn-stack",
+      "view": "stack",
+      "chapter": "Roof · Chimney",
+      "alt": "The white chimney rises out of the shingled roof beside a low black vent.",
+      "caption": "Oshawa, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1472,
+      "originalHeight": 1962,
+      "variants": [
+        {
+          "file": "assets/stories/mn-stack-320.webp",
+          "width": 320,
+          "height": 427
+        },
+        {
+          "file": "assets/stories/mn-stack-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/mn-stack-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/mn-stack-1280.webp",
+          "width": 1280,
+          "height": 1706
+        }
+      ]
+    },
+    {
+      "id": "mn-ridge",
+      "view": "ridge",
+      "chapter": "Roof · The ridge",
+      "alt": "Two grey shingle slopes meet under a line of overlapping caps against mature trees.",
+      "caption": "Oshawa, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1472,
+      "originalHeight": 1962,
+      "variants": [
+        {
+          "file": "assets/stories/mn-ridge-320.webp",
+          "width": 320,
+          "height": 427
+        },
+        {
+          "file": "assets/stories/mn-ridge-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/mn-ridge-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/mn-ridge-1280.webp",
+          "width": 1280,
+          "height": 1706
+        }
+      ]
+    },
+    {
+      "id": "mn-empty",
+      "view": "empty",
+      "chapter": "Foyer · As photographed",
+      "alt": "An empty double-height foyer with white wall mouldings, a pair of windows and a gallery.",
+      "caption": "Oshawa, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2616,
+      "originalHeight": 1962,
+      "variants": [
+        {
+          "file": "assets/stories/mn-empty-320.webp",
+          "width": 320,
+          "height": 240
+        },
+        {
+          "file": "assets/stories/mn-empty-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/mn-empty-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/mn-empty-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/mn-empty-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "id": "room-185e266e36a8",
+      "originalWidth": 1448,
+      "originalHeight": 1086,
+      "variants": [
+        {
+          "file": "assets/stories/room-0d14c4b38a73-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-0d14c4b38a73-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-0d14c4b38a73-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-0d14c4b38a73-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-0d14c4b38a73-1448.webp",
+          "width": 1448,
+          "height": 1086
+        }
+      ],
+      "alt": "Furnishing study with a patterned rug and timber bench beneath the foyer windows.",
+      "caption": "Oshawa, Ontario",
+      "desktop": [
+        51,
+        44
+      ],
+      "mobile": [
+        51,
+        44
+      ],
+      "state": "cleared",
+      "chapter": "Foyer · Furnishing study",
+      "view": "dressed"
+    },
+    {
+      "id": "mn-stair",
+      "view": "stair",
+      "chapter": "Stair · Furnishing study",
+      "alt": "Furnishing study looking past the ornate black stair ironwork to the front hall.",
+      "caption": "Oshawa, Ontario",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1672,
+      "originalHeight": 941,
+      "variants": [
+        {
+          "file": "assets/stories/mn-stair-320.webp",
+          "width": 320,
+          "height": 180
+        },
+        {
+          "file": "assets/stories/mn-stair-480.webp",
+          "width": 480,
+          "height": 270
+        },
+        {
+          "file": "assets/stories/mn-stair-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/mn-stair-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/mn-stair-1672.webp",
+          "width": 1672,
+          "height": 941
+        }
+      ]
+    },
+    {
+      "id": "room-378bf31c7cdb",
+      "originalWidth": 3840,
+      "originalHeight": 2880,
+      "variants": [
+        {
+          "file": "assets/stories/room-378bf31c7cdb-160.webp",
+          "width": 160,
+          "height": 120
+        },
+        {
+          "file": "assets/stories/room-378bf31c7cdb-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-378bf31c7cdb-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-378bf31c7cdb-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-378bf31c7cdb-2000.webp",
+          "width": 2000,
+          "height": 1500
+        }
+      ],
+      "alt": "A fireplace sits between fitted cabinets at the end of a bright room with a wood floor.",
+      "caption": "Oshawa, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Living room · The hearth",
+      "view": "hearth"
+    },
+    {
+      "id": "room-06b8561f369e",
+      "originalWidth": 2749,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/room-06b8561f369e-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/stories/room-06b8561f369e-540.webp",
+          "width": 540,
+          "height": 303
+        },
+        {
+          "file": "assets/stories/room-06b8561f369e-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/room-06b8561f369e-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-06b8561f369e-2000.webp",
+          "width": 2000,
+          "height": 1125
+        }
+      ],
+      "alt": "A change from timber to tile marks the approach to the open kitchen.",
+      "caption": "Oshawa, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Kitchen · The change of floor",
+      "view": "threshold"
+    },
+    {
+      "id": "room-09dab2ad99c8",
+      "originalWidth": 2749,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/room-09dab2ad99c8-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/stories/room-09dab2ad99c8-540.webp",
+          "width": 540,
+          "height": 303
+        },
+        {
+          "file": "assets/stories/room-09dab2ad99c8-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/room-09dab2ad99c8-1280.webp",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-09dab2ad99c8-2000.webp",
+          "width": 2000,
+          "height": 1125
+        }
+      ],
+      "alt": "A pale island faces a tiled backsplash and white cabinetry beside a broad window.",
+      "caption": "Oshawa, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Kitchen · The island",
+      "view": "island"
+    },
+    {
+      "id": "room-9732ad96fce1",
+      "originalWidth": 2746,
+      "originalHeight": 1546,
+      "variants": [
+        {
+          "file": "assets/stories/room-9732ad96fce1-160.webp",
+          "width": 160,
+          "height": 90
+        },
+        {
+          "file": "assets/stories/room-9732ad96fce1-540.webp",
+          "width": 540,
+          "height": 304
+        },
+        {
+          "file": "assets/stories/room-9732ad96fce1-860.webp",
+          "width": 860,
+          "height": 484
+        },
+        {
+          "file": "assets/stories/room-9732ad96fce1-1280.webp",
+          "width": 1280,
+          "height": 721
+        },
+        {
+          "file": "assets/stories/room-9732ad96fce1-2000.webp",
+          "width": 2000,
+          "height": 1126
+        },
+        {
+          "file": "assets/atelier/terrace-2746.avif",
+          "width": 2746,
+          "height": 1546
+        }
+      ],
+      "alt": "A timber canopy shelters the deck where the house meets the rear lawn.",
+      "caption": "Oshawa, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Garden · The covered deck",
+      "view": "deck"
+    }
+  ]
+}

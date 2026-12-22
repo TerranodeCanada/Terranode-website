@@ -9,8 +9,15 @@ The public title is the approved street stem followed by Node. When more than on
 | Royal Rouge Node | /royal-rouge-node | /royal-rouge |
 | Bluegrass Node | /bluegrass-node | /residential-addition-and-basement |
 | Maine Node | /maine-node | /oshawa-residence and /oshawa-residential-study |
+| Turnstone Node | /turnstone-node | — |
 
 Edit the approved stem and optional ordinal in `site/project-paths.mjs`. The internal Studio key continues to identify the project, its forms and its media. Keep house numbers, client names and private album paths out of public fields. If a future ordinal changes an existing public path, record its former spelling in `oldAddresses` as well. The static redirect documents preserve search and fragments with JavaScript. The no-script link leads to the project itself.
+
+## Maine Node and Turnstone Node
+
+The private walks use `site/maine.json` and `site/turnstone.json`. Keep the photos in the same order as the figures in `site/house-walk.mjs` so the full-screen album follows the chapters. Maine keeps its Studio references. Turnstone uses the local record until Studio supplies a matching project. Keep the furnished foyer and stair labelled as furnishing studies. Confirm photo permissions and credits before publication.
+
+`dist/house-walk.js` handles the scroll sequence and comparison. The Turnstone wipe aligns the garden window across two cameras before widening out. Check the window edges at both phone and desktop widths after changing either photograph. The stages in `dist/node-study.js` illustrate the photos in relative units. For each model the 13 transparent backup views under `dist/assets/stories/study-{m,t}-N.webp` show progress `N/12` at neutral rotation. Use `studio(canvas, isMaine, true)` on a 1152 × 920 CSS pixel canvas to refresh them. Check scrolling with WebGL disabled, reduced motion, rotation, photo buttons and the room map.
 
 ## Royal Rouge Node
 

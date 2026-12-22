@@ -7,6 +7,7 @@ const homes = new Map([
   ['pickering-basement', ['Honey Locust']],
   ['royal-rouge', ['Royal Rouge']],
   ['oshawa-residential-study', ['Maine']],
+  ['turnstone-node', ['Turnstone']],
   ['residential-addition-and-basement', ['Bluegrass']]
 ]);
 
