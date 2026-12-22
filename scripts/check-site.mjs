@@ -19,6 +19,7 @@ const letterPaths=asset=>readFileSync(resolve(dist,asset),'utf8').match(/<path i
 const signaturePaths=letterPaths('assets/terranode-die.svg');
 assert.equal(signaturePaths?.length,9);
 assert.deepEqual(signaturePaths,letterPaths('terranode-logo-horizontal.svg'),'wordmark outlines match the brand file');
+assert.deepEqual(letterPaths('assets/terranode-incision.svg'),signaturePaths,'homepage carving follows the nine letter outlines');
 const edition = option('--edition');
 const catalogSeed = edition ? JSON.parse(readFileSync(edition,'utf8')).map(residentialIdentity) : publicEdition;
 const isStudioEdition = Boolean(edition) || existsSync(resolve(root,'site/edition.json'));
