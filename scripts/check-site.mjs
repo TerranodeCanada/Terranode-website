@@ -122,7 +122,7 @@ for (const [file, html] of Object.entries(pages)) {
     assert.match(html, /<img src="assets\/lake-sky\.svg" loading="lazy"[^>]*alt=""/, file+' defer day and night sky');
     assert.equal((html.match(/<button hidden [^>]*class="shore-switch rail-switch"[^>]*aria-pressed="true"/g) || []).length, 1, file+' one optional motion switch');
     const artwork=[...html.matchAll(/<img [^>]*src="assets\/field\/[^>]*>/g)];
-    assert.equal(artwork.length,13,`${file}: five rim prints, five key faces, lake, beaver and banks`);
+    assert.equal(artwork.length,8,`${file}: five key faces, lake, beaver and banks`);
     assert.equal((html.match(/class="stamp" /g)||[]).length,1,`${file}: one terracotta switch per invitation`);
     assert.doesNotMatch(html, /assets\/field\/truss|class="incision"/, `${file}: solid wordmark`);
     assert.match(html, /class="beaver" /);

@@ -37,7 +37,6 @@ function invitation(_, heading, href, firstLink) {
   const callback = href + (href.includes('?') ? '&amp;' : '?') + 'call=1';
   const key = (link, cut, label, attrs='') =>
     `<a class="contact-key" href="${link}"${attrs}><span class="keycap"><span class="key-face">` +
-    `<img class="bezel" src="assets/field/brass.webp" width="368" height="368" alt="" loading="lazy">` +
     `<span class="impression ${cut}"><img src="assets/field/${cut==='bell' ? 'bell' : 'impressions'}.webp" width="${cut==='bell' ? 336 : 840}" height="${cut==='bell' ? 336 : 560}" alt="" loading="lazy"></span>` +
     `</span></span><span class="key-label">${label}</span></a>`;
   return `<section class="invite" id="begin" aria-labelledby="invitation-title">
@@ -94,7 +93,7 @@ export function applyInterface(page) {
       (tag, attr, file) => versions[file] ? `${attr}="${file}?v=${versions[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=9"><script defer src="precision.js?v=13"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=10"><script defer src="precision.js?v=14"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace('<div class="utilities">', `<div class="utilities">${sound}`)
     .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">([\s\S]*?)<\/a>[\s\S]*?<\/section>/g, invitation)

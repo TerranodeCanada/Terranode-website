@@ -124,15 +124,16 @@ for (const name of names.length ? names : ['chrome']) {
         const face=get('.contact-key .key-face');
         const clayFace=()=>face.evaluate(node=>{
           const style=getComputedStyle(node);
-          return parseFloat(style.borderTopLeftRadius)<10 && style.backgroundColor==='rgb(182, 106, 78)' &&
-            getComputedStyle(node.querySelector('.bezel')).opacity==='0';
+          return style.width===style.height && style.borderTopLeftRadius==='6%' &&
+            style.backgroundColor==='rgb(182, 106, 78)' && !node.querySelector('.bezel');
         });
+        assert(await clayFace(),'square terracotta key at rest');
         if (width===1440) {
           const key=get('.contact-key');
           await key.hover();
-          assert(await clayFace(),'hover changes the round key to a terracotta square');
+          assert(await clayFace(),'hover keeps the square key face');
           await page.mouse.move(0,0);
-          assert.equal(await face.evaluate(node=>getComputedStyle(node).borderTopLeftRadius),'50%');
+          assert(await clayFace(),'square face remains after hover');
         }
         await get('.contact-key').focus();
         // The macOS WebKit test default uses Option+Tab to include links.
@@ -154,6 +155,8 @@ for (const name of names.length ? names : ['chrome']) {
         await click('[data-pair="0.5"]');
         await page.waitForFunction(()=>document.querySelector('.light-print img').naturalWidth>100);
         await click('.contact-key[href="projects"]');
+        await get('[data-refine]').waitFor();
+        if(!await get('[data-filter=residential]').isVisible())await click('[data-refine]');
         await click('[data-filter=residential]');
         assert.equal(await page.locator('.work-grid .card:visible').count(),5);
         await press('[data-view=gallery]','ArrowRight');

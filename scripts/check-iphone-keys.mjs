@@ -98,6 +98,7 @@ try {
     await key.tap();
     assert.deepEqual(await page.evaluate(()=>observed),{actions:1,switches:1},selector);
   }
+  if(!await page.locator('[data-filter=residential]').isVisible())await checkPress('[data-refine]');
   await checkPress('[data-filter=residential]');
   assert.equal(await page.locator('[data-filter=residential]').getAttribute('aria-pressed'),'true');
   await checkPress('[data-view=list]');
