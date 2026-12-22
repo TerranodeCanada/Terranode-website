@@ -2,11 +2,12 @@ import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, tag, title, card, empty, sortTasks } from './ui.mjs';
 import { sample } from './sample.mjs';
-import { quantityFromDimensions, iso, cents, percent, uid, blankProject, blankLine, totals, proposal, filled, price, editItem } from './model.mjs';
+import { quantityFromDimensions, iso, cents, percent, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine } from './model.mjs';
 import { overview, timeline } from './overview.mjs';
 import { estimate, rows, sourcing, updateAmounts, visibleLines, syncQuotePicker, categoryHeader } from './estimate.mjs';
 import { quotes, invoices, clientView, documentView, signed } from './documents.mjs';
-import { panel, lineForm, getLine, lineCalc, taskForm, settings, costForm, getRates, orderForm, invoiceForm } from './forms.mjs';
+import { enableLineDrag } from './move.mjs';
+import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, settings, costForm, getRates, orderForm, invoiceForm } from './forms.mjs';
 
 const sections = [
   ['Overview','LayoutDashboard'],['Estimate','Calculator'],['Quotes','FileText'],
@@ -45,7 +46,7 @@ async function save() {
   } finally {saving=false;status()}
 }
 function change(label,fn,full=true) {
-  undo=structuredClone(p);
+  undo={project:structuredClone(p)};
   fn();
   p.activity.unshift({label,date:iso()});
   dirty=true;
@@ -154,6 +155,9 @@ function openForm(action,id) {
   switch(action){
     case 'new':return show(settings(blankProject(),true));
     case 'settings':return show(settings(p,false));
+    case 'move':
+      show(moveForm(l,totals(p).lines));
+      return $('[name=moveCat]',dialog).focus();
     case 'line':return show(lineForm(l||blankLine(+(id||filter.cat||0)),!l,p.markup));
     case 'order':return show(orderForm(l));
     case 'cost':return show(costForm(l));
@@ -162,14 +166,39 @@ function openForm(action,id) {
   }
 }
 
-function updated(label,fn,canUndo=false) {
+function updated(label,fn,canUndo=false,confirmation=label) {
   const top=$('.grid-scroll')?.scrollTop||0;
   const left=$('.grid-scroll')?.scrollLeft||0;
   dialog.close();
   change(label,fn);
   $('.grid-scroll')?.scrollTo(left,top);
-  notify(label,canUndo);
+  notify(confirmation,canUndo);
 }
+
+function revealItem(id) {
+  const row=$(`[data-item="${CSS.escape(id)}"]`);
+  if(!row)return;
+  row.scrollIntoView({block:'nearest'});
+  $('.grip',row).focus({preventScroll:true});
+}
+
+function moveItem(id,drop) {
+  const lines=moveLine(p.lines,id,drop);
+  if(lines===p.lines)return dialog.close();
+  const item=p.lines.find(l=>l.id===id);
+  const label=item.cat===drop.cat?'Reordered '+item.name:'Moved '+item.name+' to '+categories[drop.cat];
+  const previous=structuredClone(filter);
+  updated(label,()=>{
+    p.lines=lines;
+    if(filter.cat!=='')filter.cat=String(drop.cat);
+    if(filter.search&&!visibleLines(totals(p),filter).some(l=>l.id===id))filter.search='';
+    filter.closed.delete(drop.cat);
+  },true,item.cat===drop.cat?'Item reordered':'Moved to '+categories[drop.cat]);
+  undo.move={id,previous};
+  $('.undo').disabled=false;
+  revealItem(id);
+}
+enableLineDrag(moveItem);
 
 dialog.addEventListener('submit',event=>{
   event.preventDefault();
@@ -194,6 +223,7 @@ dialog.addEventListener('submit',event=>{
       }else updated('Project settings updated',()=>Object.assign(p,f));
       break;
     }
+    case 'move':return moveItem(id,{cat:+f.moveCat,anchor:f.before});
     case 'line':{
       const next=getLine(f);
       if(!next.rates.some(filled)&&!filled(next.fixed))return warn('Enter a rate or a fixed sell price.');
@@ -312,6 +342,11 @@ function groupDisplay(el) {
 }
 
 document.addEventListener('change',({target:el})=>{
+  if(el.name==='moveCat'){
+    const item=p.lines.find(l=>l.id===edit.id);
+    $('[name=before]',dialog).innerHTML=movePositions(totals(p).lines,item,+el.value);
+    return;
+  }
   if(el.dataset.line||el.id==='markup')return editEstimate(el,true);
   if(el.dataset.group!=null)return groupDisplay(el);
   if(el.id==='scope'){
@@ -372,12 +407,15 @@ document.addEventListener('click',ev=>{
       b.innerHTML=icon(filter.fold?'Plus':'Minus')+(filter.fold?'Expand all':'Collapse all');
       return refreshRows();
     case 'bucket':go('Estimate');filter.bucket=id;return render();
-    case 'line':case 'task':case 'order':case 'cost':case 'settings':case 'new':case 'invoice':return openForm(action,id);
+    case 'move':case 'line':case 'task':case 'order':case 'cost':case 'settings':case 'new':case 'invoice':return openForm(action,id);
     case 'undo':
       if(undo){
         const top=$('.grid-scroll')?.scrollTop||0;
-        Object.assign(p,undo);undo=null;dirty=true;save();render();
+        const move=view==='Estimate'&&!client&&undo.move;
+        if(move)filter=move.previous;
+        Object.assign(p,undo.project);undo=null;dirty=true;save();render();
         $('.grid-scroll')?.scrollTo(0,top);
+        if(move)revealItem(move.id);
         notify('Undone');
       }
       return;

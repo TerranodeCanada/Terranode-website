@@ -36,8 +36,11 @@ function description(l,action) {
 
 function estimateRow(l) {
   const cell=(label,content,cls='')=>`<label class="entry ${cls}"><small>${label}</small>${content}</label>`;
-  return `<div class="work-row" data-item="${l.id}">
-    ${description(l,'line')}
+  return `<div class="work-row" data-item="${l.id}" data-cat="${l.cat}">
+    <div class="line-lead">
+      ${btn('move','','','grip',l.id,`aria-label="Move ${e(l.name)}" aria-haspopup="dialog" title="Drag to move, or click to choose a category and position"`)}
+      ${description(l,'line')}
+    </div>
     ${cell('Qty',numeric(l,'qty','Quantity',l.qty,'required'),'qty')}
     ${cell('Unit',`<select data-line="${l.id}" data-field="unit" aria-label="Unit for ${e(l.name)}">${options(units,l.unit)}</select>`,'unit')}
     ${cell('Waste %',numeric(l,'waste','Waste percentage',l.waste,'placeholder="0"'),'waste')}
@@ -92,7 +95,8 @@ export function estimate(p,t,filter) {
   return header+metrics+`<section class="card estimate ${actual?'':'takeoff'}">
     <div class="toolbar"><label class="search">${icon('Search')}<input type="search" aria-label="Search items" placeholder="Search items or trades" value="${e(filter.search)}" id="search"></label>
     <select aria-label="Category" id="category">${options(choices,filter.cat)}</select>
-    ${actual?'':`<select aria-label="Cost type" id="bucket">${options([['','All cost types'],...buckets.map((b,i)=>[i,b])],filter.bucket)}</select>`}
+    ${actual?'':`<select aria-label="Cost type" id="bucket">${options([['','All cost types'],...buckets.map((b,i)=>[i,b])],filter.bucket)}</select>
+      <span class="move-hint">Drag items to move</span>`}
     ${btn('fold',filter.fold?'Expand all':'Collapse all',filter.fold?'Plus':'Minus','link')}</div>
     <div id="rows">${rows(t,filter)}</div></section>
     ${actual?`<div class="totalbar"><span>Logged cost <b>${money(t.actual,true)}</b></span>${go('Estimate','Estimate')}</div>`:bar(p,t)}`;

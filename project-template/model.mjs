@@ -105,3 +105,22 @@ export function editItem(line,key,value) {
   if(key==='qty')return {...line,qty:value,dimensions:[]};
   return {...line,[key]:value};
 }
+
+// Anchor to an item ID, never to an index in the filtered worksheet.
+// An unanchored drop (e.g. onto a heading) goes to the end of the category.
+export function moveLine(lines,id,{cat,anchor,after=false}) {
+  const line=lines.find(l=>l.id===id);
+  if(!line||!Number.isInteger(cat)||!categories[cat])return lines;
+  const group=lines.filter(l=>l.cat===cat);
+  const peers=group.filter(l=>l!==line);
+  const target=anchor?peers.findIndex(l=>l.id===anchor):peers.length;
+  if(target<0)return lines;
+  const position=anchor&&after?target+1:target;
+  if(position===group.indexOf(line))return lines;
+
+  const result=lines.filter(l=>l!==line);
+  const before=peers[position];
+  const index=before?result.indexOf(before):peers.length?result.indexOf(peers.at(-1))+1:result.length;
+  result.splice(index,0,{...line,cat});
+  return result;
+}

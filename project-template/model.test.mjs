@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankLine, blankProject, editItem, price, proposal, quantityFromDimensions, totals } from './model.mjs';
+import { blankLine, blankProject, editItem, moveLine, price, proposal, quantityFromDimensions, totals } from './model.mjs';
 
 test('single equipment line reproduces the workbook sample including HST',()=>{
   const p=blankProject();
@@ -85,4 +85,41 @@ test('inline takeoff changes recalculate automatically unless a fixed price is s
   assert.equal(priceNow(editItem(updated,'fixed','')),14080);
   assert.equal(priceNow(original),6600);
   assert.throws(()=>editItem(original,'rate0',''),/rate/);
+});
+
+test('moves change the draft quote grouping and order without changing money or saved quotes',()=>{
+  const p=blankProject();
+  const item=(name,cat)=>({...blankLine(cat),name,qty:2,rates:[10,5,0,0,0]});
+  const a={...item('Oak',0),supplier:'Sawmill',detail:'Hide price',actual:[15,12,'','','']};
+  const b=item('Trim',7),c=item('Doors',7);
+  p.lines=[a,b,c];
+  const original=proposal(p);
+  p.quotes.push(original);
+  const next=moveLine(p.lines,a.id,{cat:7,anchor:b.id,after:true});
+  assert.equal(p.lines[0].cat,0);
+  assert.deepEqual(next,[b,{...a,cat:7},c]);
+  p.lines=next;
+  const draft=proposal(p);
+  assert.deepEqual(draft.groups[0].items.map(l=>l.name),['Trim','Oak','Doors']);
+  assert.equal(draft.groups[0].items[1].amount,null);
+  assert.equal(draft.total,original.total);
+  assert.equal(totals(p).actual,2700);
+  assert.equal(p.quotes[0].groups[0].items[0].name,'Oak');
+  assert.equal(p.quotes[0].groups.length,2);
+});
+
+test('move rows up, down, to a heading and to an empty category, retaining hidden items',()=>{
+  const [a,b,c]=[blankLine(),blankLine(),blankLine()];
+  const hidden={...blankLine(),scope:'Extended',quote:false};
+  const other=blankLine(8);
+  const rows=[a,other,b,hidden,c];
+  assert.deepEqual(moveLine(rows,c.id,{cat:0,anchor:a.id}),[c,a,other,b,hidden]);
+  assert.deepEqual(moveLine(rows,a.id,{cat:0,anchor:b.id,after:true}),[other,b,a,hidden,c]);
+  assert.deepEqual(moveLine(rows,other.id,{cat:0}),[a,b,hidden,c,{...other,cat:0}]);
+  assert.deepEqual(moveLine(rows,a.id,{cat:22}),[other,b,hidden,c,{...a,cat:22}]);
+  for(const drop of [{cat:0,anchor:a.id},{cat:0,anchor:b.id},{cat:8,anchor:b.id},{cat:-1},{cat:99}]){
+    assert.equal(moveLine(rows,a.id,drop),rows);
+  }
+  assert.equal(moveLine(rows,c.id,{cat:0}),rows);
+  assert.equal(moveLine(rows,'missing',{cat:1}),rows);
 });

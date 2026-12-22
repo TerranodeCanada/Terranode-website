@@ -90,3 +90,17 @@ export function invoiceForm(p) {
       `type="number" min="0.01" max="${left/100}" step="0.01" required`)+
     field('Due date','due',shift(iso(),28),`type="date" min="${iso()}" required`),'Preview invoice');
 }
+
+export function movePositions(lines,item,cat) {
+  const group=lines.filter(l=>l.cat===cat);
+  const peers=group.filter(l=>l.id!==item.id);
+  const next=cat===item.cat?group[group.findIndex(l=>l.id===item.id)+1]:null;
+  return options([...peers.map(l=>[l.id,'Before '+l.name]),['',peers.length?'End of category':'Only item']],next?.id||'');
+}
+
+export function moveForm(item,lines) {
+  return editor('Move item',`<strong class="full">${e(item.name)}</strong>
+    ${select('Category','moveCat',item.cat,categories.map((name,i)=>[i,name]),'full')}
+    <label class="full">Position<select name="before">${movePositions(lines,item,item.cat)}</select></label>
+    ${hint('You can also drag the dots beside an item onto a category or between rows.')}`,'Move item');
+}
