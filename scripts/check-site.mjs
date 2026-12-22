@@ -281,18 +281,20 @@ for (const file of ['index.html', ...projectPages]) {
 assert.ok(!pages['index.html'].includes('assets/welcome-'), 'Homepage uses real photography');
 const homepage = pages['index.html'];
 // A view switch may use the same cover in the hidden reel and the visible gallery.
-// Markham previews the finished island on the cover, with one gallery entry
-// in the lighting sequence. Atithi keeps one gallery entry per photograph and
+// Alai has one record per viewer image and uses an art-directed portrait
+// on narrow displays. Atithi keeps one entry per photograph and
 // revisits selected images in the hero, construction sequence and room studies.
 for (const [file,html] of Object.entries(pages)) {
   if (file==='projects.html') continue;
   const shots=Array.from(html.matchAll(/data-shot="([^"]+)"/g),m=>m[1]);
   if (file==='alai-node-i.html') {
-    const id=cover(catalogSeed.find(p=>p.slug==='markham-home-renovation')).id;
-    assert.equal(shots.filter(shot=>shot===id).length,2);
-    assert.ok(html.includes('data-cover-preview') && shots[2]===id);
-    assert.equal((html.match(new RegExp('id="photo-'+id+'"','g'))||[]).length,1);
-    shots.splice(2,1);
+    const project=catalogSeed.find(p=>p.slug==='markham-home-renovation');
+    assert.deepEqual(shots,photoList(project).map(p=>p.id),'The gallery defines the Alai photo order');
+    const previews=[...html.matchAll(/data-scene="([^"]+)"/g)].map(m=>m[1]);
+    assert.equal(previews[0],archiveCover(project).id);
+    assert.ok(previews.every(id=>shots.includes(id)), 'Every Alai preview is available in the gallery');
+    assert.ok(html.includes('media="(max-aspect-ratio: 4/5)" srcset="assets/stories/alai-approach-'));
+    assert.equal((html.match(/imagesrcset=/g)||[]).length,2, 'Exactly two art-directed image preloads');
   }
   if (file === 'atithi.html' && html.includes('class="at-story"')) {
     const gallery = html.slice(html.indexOf('class="at-photo-grid"'), html.indexOf('<!-- /catalog:project-gallery -->'));
@@ -720,50 +722,54 @@ for (const page of projectPages) {
   }
   if (record.storyLayout==='markham') {
     assert.equal(page,'alai-node-i.html');
-    const photos=photoList(record);
-    const scenes=[...site.matchAll(/data-scenes="([^"]+)"/g)].map(m=>m[1].split(' '));
-    assert.equal(scenes.length,9);
-    assert.deepEqual(photos.slice(0,2).map(p=>p.view),['kitchen','install']);
-    assert.equal(photos.find(p=>p.view==='room').id,cover(record).id);
-    assert.ok(site.includes('data-cover-preview href="'+cover(record).variants.at(-1).file+'"'));
-    assert.equal(record.seo.share,cover(record).id);
-    // Several trades overlap. Each subject has its own chronology in the gallery and player.
-    const spreads = [
-      ['protection','covered'], ['forms','stair','suite'], ['hood','grid','edge','test','room'],
-      ['excavation','formwork','landing'], ['framing','lift','junction'], ['complete']
-    ];
-    const dates = new Map(photos.map(p=>[p.view,p.date]));
-    assert.deepEqual(photos.slice(2).map(p=>p.view),spreads.flat(),'Markham gallery by subject');
-    assert.deepEqual(scenes[3],['edge','test','room'],'Show the December island beside the lighting test');
-    assert.doesNotMatch(site,/Facing the <em>garden|data-view="(atrium|deck)"/);
-    for(const [scene,spread] of [[0,0],[1,1],[4,3]]) {
-      assert.deepEqual(scenes[scene],spreads[spread],'Match gallery and player order');
+    const photos=photoList(record),byKey=new Map(photos.map(p=>[p.view,p]));
+    assert.equal(photos.length,44);
+    assert.equal(byKey.size,photos.length);
+    assert.equal(cover(record).view,'room');
+    assert.equal(archiveCover(record).view,'front');
+    assert.equal(record.seo.share,archiveCover(record).id);
+    assert.equal(homePhoto(record).view,'room');
+    for (const [group,n] of Object.entries({Front:3,Garden:11,Lift:9,Walkout:4,Interiors:8,Kitchen:9})) {
+      assert.equal(photos.filter(p=>p.group===group).length,n,group);
+      assert.ok(site.includes('data-group="'+group+'"'));
     }
-    assert.deepEqual(scenes.slice(5,8),spreads[4].map(k=>[k]),'Canopy clips in installation order');
-    for(const views of [...spreads,...scenes,['kitchen','forms','excavation','hood','protection','framing','complete']]) {
-      const order=views.map(view=>dates.get(view));
-      assert.deepEqual(order,[...order].sort(),'Markham chronology for '+views.join(', '));
+    for(const keys of [['atrium','deck','excavation','steel','wall','pour','platform','winter','canopy','landing'],
+      ['framing','lift','junction','canopy'], ['earth','forms','stair','walkout'],
+      ['kitchen','install','hood','grid','edge','test','room','complete']]){
+      const dates=keys.map(k=>byKey.get(k).date);
+      assert.deepEqual(dates,dates.slice().sort(),'Alai sequence '+keys.join(', '));
     }
-    assert.deepEqual(scenes.flat().sort(),photos.map(p=>p.view).sort(),'Each Markham view plays once');
-    assert.deepEqual(scenes.at(-1),['kitchen','complete']);
-    assert.equal((site.match(/class="work-status">Work in progress</g)||[]).length,2);
-    assert.equal((site.match(/data-phase="Work in progress"/g)||[]).length,4);
-    assert.ok(photos.slice(12,18).every(p=>p.chapter.startsWith('Work in progress · ')));
+    assert.deepEqual([...site.matchAll(/data-visit="\d+"[^>]*><a [^>]*data-open="([^"]+)"/g)].map(m=>m[1]),['kitchen','install','test','complete']);
+    assert.equal((site.match(/data-evidence=/g)||[]).length,5);
+    assert.equal((site.match(/data-revision=/g)||[]).length,2);
+    assert.equal((site.match(/<canvas /g)||[]).length,3);
+    assert.match(site,/<a href="#crane">.*Follow the lift<\/a>/);
+    const flight=site.slice(site.indexOf('id="crane"'),site.indexOf('id="lift"'));
+    assert.deepEqual([...flight.matchAll(/data-cue="\d+"[^>]*><i><\/i>([^<]+)/g)].map(m=>m[1]),['Crane','Trace','Set','Canopy']);
+    assert.match(flight,/class="af-garden"/);
+    assert.doesNotMatch(flight,/af-inside|kitchen|light through|room-a0fcf61481d6/i);
+    assert.ok(site.indexOf('id="atrium"')<site.indexOf('id="inside"') && site.indexOf('id="inside"')<site.indexOf('id="kitchen"'));
+    for(const shot of ['ridge','swing']) assert.ok(site.includes('assets/stories/alai-'+shot+'.webp'));
+    assert.ok(site.includes('temporary supports') && site.includes('timber props'));
     assert.doesNotMatch(site,/finished garden steps|finished porch|finished canopy/i);
     const clips=[...site.matchAll(/<video\s([^>]+)>/g)];
-    assert.equal(clips.length,4);
+    assert.equal(clips.length,6);
+    const [,sequence]=clips.pop();
+    assert.ok(sequence.includes('data-flight="assets/stories/alai-flight.mp4"'));
+    assert.ok(sequence.includes('muted playsinline preload="none"')&&!sequence.includes('autoplay'));
+    assert.ok(existsSync(resolve(dist,'assets/stories/alai-flight.mp4')));
     clips.forEach(([,attrs],i)=>{
-      const key=['protection',...spreads[4]][i];
-      assert.ok(attrs.includes('data-seconds="'+(i?6:9)+'"'));
+      const key=['film','framing','lift','junction','protection'][i];
+      assert.ok(attrs.includes('data-seconds="'+[32,6,6,6,9][i]+'"'));
       assert.ok(attrs.includes('preload="none"') && attrs.includes('controls muted playsinline') && !attrs.includes('autoplay'));
-      const file='assets/stories/markham-'+key+'.mp4';
+      const file='assets/stories/'+(i?'markham-'+key:'alai-lift')+'.mp4';
       assert.ok(attrs.includes('src="'+file+'"') && existsSync(resolve(dist,file)));
-      assert.ok(attrs.includes('poster="'+photos.find(p=>p.view===key).variants.at(-1).file+'"'));
+      assert.ok(attrs.includes('poster="'+byKey.get(i?key:'boom').variants.at(-1).file+'"'));
     });
-    assert.ok(site.includes('<span data-caption>Markham, Ontario</span>'));
-    assert.ok(site.includes('aria-label="Markham, Ontario"'));
-    assert.doesNotMatch(site,/photos\.google\.com|googleusercontent\.com|photos\.app\.goo\.gl|\bIMG_\d+/i);
-    for (const file of ['markham.js','markham-island.js','markham-player.js']) execFileSync(process.execPath,['--check',resolve(dist,file)]);
+    for (const view of ['original','frame','flying','placed','clad']) assert.ok(existsSync(resolve(dist,'assets/stories/alai-model-'+view+'.webp')));
+    assert.ok(site.includes('<span class="sr" data-caption>Markham, Ontario</span>'));
+    assert.doesNotMatch(site,/photos\.google\.com|googleusercontent\.com|photos\.app\.goo\.gl|\bIMG_\d+|\b\d+\s+Alai\s+(Circle|Cir)\b/i);
+    for (const file of ['alai.js','alai-flight.js','alai-lift.js','markham-island.js']) execFileSync(process.execPath,['--check',resolve(dist,file)]);
     assert.ok(existsSync(resolve(dist,'assets/vendor/three-170.js')));
   }
   if (record.storyLayout==='windsor') {

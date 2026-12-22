@@ -1,15 +1,1590 @@
 {
   "slug": "markham-home-renovation",
-  "scope": "Backlit kitchen, basement entrance and retaining wall. Work continues on the main porch, garden steps and canopy.",
-  "headline": "At the",
-  "emphasis": "stone’s edge.",
-  "narrative": "Above the range, the light stops at the stainless steel hood and picks up again on the other side. On the island, it follows the rounded edge all the way from one carved bracket to the other.",
+  "scope": "Timber canopy and garden entrance, basement walkout, retaining wall and backlit stone kitchen.",
+  "headline": "Alai",
+  "emphasis": "Node I.",
+  "narrative": "A new roof over the garden door, a separate way into the lower floor and a kitchen lit through the stone. At Alai Node I, each change began at an opening in the house.",
   "seo": {
-    "title": "Markham home renovation | Backlit stone kitchen | Terranode",
-    "description": "Explore the backlit kitchen and basement entrance in this Markham home, then follow work in progress on the main porch and timber canopy.",
-    "share": "room-ad796cc80864"
+    "title": "Alai Node I | Gables and backlit stone | Terranode",
+    "description": "See the crane lift a timber gable over a glass atrium in Markham. Explore the garden entrance, basement walkout and illuminated stone kitchen at Alai Node I.",
+    "share": "alai-front"
   },
   "photos": [
+    {
+      "view": "front",
+      "id": "alai-front",
+      "caption": "Markham, Ontario",
+      "date": "2026-12-21",
+      "alt": "A brick pediment and four white columns above paired doors, at the end of a path between two hedges.",
+      "originalWidth": 8064,
+      "originalHeight": 6048,
+      "desktop": [
+        50,
+        30
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-front-192.webp",
+          "width": 192,
+          "height": 144
+        },
+        {
+          "file": "assets/stories/alai-front-500.webp",
+          "width": 500,
+          "height": 375
+        },
+        {
+          "file": "assets/stories/alai-front-900.webp",
+          "width": 900,
+          "height": 675
+        },
+        {
+          "file": "assets/stories/alai-front-1440.webp",
+          "width": 1440,
+          "height": 1080
+        },
+        {
+          "file": "assets/stories/alai-front-1920.webp",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "file": "assets/stories/alai-front-2400.webp",
+          "width": 2400,
+          "height": 1800
+        }
+      ],
+      "group": "Front",
+      "title": "The front elevation",
+      "chapter": "The front elevation · 21 Dec 2026"
+    },
+    {
+      "view": "columns",
+      "id": "alai-columns",
+      "caption": "Markham, Ontario",
+      "date": "2026-12-21",
+      "alt": "Four columns frame the white front doors and ornamental arch, below the brick gable.",
+      "originalWidth": 8064,
+      "originalHeight": 6048,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-columns-192.webp",
+          "width": 192,
+          "height": 144
+        },
+        {
+          "file": "assets/stories/alai-columns-500.webp",
+          "width": 500,
+          "height": 375
+        },
+        {
+          "file": "assets/stories/alai-columns-900.webp",
+          "width": 900,
+          "height": 675
+        },
+        {
+          "file": "assets/stories/alai-columns-1440.webp",
+          "width": 1440,
+          "height": 1080
+        },
+        {
+          "file": "assets/stories/alai-columns-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "group": "Front",
+      "title": "Four columns",
+      "chapter": "Four columns · 21 Dec 2026"
+    },
+    {
+      "view": "approach",
+      "id": "alai-approach",
+      "caption": "Markham, Ontario",
+      "date": "2026-12-21",
+      "alt": "The path narrows towards the steps and double front doors.",
+      "originalWidth": 6048,
+      "originalHeight": 8064,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-approach-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-approach-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-approach-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-approach-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-approach-1536.webp",
+          "width": 1536,
+          "height": 2048
+        }
+      ],
+      "group": "Front",
+      "title": "The approach",
+      "chapter": "The approach · 21 Dec 2026"
+    },
+    {
+      "view": "atrium",
+      "id": "alai-atrium",
+      "caption": "Markham, Ontario",
+      "date": "2026-04-18",
+      "alt": "Two narrow doors flank a central pane below three tall windows and a glazed ridge.",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-atrium-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-atrium-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-atrium-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-atrium-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-atrium-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Garden",
+      "title": "The original atrium",
+      "chapter": "The original atrium · 18 Apr 2026"
+    },
+    {
+      "view": "deck",
+      "id": "alai-deck",
+      "caption": "Markham, Ontario",
+      "date": "2026-05-30",
+      "alt": "The original garden steps run sideways across the red brick face of the house.",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-deck-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-deck-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-deck-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-deck-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-deck-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Garden",
+      "title": "The old steps",
+      "chapter": "The old steps · 30 May 2026"
+    },
+    {
+      "id": "room-5a0130c78565",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "variants": [
+        {
+          "file": "assets/stories/room-5a0130c78565-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-5a0130c78565-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-5a0130c78565-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-5a0130c78565-1650.webp",
+          "width": 1650,
+          "height": 1238
+        }
+      ],
+      "alt": "Excavated ground below the original atrium doors and the triangular glass gable.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        52,
+        56
+      ],
+      "mobile": [
+        52,
+        56
+      ],
+      "state": "cleared",
+      "chapter": "Below the three windows · 28 Jun 2026",
+      "date": "2026-06-28",
+      "view": "excavation",
+      "group": "Garden",
+      "title": "Below the three windows"
+    },
+    {
+      "view": "steel",
+      "id": "alai-steel",
+      "caption": "Markham, Ontario",
+      "date": "2026-09-05",
+      "alt": "Reinforcing bars sit between the timber shutters for the new porch walls.",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-steel-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-steel-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-steel-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-steel-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-steel-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Garden",
+      "title": "Inside the forms",
+      "chapter": "Inside the forms · 5 Sept 2026"
+    },
+    {
+      "id": "room-3887de6556fd",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-3887de6556fd-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-3887de6556fd-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-3887de6556fd-1280.webp",
+          "width": 1280,
+          "height": 1707
+        }
+      ],
+      "alt": "Angled timber braces hold the formwork beside the brick wall of the main house.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        48,
+        55
+      ],
+      "mobile": [
+        48,
+        55
+      ],
+      "state": "cleared",
+      "chapter": "Braced formwork · 5 Sept 2026",
+      "date": "2026-09-05",
+      "view": "formwork",
+      "group": "Garden",
+      "title": "Braced formwork"
+    },
+    {
+      "view": "wall",
+      "id": "alai-wall",
+      "caption": "Markham, Ontario",
+      "date": "2026-09-08",
+      "alt": "A new concrete wall wraps around the base of the tall windows.",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-wall-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-wall-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-wall-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-wall-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-wall-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Garden",
+      "title": "The porch wall",
+      "chapter": "The porch wall · 8 Sept 2026"
+    },
+    {
+      "view": "pour",
+      "id": "alai-pour",
+      "caption": "Markham, Ontario",
+      "date": "2026-09-09",
+      "alt": "The space inside the new concrete porch walls seen from above.",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-pour-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-pour-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-pour-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-pour-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-pour-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Garden",
+      "title": "Inside the porch",
+      "chapter": "Inside the porch · 9 Sept 2026"
+    },
+    {
+      "view": "platform",
+      "id": "alai-platform",
+      "caption": "Markham, Ontario",
+      "date": "2026-09-26",
+      "alt": "The raised porch at the original door openings, a week before the lift.",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-platform-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-platform-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-platform-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-platform-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-platform-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Garden",
+      "title": "Before the lift",
+      "chapter": "Before the lift · 26 Sept 2026"
+    },
+    {
+      "view": "winter",
+      "id": "alai-winter",
+      "caption": "Markham, Ontario",
+      "date": "2026-11-04",
+      "alt": "The new centre door sits under tall masked windows and the original glass ridge. Still from the November walkthrough.",
+      "originalWidth": 1080,
+      "originalHeight": 1920,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-winter-192.webp",
+          "width": 192,
+          "height": 341
+        },
+        {
+          "file": "assets/stories/alai-winter-420.webp",
+          "width": 420,
+          "height": 747
+        },
+        {
+          "file": "assets/stories/alai-winter-780.webp",
+          "width": 780,
+          "height": 1387
+        },
+        {
+          "file": "assets/stories/alai-winter-1080.webp",
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "group": "Garden",
+      "title": "The centre door",
+      "chapter": "The centre door · 4 Nov 2026"
+    },
+    {
+      "view": "canopy",
+      "id": "alai-canopy",
+      "caption": "Markham, Ontario",
+      "date": "2026-11-10",
+      "alt": "Dark trim around the garden gable and central door contrasts with white brick. Temporary timber supports remain.",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-canopy-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-canopy-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-canopy-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-canopy-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-canopy-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Garden",
+      "title": "Beneath the canopy",
+      "chapter": "Beneath the canopy · 10 Nov 2026"
+    },
+    {
+      "id": "room-50347e5a59d3",
+      "originalWidth": 3213,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/room-50347e5a59d3-540.webp",
+          "width": 540,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-50347e5a59d3-860.webp",
+          "width": 860,
+          "height": 1528
+        },
+        {
+          "file": "assets/stories/room-50347e5a59d3-1181.webp",
+          "width": 1181,
+          "height": 2099
+        }
+      ],
+      "state": "cleared",
+      "alt": "Pale stone treads lead to the porch landing, where temporary supports and protective wrapping remain in place.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        50,
+        68
+      ],
+      "mobile": [
+        50,
+        69
+      ],
+      "chapter": "Stone treads · 24 Nov 2026",
+      "date": "2026-11-24",
+      "view": "landing",
+      "group": "Garden",
+      "title": "Stone treads"
+    },
+    {
+      "id": "room-8c5310a1fbd5",
+      "originalWidth": 864,
+      "originalHeight": 1080,
+      "variants": [
+        {
+          "file": "assets/stories/room-8c5310a1fbd5-540.webp",
+          "width": 540,
+          "height": 675
+        },
+        {
+          "file": "assets/stories/room-8c5310a1fbd5-864.webp",
+          "width": 864,
+          "height": 1080
+        }
+      ],
+      "alt": "A view under the canopy shows timber rafters meeting at the ridge before installation.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Under the rafters · 2 Oct 2026",
+      "date": "2026-10-02",
+      "view": "framing",
+      "group": "Lift",
+      "title": "Under the rafters"
+    },
+    {
+      "view": "hook",
+      "id": "alai-hook",
+      "caption": "Markham, Ontario",
+      "date": "2026-10-02",
+      "alt": "Rigging runs from the timber frame to the crane hook above a member of the crew.",
+      "originalWidth": 1584,
+      "originalHeight": 2816,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-hook-192.webp",
+          "width": 192,
+          "height": 341
+        },
+        {
+          "file": "assets/stories/alai-hook-420.webp",
+          "width": 420,
+          "height": 747
+        },
+        {
+          "file": "assets/stories/alai-hook-780.webp",
+          "width": 780,
+          "height": 1387
+        },
+        {
+          "file": "assets/stories/alai-hook-1120.webp",
+          "width": 1120,
+          "height": 1991
+        },
+        {
+          "file": "assets/stories/alai-hook-1320.webp",
+          "width": 1320,
+          "height": 2347
+        }
+      ],
+      "group": "Lift",
+      "title": "On the ground",
+      "chapter": "On the ground · 2 Oct 2026"
+    },
+    {
+      "view": "trees",
+      "id": "alai-trees",
+      "caption": "Markham, Ontario",
+      "date": "2026-10-02",
+      "alt": "The timber frame hangs from four lines above the glazed garden gable.",
+      "originalWidth": 1584,
+      "originalHeight": 2816,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-trees-192.webp",
+          "width": 192,
+          "height": 341
+        },
+        {
+          "file": "assets/stories/alai-trees-420.webp",
+          "width": 420,
+          "height": 747
+        },
+        {
+          "file": "assets/stories/alai-trees-780.webp",
+          "width": 780,
+          "height": 1387
+        },
+        {
+          "file": "assets/stories/alai-trees-1120.webp",
+          "width": 1120,
+          "height": 1991
+        },
+        {
+          "file": "assets/stories/alai-trees-1320.webp",
+          "width": 1320,
+          "height": 2347
+        }
+      ],
+      "group": "Lift",
+      "title": "Above the trees",
+      "chapter": "Above the trees · 2 Oct 2026"
+    },
+    {
+      "view": "under",
+      "id": "alai-under",
+      "caption": "Markham, Ontario",
+      "date": "2026-10-02",
+      "alt": "The underside of the suspended roof passes above the three tall atrium windows.",
+      "originalWidth": 1584,
+      "originalHeight": 2816,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-under-192.webp",
+          "width": 192,
+          "height": 341
+        },
+        {
+          "file": "assets/stories/alai-under-420.webp",
+          "width": 420,
+          "height": 747
+        },
+        {
+          "file": "assets/stories/alai-under-780.webp",
+          "width": 780,
+          "height": 1387
+        },
+        {
+          "file": "assets/stories/alai-under-1120.webp",
+          "width": 1120,
+          "height": 1991
+        },
+        {
+          "file": "assets/stories/alai-under-1320.webp",
+          "width": 1320,
+          "height": 2347
+        }
+      ],
+      "group": "Lift",
+      "title": "A view from below",
+      "chapter": "A view from below · 2 Oct 2026"
+    },
+    {
+      "view": "boom",
+      "id": "alai-boom",
+      "caption": "Markham, Ontario",
+      "date": "2026-10-02",
+      "alt": "A truck-mounted crane reaches over the fence with the gable suspended in front of the house.",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-boom-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-boom-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-boom-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-boom-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-boom-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Lift",
+      "title": "The crane",
+      "chapter": "The crane · 2 Oct 2026"
+    },
+    {
+      "id": "room-8ac29e748767",
+      "originalWidth": 864,
+      "originalHeight": 1080,
+      "variants": [
+        {
+          "file": "assets/stories/room-8ac29e748767-540.webp",
+          "width": 540,
+          "height": 675
+        },
+        {
+          "file": "assets/stories/room-8ac29e748767-864.webp",
+          "width": 864,
+          "height": 1080
+        }
+      ],
+      "alt": "A crane holds the timber canopy above the glass gable of the atrium.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "state": "cleared",
+      "chapter": "Over the glass · 2 Oct 2026",
+      "date": "2026-10-02",
+      "view": "lift",
+      "group": "Lift",
+      "title": "Over the glass"
+    },
+    {
+      "view": "face",
+      "id": "alai-face",
+      "caption": "Markham, Ontario",
+      "date": "2026-10-02",
+      "alt": "The triangular face of the timber roof comes into view above the brick wall.",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-face-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-face-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-face-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-face-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-face-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Lift",
+      "title": "At the eaves",
+      "chapter": "At the eaves · 2 Oct 2026"
+    },
+    {
+      "id": "room-dd49534710fb",
+      "originalWidth": 864,
+      "originalHeight": 1080,
+      "variants": [
+        {
+          "file": "assets/stories/room-dd49534710fb-540.webp",
+          "width": 540,
+          "height": 675
+        },
+        {
+          "file": "assets/stories/room-dd49534710fb-864.webp",
+          "width": 864,
+          "height": 1080
+        }
+      ],
+      "alt": "The new timber gable meets the existing glass roof above the atrium windows.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        50,
+        24
+      ],
+      "mobile": [
+        50,
+        24
+      ],
+      "state": "cleared",
+      "chapter": "The junction · 18 Oct 2026",
+      "date": "2026-10-18",
+      "view": "junction",
+      "group": "Lift",
+      "title": "The junction"
+    },
+    {
+      "view": "access",
+      "id": "alai-access",
+      "caption": "Markham, Ontario",
+      "date": "2026-10-18",
+      "alt": "An elevated platform beside the timber canopy gives the team access to the soffit.",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-access-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-access-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-access-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-access-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-access-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Lift",
+      "title": "At roof level",
+      "chapter": "At roof level · 18 Oct 2026"
+    },
+    {
+      "view": "earth",
+      "id": "alai-earth",
+      "caption": "Markham, Ontario",
+      "date": "2026-05-30",
+      "alt": "A narrow excavation extends along the brickwork at the side of the house.",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-earth-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-earth-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-earth-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-earth-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-earth-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Walkout",
+      "title": "Along the side wall",
+      "chapter": "Along the side wall · 30 May 2026"
+    },
+    {
+      "id": "room-993434ffea65",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "variants": [
+        {
+          "file": "assets/stories/room-993434ffea65-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-993434ffea65-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/room-993434ffea65-1113.webp",
+          "width": 1113,
+          "height": 1484
+        },
+        {
+          "file": "assets/stories/room-993434ffea65-1191.webp",
+          "width": 1191,
+          "height": 1588
+        }
+      ],
+      "state": "cleared",
+      "alt": "Reinforcement and timber formwork step down beside the brick wall to the lower entrance.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        52,
+        54
+      ],
+      "mobile": [
+        52,
+        54
+      ],
+      "chapter": "Stair forms · 10 Jun 2026",
+      "date": "2026-06-10",
+      "view": "forms",
+      "group": "Walkout",
+      "title": "Stair forms"
+    },
+    {
+      "id": "room-2561945d61c3",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "variants": [
+        {
+          "file": "assets/stories/room-2561945d61c3-540.webp",
+          "width": 540,
+          "height": 405
+        },
+        {
+          "file": "assets/stories/room-2561945d61c3-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/room-2561945d61c3-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-2561945d61c3-1589.webp",
+          "width": 1589,
+          "height": 1192
+        }
+      ],
+      "state": "cleared",
+      "alt": "A concrete stair descends along the outside of the brick wall to a glazed door below grade.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        46,
+        62
+      ],
+      "mobile": [
+        46,
+        62
+      ],
+      "chapter": "Cast concrete · 24 Jun 2026",
+      "date": "2026-06-24",
+      "view": "stair",
+      "group": "Walkout",
+      "title": "Cast concrete"
+    },
+    {
+      "view": "walkout",
+      "id": "alai-walkout",
+      "caption": "Markham, Ontario",
+      "date": "2026-12-19",
+      "alt": "A speckled finish runs down the walls of the lower entrance, where a small drain sits in the landing.",
+      "originalWidth": 1091,
+      "originalHeight": 1441,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-walkout-192.webp",
+          "width": 192,
+          "height": 254
+        },
+        {
+          "file": "assets/stories/alai-walkout-420.webp",
+          "width": 420,
+          "height": 555
+        },
+        {
+          "file": "assets/stories/alai-walkout-780.webp",
+          "width": 780,
+          "height": 1030
+        },
+        {
+          "file": "assets/stories/alai-walkout-1091.webp",
+          "width": 1091,
+          "height": 1441
+        }
+      ],
+      "group": "Walkout",
+      "title": "The lower entrance",
+      "chapter": "The lower entrance · 19 Dec 2026"
+    },
+    {
+      "view": "hall",
+      "id": "alai-hall",
+      "caption": "Markham, Ontario",
+      "date": "2026-06-03",
+      "alt": "A view from the hall past the staircase to the daylight in the atrium.",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-hall-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-hall-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-hall-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-hall-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-hall-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Interiors",
+      "title": "Beyond the stair",
+      "chapter": "Beyond the stair · 3 Jun 2026"
+    },
+    {
+      "view": "align",
+      "id": "alai-align",
+      "caption": "Markham, Ontario",
+      "date": "2026-06-18",
+      "alt": "A scaffold stands between the kitchen and the high windows of the atrium.",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-align-192.webp",
+          "width": 192,
+          "height": 144
+        },
+        {
+          "file": "assets/stories/alai-align-500.webp",
+          "width": 500,
+          "height": 375
+        },
+        {
+          "file": "assets/stories/alai-align-900.webp",
+          "width": 900,
+          "height": 675
+        },
+        {
+          "file": "assets/stories/alai-align-1440.webp",
+          "width": 1440,
+          "height": 1080
+        },
+        {
+          "file": "assets/stories/alai-align-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "group": "Interiors",
+      "title": "Across the opening",
+      "chapter": "Across the opening · 18 Jun 2026"
+    },
+    {
+      "view": "level",
+      "id": "alai-level",
+      "caption": "Markham, Ontario",
+      "date": "2026-06-18",
+      "alt": "A member of the crew works along the upper edge of the wide opening.",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-level-192.webp",
+          "width": 192,
+          "height": 144
+        },
+        {
+          "file": "assets/stories/alai-level-500.webp",
+          "width": 500,
+          "height": 375
+        },
+        {
+          "file": "assets/stories/alai-level-900.webp",
+          "width": 900,
+          "height": 675
+        },
+        {
+          "file": "assets/stories/alai-level-1440.webp",
+          "width": 1440,
+          "height": 1080
+        },
+        {
+          "file": "assets/stories/alai-level-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "group": "Interiors",
+      "title": "The ceiling line",
+      "chapter": "The ceiling line · 18 Jun 2026"
+    },
+    {
+      "view": "lower",
+      "id": "alai-lower",
+      "caption": "Markham, Ontario",
+      "date": "2026-06-21",
+      "alt": "A line of white columns and recessed lights across the lower room during work.",
+      "originalWidth": 4032,
+      "originalHeight": 3024,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-lower-192.webp",
+          "width": 192,
+          "height": 144
+        },
+        {
+          "file": "assets/stories/alai-lower-500.webp",
+          "width": 500,
+          "height": 375
+        },
+        {
+          "file": "assets/stories/alai-lower-900.webp",
+          "width": 900,
+          "height": 675
+        },
+        {
+          "file": "assets/stories/alai-lower-1440.webp",
+          "width": 1440,
+          "height": 1080
+        },
+        {
+          "file": "assets/stories/alai-lower-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "group": "Interiors",
+      "title": "Below the main floor",
+      "chapter": "Below the main floor · 21 Jun 2026"
+    },
+    {
+      "view": "tap",
+      "id": "alai-tap",
+      "caption": "Markham, Ontario",
+      "date": "2026-05-30",
+      "alt": "A wall-mounted brass tap projects from pale veined stone above a basin.",
+      "originalWidth": 5712,
+      "originalHeight": 4284,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-tap-192.webp",
+          "width": 192,
+          "height": 144
+        },
+        {
+          "file": "assets/stories/alai-tap-500.webp",
+          "width": 500,
+          "height": 375
+        },
+        {
+          "file": "assets/stories/alai-tap-900.webp",
+          "width": 900,
+          "height": 675
+        },
+        {
+          "file": "assets/stories/alai-tap-1440.webp",
+          "width": 1440,
+          "height": 1080
+        },
+        {
+          "file": "assets/stories/alai-tap-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ],
+      "group": "Interiors",
+      "title": "Brass and stone",
+      "chapter": "Brass and stone · 30 May 2026"
+    },
+    {
+      "view": "mirror",
+      "id": "alai-mirror",
+      "caption": "Markham, Ontario",
+      "date": "2026-05-30",
+      "alt": "A brass-framed mirror and a pair of wall lights above the basin.",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-mirror-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-mirror-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-mirror-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-mirror-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-mirror-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Interiors",
+      "title": "Reflected light",
+      "chapter": "Reflected light · 30 May 2026"
+    },
+    {
+      "id": "room-0e58014996cf",
+      "originalWidth": 810,
+      "originalHeight": 1440,
+      "variants": [
+        {
+          "file": "assets/stories/room-0e58014996cf-540.webp",
+          "width": 540,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/room-0e58014996cf-810.webp",
+          "width": 810,
+          "height": 1440
+        }
+      ],
+      "alt": "Drop cloths cover the stair treads and the path through the hall. Clear sheeting wraps the curved railing.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        50,
+        55
+      ],
+      "mobile": [
+        50,
+        55
+      ],
+      "state": "cleared",
+      "chapter": "The protected stair · 8 Aug 2026",
+      "date": "2026-08-08",
+      "view": "protection",
+      "group": "Interiors",
+      "title": "The protected stair"
+    },
+    {
+      "id": "room-43a8b522e70e",
+      "originalWidth": 3024,
+      "originalHeight": 4032,
+      "variants": [
+        {
+          "file": "assets/stories/room-43a8b522e70e-540.webp",
+          "width": 540,
+          "height": 720
+        },
+        {
+          "file": "assets/stories/room-43a8b522e70e-860.webp",
+          "width": 860,
+          "height": 1147
+        },
+        {
+          "file": "assets/stories/room-43a8b522e70e-1280.webp",
+          "width": 1280,
+          "height": 1707
+        },
+        {
+          "file": "assets/stories/room-43a8b522e70e-1490.webp",
+          "width": 1490,
+          "height": 1987
+        }
+      ],
+      "alt": "Drop cloths cover the dining room floor from wall to wall. Plastic sheeting protects the built-in cabinets beneath the chandelier.",
+      "caption": "Markham, Ontario",
+      "desktop": [
+        46,
+        51
+      ],
+      "mobile": [
+        46,
+        51
+      ],
+      "state": "cleared",
+      "chapter": "Under the chandelier · 9 Aug 2026",
+      "date": "2026-08-09",
+      "view": "covered",
+      "group": "Interiors",
+      "title": "Under the chandelier"
+    },
     {
       "id": "room-f1349c47213b",
       "originalWidth": 3024,
@@ -52,9 +1627,59 @@
         41
       ],
       "state": "cleared",
-      "chapter": "Before · 18 Apr 2026",
+      "chapter": "Cabinet work · 18 Apr 2026",
       "date": "2026-04-18",
-      "view": "kitchen"
+      "view": "kitchen",
+      "group": "Kitchen",
+      "title": "Cabinet work"
+    },
+    {
+      "view": "range",
+      "id": "alai-range",
+      "caption": "Markham, Ontario",
+      "date": "2026-06-24",
+      "alt": "The wall behind the range before the stainless hood and lighting panels went in.",
+      "originalWidth": 4284,
+      "originalHeight": 5712,
+      "desktop": [
+        50,
+        46
+      ],
+      "mobile": [
+        50,
+        48
+      ],
+      "state": "cleared",
+      "variants": [
+        {
+          "file": "assets/stories/alai-range-192.webp",
+          "width": 192,
+          "height": 256
+        },
+        {
+          "file": "assets/stories/alai-range-420.webp",
+          "width": 420,
+          "height": 560
+        },
+        {
+          "file": "assets/stories/alai-range-780.webp",
+          "width": 780,
+          "height": 1040
+        },
+        {
+          "file": "assets/stories/alai-range-1120.webp",
+          "width": 1120,
+          "height": 1493
+        },
+        {
+          "file": "assets/stories/alai-range-1320.webp",
+          "width": 1320,
+          "height": 1760
+        }
+      ],
+      "group": "Kitchen",
+      "title": "The range wall",
+      "chapter": "The range wall · 24 Jun 2026"
     },
     {
       "id": "room-3ab76c596810",
@@ -98,199 +1723,11 @@
         53
       ],
       "state": "cleared",
-      "chapter": "During · 12 Jul 2026",
+      "chapter": "Panels on the wall · 12 Jul 2026",
       "date": "2026-07-12",
-      "view": "install"
-    },
-    {
-      "id": "room-0e58014996cf",
-      "originalWidth": 810,
-      "originalHeight": 1440,
-      "variants": [
-        {
-          "file": "assets/stories/room-0e58014996cf-540.webp",
-          "width": 540,
-          "height": 960
-        },
-        {
-          "file": "assets/stories/room-0e58014996cf-810.webp",
-          "width": 810,
-          "height": 1440
-        }
-      ],
-      "alt": "Drop cloths cover the stair treads and the path through the hall. Clear sheeting wraps the curved railing.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        50,
-        55
-      ],
-      "mobile": [
-        50,
-        55
-      ],
-      "state": "cleared",
-      "chapter": "Site care · 8 Aug 2026",
-      "date": "2026-08-08",
-      "view": "protection"
-    },
-    {
-      "id": "room-43a8b522e70e",
-      "originalWidth": 3024,
-      "originalHeight": 4032,
-      "variants": [
-        {
-          "file": "assets/stories/room-43a8b522e70e-540.webp",
-          "width": 540,
-          "height": 720
-        },
-        {
-          "file": "assets/stories/room-43a8b522e70e-860.webp",
-          "width": 860,
-          "height": 1147
-        },
-        {
-          "file": "assets/stories/room-43a8b522e70e-1280.webp",
-          "width": 1280,
-          "height": 1707
-        },
-        {
-          "file": "assets/stories/room-43a8b522e70e-1490.webp",
-          "width": 1490,
-          "height": 1987
-        }
-      ],
-      "alt": "Drop cloths cover the dining room floor from wall to wall. Plastic sheeting protects the built-in cabinets beneath the chandelier.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        46,
-        51
-      ],
-      "mobile": [
-        46,
-        51
-      ],
-      "state": "cleared",
-      "chapter": "Site care · 9 Aug 2026",
-      "date": "2026-08-09",
-      "view": "covered"
-    },
-    {
-      "id": "room-993434ffea65",
-      "originalWidth": 4284,
-      "originalHeight": 5712,
-      "variants": [
-        {
-          "file": "assets/stories/room-993434ffea65-540.webp",
-          "width": 540,
-          "height": 720
-        },
-        {
-          "file": "assets/stories/room-993434ffea65-860.webp",
-          "width": 860,
-          "height": 1146
-        },
-        {
-          "file": "assets/stories/room-993434ffea65-1113.webp",
-          "width": 1113,
-          "height": 1484
-        },
-        {
-          "file": "assets/stories/room-993434ffea65-1191.webp",
-          "width": 1191,
-          "height": 1588
-        }
-      ],
-      "state": "cleared",
-      "alt": "Reinforcement and timber formwork step down beside the brick wall to the lower entrance.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        52,
-        54
-      ],
-      "mobile": [
-        52,
-        54
-      ],
-      "chapter": "During · 10 Jun 2026",
-      "date": "2026-06-10",
-      "view": "forms"
-    },
-    {
-      "id": "room-2561945d61c3",
-      "originalWidth": 4032,
-      "originalHeight": 3024,
-      "variants": [
-        {
-          "file": "assets/stories/room-2561945d61c3-540.webp",
-          "width": 540,
-          "height": 405
-        },
-        {
-          "file": "assets/stories/room-2561945d61c3-860.webp",
-          "width": 860,
-          "height": 645
-        },
-        {
-          "file": "assets/stories/room-2561945d61c3-1280.webp",
-          "width": 1280,
-          "height": 960
-        },
-        {
-          "file": "assets/stories/room-2561945d61c3-1589.webp",
-          "width": 1589,
-          "height": 1192
-        }
-      ],
-      "state": "cleared",
-      "alt": "A concrete stair descends along the outside of the brick wall to a glazed door below grade.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        46,
-        62
-      ],
-      "mobile": [
-        46,
-        62
-      ],
-      "chapter": "During · 24 Jun 2026",
-      "date": "2026-06-24",
-      "view": "stair"
-    },
-    {
-      "id": "room-d27252df9270",
-      "originalWidth": 4284,
-      "originalHeight": 5712,
-      "variants": [
-        {
-          "file": "assets/stories/room-d27252df9270-540.webp",
-          "width": 540,
-          "height": 720
-        },
-        {
-          "file": "assets/stories/room-d27252df9270-860.webp",
-          "width": 860,
-          "height": 1147
-        },
-        {
-          "file": "assets/stories/room-d27252df9270-948.webp",
-          "width": 948,
-          "height": 1264
-        }
-      ],
-      "alt": "A grey speckled finish covers the top step, side walls and landing outside the basement suite door.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        50,
-        22
-      ],
-      "mobile": [
-        50,
-        25
-      ],
-      "state": "cleared",
-      "chapter": "During · 1 Aug 2026",
-      "date": "2026-08-01",
-      "view": "suite"
+      "view": "install",
+      "group": "Kitchen",
+      "title": "Panels on the wall"
     },
     {
       "id": "room-cd90b9555c2a",
@@ -334,9 +1771,11 @@
         46
       ],
       "state": "cleared",
-      "chapter": "During · 12 Jul 2026",
+      "chapter": "Around the hood · 12 Jul 2026",
       "date": "2026-07-12",
-      "view": "hood"
+      "view": "hood",
+      "group": "Kitchen",
+      "title": "Around the hood"
     },
     {
       "id": "room-4b05cbbd9f5f",
@@ -375,9 +1814,11 @@
         61,
         55
       ],
-      "chapter": "During · 13 Jul 2026",
+      "chapter": "The island grid · 13 Jul 2026",
       "date": "2026-07-13",
-      "view": "grid"
+      "view": "grid",
+      "group": "Kitchen",
+      "title": "The island grid"
     },
     {
       "id": "room-7f894519a5d2",
@@ -416,9 +1857,11 @@
         50,
         52
       ],
-      "chapter": "During · 15 Jul 2026",
+      "chapter": "The curved edge · 15 Jul 2026",
       "date": "2026-07-15",
-      "view": "edge"
+      "view": "edge",
+      "group": "Kitchen",
+      "title": "The curved edge"
     },
     {
       "id": "room-79aae64b4408",
@@ -457,9 +1900,11 @@
         50,
         51
       ],
-      "chapter": "During · 15 Jul 2026",
+      "chapter": "The first light · 15 Jul 2026",
       "date": "2026-07-15",
-      "view": "test"
+      "view": "test",
+      "group": "Kitchen",
+      "title": "The first light"
     },
     {
       "id": "room-ad796cc80864",
@@ -503,215 +1948,11 @@
         16
       ],
       "state": "cleared",
-      "chapter": "After · 16 Dec 2026",
+      "chapter": "Amber stone · 16 Dec 2026",
       "date": "2026-12-16",
-      "view": "room"
-    },
-    {
-      "id": "room-5a0130c78565",
-      "originalWidth": 4032,
-      "originalHeight": 3024,
-      "variants": [
-        {
-          "file": "assets/stories/room-5a0130c78565-540.webp",
-          "width": 540,
-          "height": 405
-        },
-        {
-          "file": "assets/stories/room-5a0130c78565-860.webp",
-          "width": 860,
-          "height": 645
-        },
-        {
-          "file": "assets/stories/room-5a0130c78565-1280.webp",
-          "width": 1280,
-          "height": 960
-        },
-        {
-          "file": "assets/stories/room-5a0130c78565-1650.webp",
-          "width": 1650,
-          "height": 1238
-        }
-      ],
-      "alt": "Excavated ground below the original atrium doors and the triangular glass gable.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        52,
-        56
-      ],
-      "mobile": [
-        52,
-        56
-      ],
-      "state": "cleared",
-      "chapter": "Work in progress · 28 Jun 2026",
-      "date": "2026-06-28",
-      "view": "excavation"
-    },
-    {
-      "id": "room-3887de6556fd",
-      "originalWidth": 3024,
-      "originalHeight": 4032,
-      "variants": [
-        {
-          "file": "assets/stories/room-3887de6556fd-540.webp",
-          "width": 540,
-          "height": 720
-        },
-        {
-          "file": "assets/stories/room-3887de6556fd-860.webp",
-          "width": 860,
-          "height": 1147
-        },
-        {
-          "file": "assets/stories/room-3887de6556fd-1280.webp",
-          "width": 1280,
-          "height": 1707
-        }
-      ],
-      "alt": "Angled timber braces hold the formwork beside the brick wall of the main house.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        48,
-        55
-      ],
-      "mobile": [
-        48,
-        55
-      ],
-      "state": "cleared",
-      "chapter": "Work in progress · 5 Sep 2026",
-      "date": "2026-09-05",
-      "view": "formwork"
-    },
-    {
-      "id": "room-50347e5a59d3",
-      "originalWidth": 3213,
-      "originalHeight": 5712,
-      "variants": [
-        {
-          "file": "assets/stories/room-50347e5a59d3-540.webp",
-          "width": 540,
-          "height": 960
-        },
-        {
-          "file": "assets/stories/room-50347e5a59d3-860.webp",
-          "width": 860,
-          "height": 1528
-        },
-        {
-          "file": "assets/stories/room-50347e5a59d3-1181.webp",
-          "width": 1181,
-          "height": 2099
-        }
-      ],
-      "state": "cleared",
-      "alt": "Pale stone treads lead to the porch landing, where temporary supports and protective wrapping remain in place.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        50,
-        68
-      ],
-      "mobile": [
-        50,
-        69
-      ],
-      "chapter": "Work in progress · 24 Nov 2026",
-      "date": "2026-11-24",
-      "view": "landing"
-    },
-    {
-      "id": "room-8c5310a1fbd5",
-      "originalWidth": 864,
-      "originalHeight": 1080,
-      "variants": [
-        {
-          "file": "assets/stories/room-8c5310a1fbd5-540.webp",
-          "width": 540,
-          "height": 675
-        },
-        {
-          "file": "assets/stories/room-8c5310a1fbd5-864.webp",
-          "width": 864,
-          "height": 1080
-        }
-      ],
-      "alt": "A view under the canopy shows timber rafters meeting at the ridge before installation.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        50,
-        50
-      ],
-      "mobile": [
-        50,
-        50
-      ],
-      "state": "cleared",
-      "chapter": "Work in progress · 2 Oct 2026",
-      "date": "2026-10-02",
-      "view": "framing"
-    },
-    {
-      "id": "room-8ac29e748767",
-      "originalWidth": 864,
-      "originalHeight": 1080,
-      "variants": [
-        {
-          "file": "assets/stories/room-8ac29e748767-540.webp",
-          "width": 540,
-          "height": 675
-        },
-        {
-          "file": "assets/stories/room-8ac29e748767-864.webp",
-          "width": 864,
-          "height": 1080
-        }
-      ],
-      "alt": "A crane holds the timber canopy above the glass gable of the atrium.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        50,
-        50
-      ],
-      "mobile": [
-        50,
-        50
-      ],
-      "state": "cleared",
-      "chapter": "Work in progress · 2 Oct 2026",
-      "date": "2026-10-02",
-      "view": "lift"
-    },
-    {
-      "id": "room-dd49534710fb",
-      "originalWidth": 864,
-      "originalHeight": 1080,
-      "variants": [
-        {
-          "file": "assets/stories/room-dd49534710fb-540.webp",
-          "width": 540,
-          "height": 675
-        },
-        {
-          "file": "assets/stories/room-dd49534710fb-864.webp",
-          "width": 864,
-          "height": 1080
-        }
-      ],
-      "alt": "The new timber gable meets the existing glass roof above the atrium windows.",
-      "caption": "Markham, Ontario",
-      "desktop": [
-        50,
-        24
-      ],
-      "mobile": [
-        50,
-        24
-      ],
-      "state": "cleared",
-      "chapter": "Work in progress · 18 Oct 2026",
-      "date": "2026-10-18",
-      "view": "junction"
+      "view": "room",
+      "group": "Kitchen",
+      "title": "Amber stone"
     },
     {
       "id": "room-a0fcf61481d6",
@@ -745,10 +1986,16 @@
         50,
         44
       ],
-      "chapter": "After · 16 Dec 2026",
+      "chapter": "The whole kitchen · 16 Dec 2026",
       "date": "2026-12-16",
-      "view": "complete"
+      "view": "complete",
+      "group": "Kitchen",
+      "title": "The whole kitchen"
     }
   ],
-  "storyLayout": "markham"
+  "storyLayout": "markham",
+  "storyType": "Residential renovation",
+  "coverId": "room-ad796cc80864",
+  "archivePhoto": null,
+  "archiveId": "alai-front"
 }

@@ -207,7 +207,7 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
   const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
     project.storyLayout === 'royalRouge' ? featureMedia(views,'2 studies in 3D') :
     ['chicknville','jayWindsor','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
-    project.storyLayout === 'markham' ? count + ' views · 3D study' :
+    project.storyLayout === 'markham' ? count + ' views · Film · 2 studies in 3D' :
     project.storyLayout === 'atithi' ? count + ' photos · Lightbox study' :
     project.storyLayout === 'spiceBar' ? count + ' photos · 3D studio' :
     project.storyLayout === 'rajuEtobicoke' ? count + ' photos · 3D walkthrough' :
@@ -450,7 +450,12 @@ function projectMetadata(html, project, templateSlug) {
     else if (project.storyLayout === 'royalRouge') html = preload(html,ordered[0],royalHeroSizes);
     else if (['jayWindsor','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
     else if (project.storyLayout === 'chicknville') html = preload(html,ordered[2],'(max-width:700px) 100vw, 60vw');
-    else if (['london','markham'].includes(project.storyLayout)) html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
+    else if (project.storyLayout === 'markham') {
+      html = preload(html,ordered[0],'max(100vw,134svh)');
+      const portrait=ordered.find(p=>p.view==='approach').variants.map(v=>v.file+' '+v.width+'w').join(', ');
+      html=html.replace('<link rel="preload" as="image" fetchpriority="high" ', '<link rel="preload" as="image" fetchpriority="high" media="(max-aspect-ratio:4/5)" imagesrcset="'+escape(portrait)+'" imagesizes="max(100vw,75svh)"><link rel="preload" as="image" fetchpriority="high" media="not all and (max-aspect-ratio:4/5)" ');
+    }
+    else if (project.storyLayout === 'london') html = preload(html,cover(project),'(max-width:700px) 100vw, 60vw');
     else html = preload(html,story ? ordered[0] : cover(project),story ? sizes : projectSizes);
     if(story) html=html.replace(/class="project (?:text-story|overlay|aside)"/,'class="project chronological"');
     else html=html.replace(/class="project (?:text-story|chronological)"/,'class="project overlay"');
@@ -668,7 +673,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     }
     if (project.storyLayout === 'markham') {
       if (project.slug !== 'markham-home-renovation') throw new Error('The Markham layout belongs to the home renovation only.');
-      html = html.replace('</head>', '<!-- markham-assets --><link rel="stylesheet" href="london.css?v=1"><link rel="stylesheet" href="markham.css?v=4"><script defer src="markham-player.js?v=2"></script><script type="module" src="markham.js?v=1"></script><!-- /markham-assets --></head>');
+      html = html.replace('</head>', '<!-- markham-assets --><link rel="stylesheet" href="alai.css?v=3"><script type="module" src="alai.js?v=3"></script><!-- /markham-assets --></head>');
     }
     if (project.storyLayout === 'london') {
       if (project.slug !== 'mr-puffs-london') throw new Error('The London feature belongs to Mr. Puffs only.');
