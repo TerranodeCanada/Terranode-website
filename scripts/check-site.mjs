@@ -63,6 +63,9 @@ const descriptions = new Set();
 const titles = new Set();
 const photos = new Set();
 for (const [file, html] of Object.entries(pages)) {
+  // Check captions, accessibility labels, and metadata independently of asset filenames.
+  const copy=html.replace(/(?:https?:\/\/|assets\/)[^\s"'<)]+/g,'');
+  assert.doesNotMatch(copy,/\b(?:renderings?|rendered|virtual staging|virtually staged|digitally (?:staged|altered|edited|enhanced)|retouched|photoshopped)\b/i,file+' describes the space in photo captions');
   const nav = html.match(/<nav id="main-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
   const menuPhoto = nav.match(/<div class="svc-photo">([\s\S]*?)<\/div>/)?.[1] || '';
   assert.match(menuPhoto, /src="assets\/people\/field-team-640\.webp"/, file+' Services team portrait');
@@ -606,7 +609,7 @@ for (const page of projectPages) {
     const views=photoList(record), clips=views.filter(p=>p.video);
     assert.equal(views.filter(p=>!p.video&&!p.staged).length,24);
     assert.deepEqual(views.filter(p=>p.staged).map(p=>p.view),['rest','linen','table']);
-    assert.ok(views.filter(p=>p.staged).every(p=>p.chapter.startsWith('Virtual staging · ')));
+    assert.deepEqual(views.filter(p=>p.staged).map(p=>p.chapter),['Room details · Bedroom','Room details · Vanity','Room details · Kitchen']);
     assert.equal(new Set(views.map(p=>p.view)).size,30);
     assert.deepEqual(clips.map(p=>[p.view,p.video.seconds]),[['walk',6],['turn',7],['drain',8]]);
     const players=[...site.matchAll(/<video ([^>]+)>/g)].map(m=>m[1]);
@@ -686,7 +689,8 @@ for (const page of projectPages) {
     assert.deepEqual(keys.slice(0,3),['empty','fitting','room']);
     assert.deepEqual(views.slice(0,3).map(v=>v.chapter.split(' · ')[0]),['Before','During','After']);
     assert.equal(record.seo.share,views[2].id);
-    assert.equal(views.at(-1).chapter,'Staged rendering');
+    assert.equal(views.at(-1).view,'staged');
+    assert.equal(views.at(-1).chapter,'Dining room');
     assert.equal(keys.length,19);
     const films=views.filter(p=>p.video);
     assert.deepEqual(films.map(p=>[p.view,p.video.seconds]),[['survey',7],['strip',5],['pass',7]]);

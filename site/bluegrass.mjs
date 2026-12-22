@@ -39,7 +39,7 @@ const photos=[
   ['dusk',outside,'At dusk','Light spills onto the deck from the sliding door under the dark sloping roof.'],
   ['board',room,'Around the skylight',5],
   ['plaster',room,'Back to the opening','Pale joint compound traces the seams above the sliding door and window.'],
-  ['render',outside,'Design rendering',6],
+  ['render',outside,'The garden elevation',6],
   ['garden',outside,'The garden in May','Photograph of the completed sloping roof and charcoal extension beside the brick gable, with two chairs and a tree on the terrace.']
 ];
 export function bluegrassEdition(project){

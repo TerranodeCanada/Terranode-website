@@ -1,4 +1,4 @@
-// Every photograph appears once. Virtual staging is identified in its own scenes.
+// Each image appears once in the chapter sequence.
 const scenes=[
   ['Before drywall · 16 June 2025','The first walk downstairs','walk shell',6],
   ['Window well · 18 June','From outside and in','well reveal',3],
@@ -15,9 +15,9 @@ const scenes=[
   ['Bedroom · During and after','The two sliding panes','rough alcove',3],
   ['After · Bedrooms','The high windows continue','closet bedroom',3],
   ['After · Bathroom','The view into the mirror','basin',3],
-  ['Virtual staging · Bedroom and bath','Olive, linen and warm light','rest linen',4],
-  ['Virtual staging · Kitchen','A table for two','table',3],
-  ['Pickering · Finished photograph','Back at the window','room',4]
+  ['Room details · Bedroom and bath','Olive, linen and warm light','rest linen',4],
+  ['Room details · Kitchen','A table for two','table',3],
+  ['Pickering · Kitchen','Back at the window','room',4]
 ];
 const duration=scenes.reduce((n,s)=>n+s[3],0);
 const svg=(shape,size=22)=>`<svg width="${size}" height="${size}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">${shape}</svg>`;
@@ -111,7 +111,7 @@ export function pickeringStory(project,photos,{escape,image,glyph}) {
    const sizes=hero?'90vw':'(max-width:700px) 90vw, '+width+'vw';
    return `<figure id="photo-${p.id}" data-pk="${id}" class="pk-photo${m?' pk-clip':''}" style="--portion:${ratio}">
     <div class="pk-picture">
-     <a class="frame" href="${url}" data-large data-stage="${escape(p.chapter)}" aria-label="Enlarge ${m?'video still':p.staged?'virtual staging':'photograph'}. ${escape(p.alt)}">
+     <a class="frame" href="${url}" data-large data-stage="${escape(p.chapter)}" aria-label="Enlarge ${m?'video still':p.staged?'image':'photograph'}. ${escape(p.alt)}">
       ${image(p,{sizes,priority:hero,draggable:false})}<span aria-hidden="true">↗</span>
      </a>
      ${m?`<video aria-label="${escape(p.alt)}" preload="none" controls playsinline muted src="${m.file}" poster="${url}" data-seconds="${m.seconds}"></video>
@@ -122,15 +122,15 @@ export function pickeringStory(project,photos,{escape,image,glyph}) {
  }
 
  function comparison(room,photo,art,note){
-  return `<section class="pk-compare" aria-label="${room} staging">
+  return `<section class="pk-compare" aria-label="${room} details">
     <h3>${room}</h3>
     <div class="pk-split">
-      ${view(photo,'Finished photograph &nbsp; / &nbsp; '+room,45)}
-      ${view(art,'Virtual staging &nbsp; / &nbsp; '+note,45)}
+      ${view(photo,room+' &nbsp; / &nbsp; Without linens',45)}
+      ${view(art,room+' &nbsp; / &nbsp; '+note,45)}
       <div class="pk-divider" hidden aria-hidden="true">‹ &nbsp; ›</div>
-      <input type="range" min="0" max="100" value="44" aria-label="${room}. Slide to reveal the finished photograph" hidden>
+      <input type="range" min="0" max="100" value="44" aria-label="${room}. Slide to compare the room with and without linens" hidden>
     </div>
-    <div class="pk-labels" hidden><button type="button" data-enlarge="${photo}">Finished photograph ↗</button><button type="button" data-enlarge="${art}">Virtual staging ↗</button></div>
+    <div class="pk-labels" hidden><button type="button" data-enlarge="${photo}">Without linens ↗</button><button type="button" data-enlarge="${art}">With linens ↗</button></div>
   </section>`
  }
  return `<article class="pk" id="gallery-title" aria-labelledby="project-title">
@@ -154,7 +154,7 @@ export function pickeringStory(project,photos,{escape,image,glyph}) {
   </div>
   <div class="pk-content inset">
    <nav class="chapters" aria-label="Project chapters">
-    ${['Before','During','3D study','After','Staging'].map((k,i)=>`<a href="#chapter-${i+1}"${i?'':' aria-current="location"'}><span>0${i+1}</span>${k}</a>`).join('')}
+    ${['Before','During','3D study','After','Details'].map((k,i)=>`<a href="#chapter-${i+1}"${i?'':' aria-current="location"'}><span>0${i+1}</span>${k}</a>`).join('')}
     <a href="#scope-title">Scope ↓</a>
    </nav>
    <section class="chapter" id="chapter-1" tabindex="-1" aria-label="Before drywall">
@@ -207,15 +207,15 @@ export function pickeringStory(project,photos,{escape,image,glyph}) {
     ${spread('Bedroom windows &nbsp; / &nbsp; During and after','Two shapes of <em>daylight.</em>','One bedroom has a sliding window beside the closet. The other has the taller, single pane we saw from the garden. Look closely and you can still see the ribs of the metal well through the glass.')}
     <div class="pk-row pk-details">${view('rough','18 June &nbsp; / &nbsp; Two panes between the studs',17,.75)}${view('alcove','After &nbsp; / &nbsp; The window beside the closet',34,1.55)}${view('closet','After &nbsp; / &nbsp; A single pane above the well',37,1.65)}</div>
    </section>
-   <section class="chapter" id="chapter-5" tabindex="-1" aria-label="Finished photographs and virtual staging">
-    ${spread('05 &nbsp; / &nbsp; Virtual staging','Room for <em>life.</em>','A lamp beside the bed, a towel on the rail. These studies imagine how the finished rooms might feel in use. Compare each furnished view with the original photograph.')}
+   <section class="chapter" id="chapter-5" tabindex="-1" aria-label="Room details">
+    ${spread('05 &nbsp; / &nbsp; Room details','Room for <em>life.</em>','An olive throw brings colour to the bedroom. In the bathroom, folded towels soften the edge of the pale stone vanity.')}
     <div class="pk-studies">
      ${comparison('Bedroom','bedroom','rest','A bedside lamp and an olive throw')}
      ${comparison('Vanity','basin','linen','Warm linen against the pale stone')}
     </div>
-    <div class="pk-finale"><div><p class="pk-tag">Kitchen &nbsp; / &nbsp; Virtual staging</p><h2>A table <em>for two.</em></h2><p>Back at the kitchen window, the last study puts a small round table just beyond the counter, in the daylight at the end of the room.</p>
-    <button type="button" data-original hidden>See the finished photograph ↗</button></div>
-    ${view('table','Virtual staging &nbsp; / &nbsp; A breakfast spot beside the kitchen',51)}</div>
+    <div class="pk-finale"><div><p class="pk-tag">Kitchen &nbsp; / &nbsp; Breakfast nook</p><h2>A table <em>for two.</em></h2><p>A small round table fits just beyond the counter, where daylight falls through the kitchen window.</p>
+    <button type="button" data-original hidden>See the full kitchen ↗</button></div>
+    ${view('table','A breakfast spot beside the kitchen window',51)}</div>
    </section>
    <div class="pk-end">${video('Replay the film')}<a href="#project-title">Back to top ↑</a></div>
   </div>

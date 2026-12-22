@@ -1068,8 +1068,8 @@
     {
       "id": "pk-rest",
       "view": "rest",
-      "chapter": "Virtual staging · Bedroom",
-      "alt": "Virtually staged bedroom with ivory bedding, an olive throw and a bedside lamp.",
+      "chapter": "Room details · Bedroom",
+      "alt": "Ivory bedding, an olive throw and a lamp on the bedside table.",
       "caption": "Pickering, Ontario",
       "state": "cleared",
       "desktop": [
@@ -1149,8 +1149,8 @@
     {
       "id": "pk-linen",
       "view": "linen",
-      "chapter": "Virtual staging · Vanity",
-      "alt": "Virtual staging adds folded towels, a basket and a vase to the finished vanity.",
+      "chapter": "Room details · Vanity",
+      "alt": "Folded towels, a basket and a vase sit on the pale vanity.",
       "caption": "Pickering, Ontario",
       "state": "cleared",
       "desktop": [
@@ -1190,8 +1190,8 @@
     {
       "id": "pk-table",
       "view": "table",
-      "chapter": "Virtual staging · Kitchen",
-      "alt": "Virtual staging adds a small breakfast table, chairs, kitchen accessories and a woven runner.",
+      "chapter": "Room details · Kitchen",
+      "alt": "A small breakfast table and chairs sit beside the kitchen counter and woven runner.",
       "caption": "Pickering, Ontario",
       "state": "cleared",
       "desktop": [

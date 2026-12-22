@@ -94,7 +94,7 @@ function model(plate) {
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m12 1 10 5.5v11L12 23 2 17.5v-11ZM2 6.5 12 12l10-5.5M12 12v11"/></svg>
         <span>Explore in 3D</span>
       </button>
-      <p class="cv-medium">Staged rendering</p>
+      <p class="cv-medium">Dining room</p>
     </div>
   </section>`;
 }

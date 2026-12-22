@@ -45,7 +45,7 @@
   for(const study of all('.pk-compare')){
     const input=$('input',study),update=()=>{
       study.style.setProperty('--split',input.value+'%');
-      input.setAttribute('aria-valuetext',input.value+'% finished photograph, '+(100-input.value)+'% virtual staging')
+      input.setAttribute('aria-valuetext',input.value+'% without linens, '+(100-input.value)+'% with linens')
     };
     input.oninput=update;update();study.classList.add('pk-ready');
     for(const n of all('input,.pk-divider,.pk-labels',study))n.hidden=false;
