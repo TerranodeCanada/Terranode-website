@@ -244,7 +244,6 @@
 }
 @media(max-height:503px) and (min-aspect-ratio:6/5) {
  :root:has(.home){--top:3.55rem}
- .home .bar .logo{width:9.25rem}
  .home .hero,.home .hero.copy-left{padding:3.9rem var(--g) 4.35rem;min-height:max(20rem,100svh);justify-content:center}
  .home .hero-base{bottom:.38rem;padding-top:.22rem}
  .home .hero-base .location a{font-size:.8rem}

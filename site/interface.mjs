@@ -19,8 +19,8 @@ const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-di
   <svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
 </span></button>`;
 const versions = {
-  'rooms.css':11, 'rooms.js':19, 'becoming.css':22, 'becoming.js':16,
-  'light-panel.css':2, 'light-panel.js':3, 'services.css':5, 'jabbar.css':5,
+  'rooms.css':12, 'rooms.js':19, 'becoming.css':23, 'becoming.js':16,
+  'light-panel.css':2, 'light-panel.js':3, 'services.css':6, 'jabbar.css':5,
   'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':6
 };
 
@@ -105,7 +105,7 @@ export function applyInterface(page) {
       (tag, attr, file) => assets[file] ? `${attr}="${file}?v=${assets[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=14"><script defer src="precision.js?v=22"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=15"><script defer src="precision.js?v=22"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace(/(<header class="mast"><div class="bar">).*?(?=<nav )/s, '$1' + logo + '\n')
     .replace(/<div class="themes"[^>]*>.*?<\/div>|<button class="wall-switch".*?<\/button>/s, wallSwitch)

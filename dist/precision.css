@@ -73,7 +73,6 @@ details[open] > summary::after, .build-steps button[aria-pressed=true]::after { 
     content:""; position:absolute; inset:0; pointer-events:none;
     background:url(assets/terranode-incision.svg) center/100% 100% no-repeat;
   }
-  .home-link img { mask-image:linear-gradient(#000e 61%,#000 64%) }
   .home-link .logo-horizontal { mix-blend-mode:multiply }
   .home-link .logo-reverse { filter:sepia(.24) }
   [data-theme=dark] .home-link .logo-reverse { filter:sepia(.07) }
@@ -126,9 +125,6 @@ details[open] > summary::after, .build-steps button[aria-pressed=true]::after { 
 }
 @media (pointer:coarse) {
   .mast .node-switch { --target:32px; height:40px }
-}
-@media (max-width:500px) and (orientation:portrait) {
-  .mast .bar .logo { width:min(42vw,12rem) }
 }
 @media (prefers-reduced-motion:no-preference) {
   .node-switch::after { transition:scale .18s,box-shadow .2s }
@@ -210,7 +206,7 @@ details[open] > summary::after, .build-steps button[aria-pressed=true]::after { 
   :root[data-light-from]::view-transition-old(root) { animation:none; display:none }
 }
 
-.mast .utilities { gap:clamp(.4rem,1.1vw,1.4rem) }
+.mast .utilities { flex-shrink:0; gap:clamp(.4rem,1.1vw,1.4rem) }
 .sound-key {
   width:clamp(2.2rem,2.7vw,2.8rem);
   height:clamp(2.2rem,2.7vw,2.8rem);
@@ -223,12 +219,10 @@ details[open] > summary::after, .build-steps button[aria-pressed=true]::after { 
 @media (max-width:1100px) { .mast .bar { gap:1vw } .mast .ask { padding-inline:.85em } }
 @media (max-width:940px) { .mast .utilities { gap:1.7vw } .sound-key { width:2.45rem;height:2.45rem } }
 @media (max-width:390px) {
-  .mast .bar .logo { width:38vw }
   .sound-key { width:2.12rem; height:2.12rem }
   .mast .utilities { gap:1vw }
   .mast .menu { width:2.38rem }
 }
-@media (max-width:342px) { .mast .bar .logo { width:34vw } }
 :where(.mast,.hero,.invite,.study,.enquiry,.archive,.viewer) :focus-visible,
 body :where(a,button,input,textarea,select,summary,[tabindex="0"]):focus-visible {
   outline:2px solid currentColor; outline-offset:4px;
@@ -569,7 +563,7 @@ body .invite#begin {
 }
 [data-theme=dark] #begin .riverbank { mix-blend-mode:screen; filter:saturate(.76) }
 #begin .maker {
-  position:absolute; bottom:1.48vw; width:72%; aspect-ratio:562.888/67.5;
+  position:absolute; bottom:1.36vw; width:84%; aspect-ratio:562.888/67.5;
   container-type:inline-size;
   --mark-ink:var(--pine,#26352f);
   color:var(--mark-ink);
@@ -618,7 +612,7 @@ body .invite#begin {
 .maker .stamp:focus-visible { outline:2px solid var(--key-accent); outline-offset:2px }
 .maker .stamp:active::after { scale:.8 }
 @media (max-width:760px) {
-  #begin .maker { width:86%; bottom:2.36vw }
+  #begin .maker { width:91%; bottom:2.36vw }
   .shoreline .etching .beaver { left:12.5%; width:23%; top:80% }
 }
 @media (hover:hover) and (pointer:fine) {
@@ -666,7 +660,7 @@ body .invite#begin {
   .contact-console { --diameter:min(5.8vw,10.5rem) }
   .invite#begin .label { margin-bottom:.8vw }
   .console-rail { margin-top:.95vw }
-  #begin .maker { width:68%; bottom:1.15vw }
+  #begin .maker { width:81%; bottom:1.15vw }
 }
 
 /* Inset fields and discrete control groups keep the edit state legible. */

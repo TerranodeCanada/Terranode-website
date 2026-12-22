@@ -160,7 +160,6 @@
   .service-stories .line-body :is(.text-link,.place-link),.service-detail main :is(.solid,.text-link) {max-width:100%}
   :is(.services,.service-detail) :is(.footmain,.footline) {overflow-wrap:anywhere}
   :is(.services,.service-detail) .footmain .logo {max-width:100%}
-  :is(.services,.service-detail) .bar .logo {max-width:43vw}
   :is(.services,.service-detail) .utilities {gap:min(2vw,10px)}
   :is(.services,.service-detail) .menu {width:clamp(40px,12vw,44px);height:44px}
   :is(.services,.service-detail) #main-nav a:not(.menu-ask) {white-space:normal}
