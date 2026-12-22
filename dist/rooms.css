@@ -51,13 +51,13 @@ small{display:block;color:var(--quiet)}
 .logo img{width:100%}
 .logo-reverse,.overlay .mast:not(.scrolled):not(.open) .logo-horizontal,footer .logo-horizontal,[data-theme=dark] .logo-horizontal{display:none}
 .overlay .mast:not(.scrolled):not(.open) .logo-reverse,footer .logo-reverse,[data-theme=dark] .logo-reverse{display:block}
-#main-nav,.utilities,.themes,.tools,.filters,.view,.view button,.switch,.hero-base,.location a,.slide-nav,.counter,.split-title,.footline{display:flex;align-items:center}
+#main-nav,.utilities,.tools,.filters,.view,.view button,.switch,.hero-base,.location a,.slide-nav,.counter,.split-title,.footline{display:flex;align-items:center}
 #main-nav{gap:clamp(.875rem,2.35vw,3.75rem);font-size:var(--small)}
 #main-nav a:not(.menu-ask){padding:.55em 0;position:relative;white-space:nowrap}
 #main-nav a:not(.menu-ask):after,.location a:after,.footmain a:not(.logo):after,.footline a:after,.system:after{content:"";position:absolute;bottom:.26em;left:0;width:100%;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
 #main-nav a[aria-current]:after,#main-nav a:hover:after,.location a:hover:after,.footmain a:hover:after,.footline a:hover:after,.system:hover:after{transform:scaleX(1)}
 .utilities{gap:1.65vw}
-.themes button,.menu{width:2.5rem;height:2.75rem;display:grid;place-items:center;position:relative}
+.menu{width:2.5rem;height:2.75rem;display:grid;place-items:center;position:relative}
 .ask{background:transparent;border:1px solid color-mix(in srgb,currentColor 70%,transparent);color:inherit;padding:.94em 1.5em;min-height:2.85rem}
 .menu,.menu-ask{display:none}
 .overlay .mast{position:fixed}
@@ -308,10 +308,10 @@ input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:var(--ink);flex-shr
  .team-access{margin-top:1rem}
 }
 .nojs{display:none}
-html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .themes,html:not(.js) .tools,html:not(.js) .system{display:none}
+html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .wall-switch,html:not(.js) .node-switch,html:not(.js) .tools,html:not(.js) .system{display:none}
 @media(max-width:1080px){
  .bar{margin-inline:3vw}.logo{width:9.8rem}#main-nav{gap:1.55vw}
- .utilities{gap:1vw}.ask{padding-inline:1rem}.themes button{width:2.35rem}
+ .utilities{gap:1vw}.ask{padding-inline:1rem}
  .hero{min-height:max(40rem,100svh)}
  .opener h1{font-size:8.3vw}
  .opener .label{letter-spacing:.1em}
@@ -337,7 +337,7 @@ html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .themes,html:not(.j
  .menu span{height:1px;width:26px;background:currentColor;transition:transform .3s}
  .open .menu span:first-child{transform:translateY(4px) rotate(45deg)}
  .open .menu span:last-child{transform:translateY(-4px) rotate(-45deg)}
- .utilities{gap:1.8vw}.themes button{width:2.65rem}
+ .utilities{gap:1.8vw}
  html:not(.js) .mast{background:var(--finish);color:var(--ink);position:relative;height:auto}
  html:not(.js) .bar{display:block;padding-block:1rem}
  html:not(.js) #main-nav{flex-wrap:wrap;gap:1rem}
@@ -367,7 +367,6 @@ html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .themes,html:not(.j
  :root{--g:5.65vw;--gap:4.4rem;--top:4.5rem}
  .bar .logo{width:clamp(8.75rem,39vw,12rem);margin-left:-1.3vw}
  .ask{display:none}.utilities{gap:.6rem}
- .themes button{width:2.52rem}
  .hero{min-height:max(35rem,100svh);padding:calc(var(--top) + 3rem) var(--g) clamp(7.5rem,16.5svh,13rem);justify-content:flex-end}
  .hero .opener{margin-top:0}
  .opener h1{font-size:clamp(2.5rem,11.9vw,5rem);line-height:.99;letter-spacing:-.05em}
@@ -471,7 +470,6 @@ html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .themes,html:not(.j
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
-.overlay .mast:not(.scrolled):not(.open) .themes{background:#0c140f70;border-radius:2rem;padding-inline:.18rem}
 .overlay .mast:not(.scrolled):not(.open) .bar{text-shadow:0 1px 5px #0006}
 .overlay .project-hero a.frame{background:#161d19}
 .opener h1{text-shadow:0 2px 22px #0002}

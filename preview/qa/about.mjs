@@ -107,9 +107,9 @@ try {
   assert.ok(await phone.locator('.service-context').isHidden());
   await desktop.goto(about+'#manjil-name');
   await desktop.locator('.manjil[open] .biography').waitFor({state:'visible'});
-  await desktop.locator('[data-theme-set=light]').click();
+  await desktop.locator('.node-switch').click();
   assert.equal(await desktop.locator('html').getAttribute('data-theme'),'light');
-  await desktop.locator('[data-theme-set=dark]').click();
+  await desktop.locator('.wall-switch').click();
   assert.equal(await desktop.locator('html').getAttribute('data-theme'),'dark');
   const plain=await createPage(390,844,{javaScriptEnabled:false});
   await plain.goto(about);

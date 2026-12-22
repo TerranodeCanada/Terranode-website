@@ -28,11 +28,13 @@ async function review(options, test) {
 }
 async function state(page,theme,choice=theme) {
   await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme,{timeout:3000});
-  assert.equal(await page.locator(`[data-theme-set="${theme}"]`).getAttribute('aria-pressed'),'true');
+  for(const selector of ['.node-switch','.wall-switch']) {
+    assert.equal(await page.locator(selector).getAttribute('aria-checked'),String(theme==='dark'));
+  }
   assert.equal(await page.locator('.system').getAttribute('aria-pressed'),String(choice==='system'));
   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),theme);
 }
-const choose=(p,mode)=>p.locator(mode==='system'?'.system':`[data-theme-set="${mode}"]`).press('Enter');
+const flip=p=>p.locator('.wall-switch').press('Enter');
 const go=(p,path='')=>p.goto(new URL(path,base).href);
 const capture=(p,name)=>p.screenshot({path:join(output,name+'.png')});
 
@@ -42,21 +44,26 @@ try {
     await state(page,'dark','system');
     await page.emulateMedia({colorScheme:'light'});
     await state(page,'light','system');
-    await choose(page,'dark');
+    await flip(page);
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),'dark');
     await page.reload();
     await state(page,'dark');
     await go(page,'start.html');
     await state(page,'dark');
     await page.emulateMedia({colorScheme:'dark'});
-    await choose(page,'light');
+    await page.locator('.node-switch').click();
+    await state(page,'light');
+    assert.equal(new URL(page.url()).pathname,'/start.html');
+    assert.equal(await page.locator('html').getAttribute('data-light-from'),null);
+    await page.locator('.mast .home-link').click();
+    await page.locator('body.home').waitFor();
     await state(page,'light');
     const other=await ctx.newPage();
     await go(other,'atithi');
     await state(other,'light');
-    await choose(page,'dark');
+    await flip(page);
     await state(other,'dark');
-    await choose(page,'system');
+    await page.locator('.system').press('Enter');
     await state(page,'dark','system');
     await page.emulateMedia({colorScheme:'light'});
     await state(page,'light','system');
@@ -94,9 +101,9 @@ try {
     },{key,mode});
     await go(page);
     await state(page,'dark','system');
-    await choose(page,'light');
+    await flip(page);
     await state(page,'light');
-    await choose(page,'system');
+    await page.locator('.system').press('Enter');
     await state(page,'dark','system');
   });
   console.log('PASS invalid and unavailable preference storage');
@@ -109,7 +116,7 @@ try {
     await review({colorScheme:theme,javaScriptEnabled:false},async page=>{
       await go(page);
       assert.equal(await page.locator('.mast .logo img:visible').count(),1);
-      assert.equal(await page.locator('[data-theme-set]:visible,.sound-key:visible').count(),0);
+      assert.equal(await page.locator('.node-switch:visible,.wall-switch:visible,.sound-key:visible').count(),0);
       assert.ok(await page.locator('#selected .card img:visible').count());
       assert.equal(await page.locator('.counter-poster:visible').count(),1);
     });
@@ -127,16 +134,16 @@ try {
           assert(await page.locator('.enquiry .error').count());
         }
         if(file==='atithi.html'){
-          await page.locator('a[data-large]').first().click();
+          await page.locator('a[data-open="0"]:visible').first().click();
           await page.locator('dialog.viewer[open]').waitFor();
           await page.keyboard.press('Escape');
-          assert(await page.evaluate(()=>document.activeElement.matches('a[data-large]')));
+          assert(await page.evaluate(()=>document.activeElement.matches('a[data-open="0"]')));
         }
         if(['start.html','atithi.html','index.html'].includes(file)) await capture(page,`${file}-${theme}-${width}`);
       }
       await go(page);
-      await choose(page,'light');
-      assert(await page.locator('[data-theme-set=light]').evaluate(el=>el.matches(':focus-visible')));
+      await flip(page);
+      assert(await page.locator('.wall-switch').evaluate(el=>el.matches(':focus-visible')));
       await capture(page,`focus-${theme}-${width}`);
       console.log('PASS',width,theme,'logo, forms, focus, gallery and layout');
     });

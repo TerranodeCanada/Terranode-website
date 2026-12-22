@@ -172,7 +172,7 @@
       : hit.matches('.sound-key') ? 'wide'
       : hit.matches('a[href]') ? 'link'
       : hit.matches('.solid,.action,.ask') ? 'wide'
-      : hit.matches('[data-theme-set],[data-pair],[data-filter],[data-view],input,select') ? 'light' : 'normal';
+      : hit.matches('.wall-switch,.node-switch,[data-pair],[data-filter],[data-view],input,select') ? 'light' : 'normal';
     // Pick any stroke except the one we just heard.
     previous=previous<0 ? 0 : (previous+1+Math.floor(Math.random()*(strokes.length-1)))%strokes.length;
     const note=play(kind,previous);

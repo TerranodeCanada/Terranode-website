@@ -41,9 +41,37 @@
     if(choice){theme=choice;try{localStorage.setItem(themeKey,choice)}catch{}}
     let mode=theme==='system'?(prefers.matches?'dark':'light'):theme;
     root.dataset.theme=mode;
-    all('[data-theme-set]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.themeSet===mode));
+    all('.wall-switch,.node-switch').forEach(button=>{
+      button.setAttribute('aria-checked',mode==='dark');
+      button.title=mode==='dark'?'Switch to day':'Switch to night';
+    });
     $('.system')?.setAttribute('aria-pressed',theme==='system');
     const tag=$('[name=theme-color]');if(tag)tag.content=mode==='dark'?'#26352f':'#d8c8b5';
+  }
+  // Reveal the new surface from the switch that was pressed. Never leave a
+  // still image over the page when someone starts scrolling or taps again.
+  let shift;
+  function switchLight(event){
+    const next=root.dataset.theme==='dark'?'light':'dark';
+    if(!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches){
+      appearance(next);
+      return;
+    }
+    root.dataset.lightFrom=event.currentTarget.matches('.node-switch')?'left':'right';
+    const transition=shift=document.startViewTransition(()=>appearance(next));
+    // Skipping before capture rejects ready, but still applies the choice.
+    transition.ready.catch(()=>{});
+    const stop=()=>transition.skipTransition();
+    const events=['scroll','pointerdown','keydown','resize','pagehide'];
+    events.forEach(type=>window.addEventListener(type,stop,{passive:true}));
+    function cleanup(){
+      events.forEach(type=>window.removeEventListener(type,stop));
+      if(shift===transition){
+        delete root.dataset.lightFrom;
+        shift=null;
+      }
+    }
+    transition.finished.then(cleanup,cleanup);
   }
   prefers.addEventListener?.('change',()=>appearance());
   window.addEventListener('storage', event=>{
@@ -373,7 +401,7 @@
     const {searchParams:params,hash}=new URL(path,'https://terranode.ca/');
     const button=$('.menu');
     button.onclick=()=>menu(button.getAttribute('aria-expanded')!=='true');
-    all('[data-theme-set]').forEach(b=>b.onclick=()=>appearance(b.dataset.themeSet));
+    all('.wall-switch,.node-switch').forEach(b=>b.onclick=switchLight);
     $('.system').onclick=()=>appearance('system');
     appearance();setPosition();serviceMenu();home(params);viewer();enquiry(params);
     const id=document.body.dataset.page;
@@ -416,9 +444,16 @@
       if(url)location.replace(url);
     }
   }
+  // The project-to-project photo transition has no counterpart on Home.
+  const story=$('style[data-jv-transition],style[data-node-transition]');
+  if(story) $('.home-link').addEventListener('click',event=>{
+    if(!event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
+      story.media='not all';
+  });
   enhance(location.href);
   window.addEventListener('pageshow',e=>{
     if(e.persisted){
+      if(story)story.media='';
       theme=savedTheme(theme);
       appearance();
     }
