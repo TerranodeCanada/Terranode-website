@@ -101,6 +101,18 @@ import { studies } from './counter-studies.js?v=2';
     measure = true;
     requestPaint();
   }
+  function prime() {
+    if (moving || entrance || !info || !eligible() || sequence.classList.contains('primed')) return;
+    const top = scrollY + sequence.getBoundingClientRect().top;
+    if (scrollY > top + innerHeight*.2) return;
+    // Reserve the sticky scroll distance before the asynchronous WebGL entry
+    // is ready. The first wheel or touch gesture must not land below it.
+    sequence.style.setProperty('--travel',Math.round(hero.offsetHeight*2.42)+'px');
+    sequence.classList.add('primed');
+  }
+  function unprime() {
+    sequence.classList.remove('primed');
+  }
   function stop() {
     pendingTour = null;
     if (!play) return;
@@ -133,6 +145,7 @@ import { studies } from './counter-studies.js?v=2';
     const next = below && sequence.nextElementSibling;
     const anchor = next && next.getBoundingClientRect().top;
     moving = active;
+    if (active) unprime();
     sequence.classList.toggle('moving',active);
     mast.classList.toggle('touring',active);
     if (!active) {
@@ -151,8 +164,10 @@ import { studies } from './counter-studies.js?v=2';
     // A slow connection or a restored page must never push content away
     // from somebody already reading the lower half of the site.
     const wasMoving = moving;
+    const wasPrimed = sequence.classList.contains('primed');
     const nearTop = scrollY <= origin + innerHeight*.2;
-    setMoving(!!entrance && eligible() && (moving || nearTop));
+    setMoving(!!entrance && eligible() && (moving || nearTop || wasPrimed));
+    if (!eligible()) unprime();
     if (!moving) return;
     height = hero.offsetHeight;
     width = hero.offsetWidth;
@@ -169,7 +184,9 @@ import { studies } from './counter-studies.js?v=2';
     // Browser chrome and a newly mounted counter can trigger layout mid-swipe.
     // Re-measuring must not skip the remaining movement of the camera.
     if (!wasMoving) {
-      resetFollow(clamp((scrollY-origin)/distance));
+      // Catch up through the opening frames when the visitor scrolled while
+      // the entrance was loading, instead of appearing halfway through it.
+      resetFollow(wasPrimed ? 0 : clamp((scrollY-origin)/distance));
       if(player)return;
       // During an early scroll the photograph and WebGL plate crossfade
       // while the opening zoom is still running. Share its original clock.
@@ -355,11 +372,18 @@ import { studies } from './counter-studies.js?v=2';
   addEventListener('hashchange',()=>{ if (location.hash==='#detail') jumpToDetail(); });
   for (const event of ['wheel','pointerdown','touchstart','keydown']) {
     addEventListener(event,e=>{
+      if (event==='wheel' && e.deltaY>0) prime();
+      if (event==='keydown' && ['ArrowDown','PageDown',' ','Spacebar'].includes(e.key) &&
+          !e.altKey && !e.ctrlKey && !e.metaKey &&
+          !e.target.closest?.('input,textarea,select,[contenteditable]')) prime();
       if(event!=='wheel' && e.target.closest?.('.film-play') &&
          (event!=='keydown'||e.key===' '||e.key==='Enter'))return;
       stop();
     },{passive:true});
   }
+  let touchY;
+  addEventListener('touchstart',e=>{touchY=e.touches[0]?.clientY;},{passive:true});
+  addEventListener('touchmove',e=>{if (touchY-e.touches[0]?.clientY>8) prime();},{passive:true});
   addEventListener('scroll',()=>{pendingTour=null;requestPaint();},{passive:true});
   addEventListener('resize',()=>{ remeasure(); prepareEntrance(); });
   addEventListener('pageshow',remeasure);
@@ -370,6 +394,7 @@ import { studies } from './counter-studies.js?v=2';
     if (!info) return;
     session.abort();
     if(player){player=null;retireEntrance();}
+    else if (sequence.classList.contains('primed')) retireEntrance();
     counter = null;
     still.hidden = false;
     link.lastChild.nodeValue = 'View detail';
@@ -377,9 +402,11 @@ import { studies } from './counter-studies.js?v=2';
   }
   function retireEntrance() {
     const wasInside = moving && value>.1 && scrollY<=origin+distance;
+    const wasPrimed = sequence.classList.contains('primed');
     entryTask = entrance = null;
+    unprime();
     setMoving(false);
-    if (wasInside) jumpToDetail();
+    if (wasInside || (wasPrimed && scrollY>origin+innerHeight*.2)) jumpToDetail();
     remeasure();
   }
   async function prepareEntrance() {
@@ -439,6 +466,7 @@ import { studies } from './counter-studies.js?v=2';
   }
   function select(image) {
     stop();
+    unprime();
     session?.abort();
     session = new AbortController();
     const {signal} = session;

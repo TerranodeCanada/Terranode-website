@@ -287,8 +287,10 @@
 @media screen and (prefers-reduced-motion:no-preference){
  /* The counter stays in normal flow. Its height lets the end of the
     sticky scene hand off to the next project even on a short screen. */
- .home .sequence.moving:after{content:"";display:block;height:var(--travel)}
- .home .moving .walk-stage{position:sticky;top:0;isolation:isolate;overflow:clip}
+ .home .sequence:is(.moving,.primed):after{content:"";display:block;height:var(--travel)}
+ .home .sequence:is(.moving,.primed) .walk-stage{position:sticky;top:0;isolation:isolate;overflow:clip}
+ .home .sequence.primed .hero{position:absolute;inset:0;width:100%;height:100svh;min-height:0;z-index:3}
+ .home .sequence.primed .study{min-height:100svh}
  .home .sequence.moving .hero,.home .moving .entrance{position:absolute;inset:0;width:100%;height:100svh;min-height:0}
  .home .moving .entrance{display:block;z-index:2;pointer-events:none}
  .home .moving .entrance[hidden]{display:none}
