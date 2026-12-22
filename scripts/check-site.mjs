@@ -462,6 +462,19 @@ for (const page of projectPages) {
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
 
+  if (record.storyLayout === 'houseWalk') {
+    const key=site.match(/<article class="nw" data-walk="([mt])"/)?.[1];
+    assert.equal(key,record.slug==='oshawa-residential-study'?'m':'t');
+    const walk=site.slice(site.indexOf('<article class="nw"'),site.indexOf('</article>',site.indexOf('<article class="nw"')));
+    assert.deepEqual([...walk.matchAll(/data-shot="([^"]+)"/g)].map(m=>m[1]),photoList(record).map(p=>p.id));
+    assert.equal((walk.match(/class="nw-phase"/g)||[]).length,4);
+    assert.equal((walk.match(/data-layer="/g)||[]).length,3);
+    for(const name of ['house-walk.js','node-study.js','house-walk.css'])assert.ok(existsSync(resolve(dist,name)));
+    for(let i=0;i<=12;i++)assert.ok(existsSync(resolve(dist,'assets/stories/study-'+key+'-'+i+'.webp')),page+' backup frame '+i);
+    if(key==='m')assert.ok(walk.includes('Furnishing study'));
+    else assert.match(walk,/data-view="plaster"[\s\S]*?data-view="suite"/);
+  }
+
   if (record.storyLayout === 'brampton') {
     assert.equal(record.slug,'jay-bhavani-brampton');
     assert.equal(cover(record).id,'br-dining');

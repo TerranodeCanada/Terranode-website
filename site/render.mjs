@@ -11,6 +11,7 @@ import { windsorStory } from './windsor.mjs';
 import { serviceAssignments, renderServicePages } from './service-pages.mjs';
 import { markhamStory } from './markham.mjs';
 import { jimmyStory } from './jimmy.mjs';
+import { houseWalk } from './house-walk.mjs';
 import { pickeringStory } from './pickering.mjs';
 import { royalStory, royalHeroSizes } from './royal-rouge.mjs';
 import { forPhotos } from './restaurant-stories.mjs';
@@ -40,8 +41,10 @@ function readPublicEdition() {
   if (!existsSync(editionFile)) return catalogSeed;
   const additional = JSON.parse(readFileSync(new URL('restaurant-photos.json',import.meta.url),'utf8'));
   const projects = JSON.parse(readFileSync(editionFile, 'utf8'));
-  const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi', 'jay-hamilton', 'brampton'].map(name =>
+  const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi', 'jay-hamilton', 'brampton', 'maine', 'turnstone'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
+  // Turnstone has no Studio record yet. Let Studio take over placement when it does.
+  if (!projects.some(p => p.slug === 'turnstone-node')) projects.push(stories.find(p => p.slug === 'turnstone-node'));
   return projects.map(project => {
     if (project.slug === 'residential-addition-and-basement' && !project.storyLayout) return bluegrassEdition(project);
     if (project.slug === 'ande-ka-funda-mississauga' && !project.storyLayout) return andeEdition(project);
@@ -222,7 +225,8 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
   const art = picture ? image(picture, {sizes:artworkSizes, priority, wait:alternate,classes:alternate?'photo pf-album':'photo'}) : `<p class="card-summary">${escape(project.narrative)}</p>`;
   const views = photoList(project);
   const count = views.length;
-  const media = project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
+  const media = project.storyLayout === 'houseWalk' ? count + ' views · 3D build' :
+    project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
     project.storyLayout === 'royalRouge' ? featureMedia(views,'2 studies in 3D') :
     ['chicknville','jayWindsor','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
     project.storyLayout === 'markham' ? count + ' views · Film · 2 studies in 3D' :
@@ -322,6 +326,7 @@ function chapterGallery(project, services) {
   const photos = photoList(project);
   if (project.storyLayout === 'boston') return bostonStory(project, photos, { image, escape });
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'houseWalk') return houseWalk(project, photos, {image, escape}) + scope;
   if (project.storyLayout === 'bluegrass') return bluegrassStory(project, photos, { image, escape }) + scope;
   if (project.storyLayout === 'ande') return andeStory(project, photos, { image, escape }) + scope;
   if (project.storyLayout === 'brampton') return bramptonStory(project, photos, { image, escape, glyph }) + scope;
@@ -477,6 +482,7 @@ function projectMetadata(html, project, templateSlug) {
     else if (project.storyLayout === 'boston') html = preload(html, ordered[0], bostonHeroSizes);
     else if (project.storyLayout === 'spiceBar') html = preload(html, ordered[0], spiceHeroSizes);
     else if (project.storyLayout === 'rajuEtobicoke') html = preload(html, ordered[0], rajuHeroSizes);
+    else if (project.storyLayout === 'houseWalk') html = preload(html,ordered[0],'max(100vw,140svh)');
     else if (project.storyLayout === 'royalRouge') html = preload(html,ordered[0],royalHeroSizes);
     else if (['jayWindsor','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
     else if (project.storyLayout === 'chicknville') html = preload(html,ordered[2],'(max-width:700px) 100vw, 60vw');
@@ -668,6 +674,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- ande-assets -->[\s\S]*?<!-- \/ande-assets -->/g, '')
       .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '')
       .replace(/<!-- jimmy-assets -->[\s\S]*?<!-- \/jimmy-assets -->/g, '')
+      .replace(/<!-- walk-assets -->[\s\S]*?<!-- \/walk-assets -->/g, '')
       .replace(/<!-- pickering-assets -->[\s\S]*?<!-- \/pickering-assets -->/g, '')
       .replace(/<!-- royal-assets -->[\s\S]*?<!-- \/royal-assets -->/g, '')
       .replace(/<!-- jay-assets -->[\s\S]*?<!-- \/jay-assets -->/g, '')
@@ -726,6 +733,9 @@ export function renderCatalog(projects, dir = siteRoot) {
       html = html.replace('</head>', assets + '</head>');
     }
     if (project.storyLayout === 'jimmy') html = html.replace('</head>', '<!-- jimmy-assets --><link rel="stylesheet" href="jimmy.css?v=1"><script defer src="jimmy.js?v=1"></script><!-- /jimmy-assets --></head>');
+    if (project.storyLayout === 'houseWalk') {
+      html = html.replace('</head>', '<!-- walk-assets --><link rel="stylesheet" href="house-walk.css?v=1"><script type="module" src="house-walk.js?v=1"></script><!-- /walk-assets --></head>');
+    }
     if (project.storyLayout === 'pickering') {
       if (project.slug !== 'pickering-basement') throw new Error('The basement study belongs to Pickering.');
       html = html.replace('</head>', '<!-- pickering-assets --><link rel="stylesheet" href="pickering.css?v=1"><script defer src="pickering.js?v=2"></script><!-- /pickering-assets --></head>');
