@@ -1,5 +1,5 @@
 import { bluegrassEdition, bluegrassHeroSizes, bluegrassStory } from './bluegrass.mjs';
-import { galleryPhoto, displayTitle, folioIcon, storyPairs, opening as projectOpening, views as viewChoices, folioSize } from './collection.mjs';
+import { galleryPhoto, displayTitle, folioIcon, storyPairs, opening as projectOpening, views as viewChoices, folioSize, catalogTools } from './collection.mjs';
 import { andeEdition, andeHeroSizes, andeStory } from './ande-ka-funda.mjs';
 import { applyInterface } from './interface.mjs';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
@@ -580,7 +580,7 @@ function workControls(projects, services) {
   const select = (id,name,options) => `<label for="archive-${id}"><span class="sr">${name}</span><select id="archive-${id}"><option value="">All ${name.toLowerCase()}s</option>${options.map(([value,label])=>`<option value="${escape(value)}">${escape(label)}</option>`).join('')}</select></label>`;
   const locations = [...new Set(projects.map(p=>p.location).filter(Boolean))].sort();
   const scopes = new Map(projects.flatMap(p=>(services.get(p.slug)||[]).map(s=>[s.id,s.name])));
-  return `<div class="archive-controls"><div class="tools"><div class="filters" role="group" aria-label="Filter projects">${categoryButtons}</div>
+  return `${catalogTools(projects.length)}<div class="archive-controls"><div class="tools"><div class="filters" role="group" aria-label="Filter projects">${categoryButtons}</div>
     ${viewChoices()}</div>
     <div class="archive-fields" id="pf-more" hidden>${locations.length>1 ? select('location','Location',locations.map(name=>[name,name])) : ''}${scopes.size>1 ? select('service','Service',[...scopes].sort((a,b)=>a[1].localeCompare(b[1]))) : ''}<button type="button" data-reset-filters hidden>Clear filters</button></div></div>
     <div id="result-count" class="tally sr" role="status">${projects.length} ${projects.length===1?'project':'projects'}</div><div id="archive-empty" hidden><p>No projects match this selection.</p><button type="button" class="text-link" data-reset-filters>Show all projects</button></div>`;
@@ -632,12 +632,16 @@ export function renderCatalog(projects, dir = siteRoot) {
     ...p, collectionTitle: p.title, title: p.archiveTitle || p.title, reference: p.archiveTitle || p.reference,
     location: p.archiveLocation || p.location
   }));
-  const pairs=storyPairs(listings);
+  const pairs=storyPairs(listings).map(frame=>{
+    const p=frame.project;
+    return {...frame,match:forPhotos(p,photoList(p))?.id || cityFor[p.storyLayout] || 'subway'};
+  });
   const entry=projectOpening(pairs,listings.length,{image,escape,projectUrl});
   let work = withStyles(section(read('projects.html'),'work-reel',entry + (listings.length ? workReel(listings) : '')));
   work = work.replace(/<!-- portfolio-controls -->[\s\S]*?<!-- \/portfolio-controls -->/,()=> '<!-- portfolio-controls -->\n'+workControls(listings,services)+'\n<!-- /portfolio-controls -->');
   work = section(work,'work-grid',workGrid(listings,services));
   work=work.replace('class="portfolio overlay"','class="portfolio"').replace(/<link rel="preload" as="image"[^>]+>/g,'');
+  work=work.replace(/(<div class="pf-end"><a href=")[^"]+">[^<]+/,(_,start)=>start+(pairs.length?'#nodes">Back to Restaurant Nodes ':'#work">Back to collection '));
   if(pairs.length)work=preload(work,pairs[0].image,folioSize);
   work=schema(work,page=>{
     page.mainEntity={'@type':'ItemList',itemListElement:listings.map((p,i)=>({'@type':'ListItem',position:i+1,name:p.reference,url:canonical+projectUrl(p)}))};
@@ -709,9 +713,11 @@ export function renderCatalog(projects, dir = siteRoot) {
     if (project.storyLayout === 'boston') {
       html = html.replace('</head>', '<!-- boston-assets --><link rel="stylesheet" href="boston.css?v=2"><script type="module" src="boston.js?v=2"></script><!-- /boston-assets --></head>');
     }
-    if (feature || cityFor[project.storyLayout]) {
+    if (feature || cityFor[project.storyLayout] || project.storyLayout==='subway') {
       // Supply the opt-in before the first paint, even on a cold visit.
       html = html.replace('<title>', '<style data-jv-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><title>');
+    }
+    if (feature || cityFor[project.storyLayout]) {
       const entry = feature ? 'restaurant-story' : 'jv';
       html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=1"><script type="module" src="${entry}.js?v=1"></script><!-- /jv-assets --></head>`);
     }

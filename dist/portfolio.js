@@ -28,12 +28,12 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
   }
   const matches=(p,group,place,service)=>(group==='all' || p.category===group || group==='franchise'&&p.franchise)
     && (!place || p.location===place) && (!service || p.services.includes(service));
-  const back=$('.return');
+  const back=$('.return, main a[href="projects#work"]');
   if(back && visit){
     const from=slug(visit.filter)||'all', view=mode(visit.view);
     const place=locationValue(visit.location), service=slug(visit.service);
     const backPath=archivePath({filter:from,view,slide:visit.slide,location:place,service});
-    for(const a of [back,$('.all-work')].filter(Boolean))a.href=backPath;
+    for(const a of all('.return, .all-work, main a[href="projects#work"]'))a.href=backPath;
     if(from!=='all' || place || service){
       const previous=$('[data-project-direction=previous]'),next=$('[data-project-direction=next]');
       if(!previous || !next)return;
@@ -66,6 +66,12 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
   const screen=$('.reel'), plates=all('.plate'), picks=all('[data-pick]'), cards=all('.work-grid .card');
   const filters=all('[data-filter]'), views=all('[data-view]'), pad=n=>String(n).padStart(2,'0');
   const placeField=$('#archive-location'), serviceField=$('#archive-service');
+  // Keep live search local to this view. Only the existing public facets enter URLs.
+  const search=$('#nd-query');
+  const clean=value=>value.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+  const words=cards.map(c=>clean([c.dataset.key,c.dataset.location,c.dataset.group,
+    c.querySelector('.card-line').textContent,c.querySelector('.card-note').textContent].join(' ')));
+  if(search && typeof visit?.query==='string')search.value=visit.query.slice(0,72);
   const supported=(field,value)=>field && Array.from(field.options).some(o=>o.value===value) ? value : '';
   let filter=filterFor(visit?.filter ?? params.get('filter'),filters.map(b=>b.dataset.filter));
   let view=mode(visit?.view ?? params.get('view'));
@@ -75,7 +81,7 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
   let active=plates.findIndex(el=>el.dataset.key===initial || el.querySelector('a').getAttribute('href')===initial);
   let subset=[];
   if(params.has('slide') && !params.has('view') && !place && !service && filter==='all')view='immersive';
-  const state=(top=0)=>({filter,view,slide:plates[active]?.querySelector('a').getAttribute('href')||'',location:place,service,top});
+  const state=(top=0)=>({filter,view,query:search?.value || '',slide:plates[active]?.querySelector('a').getAttribute('href')||'',location:place,service,top});
   function save(top=0){
     const visit=state(top);
     remember({visit},archivePath(visit));
@@ -134,10 +140,11 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
     views.forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
     grid.classList.toggle('list',view==='list');
     subset=[];
+    const query=clean(search?.value||'').split(' ').filter(Boolean);
     const totals={commercial:0,residential:0};
     cards.forEach((card,i)=>{
       const show=matches({category:card.dataset.group,franchise:card.hasAttribute('data-franchise'),
-        location:card.dataset.location,services:(card.dataset.services||'').split(' ')},filter,place,service);
+        location:card.dataset.location,services:(card.dataset.services||'').split(' ')},filter,place,service) && query.every(word=>words[i].includes(word));
       card.hidden=picks[i].hidden=!show;
       if(show){
         subset.push(i);
@@ -154,12 +161,14 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
     grid.hidden=!screen.hidden;
     document.body.classList.toggle('overlay',!screen.hidden);
     $('#result-count').textContent=subset.length+' '+(subset.length===1?'project':'projects');
-    $('.archive-fields [data-reset-filters]').hidden=filter==='all' && !place && !service;
+    $('.archive-fields [data-reset-filters]').hidden=filter==='all' && !place && !service && !query.length;
     $('.archive-toggle').textContent='Browse '+subset.length+' '+(subset.length===1?'project':'projects');
     all('[data-move]').forEach(button=>button.disabled=subset.length<2);
     if(subset.length)select(active,change);
     else if(change)save();
   }
+  if(visit?.top && initial && view==='gallery')grid.dataset.resume=initial;
+  grid.dataset.catalogReady='';
   render();
   const goSection=destination=>{
     destination.focus({preventScroll:true});
@@ -173,11 +182,12 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
     requestAnimationFrame(()=>requestAnimationFrame(()=>grid.classList.add('refresh')));
     if(wasImmersive)window.scrollTo(0,0);
   }
+  search?.addEventListener('input',()=>render(true));
   group(filters,b=>{filter=b.dataset.filter;updateFilters()});
   placeField?.addEventListener('change',()=>{place=placeField.value;updateFilters()});
   serviceField?.addEventListener('change',()=>{service=serviceField.value;updateFilters()});
   all('[data-reset-filters]').forEach(b=>b.onclick=()=>{
-    filter='all';place='';service='';updateFilters();filters[0].focus({preventScroll:true});
+    filter='all';place='';service='';if(search)search.value='';updateFilters();filters[0].focus({preventScroll:true});
   });
   group(views,b=>{
     view=b.dataset.view;render(true);

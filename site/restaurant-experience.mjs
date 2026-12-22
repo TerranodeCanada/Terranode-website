@@ -50,7 +50,7 @@ export function restaurantExperience(project,photos,{image,escape,scope,rooms,st
     <div class="jv-pass jv-full">${img(finish,restaurantHeroSizes)}</div>
     <div class="jv-wash jv-full"></div>
     <div class="jv-top">
-      <a href="projects">${glyph('back')}<span>Projects</span></a>
+      <a class="return" href="projects">${glyph('back')}<span>Projects</span></a>
       <a href="#gallery">${glyph('grid')}<span>${galleryLabel}</span></a>
     </div>
     <header class="jv-head">

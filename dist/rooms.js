@@ -389,12 +389,12 @@
       remember({visit},next+(params.size?'?'+params:'')+hash);
     }
     if(visit && (project || id==='start')){
-      for(const link of all('.further a,.return,.all-work,.back-project,a[href^="start.html?project="]')){
+      for(const link of all('.further a,.return,.all-work,main a[href="projects#work"],.back-project,a[href^="start.html?project="]')){
         link.addEventListener('click',event=>passVisit(event,visit));
       }
     }
     if(id==='work' || (project && visit)){
-      import('./portfolio.js?v=4').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor,visit,passVisit}))
+      import('./portfolio.js?v=5').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor,visit,passVisit}))
         .catch(error=>{
           console.warn('Using the standard project gallery.',error);
           document.querySelector('.archive-controls')?.setAttribute('hidden','');

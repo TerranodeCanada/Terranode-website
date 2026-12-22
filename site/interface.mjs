@@ -10,7 +10,7 @@ const sound = `<button type="button" class="sound-key" hidden aria-label="Interf
 const versions = {
   'rooms.css':10, 'rooms.js':16, 'becoming.css':21, 'becoming.js':16,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':4, 'jabbar.css':5,
-  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':5
+  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':6
 };
 
 // Words carry the link. Use the lens only for the photographs that open
@@ -87,10 +87,11 @@ export function applyInterface(page) {
   if (page.includes('data-page="index"')) {
     page=page.replace(/<section id="(?:approach|selected|residential)"[\s\S]*?<\/section>/g,deferPhotos);
   }
+  const assets = page.includes('data-page="work"') ? {...versions, 'portfolio.js':5, 'rooms.js':17, 'collection.js':2} : versions;
   return simplifyLinks(page
     .replaceAll('href="controls.svg#','href="controls.svg?v=2#')
     .replace(/(href|src)="([\w-]+\.(?:css|js))\?v=\d+"/g,
-      (tag, attr, file) => versions[file] ? `${attr}="${file}?v=${versions[file]}"` : tag)
+      (tag, attr, file) => assets[file] ? `${attr}="${file}?v=${assets[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
     .replace('</head>', '<link rel="stylesheet" href="precision.css?v=12"><script defer src="precision.js?v=20"></script></head>')

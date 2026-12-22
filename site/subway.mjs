@@ -164,7 +164,7 @@ export function subwayStory(project,photos,{image,escape}){
      <div class="sq-label" aria-hidden="true"><span></span></div>
      <svg class="sq-routes sq-full" aria-hidden="true">${[0,1].map(i=>`<g><path fill="none" stroke="${i?'#ae5a25':'#006444'}" pathLength="1" stroke-dasharray="1" stroke-linecap="round"/><circle r="6" fill="${i?'#ae5a25':'#006444'}" stroke="white" stroke-width="2"/></g>`).join('')}</svg>
     </div>
-    <div class="sq-entrance sq-full">${img('hero',subwayHeroSizes,true)}
+    <div class="sq-entrance sq-full" style="view-transition-name:jv-subway">${img('hero',subwayHeroSizes,true)}
       <svg class="sq-full sq-trace" viewBox="0 0 900 600" preserveAspectRatio="xMidYMid slice" fill="none" stroke="white" stroke-width="1.55" aria-hidden="true">
         ${['M51 345 497 399 602 364 602 467 496 601 51 411Z','M113 351 Q118 307 152 291L510 283Q481 311 477 394 M213 364 Q223 312 265 288 M373 382 Q381 315 428 285','M220 205 536 141 541 222 231 251Z M284 193 296 245 M355 178 363 238 M437 161 442 231','M403 91 479 67 477 131 401 148Z M112 207 542 91 603 170','M52 366 474 464'].map((path,i)=>`<path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="${path}" ${i===4?'stroke="#e7ed93" stroke-width="4"':''}/>`).join('')}
       </svg>
@@ -172,7 +172,7 @@ export function subwayStory(project,photos,{image,escape}){
     <div class="sq-pass sq-full">${img('pass',subwayHeroSizes)}</div>
     <div class="sq-wash sq-full"></div>
     <div class="sq-top">
-      <a href="projects">${glyph('back')}<span>Projects</span></a>
+      <a class="return" href="projects">${glyph('back')}<span>Projects</span></a>
       <a href="#gallery">${glyph('grid')}<span>${photos.length} photographs</span></a>
     </div>
     <header class="sq-head">
