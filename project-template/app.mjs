@@ -1,17 +1,19 @@
 import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, empty } from './ui.mjs';
-import { sample } from './sample.mjs';
-import { quantityFromDimensions, iso, cents, percent, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine, saveRevision, decideRevision } from './model.mjs';
+import { sample,invoiceSample } from './sample.mjs';
+import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine, saveRevision, decideRevision } from './model.mjs';
 import { overview } from './overview.mjs';
 import { schedule, mountPlan } from './schedule.mjs';
 import { sourcing, mountOrders } from './sourcing.mjs';
 import { removeTask } from './orders.mjs';
 import { estimate, rows, updateAmounts, visibleLines, syncQuotePicker, categoryHeader } from './estimate.mjs';
-import { invoices, clientView, invoiceView, signed } from './documents.mjs';
+import { clientView } from './documents.mjs';
+import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
+import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
 import { enableLineDrag } from './move.mjs';
-import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, settings, costForm, getRates, orderForm, invoiceForm } from './forms.mjs';
+import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, settings, costForm, getRates, orderForm, paymentForm } from './forms.mjs';
 
 const sections = [
   ['Overview','LayoutDashboard'],['Estimate','Calculator'],['Quotes','FileText'],
@@ -75,6 +77,7 @@ function selectProject(id,initialView='Overview') {
   go(initialView,saved?.project===p.id?saved.ref:'');
 }
 function go(name,ref='') {
+  $('#toast').classList.remove('show');
   if(view==='Estimate'&&name==='Quotes'&&$('.takeoff')){
     estimatePosition={filter,option:p.option,scroll:$('.grid-scroll')?.scrollTop||0,y:window.scrollY};
   }
@@ -82,8 +85,8 @@ function go(name,ref='') {
   view=name;
   resetFilter();
   if(restore)filter=restore.filter;
-  if(name==='Quotes')filter.ref=ref;
-  else estimatePosition=null;
+  if(name==='Quotes'||name==='Invoices')filter.ref=ref;
+  if(name!=='Quotes')estimatePosition=null;
   if(!offline&&!client)history.replaceState({project:p.id,ref},'','#'+pageKey(name));
   render();
   if(restore)$('.grid-scroll')?.scrollTo(0,restore.scroll);
@@ -160,8 +163,29 @@ function render() {
     $('.delivery-undo').disabled=false;
   });
   if($('.planner'))mountPlan($('.planner'),p,filter,editTask);
+  if($('.bill-form'))mountInvoice($('.bill-form'),p,rememberInvoice,reviewInvoice);
+  const activeBill=$('.bill-records [aria-current]');
+  if(activeBill){
+    const list=activeBill.parentElement;
+    list.scrollTop=Math.max(0,activeBill.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom);
+  }
   if($('.delivery-undo'))$('.delivery-undo').disabled=undo?.view!==view;
   status();
+}
+
+function rememberInvoice(scope,draft) {
+  (p.invoiceDrafts??={})[scope]=draft;
+  undo=null;
+  dirty=true;
+  save();
+}
+function reviewInvoice(bill) {
+  draftInvoice=bill;
+  const ready=signed(p);
+  const footer=ib('print','Print or save as PDF','Printer')+btn('close','Back to edit')+
+    (ready?btn('saveBill','Save sample invoice','Save','btn primary',bill.ref):'');
+  const note=ready?'<p class="invoice-note">Saving adds this invoice to the sample client view. No email will be sent.</p>':'';
+  show(panel(ready?'Review invoice':'Preview invoice',invoiceView(bill,true)+note,footer,true));
 }
 
 function popup(b,items) {
@@ -200,7 +224,12 @@ function openForm(action,id) {
     case 'order':return show(orderForm(l,p.tasks));
     case 'cost':return show(costForm(l));
     case 'task':return show(taskForm(t));
-    case 'invoice':return show(invoiceForm(p));
+    case 'paid':{
+      const bill=p.invoices.find(i=>i.ref===id);
+      if(client||!bill||!balance(bill))return;
+      edit.paymentId=uid();
+      return show(paymentForm(bill));
+    }
   }
 }
 
@@ -293,13 +322,13 @@ dialog.addEventListener('submit',event=>{
     }
     case 'cost':updated('Recorded costs for '+l.name,()=>Object.assign(l,{actual:getRates(f),receipt:f.receipt}),true);break;
     case 'order':updated('Updated order for '+l.name,()=>Object.assign(l,f),true);break;
-    case 'invoice':{
-      const q=signed(p);
-      const sales=cents(f.amount), tax=percent(sales,q.taxRate);
-      draftInvoice={kind:'invoice',name:q.name,site:q.site,client:q.client,date:iso(),due:f.due,
-        ref:'INV-'+p.code+'-'+String(p.invoices.length+1).padStart(3,'0'),quote:q.ref,
-        label:f.label,sales,tax,taxRate:q.taxRate,total:sales+tax,status:'Unpaid'};
-      show(panel('Preview invoice',invoiceView(draftInvoice,true),btn('close','Cancel')+btn('saveBill','Save sample invoice','Save','btn primary'),true));
+    case 'paid':{
+      const bill=p.invoices.find(i=>i.ref===id);
+      if(client||!bill||!dialog.open)return;
+      const entry={id:edit.paymentId,amount:readAmount(f.amount),date:f.date};
+      const error=paymentError(bill,entry);
+      if(error)return warn(error);
+      updated('Payment recorded · '+money(entry.amount,true)+' · '+id,()=>recordPayment(bill,entry),false,'Payment recorded · '+money(entry.amount,true));
       break;
     }
   }
@@ -427,7 +456,7 @@ document.addEventListener('input',({target:el})=>{
   if(el.type==='number'&&(el.dataset.line||el.id==='markup'))editEstimate(el,false);
 });
 document.addEventListener('focusin',({target})=>{
-  if(target.matches('.work-row input[type=number], #markup'))target.select();
+  if(target.matches('.work-row input[type=number], #markup, .bill-form input[type=number], input[name=amount]'))target.select();
 });
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'){
@@ -479,7 +508,7 @@ document.addEventListener('click',ev=>{
       b.innerHTML=icon(filter.fold?'Plus':'Minus')+(filter.fold?'Expand all':'Collapse all');
       return refreshRows();
     case 'bucket':go('Estimate');filter.bucket=id;return render();
-    case 'move':case 'line':case 'task':case 'order':case 'cost':case 'settings':case 'new':case 'invoice':return openForm(action,id);
+    case 'move':case 'line':case 'task':case 'order':case 'cost':case 'settings':case 'new':case 'paid':return openForm(action,id);
     case 'undo':
       if(undo){
         const top=$('.grid-scroll,.plan-scroll,.supply-scroll')?.scrollTop||0;
@@ -525,16 +554,36 @@ document.addEventListener('click',ev=>{
       go('Quotes',id);
       return notify('Revision saved to sample client view');
     }
-    case 'asClient':client=true;go('Quotes',id);return openRevision(q);
+    case 'asClient':client=true;go(view,id);return openRevision(q);
     case 'revision':return openRevision(q);
     case 'accept':case 'decline':return confirmAction(action==='accept'?'Accept quote?':'Decline quote?',id+' · '+money(q.total,true)+' including HST. This records a sample decision only.',action==='accept'?'accepted':'declined',id,'Confirm');
     case 'accepted':case 'declined':
       if(!client||q?.status!=='Pending')return;
       return updated('Quote '+action+' · '+id,()=>decideRevision(p,id,action==='accepted'?'Accepted':'Declined'));
-    case 'saveBill':return updated('Saved '+draftInvoice.ref,()=>p.invoices.unshift(draftInvoice));
-    case 'bill':return show(panel('Invoice',invoiceView(bill),print+(!client&&bill.status==='Unpaid'?btn('paid','Record full payment','Check','btn primary',id):btn('close','Close')),true));
-    case 'paid':return confirmAction('Record payment?',money(bill.total,true)+' for '+bill.ref,'confirmPaid',id,'Mark paid');
-    case 'confirmPaid':return updated('Payment recorded · '+id,()=>{bill.status='Paid';bill.paid=iso()});
+    case 'saveBill':
+      if(client||!dialog.open||draftInvoice?.ref!==id)return;
+      dialog.close();
+      if(!saveInvoice(p,draftInvoice))return notify('The draft changed. Review it again.');
+      draftInvoice=null;
+      undo=null;
+      p.activity.unshift({label:'Saved '+id,date:iso()});
+      dirty=true;
+      save();
+      go('Invoices',id);
+      return notify('Invoice saved to sample client view');
+    case 'invoice':return go('Invoices');
+    case 'selectBill':{
+      const list=b.closest('.bill-records');
+      const top=list?.scrollTop;
+      go('Invoices',id);
+      if(list){
+        $('.bill-records').scrollTop=top;
+        $('.bill-records [aria-current]').focus({preventScroll:true});
+      }
+      return;
+    }
+    case 'payments':return show(panel('Payment history',paymentHistory(bill),btn('close','Done')));
+    case 'bill':return show(panel('Invoice',invoiceView(bill),print+btn('close','Close'),true));
     case 'print':return window.print();
     case 'activity':return show(panel('Project activity',p.activity.map(a=>`<div class="event"><i></i><span>${e(a.label)}</span><small>${date(a.date,true)}</small></div>`).join('')||empty('No activity yet.')));
     case 'saved':
@@ -555,7 +604,7 @@ async function start(){
   try{
     const data=offline?{}:await (await fetch('/draft')).json();
     revision=data.revision||0;
-    projects=data.projects||[sample()];
+    projects=data.projects||[offline&&document.body.dataset.start==='invoices'?invoiceSample():sample()];
     selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
     if(!offline&&!data.projects){dirty=true;save()}
   }catch(error){

@@ -1,7 +1,7 @@
-import {categories,buckets,units,price,iso,shift,percent} from './model.mjs';
+import {categories,buckets,units,price,iso,shift} from './model.mjs';
 import {statuses,orderStatuses,covers,options,e,money,btn,ib} from './ui.mjs';
 import {materialOrder} from './orders.mjs';
-import {remaining,signed} from './documents.mjs';
+import {balance} from './billing.mjs';
 
 export function panel(label,body,footer='',wide=false) {
   return `<div class="modal ${wide?'wide':''}"><header><h2 id="dialog-title">${label}</h2>${ib('close','Close','X')}</header>
@@ -88,13 +88,13 @@ export function taskForm(t) {
     field('Responsible party','owner',t?.owner,'maxlength="80"')+select('Status','status',t?.status,statuses)+
     field('Start','start',t?.start||iso(),'type="date" required')+field('Finish','end',t?.end||shift(iso(),5),'type="date" required'),t?'Save task':'Add task',!!t);
 }
-export function invoiceForm(p) {
-  const left = remaining(p);
-  return editor('New progress invoice',hint(`${money(left,true)} remaining before HST · ${signed(p).ref}`)+
-    field('Milestone','label','','required maxlength="85"','full')+
-    field('Before HST','amount',Math.min(left,percent(signed(p).sales,20))/100,
-      `type="number" min="0.01" max="${left/100}" step="0.01" required`)+
-    field('Due date','due',shift(iso(),28),`type="date" min="${iso()}" required`),'Preview invoice');
+export function paymentForm(bill) {
+  const left=balance(bill);
+  return editor('Record payment',hint(bill.ref+' · '+money(left,true)+' outstanding')+
+    field('Amount (CAD)','amount',(left/100).toFixed(2),
+      `type="number" inputmode="decimal" min="0.01" max="${left/100}" step="0.01" required`)+
+    field('Payment date','date',iso(),`type="date" min="${bill.date}" max="${iso()}" required`)+
+    hint('Enter the full amount or a partial payment. This updates the sample only. No funds will move.'),'Record payment');
 }
 
 export function movePositions(lines,item,cat) {

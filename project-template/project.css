@@ -1,5 +1,6 @@
 @import './quotes.css';
 @import './delivery.css';
+@import './invoices.css';
 @font-face{font-family:Desk;src:url('../dist/assets/type/display.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/sans.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/bold.woff2') format('woff2');font-weight:700;font-display:swap}
@@ -241,22 +242,6 @@ fieldset,legend{padding:0;border:0;min-width:0}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast .link{color:#ffd5ab}
 
-/* Client documents */
-.paper{font-size:13px;padding:clamp(16px,2vw,32px);overflow-wrap:anywhere}
-.modal .paper{padding:6px}
-.paper h2{font:400 34px/1 Desk,Georgia,serif;margin:27px 0 12px}
-.doc-line,.doc-info{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
-.doc-line span:last-child{white-space:nowrap}
-.bold,.doc-info,.group-sum,.grand{font-weight:700}
-.doc-info{margin:14px 0 22px;border-block:1px solid var(--line);padding:16px 0}
-.doc-info span:last-child{text-align:right}
-.group-sum{background:#eff0e9;padding:8px;margin:8px -8px 2px}
-.doc-sum{margin:24px 0;padding-top:10px;border-top:1px solid var(--line)}
-.grand{font-size:18px}
-.paper p{white-space:pre-wrap}
-.paper>small{margin-top:22px}
-
-
 @media(min-width:761px){
   main:has(.estimate){height:calc(100dvh - 72px);min-height:717px;grid-template-rows:auto auto minmax(0,1fr) auto}
   .estimate{display:flex;flex-direction:column;min-height:0}
@@ -384,7 +369,6 @@ fieldset,legend{padding:0;border:0;min-width:0}
   .btn{padding:0 11px}
   .actions{gap:7px}
   #toast{width:max-content;font-size:13px}
-  .paper h2{font-size:30px}
   .fields label :is(input,select,textarea),input,select,textarea{font-size:16px}
   .fields{gap:12px}
 }
@@ -401,9 +385,6 @@ fieldset,legend{padding:0;border:0;min-width:0}
   .glass{top:13px;right:13px}
   .card-head h2{font-size:17px}
   .card-head .link{font-size:12px}
-  .doc-line{font-size:12px}
-  .doc-info{flex-direction:column}
-  .doc-info span:last-child{text-align:left}
 }
 @media(max-width:380px){
   .metric>span .icon{display:none}
@@ -417,8 +398,6 @@ fieldset,legend{padding:0;border:0;min-width:0}
   #app,#toast,dialog header,dialog footer{display:none}
   dialog[open],.modal.wide,.scroll{display:block;position:static;overflow:visible;width:100%;max-height:none;max-width:none;padding:0;box-shadow:none}
   dialog::backdrop{background:none}
-  .group-sum{break-after:avoid}
-  .doc-line,.doc-sum{break-inside:avoid}
 }
 
 /* Takeoff: one persistent set of inputs across all widths. */
@@ -449,16 +428,16 @@ main:has(.takeoff){--edge:clamp(16px,1.55vw,30px);max-width:1910px;gap:12px}
 .takeoff .grid-scroll{scroll-padding-top:54px}
 .takeoff .group-row{scroll-margin-top:55px}
 @media(min-width:961px) and (max-width:1239px){
-  body:has(.takeoff,.quote-work,.planner,.supply-board){--side:0px}
-  body:has(.takeoff,.quote-work,.planner,.supply-board) #sidebar{display:none;width:242px}
-  body:has(.takeoff,.quote-work,.planner,.supply-board) .mobile,.nav-open:has(.takeoff,.quote-work,.planner,.supply-board) #sidebar{display:flex}
-  body:has(.takeoff,.quote-work,.planner,.supply-board) .brand img:first-child{display:block}
-  body:has(.takeoff,.quote-work,.planner,.supply-board) .brand img+img{display:none}
-  body:has(.takeoff,.quote-work,.planner,.supply-board) .nav-item{padding-left:12px;justify-content:flex-start}
-  body:has(.takeoff,.quote-work,.planner,.supply-board) .nav-item span{display:block}
-  .nav-open:has(.takeoff,.quote-work,.planner,.supply-board) .shade{display:block;position:fixed;inset:0;background:#1e2c25a1;z-index:5}
-  body:has(.takeoff,.quote-work,.planner,.supply-board) .brand{justify-content:space-between}
-  body:has(.takeoff,.quote-work,.planner,.supply-board) :is(.desktop,.expand){display:none}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing){--side:0px}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) #sidebar{display:none;width:242px}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) .mobile,.nav-open:has(.takeoff,.quote-work,.planner,.supply-board,.billing) #sidebar{display:flex}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) .brand img:first-child{display:block}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) .brand img+img{display:none}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) .nav-item{padding-left:12px;justify-content:flex-start}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) .nav-item span{display:block}
+  .nav-open:has(.takeoff,.quote-work,.planner,.supply-board,.billing) .shade{display:block;position:fixed;inset:0;background:#1e2c25a1;z-index:5}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) .brand{justify-content:space-between}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) :is(.desktop,.expand){display:none}
 }
 .items{--quote-col:clamp(119px,11.8cqw,155px);--pad:14px;--space:clamp(5px,.58cqw,12px)}
 .work-row{
@@ -508,8 +487,8 @@ main:has(.takeoff){--edge:clamp(16px,1.55vw,30px);max-width:1910px;gap:12px}
 @container (max-width:955px){.move-hint{display:none}}
 @media(pointer:coarse){.grip{width:42px;min-height:44px}}
 @media(max-width:760px){.items [data-item]{scroll-margin-block:70px 110px}}
-body:has(.takeoff,.quote-work,.planner,.supply-board) #toast{top:8px;bottom:auto;border:1px solid #ffffff38;overflow-wrap:anywhere}
-body:has(.takeoff,.quote-work,.planner,.supply-board) #toast .link{flex:none;min-height:24px}
+body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) #toast{top:8px;bottom:auto;border:1px solid #ffffff38;overflow-wrap:anywhere}
+body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) #toast .link{flex:none;min-height:24px}
 .work-row .description small{font-size:12px;line-height:1.25}
 .entry>small,.visibility>small,.item-cost>small{display:none}
 .entry input,.entry select{border:1px solid #dfe3d9;background:#fbfbf8;border-radius:6px;font-size:13px;padding:0 5px;
@@ -558,7 +537,7 @@ body:has(.takeoff,.quote-work,.planner,.supply-board) #toast .link{flex:none;min
 
 
 @media(min-width:1240px) and (max-width:1320px){
-  body:has(.takeoff,.quote-work,.planner,.supply-board):not(.collapsed){--side:195px}
+  body:has(.takeoff,.quote-work,.planner,.supply-board,.billing):not(.collapsed){--side:195px}
 }
 @media(min-width:761px){
   main:has(.takeoff){min-height:540px;padding-block:14px}

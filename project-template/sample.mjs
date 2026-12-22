@@ -1,4 +1,5 @@
-import { blankLine,blankProject,shift,iso,uid } from './model.mjs';
+import { blankLine,blankProject,shift,iso,uid,proposal,saveRevision,decideRevision } from './model.mjs';
+import { billing,initialDraft,invoiceDraft,saveInvoice,recordPayment } from './billing.mjs';
 
 // Fictional records only. Offsets keep the active phase visible on first open.
 export function sample() {
@@ -40,5 +41,21 @@ export function sample() {
     ['Interior finishes started',-1],['Rough-ins completed',-3],['Electrical costs recorded',-5],
     ['Travertine tile ordered',-6]
   ].map(([label,n])=>({label,date:day(n)}));
+  return p;
+}
+
+// Standalone invoice walkthrough only. Never change a saved project's decisions.
+export function invoiceSample() {
+  const p=sample();
+  saveRevision(p,proposal(p));
+  decideRevision(p,p.quotes[0].ref,'Accepted');
+  for(const [label,amount,paid] of [['Site preparation','18500',null],['Framing & insulation','22000',1200000]]){
+    const account=billing(p);
+    const fields={...initialDraft(p,account),label,amount};
+    p.invoiceDrafts={Base:fields};
+    saveInvoice(p,invoiceDraft(account,fields).bill);
+    const bill=p.invoices[0];
+    recordPayment(bill,{id:uid(),amount:paid??bill.total,date:iso()});
+  }
   return p;
 }

@@ -2,7 +2,7 @@ import logo from '../dist/terranode-logo-horizontal.svg';
 import {$,btn,icon,e,empty,money,date,tag} from './ui.mjs';
 import {proposal,shift} from './model.mjs';
 import {scope} from './estimate.mjs';
-import {signed} from './documents.mjs';
+import {signed} from './billing.mjs';
 
 const wide=matchMedia('(min-width: 880px) and (min-height: 620px)');
 wide.addEventListener('change',()=>{

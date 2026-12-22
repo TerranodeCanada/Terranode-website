@@ -4,7 +4,7 @@ This interactive prototype is part of the Terranode website repository. It uses 
 
 Run `npm ci` and `npm run preview:project` from the repository root with Node 20 or later. Open http://127.0.0.1:4471/. Set PORT to use another isolated set of sample records. The loopback server saves committed edits in the system temporary directory under `terranode-template-review-<port>/demo.json`. A reload recovers committed data until the temporary directory is cleared. Competing edits use a shared revision counter. Fields in an open dialog are committed on Save. Use sample information only.
 
-For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate`, `--quotes`, `--schedule` or `--sourcing` to start on that page. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
+For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate`, `--quotes`, `--schedule`, `--sourcing` or `--invoices` to start on that page. The invoice export includes a fictional accepted quote, a paid invoice and a partial payment. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
 
 ## Walkthrough
 
@@ -22,13 +22,16 @@ For a single-file review copy run `node project-template/preview.mjs --export /t
 5. Open Sourcing at http://127.0.0.1:4471/#sourcing. Edit suppliers, dates, lead times and order status directly. Select a material for its reference. Planned quantities include waste and pack rounding.
    - A linked material follows its task's start date. Changing the finish alone leaves that date unchanged. Switching back to Manual date or removing the task keeps its last delivery date. The fresh sample includes linked deliveries. Existing saved records keep their original dates until explicitly linked.
    - Lead time counts calendar days. Zero means same-day ordering. Blank means the order date is unknown. Due now includes outstanding orders due by today and ordered items whose delivery dates have arrived.
-6. After acceptance, add a progress invoice in Invoices. Preview and save. Select the invoice to record a sample full payment.
+6. Open Invoices at http://127.0.0.1:4471/#invoices. Pick a milestone from Schedule or enter a description. Enter a dollar amount before HST, a percentage of the whole quote, or choose Remaining. Edit the due date directly or choose payment terms. The preview updates while you type. Leaving a field saves the private draft locally for that quote revision.
+   - Before acceptance, use Open quote to save a revision. A pending revision can be reviewed in Client view. A draft stays out of the client preview. Only the accepted quote can be invoiced.
+   - Review & save shows the proposed client copy. Save sample invoice adds a numbered copy to history and the sample client view. Print / PDF includes only the displayed invoice. HST is rounded per invoice using the quote's saved rate. Contract and unbilled amounts are before HST. Paid and outstanding amounts include HST.
+   - Open History, select an invoice and choose Record payment. The default covers the balance. Enter a smaller amount to record a partial payment. Payment history lists individual entries. The simulation does not send invoices or move money.
 7. Record cumulative costs in Actual costs. An unreported line is excluded from matched variance.
 
 ## Boundaries
 
 Client view is a visual simulation inside the admin demo. It does not grant access or protect data from the browser. Documents are samples and decisions are local. Production needs server-side authentication, scoped data projections, storage and audit, plus workbook reconciliation before use. The prototype does not sync workbooks, issue contracts, collect payments, automate schedule dependencies or implement all invoice rules. The Operations Hub, vendor and client accounts and access management are deferred.
 
-Run `npm run check:project` to test representative calculation, quote, scheduling and sourcing cases. The model uses the template's five rates, input quantities at four decimal places, per-component rounding, material waste and pack rounding. The tests do not establish full workbook parity. Verify the workbook independently before operational use.
+Run `npm run check:project` to test representative calculation, quote, scheduling, sourcing and invoice cases. The model uses the template's five rates, input quantities at four decimal places, per-component rounding, material waste and pack rounding. The tests do not establish full workbook parity. Verify the workbook independently before operational use.
 
 Icons use Lucide under the included license. The fonts and font licenses are shared with the public site.

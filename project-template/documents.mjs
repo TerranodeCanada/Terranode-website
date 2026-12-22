@@ -1,6 +1,5 @@
-import logo from '../dist/terranode-logo-horizontal.svg';
-import {money,e,btn,icon,card,tag,title,date,empty,go} from './ui.mjs';
-import {sum} from './model.mjs';
+import {money,e,btn,icon,card,tag,date,empty} from './ui.mjs';
+import {balance} from './billing.mjs';
 import {hero,timeline} from './overview.mjs';
 
 function quoteList(p) {
@@ -9,32 +8,10 @@ function quoteList(p) {
     empty('No proposals shared.');
 }
 
-export function invoiceView(q,draft=false) {
-  const line=(a,b,cls='')=>`<div class="doc-line ${cls}"><span>${e(a)}</span><span>${b}</span></div>`;
-  return `<article class="paper">
-    <div class="split"><img src="${e(logo)}" width="162" alt="Terranode">${tag(draft?'Draft':q.status)}</div>
-    <h2>Progress invoice</h2>
-    ${line(q.ref,date(q.date,true),'bold')}
-    <div class="doc-info"><span>${e(q.name)}<small>${e(q.site)}</small></span><span>${e(q.client)}<small>${e(q.quote)}</small></span></div>
-    ${line(q.label,money(q.sales,true),'group-sum')}
-    <div class="doc-sum">${line('Subtotal (CAD)',money(q.sales,true))}
-    ${line('HST ('+q.taxRate+'%)',money(q.tax,true))}
-    ${line('Total (CAD)',money(q.total,true),'grand')}</div>
-    <p>Due ${date(q.due,true)}</p>
-    <small>Terranode · terranode.ca · Sample document for design review only</small></article>`;
-}
-
-export const signed = p=>p.quotes.find(q=>q.status==='Accepted');
-export const remaining = p=>(signed(p)?.sales||0)-sum(p.invoices,i=>i.sales);
 function invoiceList(p) {
   return p.invoices.map(i=>btn('bill',`<span class="badge-icon">${icon('ReceiptText')}</span>
-    <span class="grow">${e(i.label)}<small>${e(i.ref)} · Due ${date(i.due,true)}</small></span>${tag(i.status)}<b>${money(i.total)}</b>${icon('ChevronRight')}`,'','listrow',i.ref)).join('');
-}
-export function invoices(p) {
-  const q=signed(p);
-  return title('Invoices',q?'Accepted quote · '+q.ref:'Billing starts with an accepted quote.',remaining(p)>0?btn('invoice','New invoice','Plus','btn primary'):'')+
-    (q?`<div class="metrics">${[['Contract excl. HST',q.sales],['Unbilled excl. HST',remaining(p)],['Invoiced incl. HST',sum(p.invoices,i=>i.total)],['Paid incl. HST',sum(p.invoices,i=>i.status==='Paid'?i.total:0)]].map(([label,n])=>`<div class="metric"><span>${label}</span><strong>${money(n)}</strong></div>`).join('')}</div>`:'')+
-    card('Invoice archive',invoiceList(p)||empty(q?'No invoices recorded.':'Review a saved quote in Client view to try billing.',q?'':btn('client','Client view','Eye')));
+    <span class="grow">${e(i.label)}<small>${e(i.ref)} · ${i.paid?'Paid '+date(i.paid,true):'Due '+date(i.due,true)}</small></span>
+    ${tag(i.status)}<b>${i.status==='Part paid'?'<small>Balance due</small>':''}${money(i.status==='Paid'?i.total:balance(i),true)}</b>${icon('ChevronRight')}`,'','listrow',i.ref)).join('');
 }
 export function clientView(p) {
   const next=p.tasks.filter(t=>t.status!=='Complete').sort((a,b)=>a.end.localeCompare(b.end))[0];

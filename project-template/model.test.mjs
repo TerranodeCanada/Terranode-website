@@ -1,8 +1,10 @@
 import test from 'node:test';
 import {adjustTask,daysBetween,duration,projectRange,rangeFor} from './calendar.mjs';
 import {materialOrder,materials,removeTask} from './orders.mjs';
+import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,readAmount} from './billing.mjs';
+import {sample,invoiceSample} from './sample.mjs';
 import assert from 'node:assert/strict';
-import { blankLine, blankProject, decideRevision, editItem, moveLine, price, saveRevision, proposal, quantityFromDimensions, totals } from './model.mjs';
+import { blankLine, blankProject, decideRevision, editItem, iso, moveLine, price, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
 
 test('single equipment line reproduces the workbook sample including HST',()=>{
   const p=blankProject();
@@ -226,4 +228,101 @@ test('order dates distinguish unknown lead time from same-day supply and use the
   assert.equal(status({lead:5,order:'Ordered'}).due,false);
   assert.equal(status({lead:5,need:'2027-03-11',order:'Ordered'}).due,true);
   assert.equal(status({lead:5,need:'2027-03-11',order:'Received'}).due,false);
+});
+
+function invoiceProject() {
+  const p={...blankProject(),code:'0248',client:'Parker',name:'Sample'};
+  p.lines=[{...blankLine(),fixed:'1000.04',supplier:'Private vendor'}];
+  return p;
+}
+
+function approve(p) {
+  saveRevision(p,proposal(p));
+  decideRevision(p,p.quotes[0].ref,'Accepted');
+}
+
+test('draft numbers, amounts and tax follow the quote and can only be saved after acceptance',()=>{
+  const p=invoiceProject();
+  const account=billing(p);
+  const fields=initialDraft(p,account);
+  const {bill}=invoiceDraft(account,fields);
+  assert.equal(bill.ref,'INV-0248-001');
+  assert.equal(bill.sales,20001);
+  assert.equal(bill.tax,2600);
+  assert.equal(bill.total,22601);
+  assert.equal(saveInvoice(p,bill),false);
+  saveRevision(p,proposal(p));
+  p.tax=3;
+  p.lines[0].fixed=10;
+  assert.equal(billing(p).quote.sales,100004);
+  assert.equal(saveInvoice(p,bill),false);
+  decideRevision(p,bill.quote,'Accepted');
+  p.option='Extended';
+  assert.equal(saveInvoice(p,{...bill,sales:1}),false);
+  assert.equal(saveInvoice(p,bill),true);
+  assert.equal(saveInvoice(p,bill),false);
+  assert.equal(billing(p).left,80003);
+  assert.equal(billing(p).outstanding,22601);
+  assert.equal(billing(p).ref,'INV-0248-002');
+  bill.label='Changed after review';
+  assert.equal(p.invoices[0].taxRate,13);
+  assert.doesNotMatch(JSON.stringify(p.invoices),/Changed after review|Private vendor|markup|rates/);
+});
+
+test('drafts keep their own revision and require a milestone, valid date and cent amount within the unbilled balance',()=>{
+  const p=invoiceProject();
+  const first=billing(p);
+  const fields={...initialDraft(p,first),amount:'105.25',label:'Kitchen'};
+  p.invoiceDrafts={Base:fields};
+  assert.deepEqual(initialDraft(p,first),fields);
+  approve(p);
+  const account=billing(p);
+  const invoice=patch=>invoiceDraft(account,{...fields,...patch});
+  for(const amount of ['','0','-1','0.009','1e2','NaN','1000.05'])assert.equal(invoice({amount}).field,'amount');
+  for(const due of ['','incorrect','2030-02-31',shift(iso(),-1)])assert.equal(invoice({due}).field,'due');
+  assert.equal(invoice({label:'  '}).field,'label');
+  const reviewed=invoice({}).bill;
+  fields.label='Changed';
+  assert.equal(saveInvoice(p,reviewed),false);
+  fields.amount='1000.04';
+  assert.equal(saveInvoice(p,invoice({}).bill),true);
+  assert.equal(p.invoices[0].total,113005);
+  assert.equal(p.invoiceDrafts.Base,undefined);
+  assert.equal(billing(p).left,0);
+  assert.equal(saveInvoice(p,invoiceDraft(billing(p),{...fields,amount:'0.01'}).bill),false);
+  assert.notEqual(initialDraft({invoiceDrafts:{Base:fields}},{...account,quote:{...account.quote,ref:'R02'}}).label,fields.label);
+});
+
+test('partial and final payments are counted once, keep their history and cannot exceed the balance',()=>{
+  const p=invoiceProject();
+  approve(p);
+  const a=billing(p);
+  saveInvoice(p,invoiceDraft(a,initialDraft(p,a)).bill);
+  const i=p.invoices[0];
+  const receipt={id:'a',amount:readAmount('10.02'),date:iso()};
+  for(const amount of [0,-1,0.5,i.total+1,null])assert.equal(recordPayment(i,{...receipt,amount}),false);
+  for(const delta of [-1,1])assert.equal(recordPayment(i,{...receipt,date:shift(iso(),delta)}),false);
+  assert.equal(recordPayment(i,receipt),true);
+  assert.equal(recordPayment(i,receipt),false);
+  assert.equal(i.status,'Part paid');
+  assert.equal(balance(i),21599);
+  assert.equal(billing(p).paid,1002);
+  assert.equal(recordPayment(i,{...receipt,id:'b',amount:balance(i)}),true);
+  assert.equal(i.status,'Paid');
+  assert.equal(i.paid,iso());
+  assert.equal(i.payments.length,2);
+  assert.equal(billing(p).outstanding,0);
+  assert.equal(billing(p).paid,i.total);
+  assert.equal(billing(p).left,80003);
+  assert.equal(recordPayment(i,{...receipt,id:'c'}),false);
+  delete i.payments;
+  assert.equal(balance(i),0,'older paid invoices have no payment array');
+});
+
+test('the invoice walkthrough is isolated from the initial editable project',()=>{
+  const p=invoiceSample();
+  assert.equal(billing(p).outstanding,1286000);
+  assert.deepEqual(p.invoices.map(i=>i.status),['Part paid','Paid']);
+  assert.equal(sample().quotes.length,0);
+  assert.equal(sample().invoices.length,0);
 });
