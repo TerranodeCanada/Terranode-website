@@ -71,7 +71,7 @@ The three intake pages submit with standard browser forms to the existing publis
 
 The app supports phone and computer uploads, batch notes, direct project filing, a general intake folder, and later batch moves. Large originals use Drive's own uploader. Business-card OCR runs in the browser and presents suggested fields for review; the person importing chooses the contact relationship. The team gateway is `https://terranode.ca/team.html`. The Workspace app URL is versioned; changes to its deployment should update both `dist/team.html` and `scripts/check-site.mjs`.
 
-For a phone shortcut, open the team gateway in Safari on iPhone/iPad and use **Share → Add to Home Screen**. On Android, open it in Chrome and use **⋮ → Add to Home screen**.
+For a phone shortcut, open `https://terranode.ca/team.html` in Safari on iPhone/iPad and use **Share → Add to Home Screen**. Save the team page itself; a shortcut made from the public homepage continues to open the public homepage. The team page opens the existing private Apps Script app in a separate browser view, where Google handles sign-in with an approved Terranode account. On Android, open the team page in Chrome and use **⋮ → Add to Home screen**.
 
 ## Existing checks
 

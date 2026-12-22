@@ -186,6 +186,8 @@ const teamPhotos = {
 };
 const gateway = pages['team.html'].match(/<main [^>]*>([\s\S]*?)<\/main>/)[1];
 assert.equal((gateway.match(/href="https:\/\/script\.google\.com\//g) || []).length, 1, 'One workspace sign-in link');
+assert.match(gateway, /<a class="solid" href="https:\/\/script\.google\.com\/[^"]+" target="_blank" rel="noopener noreferrer">Sign in with Terranode Google/, 'Google sign-in opens in a separate browser view');
+assert.match(gateway, /Authorized accounts only/, 'Team access is clearly labeled');
 assert.match(gateway, /href="start\.html">Client enquiry<\/a>/, 'Separate route for clients');
 assert.doesNotMatch(gateway, /<form\b/, 'The team gateway never asks for credentials');
 for (const [file, expected] of Object.entries(teamPhotos)) {
