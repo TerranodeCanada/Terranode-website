@@ -1,63 +1,84 @@
 (() => {
   const section = document.querySelector('.founders-experience');
   if (!section) return;
+  const stage = section.querySelector('.founder-stage');
   const control = section.querySelector('.founder-motion');
   const label = control.querySelector('.motion-label');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const fine = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 761px)');
+  const compact = matchMedia('(max-width: 760px)');
+  const clamp = value => Math.max(-1, Math.min(1, value));
   let enabled = true;
   let visible = false;
-  let frame = 0;
+  let frame = 0, lastTime = 0;
   let x = 0, y = 0, scroll = 0;
   let targetX = 0, targetY = 0, targetScroll = 0;
-  const allowed = () => enabled && !reduce.matches && fine.matches && visible && !document.hidden;
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  function paint() {
-    frame = 0;
-    if (!allowed()) return;
-    x += (targetX - x) * .09;
-    y += (targetY - y) * .09;
-    scroll += (targetScroll - scroll) * .09;
-    section.style.setProperty('--depth-x', (-y * 1.25).toFixed(3) + 'deg');
-    section.style.setProperty('--depth-y', (x * 1.8).toFixed(3) + 'deg');
-    section.style.setProperty('--light-x', (68 + x * 12).toFixed(2) + '%');
-    section.style.setProperty('--light-y', (34 + y * 12).toFixed(2) + '%');
-    section.style.setProperty('--scroll-depth', scroll.toFixed(3) + 'px');
-    if (Math.abs(targetX - x) + Math.abs(targetY - y) + Math.abs(targetScroll - scroll) > .02) frame = requestAnimationFrame(paint);
-  }
-  function schedule() { if (allowed() && !frame) frame = requestAnimationFrame(paint); }
-  function reset() {
-    cancelAnimationFrame(frame); frame = 0;
-    targetX = targetY = targetScroll = x = y = scroll = 0;
-    for (const name of ['--depth-x', '--depth-y', '--light-x', '--light-y', '--scroll-depth']) section.style.removeProperty(name);
+  let measure = true;
+
+  function allowed() { return enabled && !reduce.matches && visible && !document.hidden; }
+  function schedule() {
+    if (allowed() && !frame) frame = requestAnimationFrame(paint);
   }
   function onScroll() {
+    measure = true;
+    schedule();
+  }
+  function paint(time) {
+    frame = 0;
     if (!allowed()) return;
+    if (measure) {
+      // Measure the untransformed section so tilting the stage can't feed back
+      // into the scroll position. On phones the copy sits below the scene.
+      const center = section.getBoundingClientRect().top + stage.offsetHeight / 2;
+      targetScroll = clamp((innerHeight * .4 - center) / (innerHeight * .63));
+      measure = false;
+    }
+    const ease = 1 - Math.exp(-Math.min(50, time - lastTime) / 105);
+    lastTime = time;
+    x += (targetX - x) * ease;
+    y += (targetY - y) * ease;
+    scroll += (targetScroll - scroll) * ease;
+    const phone = compact.matches;
+    stage.style.setProperty('--depth-x', (-y * 1.5 + scroll * (phone ? 2.1 : .65)).toFixed(3) + 'deg');
+    stage.style.setProperty('--depth-y', (x * (phone ? 3.8 : 1.8) - scroll * (phone ? 1.8 : 0)).toFixed(3) + 'deg');
+    stage.style.setProperty('--light-shift', (x * 36 + scroll * 45).toFixed(2) + 'px');
+    stage.style.setProperty('--parallax-x', (x * (phone ? 8 : 13)).toFixed(2) + 'px');
+    stage.style.setProperty('--parallax-y', (y * (phone ? 5 : 8)).toFixed(2) + 'px');
+    stage.style.setProperty('--scroll-depth', (-scroll * (phone ? 19 : 13)).toFixed(2) + 'px');
+    if (Math.abs(targetX - x) + Math.abs(targetY - y) + Math.abs(targetScroll - scroll) > .002) schedule();
+  }
+  function centerPointer() {
+    targetX = targetY = 0;
+    schedule();
+  }
+  function track(event) {
+    if (!allowed() || !event.isPrimary) return;
     const rect = section.getBoundingClientRect();
-    targetScroll = clamp((innerHeight / 2 - rect.top - rect.height / 2) / innerHeight, -.6, .6) * 18;
+    targetX = clamp((event.clientX - rect.left) * 2 / rect.width - 1);
+    targetY = clamp((event.clientY - rect.top) * 2 / stage.offsetHeight - 1);
     schedule();
   }
   function availability() {
-    control.hidden = reduce.matches || !fine.matches;
+    control.hidden = reduce.matches;
     control.setAttribute('aria-pressed', String(enabled));
     label.textContent = enabled ? 'Motion on' : 'Motion off';
-    if (!allowed()) reset(); else onScroll();
+    if (allowed()) {
+      onScroll();
+      return;
+    }
+    cancelAnimationFrame(frame);
+    frame = lastTime = 0;
+    targetX = targetY = targetScroll = x = y = scroll = 0;
+    for (const key of ['--depth-x', '--depth-y', '--light-shift', '--parallax-x', '--parallax-y', '--scroll-depth']) stage.style.removeProperty(key);
   }
-  section.addEventListener('pointermove', event => {
-    if (!allowed() || event.pointerType !== 'mouse') return;
-    if (event.target.closest('.founder-note, button')) { targetX = x; targetY = y; return; }
-    const rect = section.getBoundingClientRect();
-    targetX = clamp((event.clientX - rect.left) / rect.width * 2 - 1, -1, 1);
-    targetY = clamp((event.clientY - rect.top) / rect.height * 2 - 1, -1, 1);
-    schedule();
-  });
-  section.addEventListener('pointerleave', () => { targetX = targetY = 0; schedule(); });
+
+  // Touch, pen and mouse share the same scene. Keep page scrolling and zoom native.
+  for (const type of ['pointerdown', 'pointermove']) stage.addEventListener(type, track, {passive: true});
+  for (const type of ['pointercancel', 'pointerleave', 'pointerup']) stage.addEventListener(type, centerPointer);
   control.addEventListener('click', () => { enabled = !enabled; availability(); });
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; availability(); }).observe(section);
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; availability(); }).observe(stage);
   addEventListener('scroll', onScroll, {passive: true});
-  addEventListener('resize', availability, {passive: true});
+  addEventListener('resize', onScroll, {passive: true});
   document.addEventListener('visibilitychange', availability);
   reduce.addEventListener('change', availability);
-  fine.addEventListener('change', availability);
   availability();
 })();
