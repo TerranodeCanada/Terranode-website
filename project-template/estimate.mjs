@@ -1,5 +1,5 @@
 import {buckets,categories,sum,units} from './model.mjs';
-import {$,e,money,icon,btn,ib,empty,metric,title,options,tag,date,go} from './ui.mjs';
+import {$,e,money,icon,btn,ib,empty,metric,title,options,go} from './ui.mjs';
 
 export function scope(p) {
   return `<label class="choice"><span class="sr">Quote scope</span><select id="scope">${options([['Base','Base scope'],['Extended','Extended scope']],p.option)}</select></label>`;
@@ -179,9 +179,4 @@ export function syncQuotePicker(el,l) {
   $('b',picker).textContent=label;
   $('use',picker).setAttribute('href','#i'+ico);
   el.value=mode;
-}
-export function sourcing(p,t) {
-  const list=t.lines.filter(l=>+l.rates[0]||l.supplier||l.supply==='Client');
-  return title('Sourcing','Planned quantities include waste and pack rounding.',scope(p)+go('Estimate','Estimate'))+
-    `<section class="card">${list.map(l=>btn('order',`<span class="badge-icon">${icon('Package')}</span><span class="grow">${e(l.name)}<small>${e(l.supplier||'Choose supplier')} · ${l.supply==='Client'?'Client supply':e(l.reference||'Contractor')}</small></span><span>${+l.planned.toFixed(4)} ${e(l.unit)}<small>${l.need?'By '+date(l.need):'No due date'}</small></span>${tag(l.order)}${icon('ChevronRight')}`,'','listrow',l.id)).join('')||empty('Add a material rate in the estimate to start sourcing.')}</section>`;
 }

@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {adjustTask,daysBetween,duration,projectRange,rangeFor} from './calendar.mjs';
+import {materialOrder,materials,removeTask} from './orders.mjs';
 import assert from 'node:assert/strict';
 import { blankLine, blankProject, decideRevision, editItem, moveLine, price, saveRevision, proposal, quantityFromDimensions, totals } from './model.mjs';
 
@@ -166,4 +168,62 @@ test('declining one option leaves the other reviewable and empty quotes cannot b
   assert.equal(decideRevision(p,p.quotes[0].ref,'Declined'),true);
   assert.deepEqual(p.quotes.map(q=>q.status),['Declined','Pending']);
   assert.equal(decideRevision(p,p.quotes[1].ref,'Accepted'),true);
+});
+
+
+test('calendar moves keep duration across daylight saving, leap days and years',()=>{
+  const task={start:'2026-03-06',end:'2026-03-10',name:'Finish work'};
+  assert.equal(duration(task),5);
+  assert.deepEqual(adjustTask(task,'move',3),{start:'2026-03-09',end:'2026-03-13'});
+  assert.deepEqual(adjustTask(task,'move',-7),{start:'2026-02-27',end:'2026-03-03'});
+  assert.equal(duration(adjustTask({start:'2024-02-28',end:'2024-03-01'},'move',1)),3);
+  assert.equal(adjustTask({start:'2026-12-30',end:'2026-12-31'},'move',2).start,'2027-01-01');
+  assert.equal(task.start,'2026-03-06');
+});
+
+test('each handle adjusts only its date and clamps to one day',()=>{
+  const task={start:'2026-01-11',end:'2026-01-16'};
+  assert.deepEqual(adjustTask(task,'start',-4),{...task,start:'2026-01-07'});
+  assert.deepEqual(adjustTask(task,'end',3),{...task,end:'2026-01-19'});
+  assert.deepEqual(adjustTask(task,'start',80),{...task,start:task.end});
+  assert.deepEqual(adjustTask(task,'end',-9),{...task,end:task.start});
+  assert.equal(duration(adjustTask(task,'end',-2)),4);
+  assert.equal(duration(adjustTask(task,'start',3)),3);
+});
+
+test('fit includes the entire project and zoom has a seven-day minimum',()=>{
+  const range=projectRange([{start:'2027-01-03',end:'2027-01-14'},{start:'2026-11-28',end:'2026-12-03'}]);
+  assert.ok(range.start<'2026-11-28');
+  assert.ok(daysBetween(range.start,'2027-01-14')<range.days);
+  assert.equal(range.days%7,0);
+  assert.deepEqual(rangeFor(rangeFor(range,'prev'),'next'),range);
+  assert.equal(rangeFor({...range,days:7},'in').days,7);
+});
+
+test('linking to a task follows its start, retains the last need on removal, and leaves manual dates alone',()=>{
+  const p=blankProject();
+  const task={id:'finish',start:'2027-01-05',end:'2027-01-12'};
+  p.tasks=[task];
+  p.lines=[{...blankLine(),taskId:task.id,need:'2026-12-15',lead:'10'},
+    {...blankLine(),need:'2026-12-25',lead:'0'}];
+  const orders=()=>materials(totals(p).lines,p.tasks);
+  assert.equal(orders()[0].orderBy,'2026-12-26');
+  Object.assign(task,adjustTask(task,'move',3));
+  assert.equal(orders()[0].orderBy,'2026-12-29');
+  assert.equal(orders()[1].need,'2026-12-25');
+  removeTask(p,task.id);
+  assert.equal(p.lines[0].taskId,'');
+  assert.equal(p.lines[0].need,'2027-01-08');
+  assert.equal(orders()[0].orderBy,'2026-12-29');
+});
+
+test('order dates distinguish unknown lead time from same-day supply and use the relevant deadline',()=>{
+  const item={...blankLine(),need:'2027-03-16'};
+  const status=patch=>materialOrder({...item,...patch},[],'2027-03-12');
+  assert.equal(status({}).orderBy,'');
+  assert.equal(status({lead:0}).orderBy,item.need);
+  assert.equal(status({lead:4}).due,true);
+  assert.equal(status({lead:5,order:'Ordered'}).due,false);
+  assert.equal(status({lead:5,need:'2027-03-11',order:'Ordered'}).due,true);
+  assert.equal(status({lead:5,need:'2027-03-11',order:'Received'}).due,false);
 });

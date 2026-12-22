@@ -1,5 +1,6 @@
 import {categories,buckets,units,price,iso,shift,percent} from './model.mjs';
 import {statuses,orderStatuses,covers,options,e,money,btn,ib} from './ui.mjs';
+import {materialOrder} from './orders.mjs';
 import {remaining,signed} from './documents.mjs';
 
 export function panel(label,body,footer='',wide=false) {
@@ -71,10 +72,15 @@ export function costForm(l) {
     hint('Enter cumulative costs before HST. Leave every field blank to mark unreported. Zero is a recorded cost.')+
     rates(l.actual)+area('Receipt or notes','receipt',l.receipt),'Save costs');
 }
-export function orderForm(l) {
+export function orderForm(item,tasks) {
+  const l=materialOrder(item,tasks);
   return editor('Material order',`<h3 class="full">${e(l.name)}</h3>`+
-    field('Supplier','supplier',l.supplier)+select('Status','order',l.order,orderStatuses)+
-    field('Needed by','need',l.need,'type="date"')+field('Reference','reference',l.reference,'maxlength="80"'),'Save order');
+    field('Supplier','supplier',l.supplier,'maxlength="100"')+select('Status','order',l.order,orderStatuses)+
+    select('Schedule task','taskId',l.taskId,[['','Manual date'],...tasks.map(t=>[t.id,t.name])],'full')+
+    field('Needed by','need',l.need,'type="date"'+(l.task?' readonly':''))+
+    field('Lead time (days)','lead',l.lead,'type="number" min="0" max="3650" step="1" inputmode="numeric"')+
+    field('Reference','reference',l.reference,'maxlength="80"','full')+
+    hint('A linked delivery follows the task start. Select Manual date to set it independently.'),'Save order');
 }
 export function taskForm(t) {
   return editor(t?'Edit task':'New task',

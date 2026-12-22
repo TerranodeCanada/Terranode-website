@@ -89,7 +89,7 @@ export function blankProject() {
 export function blankLine(cat=0) {
   return {id:uid(),dimensions:[],cat,name:'',trade:'',qty:1,unit:'LS',rates:['','','','',''],supply:'Contractor',
     waste:0,pack:'',fixed:'',scope:'Both',quote:true,detail:'Show price',actual:['','','','',''],
-    receipt:'',supplier:'',order:'To order',reference:'',need:''};
+    receipt:'',supplier:'',order:'To order',reference:'',need:'',taskId:'',lead:''};
 }
 
 // The estimate and the item editor share the same inclusion and display flags.

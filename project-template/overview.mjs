@@ -1,3 +1,4 @@
+import {materials} from './orders.mjs';
 import {buckets,iso,shift} from './model.mjs';
 import {covers,e,money,date,icon,btn,ib,empty,card,metric,sortTasks,progress,go,dueLabel} from './ui.mjs';
 
@@ -60,7 +61,7 @@ function ring(t) {
 export function overview(p,t) {
   const done=p.tasks.filter(x=>x.status==='Complete').length;
   const tasks=sortTasks(p).filter(x=>x.status!=='Complete').map(x=>({id:x.id,label:x.name,when:x.end,what:'task',who:x.owner}));
-  const orders=t.lines.filter(l=>l.supplier&&l.order!=='Received'&&l.need).map(l=>({id:l.id,label:(l.order==='Ordered'?'Receive ':'Order ')+l.name,when:l.need,what:'order',who:l.supplier}));
+  const orders=materials(t.lines,p.tasks).filter(l=>l.order!=='Received'&&l.deadline).map(l=>({id:l.id,label:(l.order==='Ordered'?'Receive ':'Order ')+l.name,when:l.deadline,what:'order',who:l.supplier||'Choose supplier'}));
   const next=[...tasks,...orders].sort((a,b)=>a.when.localeCompare(b.when)).slice(0,4);
   return hero(p)+`<div class="metrics">
     ${metric('Estimated cost',money(t.cost),t.lines.length+' line items','Calculator','go','Estimate')}

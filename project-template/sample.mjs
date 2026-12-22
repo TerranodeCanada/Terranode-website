@@ -32,6 +32,10 @@ export function sample() {
     ['Rough-ins',-13,-3,'Mechanical & electrical'],['Interior finishes',-4,10,'Finishes team'],
     ['Millwork & fixtures',8,21,'Millwork'],['Final walkthrough',22,26,'Terranode']
   ].map(([name,a,b,owner])=>({id:uid(), name, owner,start:day(a),end:day(b),status:b<0?'Complete':a<=0?'In progress':'Planned'}));
+  // Sample orders demonstrate optional lead times and schedule links.
+  for(const [item,task,lead] of [[6,3,4],[7,3,8],[8,3,2],[9,4,10],[10,4,14],[11,4,7],[12,5,10]]){
+    Object.assign(p.lines[item],{taskId:p.tasks[task].id,lead});
+  }
   p.activity = [
     ['Interior finishes started',-1],['Rough-ins completed',-3],['Electrical costs recorded',-5],
     ['Travertine tile ordered',-6]

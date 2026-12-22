@@ -4,7 +4,7 @@ This interactive prototype is part of the Terranode website repository. It uses 
 
 Run `npm ci` and `npm run preview:project` from the repository root with Node 20 or later. Open http://127.0.0.1:4471/. Set PORT to use another isolated set of sample records. The loopback server saves committed edits in the system temporary directory under `terranode-template-review-<port>/demo.json`. A reload recovers committed data until the temporary directory is cleared. Competing edits use a shared revision counter. Fields in an open dialog are committed on Save. Use sample information only.
 
-For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate` or `--quotes` to start on that page. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
+For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate`, `--quotes`, `--schedule` or `--sourcing` to start on that page. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
 
 ## Walkthrough
 
@@ -16,13 +16,19 @@ For a single-file review copy run `node project-template/preview.mjs --export /t
    - Open Quotes directly at http://127.0.0.1:4471/#quotes. The client note and validity update the proposal as you type. Leaving each field saves it to the project for both draft scopes. Print / PDF uses just the displayed proposal.
    - Choose Review & save to check the amount and see the change from the last revision in the same scope. Save revision adds a snapshot to the sample client view without sending a message. The previous pending revision of the same scope becomes superseded.
    - Pick a saved copy in Revision history to view the original prices, terms and decision. View as client opens that exact version. Confirm a sample acceptance or decline on a pending version. Acceptance closes any other pending options. Choose Working draft to resume editing.
-4. After acceptance, add a progress invoice in Invoices. Preview and save. Select the invoice to record a sample full payment.
-5. Edit a schedule bar, check orders in Sourcing and record cumulative costs in Actual costs. An unreported line is excluded from matched variance.
+4. Open Schedule at http://127.0.0.1:4471/#schedule. Drag the middle of a bar to move it, or a handle to adjust one endpoint. The dates include both the start and finish. Release to save. Escape cancels a drag. Undo restores the previous edit.
+   - Focus the bar or either handle and use Left or Right for one day. Hold Shift to adjust by a week. Select the task name for exact dates and ownership. Use the status icon to update progress.
+   - Use the time controls to zoom or move the date range. Hold a bar near an edge to pan. Fit project shows every task. The client timeline is read-only.
+5. Open Sourcing at http://127.0.0.1:4471/#sourcing. Edit suppliers, dates, lead times and order status directly. Select a material for its reference. Planned quantities include waste and pack rounding.
+   - A linked material follows its task's start date. Changing the finish alone leaves that date unchanged. Switching back to Manual date or removing the task keeps its last delivery date. The fresh sample includes linked deliveries. Existing saved records keep their original dates until explicitly linked.
+   - Lead time counts calendar days. Zero means same-day ordering. Blank means the order date is unknown. Due now includes outstanding orders due by today and ordered items whose delivery dates have arrived.
+6. After acceptance, add a progress invoice in Invoices. Preview and save. Select the invoice to record a sample full payment.
+7. Record cumulative costs in Actual costs. An unreported line is excluded from matched variance.
 
 ## Boundaries
 
 Client view is a visual simulation inside the admin demo. It does not grant access or protect data from the browser. Documents are samples and decisions are local. Production needs server-side authentication, scoped data projections, storage and audit, plus workbook reconciliation before use. The prototype does not sync workbooks, issue contracts, collect payments, automate schedule dependencies or implement all invoice rules. The Operations Hub, vendor and client accounts and access management are deferred.
 
-Run `npm run check:project` to test representative calculation and quote cases. The model uses the template's five rates, input quantities at four decimal places, per-component rounding, material waste and pack rounding. The tests do not establish full workbook parity. Verify the workbook independently before operational use.
+Run `npm run check:project` to test representative calculation, quote, scheduling and sourcing cases. The model uses the template's five rates, input quantities at four decimal places, per-component rounding, material waste and pack rounding. The tests do not establish full workbook parity. Verify the workbook independently before operational use.
 
 Icons use Lucide under the included license. The fonts and font licenses are shared with the public site.

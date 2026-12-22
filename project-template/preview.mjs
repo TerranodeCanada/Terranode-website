@@ -15,11 +15,12 @@ async function bundle(entry) {
 }
 async function page() {
   const [css,js] = await Promise.all([bundle('project.css'),bundle('app.mjs')]);
+  const start=['estimate','quotes','schedule','sourcing'].find(key=>process.argv.includes('--'+key))||'overview';
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="icon" href="data:,"><title>Terranode · Master Project Template</title>
     <style>${css}</style></head>
-    <body data-start="${process.argv.includes('--quotes')?'quotes':process.argv.includes('--estimate')?'estimate':'overview'}"><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
+    <body data-start="${start}"><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
     <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status"></div>
     <script>${js.replaceAll('</script','<\\/script')}</script></body></html>`;

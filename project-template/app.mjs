@@ -1,10 +1,13 @@
 import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
-import { $, e, btn, icon, ib, date, money, tag, title, card, empty, sortTasks } from './ui.mjs';
+import { $, e, btn, icon, ib, date, money, empty } from './ui.mjs';
 import { sample } from './sample.mjs';
 import { quantityFromDimensions, iso, cents, percent, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine, saveRevision, decideRevision } from './model.mjs';
-import { overview, timeline } from './overview.mjs';
-import { estimate, rows, sourcing, updateAmounts, visibleLines, syncQuotePicker, categoryHeader } from './estimate.mjs';
+import { overview } from './overview.mjs';
+import { schedule, mountPlan } from './schedule.mjs';
+import { sourcing, mountOrders } from './sourcing.mjs';
+import { removeTask } from './orders.mjs';
+import { estimate, rows, updateAmounts, visibleLines, syncQuotePicker, categoryHeader } from './estimate.mjs';
 import { invoices, clientView, invoiceView, signed } from './documents.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
 import { enableLineDrag } from './move.mjs';
@@ -47,7 +50,7 @@ async function save() {
   } finally {saving=false;status()}
 }
 function change(label,fn,full=true) {
-  undo={project:structuredClone(p)};
+  undo={project:structuredClone(p),view:client?null:view};
   fn();
   p.activity.unshift({label,date:iso()});
   dirty=true;
@@ -120,10 +123,27 @@ function header() {
   </header>`;
 }
 
-function schedule() {
-  const tasks=sortTasks(p);
-  return title('Schedule','Plan activities, assign responsibilities and track completion.',btn('task','New task','Plus','btn primary'))+
-    card('Project timeline',timeline(p))+(tasks.length?card('Activities',tasks.map(t=>btn('task',`<span class="grow">${e(t.name)}<small>${e(t.owner)}</small></span><span>${date(t.start)} – ${date(t.end)}</span>${tag(t.status)}${icon('Pencil',16)}`,'','listrow',t.id)).join('')):'');
+function focusTask(id,part) {
+  const row=$(`[data-task="${CSS.escape(id)}"]`);
+  if(!row)return;
+  row.scrollIntoView({block:'nearest'});
+  $(part==='status'?'select':`[data-drag="${part}"]`,row)?.focus({preventScroll:true});
+}
+
+function editTask(id,patch,part,range) {
+  const task=p.tasks.find(t=>t.id===id);
+  if(!task||Object.keys(patch).every(k=>patch[k]===task[k]))return;
+  const label=part==='status'?task.name+' · '+patch.status:task.name+' · '+date(patch.start)+' – '+date(patch.end);
+  const previous=filter.range;
+  const top=$('.plan-scroll').scrollTop;
+  change(label,()=>{
+    Object.assign(task,patch);
+    filter.range=range;
+  });
+  undo.task={id,part,previous};
+  $('.plan-scroll').scrollTop=top;
+  focusTask(id,part);
+  notify(label,true);
 }
 
 function render() {
@@ -135,6 +155,12 @@ function render() {
   $('#app').innerHTML=(client?'':nav())+`<div id="work">${header()}<main>
     ${client?clientView(p):pages[view](p,totals(p),filter)}
     </main></div>`;
+  if($('.supply-board'))mountOrders($('.supply-board'),p,filter,(item,patch)=>{
+    change('Updated order for '+item.name,()=>Object.assign(item,patch),false);
+    $('.delivery-undo').disabled=false;
+  });
+  if($('.planner'))mountPlan($('.planner'),p,filter,editTask);
+  if($('.delivery-undo'))$('.delivery-undo').disabled=undo?.view!==view;
   status();
 }
 
@@ -171,7 +197,7 @@ function openForm(action,id) {
       show(moveForm(l,totals(p).lines));
       return $('[name=moveCat]',dialog).focus();
     case 'line':return show(lineForm(l||blankLine(+(id||filter.cat||0)),!l,p.markup));
-    case 'order':return show(orderForm(l));
+    case 'order':return show(orderForm(l,p.tasks));
     case 'cost':return show(costForm(l));
     case 'task':return show(taskForm(t));
     case 'invoice':return show(invoiceForm(p));
@@ -179,11 +205,11 @@ function openForm(action,id) {
 }
 
 function updated(label,fn,canUndo=false,confirmation=label) {
-  const top=$('.grid-scroll')?.scrollTop||0;
-  const left=$('.grid-scroll')?.scrollLeft||0;
+  const top=$('.grid-scroll,.supply-scroll')?.scrollTop||0;
+  const left=$('.grid-scroll,.supply-scroll')?.scrollLeft||0;
   dialog.close();
   change(label,fn);
-  $('.grid-scroll')?.scrollTo(left,top);
+  $('.grid-scroll,.supply-scroll')?.scrollTo(left,top);
   notify(confirmation,canUndo);
 }
 
@@ -256,7 +282,13 @@ dialog.addEventListener('submit',event=>{
     case 'task':{
       if(f.end<f.start)return warn('Finish must be on or after the start date.');
       const t=p.tasks.find(x=>x.id===id);
-      updated((t?'Updated ':'Added ')+f.name,()=>t?Object.assign(t,f):p.tasks.push({id:uid(),...f}),true);
+      const task=t||{id:uid()};
+      filter.range=null;
+      updated((t?'Updated ':'Added ')+f.name,()=>{
+        Object.assign(task,f);
+        if(!t)p.tasks.push(task);
+      },true);
+      if(view==='Schedule')focusTask(task.id,'move');
       break;
     }
     case 'cost':updated('Recorded costs for '+l.name,()=>Object.assign(l,{actual:getRates(f),receipt:f.receipt}),true);break;
@@ -366,6 +398,13 @@ document.addEventListener('change',({target:el})=>{
     if(value!==p[key])change(key==='validity'?'Updated quote validity':'Updated client note',()=>p[key]=value,false);
     return;
   }
+  if(el.name==='taskId'){
+    const task=p.tasks.find(t=>t.id===el.value);
+    const need=$('[name=need]',dialog);
+    need.readOnly=!!task;
+    if(task)need.value=task.start;
+    return;
+  }
   if(el.name==='moveCat'){
     const item=p.lines.find(l=>l.id===edit.id);
     $('[name=before]',dialog).innerHTML=movePositions(totals(p).lines,item,+el.value);
@@ -431,6 +470,7 @@ document.addEventListener('click',ev=>{
     case 'projects':return popup(b,projects.map(x=>btn('selectProject',e(x.name),x===p?'Check':'FolderKanban','menu-item',x.id)).join('')+btn('new','New project','FolderPlus','menu-item'));
     case 'selectProject':return selectProject(id);
     case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+btn('new','New project','FolderPlus','menu-item'));
+    case 'scheduleTask':go('Schedule');return focusTask(id,'move');
     case 'toggle':filter.closed.has(+id)?filter.closed.delete(+id):filter.closed.add(+id);refreshRows();return $('.group[data-id="'+id+'"]')?.focus();
     case 'clear':resetFilter();return render();
     case 'fold':
@@ -442,19 +482,25 @@ document.addEventListener('click',ev=>{
     case 'move':case 'line':case 'task':case 'order':case 'cost':case 'settings':case 'new':case 'invoice':return openForm(action,id);
     case 'undo':
       if(undo){
-        const top=$('.grid-scroll')?.scrollTop||0;
+        const top=$('.grid-scroll,.plan-scroll,.supply-scroll')?.scrollTop||0;
+        const task=view==='Schedule'&&!client&&undo.task;
+        if(task)filter.range=task.previous;
         const move=view==='Estimate'&&!client&&undo.move;
         if(move)filter=move.previous;
         Object.assign(p,undo.project);undo=null;dirty=true;save();render();
-        $('.grid-scroll')?.scrollTo(0,top);
+        $('.grid-scroll,.plan-scroll,.supply-scroll')?.scrollTo(0,top);
+        if(task)focusTask(task.id,task.part);
         if(move)revealItem(move.id);
         notify('Undone');
       }
       return;
-    case 'delete':return confirmAction('Remove '+(edit.action==='task'?'task':'item')+'?',edit.action==='task'?'This will update the project schedule.':'Linked cost and sourcing entries will also be removed. Saved documents stay unchanged.','remove',edit.id,'Remove');
+    case 'delete':return confirmAction('Remove '+(edit.action==='task'?'task':'item')+'?',edit.action==='task'?'Linked materials will keep their current delivery dates.':'Linked cost and sourcing entries will also be removed. Saved documents stay unchanged.','remove',edit.id,'Remove');
     case 'remove':{
       const key=edit.action==='task'?'tasks':'lines';
-      updated('Removed '+p[key].find(x=>x.id===id).name,()=>p[key]=p[key].filter(x=>x.id!==id),true);
+      updated('Removed '+p[key].find(x=>x.id===id).name,()=>{
+        if(key==='tasks')removeTask(p,id);
+        else p.lines=p.lines.filter(x=>x.id!==id);
+      },true);
       return;
     }
     case 'quote':{
