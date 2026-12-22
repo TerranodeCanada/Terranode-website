@@ -1,5 +1,5 @@
-/* The wall and floor sit behind the type. The portrait carries its own contact
-   shadows so the feet never slide away from them as the camera moves. */
+/* Only the wall and type have parallax. Keep the couch, shoes and contact
+   shadows registered to the same stationary photograph. */
 section.portrait-story.founders-experience {
   --portrait-rule: color-mix(in srgb, var(--ink) 24%, transparent);
   --mineral: #b2997d;
@@ -141,6 +141,24 @@ section.portrait-story.founders-experience {
   overflow: visible;
   transform: translateZ(48px);
   z-index: 2;
+}
+.founder-portrait .founder-surface {
+  display: block;
+  transform-origin: top left;
+  position: absolute;
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ratio);
+  pointer-events: none;
+  visibility: hidden;
+}
+.founder-portrait.is-live .founder-surface { visibility: visible; }
+.founder-portrait.is-live img.photo { opacity: 0; }
+@media print, (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .founder-portrait.is-live .founder-surface { display: none; }
+  .founder-portrait.is-live img.photo { opacity: 1; }
 }
 /* Positions are percentages of the untrimmed photo, including the studio floor.
    The first layer retains the fine shadows from the original photograph. */
