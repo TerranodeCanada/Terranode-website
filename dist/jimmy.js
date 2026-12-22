@@ -154,7 +154,7 @@
     $('.jj-light').hidden=fallback||id==='prep';
     if(fallback){
       poster.alt=alternatives[id];
-      poster.src=poster.dataset[id]||'assets/stories/jj-'+state.focus+'.webp'
+      poster.src='assets/stories/folio-jj-'+state.focus+'.webp'
     }else{
       hint.textContent='Drag to rotate';draw()
     }
@@ -170,9 +170,15 @@
   handle.onclick=async()=>{
     handle.disabled=true;hint.textContent='Preparing the counter…';
     try{
-      const [T,M]=await Promise.all([import('./assets/vendor/three-170.js'),import('./jimmy-model.js?v=1')]);
-      const photo=new Image();photo.src=$('img',views.get('wide')).currentSrc||$('img',views.get('wide')).src;await photo.decode();
-      const source=await createImageBitmap(photo);paint=M.counter(canvas,source);fallback=false;
+      const {build,shot}=await import('./fitout-view.js');
+      const model=await build(canvas,'jj');
+      paint=state=>{
+        const p=shot('jj',state.focus),start=presets[state.focus];
+        model.draw({...p,angle:p.angle+state.angle-start.angle,
+          tilt:clamp(p.tilt+state.tilt-start.tilt,.12,1.56),
+          zoom:state.zoom,part:'band',spread:state.focus==='prep'?0:state.lift});
+      };
+      fallback=false;
       canvas.hidden=false;poster.hidden=handle.hidden=true;
       $('.jj-options').hidden=$('.jj-orbit').hidden=false;
       select(state.focus);

@@ -32,19 +32,19 @@ const states=['slab','frame','tilework','room'];
 const plans=['slab-plan','frame-plan','tilework-plan','plan'];
 const builds=$$('[data-build]'),cameras=$$('[data-camera]');
 const presets=[
-  {angle:-.32,tilt:.77},{angle:-.52,tilt:.53},{angle:-.86,tilt:.53},{angle:-.72,tilt:.446}
+  {angle:-2.16,tilt:.9},{angle:-2.32,tilt:.83},{angle:-2.43,tilt:.82},{angle:-2.56,tilt:.84}
 ];
 const planTilt=Math.PI/2-.00001;
 const modelState=(step,mode)=>({
   ...presets[step],stage:step,spread:0,zoom:1,
-  ...(mode==='plan'?{angle:0,tilt:planTilt}:mode==='layers'?{angle:-.58,tilt:.36,spread:1}:{})
+  ...(mode==='plan'?{angle:0,tilt:planTilt}:mode==='layers'?{angle:-2.55,tilt:.64,spread:1}:{})
 });
 let stage=3,mode='room',pose=modelState(3,'room'),room=null;
 let animation=0,redraw=0,timer=0,playing=false,attempt=null;
-const planStops=[[-2.5,.15,'Seating','seats'],[2.07,.4,'Counter','counter'],
-  [.77,3.68,'Entrance','aisle'],[2.8,-3.38,'Grill','cookline']];
-const siteStops=[[-2.38,.1,'Dining','seats'],[1.78,-1.3,'Counter','counter'],
-  [.53,2.37,'Trench','cut'],[2.42,.63,'Wall','alignment']];
+const planStops=[[19,7,'Seating','seats'],[17.5,20,'Counter','counter'],
+  [5,12,'Entrance','aisle'],[31.9,26,'Grill','cookline']];
+const siteStops=[[20,7,'Dining','seats'],[24,19,'Counter','counter'],
+  [7,22,'Trench','cut'],[27,34,'Wall','alignment']];
 const makePins=stops=>stops.map(([, ,name,id])=>{
   const button=document.createElement('button');
   button.type='button';
@@ -62,7 +62,7 @@ route.setAttribute('viewBox','0 0 100 100');
 route.setAttribute('aria-hidden','true');
 const lane=document.createElementNS(route.namespaceURI,'path');
 route.append(lane);
-const leaders=[[.53,3.33],[4.217,.63]].map(([x,z])=>{
+const leaders=[[8.9,24.9],[15.2,28.87]].map(([x,z])=>{
   const line=document.createElementNS(route.namespaceURI,'line');
   const ring=document.createElementNS(route.namespaceURI,'circle');
   ring.setAttribute('r','5');
@@ -102,8 +102,8 @@ function render() {
     });
     if(early)return;
     const at=(x,z)=>room.project(x,0,z).join(' ');
-    lane.setAttribute('d', 'M'+at(.76,3.7)+'L'+at(.76,-2.7)+' M'+at(.47,-2.38)+'L'+at(.76,-2.7)+' '+at(1.05,-2.38)+
-      ' M'+at(.76,3.34)+'L'+at(-2.52,3.34)+' '+at(-2.52,.1));
+    lane.setAttribute('d','M'+at(4.5,5)+'L'+at(7,16.52)+' '+at(30.2,16.52)+
+      ' M'+at(28.8,15.8)+'L'+at(30.2,16.52)+' '+at(28.8,17.25)+' M'+at(5,6)+'L'+at(19,6));
   }
 }
 function resize() {
@@ -145,7 +145,7 @@ function sitePhoto(button){
   if(viewer?.open)viewer.addEventListener('close',()=>button.focus({preventScroll:true}),{once:true});
 }
 function fallback(){
-  poster.src='assets/stories/ux-'+(mode==='room'?states[stage]:mode==='plan'?plans[stage]:mode)+'.webp?v=2';
+  poster.src='assets/stories/folio-pp-'+(mode==='layers'?'split':'ux-'+(mode==='plan'?plans[stage]:states[stage]))+'.webp';
   poster.alt=$('.ux-status').textContent+' at Pita Pit Uxbridge.';
   canvas.hidden=true;
   lab.classList.remove('is-live');
@@ -285,9 +285,10 @@ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();unavai
 canvas.addEventListener('webglcontextrestored',()=>{attempt=null;start()});
 async function init() {
   try{
-    const {buildRoom}=await import('./uxbridge-model.js?v=2');
+    const {build,shot}=await import('./fitout-view.js');
     canvas.hidden=false;
-    room=await buildRoom(canvas);
+    const model=await build(canvas,'pp');
+    room={draw:s=>model.draw({...shot('pp',s.tilt>1.565?'plan':'room'),...s}),project:model.project,resize(){}};
     pose=modelState(stage,mode);
     resize();
     reflect();
@@ -315,4 +316,8 @@ if(!reduced.matches&&'IntersectionObserver' in window){
 if(navigator.connection?.saveData){
   lab.addEventListener('pointerdown',start,{once:true});
   lab.addEventListener('keydown',start,{once:true});
-}else start();
+}else{
+  const file=lab.closest('details');
+  if(!file||file.open)start();
+  else file.addEventListener('toggle',()=>{if(file.open)start()});
+}

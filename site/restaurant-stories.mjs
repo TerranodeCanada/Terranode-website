@@ -50,7 +50,7 @@ const stories = [
     id: "jj",
     name: "Jimmy John’s",
     city: "Windsor",
-    tag: "Where the sandwich line turns.",
+    tag: "Follow the first order around the red corner.",
     start: 0,
     finish: 16,
     beats: [["Arrival","Start at <em>the short end.</em>","The drinks face the door. Just above them, the first stretch of counter holds the till."],
@@ -358,8 +358,8 @@ const stories = [
     id: "pp",
     name: "Pita Pit",
     city: "Uxbridge",
-    tag: "The line beneath the floor.",
-    start: 20,
+    tag: "A queue on one side, window seats on the other.",
+    start: 19,
     finish: 18,
     beats: [["Setting out","A mark <em>in red.</em>","Before there was a queue, a right angle on the floor marked where work would begin."],
       ["Rough-in","Beneath <em>the slab.</em>","Lift the room off the concrete. Short branches meet the longer pipe below the floor."],
@@ -395,7 +395,7 @@ const stories = [
     groups: [0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2,2,2,2,2],
     picks: [1,4,8,15,19,20],
     archiveTitle: "The full plumbing sequence and dining-room study",
-    shots: ["ux-shell","ux-marking","ux-strip","ux-cut","ux-branches","ux-pour","ux-open","ux-bend","ux-closed","ux-alignment","ux-steel","ux-grid","ux-backing","ux-tile","ux-soffit","ux-joinery","ux-cookline","ux-sign","ux-counter","ux-seats","ux-aisle"]
+    shots: ["ux-shell","ux-marking","ux-strip","ux-cut","ux-branches","ux-pour","ux-open","ux-bend","ux-closed","ux-alignment","ux-steel","ux-grid","ux-backing","ux-tile","ux-soffit","ux-joinery","ux-cookline","ux-sign","ux-counter","ux-seats","ux-aisle","ux-galley","ux-checkout","ux-approach","ux-communal","ux-tables"]
   },
   {
     slug: "boston-pizza-warden",

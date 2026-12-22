@@ -114,9 +114,9 @@ function study(glyph){
     <p class="jj-readout" aria-live="polite">Begin at the register. Drinks and snacks sit below the menu boards, on the short face of the counter. The red bulkhead marks the turn towards the sandwich line.</p>
     <div class="jj-options" hidden role="group" aria-label="Choose a position along the counter">${poses.map(([id,label],i)=>`<button type="button" data-pose="${id}" aria-pressed="${i===0}">${label}</button>`).join('')}</div>
     <div class="jj-light" hidden><label for="jj-hoist">Lift the red cladding <output for="jj-hoist">0%</output></label><input aria-label="Lift the red cladding to reveal the steel framing" type="range" min="0" max="100" value="0" id="jj-hoist"></div>
-    <p class="jj-credit">A study from site photographs. Relative dimensions and concealed details are illustrative. The back wall opens in the preparation view.</p>
+    <p class="jj-credit">Based on drawings A101, A102 and A530 and the Windsor site films. Concealed details are illustrative. The bulkhead lifts away in the preparation view.</p>
    </div><div class="jj-stage">
-    <img src="assets/stories/jj-order.webp" width="2400" height="1660" alt="An architectural model of the L-shaped Jimmy John’s counter, with a drinks cooler, chip displays, menu boards and a red bulkhead." loading="lazy" decoding="async">
+    <img src="assets/stories/folio-jj-order.webp" width="2400" height="1660" alt="An architectural model of the L-shaped Jimmy John’s counter, with a drinks cooler, chip displays, menu boards and a red bulkhead." loading="lazy" decoding="async">
     <canvas hidden aria-label="Interactive counter. Arrow keys rotate and tilt, plus and minus zoom, Home resets." tabindex="0"></canvas>
     <div class="jj-tools"><button class="jj-start" type="button" hidden>${svg('<path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12m9-5-9 5-9-5"/>')} Explore in 3D</button>
     <div class="jj-orbit" role="group" aria-label="Model controls" hidden>
