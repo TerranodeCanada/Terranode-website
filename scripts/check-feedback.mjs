@@ -43,7 +43,7 @@ async function check(touch) {
     proto.start = function(...args) {
       const values = this.buffer.getChannelData(0);
       const peak = Math.max(...values.map(Math.abs));
-      if (peak > .012) sounds.push({phase, length:this.buffer.duration, rate:this.playbackRate.value, peak});
+      if (peak > .012) sounds.push({phase, length:this.buffer.duration, channels:this.buffer.numberOfChannels, rate:this.playbackRate.value, peak});
       this.disconnect(); // Keep the test silent, including in WebKit.
       return start.apply(this,args);
     };
@@ -71,9 +71,10 @@ async function check(touch) {
     await activate(keys.nth(i).locator('.key-label'));
     const {sounds,taps} = await result();
     assert.equal(sounds.length,1, 'One contact stroke per activation of key '+i);
-    assert.equal(sounds[0].length,.190);
-    assert(Math.abs(sounds[0].peak-.03787)<.0002,'Soft contact click');
-    assert.equal(sounds[0].rate,1,'Original recording pitch on each contact key');
+    assert.equal(sounds[0].length,.160);
+    assert.equal(sounds[0].channels,2);
+    assert(Math.abs(sounds[0].peak-.0335)<.0002,'Soft contact click');
+    assert.equal(sounds[0].rate,1,'Consistent mix pitch on each contact key');
     assert.equal(sounds[0].phase,touch?'pointerup':'pointerdown');
     assert.deepEqual(taps,touch?[[7,32,4]]:[]);
   }
