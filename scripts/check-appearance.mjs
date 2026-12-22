@@ -148,8 +148,18 @@ try {
       console.log('PASS',width,theme,'logo, forms, focus, gallery and layout');
     });
   }
-  for(const width of [320,760,940,941,1024]) await review({viewport:{width,height:820}},async page=>{
+  for(const width of [320,390,391,760,940,941,1024,1440]) await review({viewport:{width,height:820}},async page=>{
     await go(page);
+    await page.evaluate(()=>document.fonts.ready);
+    assert(await page.locator('.mast .logo').evaluate(logo=>{
+      const box=logo.getBoundingClientRect();
+      const bar=logo.closest('.bar').getBoundingClientRect();
+      const next=document.querySelector(innerWidth>940?'#main-nav':'.mast .utilities').getBoundingClientRect();
+      // Check the actual inset on the master artwork and the adjacent E.
+      const hit=(x,y)=>document.elementFromPoint(box.left+box.width*x/606.888,box.top+box.height*y/147);
+      return box.top>=bar.top && box.bottom<=bar.bottom && box.right<next.left &&
+        hit(50.5,44.611)?.closest('.node-switch') && !!hit(104,50)?.closest('.home-link');
+    }),width+'px logo fits with independent theme and home targets');
     if(width<=940)await page.locator('.menu').click();
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px header');
     await capture(page,`header-${width}`);

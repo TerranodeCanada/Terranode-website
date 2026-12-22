@@ -48,6 +48,12 @@ small{display:block;color:var(--quiet)}
 .mast{position:sticky;inset:0 0 auto;z-index:30;background:var(--finish);color:var(--ink);height:var(--top);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 16%,transparent)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:2vw;margin-inline:var(--g);height:100%}
 .logo{display:block;width:clamp(10.5rem,14.2vw,18rem);margin-left:-.48vw;flex-shrink:0}
+/* Align the first letter with the page edge, accounting for the
+   original SVG's 22-unit left inset. Leave room for the controls. */
+.bar .logo{
+ --logo-width:clamp(15.25rem,22.5vw,26.5rem);
+ width:var(--logo-width);margin-left:calc(var(--logo-width) * -.03625);flex-shrink:1
+}
 .logo img{width:100%}
 .logo-reverse,.overlay .mast:not(.scrolled):not(.open) .logo-horizontal,footer .logo-horizontal,[data-theme=dark] .logo-horizontal{display:none}
 .overlay .mast:not(.scrolled):not(.open) .logo-reverse,footer .logo-reverse,[data-theme=dark] .logo-reverse{display:block}
@@ -325,7 +331,7 @@ html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .wall-switch,html:n
 @media(max-width:940px){
  :root{--top:4.85rem}
  .bar{margin-inline:var(--g)}
- .bar .logo{width:clamp(9.6rem,25vw,12rem);margin-left:-.8vw}
+ .bar .logo{--logo-width:min(50vw,15.25rem)}
  .js #main-nav{position:absolute;top:calc(var(--top) - 1px);left:0;right:0;display:none;padding:3.5vh var(--g) 3.5rem;max-height:calc(100dvh - var(--top) + 1px);height:100vh;overflow-y:auto;background:var(--finish);color:var(--ink);font:400 clamp(2.8rem,7.7vw,5rem)/1.03 var(--type);letter-spacing:-.035em}
  .js .open #main-nav{display:block}
  #main-nav a:not(.menu-ask){display:block;padding:.35em 0;border-top:1px solid var(--line)}
@@ -363,9 +369,11 @@ html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .wall-switch,html:n
  .narrative{gap:4vw}
  .further{gap:1.3rem}
 }
+@media(max-height:503px) and (min-aspect-ratio:6/5){
+ .bar .logo{--logo-width:min(50vw,14rem)}
+}
 @media(max-width:700px){
  :root{--g:5.65vw;--gap:4.4rem;--top:4.5rem}
- .bar .logo{width:clamp(8.75rem,39vw,12rem);margin-left:-1.3vw}
  .ask{display:none}.utilities{gap:.6rem}
  .hero{min-height:max(35rem,100svh);padding:calc(var(--top) + 3rem) var(--g) clamp(7.5rem,16.5svh,13rem);justify-content:flex-end}
  .hero .opener{margin-top:0}
