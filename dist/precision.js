@@ -4,7 +4,7 @@
   // close in weight so a run of presses has no sudden, bright outlier.
   const strokes=[[6.4,1.05,319], [5.8,1.04,930], [6.85,1.014,9365], [6.12,1.07,9111]];
   function switchBuffer(ctx, kind, variation) {
-    const [pitch, level] = {key:[.80,.56], wide:[.95,.68], link:[1.02,.60], normal:[.98,.62], light:[1.01,.55], hover:[.99,.092]}[kind];
+    const [pitch, level] = {key:[.80,.45], wide:[.95,.68], link:[1.02,.60], normal:[.98,.62], light:[1.01,.55], hover:[.99,.092]}[kind];
     const rate=48000, ms=rate/1000;
     const buffer=ctx.createBuffer(1,ms*64,rate);
     const out=buffer.getChannelData(0);
