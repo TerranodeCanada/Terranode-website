@@ -40,7 +40,10 @@ try {
     });
     return page;
   }
-  for (const [width,height] of [[320,568],[390,844],[720,450],[768,1024],[960,670],[1024,768],[1280,720],[1440,900],[1766,980],[2560,1440]]) {
+  const sizes = [[320,568],[375,667],[390,844],[430,932],[568,320],[670,910],[710,900],
+    [720,450],[768,1024],[820,1180],[844,390],[850,650],[932,430],[960,670],[1024,768],
+    [1024,1366],[1180,820],[1280,720],[1440,900],[1766,980],[2560,1440]];
+  for (const [width,height] of sizes) {
     const page = await createPage(width,height);
     await page.goto(about);
     await page.evaluate(async () => {
@@ -49,7 +52,39 @@ try {
     });
     const heading=page.locator('h1');
     assert.equal(await heading.textContent(),'Dipesh & Manjil.');
-    const top=await heading.boundingBox();
+    const top=await heading.evaluate(h=>h.getBoundingClientRect().top+scrollY);
+    const framing=await page.evaluate(()=>{
+      const [left,right]=[...document.querySelectorAll('.founder img')].map(img=>img.getBoundingClientRect());
+      // Original brim spans, eye levels and sleeve edges in the reference frames.
+      return {
+        difference:Math.abs(left.width*642-right.width*574)/1440,
+        eyes:Math.abs(left.top+left.height*609/2160-right.top-right.height*545/2160),
+        gap:(right.left+right.width*205/1440)-(left.left+left.width*1380/1440)
+      };
+    });
+    assert.ok(framing.difference<1 && framing.eyes<1,'Mismatched portrait framing at '+width);
+    assert.ok(framing.gap>width*.12,'Crowded portraits at '+width);
+    if (width<=1100 && height>=width) {
+      const layout=await page.evaluate(()=>{
+        const bounds=el=>el.getBoundingClientRect();
+        const titles=[...document.querySelectorAll('h1 > span')].map(bounds);
+        const ledge=bounds(document.querySelector('.ledge'));
+        const caption=bounds(document.querySelector('.plans-heading'));
+        const site=bounds(document.querySelector('.site-photo img'));
+        const columns=[...document.querySelectorAll('.founder')].map((founder,i)=>{
+          const name=bounds(founder.querySelector('.portrait-name'));
+          const role=bounds(founder.querySelector('.discipline'));
+          const photo=bounds(founder.querySelector('img'));
+          const hat=photo.top+photo.height*(i?280:310)/2160;
+          const mid=r=>r.left+r.width/2;
+          return Math.abs(mid(titles[i])-mid(name))<1 && Math.abs(mid(name)-mid(role))<1 &&
+            name.top>titles[i].bottom && name.bottom<hat && role.top>ledge.top && role.bottom<ledge.bottom;
+        });
+        return {columns, clear:caption.top>=site.top-1 && caption.bottom<site.top+site.height*.36};
+      });
+      assert.ok(layout.columns.every(Boolean),'Portrait labels out of place at '+width);
+      assert.ok(layout.clear,'Jobsite heading covers the subjects at '+width);
+    }
     const bounds=async () => {
       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
       assert.equal(overflow,0,'Page overflow at '+width);
@@ -61,11 +96,22 @@ try {
       else await summary.press('Enter');
       await page.locator('#'+name+'-name').waitFor({state:'visible'});
       assert.equal(await page.locator('.founder[open]').count(),1);
-      const bio=await page.locator('.founder[open] .biography').boundingBox();
-      const button=await page.locator('.hello-note a').boundingBox();
-      assert.ok(bio.y >= button.y+button.height-1 || button.y >= bio.y+bio.height-1, 'Obstructed enquiry at '+width);
-      const position=await heading.boundingBox();
-      assert.ok(Math.abs((position.y+await page.evaluate(()=>scrollY))-top.y)<2,'Heading shifted at '+width);
+      // Take one measurement so a scroll into view cannot split the readings.
+      const layout=await heading.evaluate(h=>{
+        const bio=document.querySelector('.founder[open] .biography').getBoundingClientRect();
+        const button=document.querySelector('.hello-note a').getBoundingClientRect();
+        const line=side=>{
+          const style=getComputedStyle(h.querySelector('.amp'),'::'+side);
+          return [style.width,style.borderTopWidth,style.opacity,style.transform];
+        };
+        return {
+          clear:bio.top>=button.bottom-1 || button.top>=bio.bottom-1,
+          top:h.getBoundingClientRect().top+scrollY, before:line('before'),after:line('after')
+        };
+      });
+      assert.ok(layout.clear,'Obstructed enquiry at '+width);
+      assert.ok(Math.abs(layout.top-top)<2,'Heading shifted at '+width);
+      assert.deepEqual(layout.before,layout.after,'Unequal ampersand lines at '+width);
       await bounds();
     }
     for (const [selector] of routes.slice(2)){
@@ -76,7 +122,7 @@ try {
     }
     await page.context().close();
   }
-  console.log('PASS portrait controls, service choices, layout and heading stability at 10 widths.');
+  console.log('PASS portrait framing, controls, service choices and heading stability at '+sizes.length+' widths.');
   const phone=await createPage(390,844);
   const desktop=await createPage(1440,900);
   const before=store.view().responses.length;
@@ -111,6 +157,40 @@ try {
   assert.equal(await desktop.locator('html').getAttribute('data-theme'),'light');
   await desktop.locator('[data-theme-set=dark]').click();
   assert.equal(await desktop.locator('html').getAttribute('data-theme'),'dark');
+  // The same original must remain available on either side of the GPU handoff.
+  const motion=await createPage(390,844,{deviceScaleFactor:3});
+  await motion.goto(about);
+  const toggle=motion.locator('.motion');
+  assert.ok(await toggle.isHidden());
+  assert.equal(await motion.locator('.portrait-surface').count(),0);
+  const gpu=await motion.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
+  await motion.emulateMedia({reducedMotion:'no-preference'});
+  const live=gpu ? '.rendered .portrait-surface' : '.still-depth img';
+  for(const id of ['dipesh','manjil']) {
+    const portrait=motion.locator('.'+id+' '+live);
+    await portrait.waitFor({state:'visible'});
+    if(gpu) assert.ok(await portrait.evaluate(c=>c.width>=c.clientWidth*2.9 && c.height===c.width));
+    const target=motion.locator('.'+id+' .frame');
+    const box=await target.boundingBox();
+    await motion.mouse.move(box.x+box.width*.8,box.y+box.height*.35);
+    await motion.waitForFunction(name=>parseFloat(document.querySelector('.'+name+' .frame').style.getPropertyValue('--pan'))>2,id);
+    assert.ok(await motion.locator('.founder:not(.'+id+') .frame').evaluate(frame=>
+      !(parseFloat(frame.style.getPropertyValue('--pan')) || parseFloat(frame.style.getPropertyValue('--rise')))));
+    await motion.mouse.move(195,110);
+    await motion.waitForFunction(name=>parseFloat(document.querySelector('.'+name+' .frame').style.getPropertyValue('--pan'))===0,id);
+  }
+  await toggle.tap();
+  assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+  assert.equal(await motion.locator('.rendered').count(),0);
+  assert.ok(await motion.locator('.founder img').evaluateAll(images=>
+    images.length===2 && images.every(i=>i.naturalWidth && getComputedStyle(i).opacity==='1')));
+  await toggle.tap();
+  await motion.locator('.dipesh '+live).waitFor({state:'visible'});
+  await motion.emulateMedia({reducedMotion:'reduce'});
+  await toggle.waitFor({state:'hidden'});
+  assert.equal(await motion.locator('.rendered').count(),0);
+  await motion.context().close();
+  console.log('PASS independent high-density portraits, manual pause and system motion preferences.');
   const plain=await createPage(390,844,{javaScriptEnabled:false});
   await plain.goto(about);
   await plain.locator('.dipesh summary').tap();
