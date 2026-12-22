@@ -60,17 +60,12 @@ export function lineCalc(l,markup) {
   const r=price(l,markup);
   return `<span>Planned <b>${+r.planned.toFixed(4)} ${e(l.unit)}</b></span><span>Cost <b>${money(r.cost,true)}</b></span><span>Sell <b>${money(r.sell,true)}</b></span>`;
 }
-export function getRates(f) {
+function getRates(f) {
   return buckets.map((_,i)=>f['rate'+i]);
 }
 export function getLine(f) {
   return {dimensions:[f.dim0,f.dim1,f.dim2,f.dim3],...Object.fromEntries(['name','trade','supply','qty','unit','fixed','waste','pack','scope','detail'].map(k=>[k,f[k]])),
     cat:+f.cat,quote:f.quote==='on',rates:getRates(f)};
-}
-export function costForm(l) {
-  return editor('Record actual cost',`<h3 class="full">${e(l.name)}</h3>`+
-    hint('Enter cumulative costs before HST. Leave every field blank to mark unreported. Zero is a recorded cost.')+
-    rates(l.actual)+area('Receipt or notes','receipt',l.receipt),'Save costs');
 }
 export function orderForm(item,tasks) {
   const l=materialOrder(item,tasks);

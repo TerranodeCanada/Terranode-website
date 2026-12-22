@@ -39,6 +39,32 @@ export function quantityFromDimensions(dimensions) {
 }
 export const cents = n => round(decimal(n)*100n,scale);
 export const percent = (n,p) => round(BigInt(n)*decimal(p),100n*scale);
+
+// Actuals are cumulative, pre-tax amounts. Preserve blank vs explicitly zero
+// and allow pasting Canadian dollar amounts into the worksheet.
+export function editActual(line,index,input) {
+  const value=input.trim();
+  if(value&&!/^\$?\s*(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,4})?|\.\d{1,4})$/.test(value))
+    throw Error('Use a positive amount, zero or a blank field.');
+  const amount=value.replace(/[$,\s]/g,'');
+  if(+amount>1000000)throw Error('Enter a cost of $1,000,000 or less.');
+  const actual=line.actual.slice();
+  actual[index]=amount===''?'':String(Number(amount));
+  return actualAmounts(actual);
+}
+
+function actualAmounts(actual) {
+  const logged=actual.some(filled);
+  return {actual,logged,actualCost:logged?sum(actual,cents):null};
+}
+
+export function compareCosts(lines) {
+  const recorded=lines.filter(l=>l.logged);
+  const actual=sum(recorded,l=>l.actualCost);
+  const matched=sum(recorded,l=>l.cost);
+  return {recorded,actual,matched,variance:actual-matched};
+}
+
 export function price(line, markup) {
   const qty = decimal(line.qty);
   const pack = decimal(line.pack);
@@ -52,9 +78,7 @@ export function price(line, markup) {
   });
   const cost = sum(costs, v => v);
   const sell = filled(line.fixed) ? cents(line.fixed) : cost+percent(cost,markup);
-  const logged = line.actual.some(filled);
-  return {...line, costs,cost,sell,logged, planned:Number(planned)/Number(divisor*scale),
-    actualCost: logged ? sum(line.actual,cents) : null};
+  return {...line,costs,cost,sell,planned:Number(planned)/Number(divisor*scale),...actualAmounts(line.actual)};
 }
 export function totals(project) {
   const lines = project.lines.filter(l => l.scope === 'Both' || l.scope === project.option)
@@ -63,11 +87,8 @@ export function totals(project) {
   const cost = sum(lines,l => l.cost);
   const sales = sum(quoted,l => l.sell);
   const tax = percent(sales,project.tax);
-  const recorded = lines.filter(l => l.logged);
-  const actual = sum(recorded,l => l.actualCost);
-  const variance = actual - sum(recorded,l => l.cost);
   const breakdown = buckets.map((_,i) => sum(lines,l => l.costs[i]));
-  return {lines,quoted,cost,sales,tax,total:sales+tax,profit:sales-cost,breakdown,actual,recorded,variance};
+  return {lines,quoted,cost,sales,tax,total:sales+tax,profit:sales-cost,breakdown,...compareCosts(lines)};
 }
 
 export function proposal(p) {

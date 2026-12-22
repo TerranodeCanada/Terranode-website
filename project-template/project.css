@@ -1,6 +1,7 @@
 @import './quotes.css';
 @import './delivery.css';
 @import './invoices.css';
+@import './actual.css';
 @font-face{font-family:Desk;src:url('../dist/assets/type/display.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/sans.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/bold.woff2') format('woff2');font-weight:700;font-display:swap}
@@ -180,15 +181,9 @@ input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appear
 .search input{padding-left:35px;width:100%}
 .grid-scroll{overflow:auto;max-height:max(250px,calc(100dvh - 539px));min-height:100px;border-radius:0 0 14px 14px;scroll-padding-top:42px}
 .sheet{font-size:13px}
-.grid-row{display:grid;grid-template-columns:minmax(200px,1fr) 8% 9% 11% 12% 12% 8% 36px;align-items:center;text-align:right;gap:8px;border-top:1px solid var(--line);padding:6px 16px;min-height:53px}
-.actual{min-width:570px}
-.actual .grid-row{grid-template-columns:minmax(165px,1fr) repeat(3,17%) 35px}
-.colheads{position:sticky;top:0;background:var(--paper);z-index:1;font-weight:700;color:var(--quiet);min-height:40px;font-size:12px;box-shadow:0 1px 0 var(--line)}
-.colheads span:first-child{text-align:left}
 .group-row{background:#e9ede4;display:flex;align-items:center;gap:12px;padding:0 16px}
 .group{min-height:41px;flex:1;text-align:left;justify-content:flex-start;font-weight:700}
 .group small{padding:0 6px;border-radius:4px;background:#ffffff9c}
-.numeric{justify-self:end;font-weight:400;font-size:13px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#cdb9ab}
 .description{flex-direction:column;align-items:flex-start;gap:2px;text-align:left;overflow-wrap:anywhere;font-weight:700}
 .description:hover{color:var(--clay)}
 .totalbar{background:var(--pine);color:white;padding:12px 18px;position:sticky;bottom:10px;z-index:2;border-radius:12px;box-shadow:0 4px 16px #0001}
@@ -247,7 +242,6 @@ fieldset,legend{padding:0;border:0;min-width:0}
   .estimate{display:flex;flex-direction:column;min-height:0}
   .estimate #rows{min-height:0;flex:1}
   .grid-scroll{height:100%;max-height:none}
-  .grid-row{scroll-margin-top:44px}
 }
 @media(min-width:761px) and (max-height:850px){
   :root{--gap:14px}
@@ -321,7 +315,6 @@ fieldset,legend{padding:0;border:0;min-width:0}
   main:has(.estimate) .metric small,main:has(.estimate) .heading p{display:none}
   main:has(.estimate) .heading{gap:6px}
   main:has(.estimate) .heading h1{font-size:32px}
-  main:has(.actual) .actions{width:100%}
   main:has(.estimate) .actions .choice{max-width:39%}
   main:has(.estimate) .actions .choice select{font-size:14px;padding:0 3px}
   main:has(.estimate) {padding-top:10px;gap:10px}
@@ -332,21 +325,12 @@ fieldset,legend{padding:0;border:0;min-width:0}
   .switch{gap:4px}
   .anchored .popover{position:fixed;right:12px;top:56px}
   .crumb .popover{left:14px}
-  .colheads{position:static}
   .totalbar{padding:10px 12px;font-size:12px;bottom:6px}
   .totalbar b{display:block;padding:0;font-size:15px}
   .grid-scroll{overflow:visible;max-height:none}
-  .sheet,.sheet.actual{min-width:0}
-  .grid-row,.actual .grid-row{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:10px;text-align:left;position:relative}
-  .colheads,.actual .colheads{display:none}
+  .sheet{min-width:0}
   .group-row{padding:0 10px;font-size:12px;gap:4px}
   .description{grid-column:1/-1;padding-right:30px}
-  .grid-row .ib{position:absolute;top:5px;right:6px}
-  .grid-row>.numeric,.grid-row>span,.grid-row>b{justify-self:start;display:block}
-  .grid-row>.numeric::before,.grid-row>span::before,.grid-row>b::before{display:block;font-size:11px;color:var(--quiet);font-weight:400}
-  .grid-row>span::before{content:"Estimate"}
-  .actual .grid-row>.numeric::before{content:"Actual"}
-  .actual .grid-row>span:nth-child(4)::before{content:"Variance"}
   .listrow{font-size:12px;gap:10px;flex-wrap:wrap}
   .listrow .grow{min-width:88px}
   .listrow .badge-icon{display:none}

@@ -1,5 +1,5 @@
 import {buckets,categories,sum,units} from './model.mjs';
-import {$,e,money,icon,btn,ib,empty,metric,title,options,go} from './ui.mjs';
+import {$,e,money,icon,btn,ib,empty,options} from './ui.mjs';
 
 export function scope(p) {
   return `<label class="choice"><span class="sr">Quote scope</span><select id="scope">${options([['Base','Base scope'],['Extended','Extended scope']],p.option)}</select></label>`;
@@ -52,13 +52,6 @@ function estimateRow(l) {
   </div>`;
 }
 
-function actualRow(l) {
-  return `<div class="grid-row">${description(l,'cost')}
-    <span>${money(l.cost)}</span>${btn('cost',l.logged?money(l.actualCost):'Log cost','','link numeric',l.id)}
-    <span class="${l.actualCost>l.cost?'accent':''}">${l.logged?money(l.actualCost-l.cost):'—'}</span>
-    ${ib('cost','Record '+l.name,'Pencil',l.id)}</div>`;
-}
-
 const share = t=>t.sales?(100*t.profit/t.sales).toFixed(1)+'% margin':'—';
 function summary(p,t) {
   return `<section class="estimate-summary card" aria-label="Estimate totals">
@@ -80,37 +73,28 @@ function bar(p,t) {
 }
 
 export function estimate(p,t,filter) {
-  const actual=filter.actual;
-  const header=actual?title('Actual costs','Cumulative costs by item · CAD before HST',scope(p)):
-    `<div class="heading takeoff-heading"><h1 tabindex="-1">Estimate</h1>${scope(p)}
+  const header=`<div class="heading takeoff-heading"><h1 tabindex="-1">Estimate</h1>${scope(p)}
       <div class="actions">${btn('undo','<span>Undo</span>','Undo2','undo','','disabled title="Undo last estimate edit"')}
       ${btn('line','Add item','Plus','btn primary')}</div></div>`;
-  const metrics=actual?'<div class="metrics">'+
-    metric('Estimate',money(t.cost),t.lines.length+' items','Calculator','go','Estimate')+
-    metric('Recorded',money(t.actual),t.recorded.length+' entries','Wallet','go','Actual costs')+
-    metric('Matched estimate',money(t.actual-t.variance),'Logged lines only','CircleCheck','go','Actual costs')+
-    metric('Variance',money(t.variance),t.variance>0?'Over estimate':t.variance===0?'No difference':'Under estimate','TrendingUp','go','Actual costs')+
-    '</div>':summary(p,t);
   const choices = [['','All categories'],...categories.map((label,i)=>[i,label]).filter(([i])=>t.lines.some(l=>l.cat===i))];
-  return header+metrics+`<section class="card estimate ${actual?'':'takeoff'}">
+  return header+summary(p,t)+`<section class="card estimate takeoff">
     <div class="toolbar"><label class="search">${icon('Search')}<input type="search" aria-label="Search items" placeholder="Search items or trades" value="${e(filter.search)}" id="search"></label>
     <select aria-label="Category" id="category">${options(choices,filter.cat)}</select>
-    ${actual?'':`<select aria-label="Cost type" id="bucket">${options([['','All cost types'],...buckets.map((b,i)=>[i,b])],filter.bucket)}</select>
-      <span class="move-hint">Drag items to move</span>`}
+    <select aria-label="Cost type" id="bucket">${options([['','All cost types'],...buckets.map((b,i)=>[i,b])],filter.bucket)}</select>
+    <span class="move-hint">Drag items to move</span>
     ${btn('fold',filter.fold?'Expand all':'Collapse all',filter.fold?'Plus':'Minus','link')}</div>
     <div id="rows">${rows(t,filter)}</div></section>
-    ${actual?`<div class="totalbar"><span>Logged cost <b>${money(t.actual,true)}</b></span>${go('Estimate','Estimate')}</div>`:bar(p,t)}`;
+    ${bar(p,t)}`;
 }
 
 export function categoryHeader(i,t,filter) {
   const group=visibleLines(t,filter).filter(l=>l.cat===i);
-  return group.length?groupHeader(categories[i],i,group,filter.actual,filter.closed.has(i)):'';
+  return group.length?groupHeader(categories[i],i,group,filter.closed.has(i)):'';
 }
-function groupHeader(label,i,group,actual,fold) {
-  const cost=sum(group,l=>actual?l.actualCost||0:l.cost);
+function groupHeader(label,i,group,fold) {
+  const cost=sum(group,l=>l.cost);
   const quote=sum(group,l=>l.quote?l.sell:0);
   return `<div class="group-row" data-category="${i}">${btn('toggle',`<span>${e(label)}</span><small>${group.length}</small>`,fold?'ChevronRight':'ChevronDown','group',i,`aria-expanded="${!fold}"`)}
-    ${actual?`<b>${money(cost)}</b>`:`
       ${ib('line','Add to '+label,'Plus',i)}
       <span class="category-money">Cost <b>${money(cost)}</b></span>
       <span class="category-money">Quote <b>${money(quote)}</b></span>
@@ -119,7 +103,7 @@ function groupHeader(label,i,group,actual,fold) {
           <option value="" disabled selected>Apply to ${group.length} shown</option>
           ${options(display.map(([key,,text])=>[key,text]),'')}
         </select>
-      </label>`}</div>`;
+      </label></div>`;
 }
 
 const headers=`<div class="work-row work-header" aria-hidden="true">
@@ -128,22 +112,21 @@ const headers=`<div class="work-row work-header" aria-hidden="true">
 </div>`;
 
 export function visibleLines(t,filter) {
-  const {actual,search,cat,bucket}=filter;
-  return t.lines.filter(l=>(cat===''||l.cat===+cat)&&(actual||bucket===''||l.costs[+bucket]>0)&&
+  const {search,cat,bucket}=filter;
+  return t.lines.filter(l=>(cat===''||l.cat===+cat)&&(bucket===''||l.costs[+bucket]>0)&&
     [l.name,l.trade,categories[l.cat]].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
 }
 
 export function rows(t,filter) {
-  const {actual,closed}=filter;
+  const {closed}=filter;
   const shown=visibleLines(t,filter);
   if(!shown.length)return empty(t.lines.length?'No matching items':'No items in this scope',t.lines.length?btn('clear','Clear filters'):btn('line','Add item','Plus'));
-  const head=actual?'<div class="grid-row colheads"><span>Item</span><span>Estimate</span><span>Logged cost</span><span>Variance</span><span></span></div>':headers;
-  return `<div class="grid-scroll"><div class="sheet ${actual?'actual':'items'}">${head}`+
+  return `<div class="grid-scroll"><div class="sheet items">${headers}`+
     categories.map((label,i)=>{
       const group=shown.filter(l=>l.cat===i);
       if(!group.length)return '';
-      return groupHeader(label,i,group,actual,closed.has(i))+
-        (closed.has(i)?'':group.map(actual?actualRow:estimateRow).join(''));
+      return groupHeader(label,i,group,closed.has(i))+
+        (closed.has(i)?'':group.map(estimateRow).join(''));
     }).join('')+'</div></div>';
 }
 

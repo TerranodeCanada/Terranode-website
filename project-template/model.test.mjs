@@ -4,7 +4,7 @@ import {materialOrder,materials,removeTask} from './orders.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,readAmount} from './billing.mjs';
 import {sample,invoiceSample} from './sample.mjs';
 import assert from 'node:assert/strict';
-import { blankLine, blankProject, decideRevision, editItem, iso, moveLine, price, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
+import { blankLine, blankProject, compareCosts, decideRevision, editActual, editItem, iso, moveLine, price, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
 
 test('single equipment line reproduces the workbook sample including HST',()=>{
   const p=blankProject();
@@ -61,6 +61,54 @@ test('zero is recorded, unreported lines are excluded from matched variance',()=
   assert.equal(recorded.length,2);
   assert.equal(actual,6000);
   assert.equal(variance,-19000);
+});
+
+test('cumulative actuals replace one cost type and never alter the estimate or client price',()=>{
+  const p=sample();
+  const original=proposal(p);
+  const before=totals(p);
+  const l=p.lines[0];
+  const patch=editActual(l,0,' $1,350.25 ');
+  assert.equal(l.actual[0],1270);
+  assert.equal(patch.actualCost,740025);
+  l.actual=patch.actual;
+  assert.equal(totals(p).variance,before.variance+8025);
+  l.actual=editActual(l,0,'1350').actual;
+  assert.equal(totals(p).lines[0].actualCost,740000);
+  assert.deepEqual(proposal(p),original);
+  assert.deepEqual(totals(p).breakdown,before.breakdown);
+  assert.equal(totals(p).actual,before.actual+8000);
+});
+
+test('matching uses the estimate for logged items in scope and restores the original comparison after clearing',()=>{
+  const p=sample();
+  const before=totals(p);
+  const l=p.lines[6];
+  const cost=before.lines[6].cost;
+  l.actual=editActual(l,1,'0').actual;
+  assert.equal(totals(p).matched,before.matched+cost);
+  assert.equal(totals(p).variance,before.variance-cost);
+  l.actual=editActual(l,1,'').actual;
+  assert.deepEqual(totals(p),before);
+  p.lines.at(-1).actual[0]='100';
+  assert.equal(totals(p).actual,before.actual);
+  p.option='Extended';
+  const extended=totals(p);
+  assert.equal(extended.actual,before.actual+10000);
+  const group=compareCosts(extended.lines.filter(row=>row.cat===0));
+  assert.equal(group.actual,1825000);
+  assert.equal(group.matched,1835000);
+  assert.equal(group.variance,-10000);
+});
+
+test('amounts use per-component cent rounding and invalid entries leave the previous cost intact',()=>{
+  const l=blankLine();
+  l.actual=editActual(l,1,'.005').actual;
+  l.actual=editActual(l,2,'0.0050').actual;
+  for(const input of ['-5','9,01','5.12345','1e3','ten','1,000,000.01','$']){
+    assert.throws(()=>editActual(l,1,input));
+  }
+  assert.equal(price(l,20).actualCost,2);
 });
 
 test('inline display choices only remove revenue when the line is excluded',()=>{

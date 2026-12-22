@@ -8,12 +8,13 @@ import { schedule, mountPlan } from './schedule.mjs';
 import { sourcing, mountOrders } from './sourcing.mjs';
 import { removeTask } from './orders.mjs';
 import { estimate, rows, updateAmounts, visibleLines, syncQuotePicker, categoryHeader } from './estimate.mjs';
+import { actualCosts, mountCosts } from './actual.mjs';
 import { clientView } from './documents.mjs';
 import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
 import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
 import { enableLineDrag } from './move.mjs';
-import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, settings, costForm, getRates, orderForm, paymentForm } from './forms.mjs';
+import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, settings, orderForm, paymentForm } from './forms.mjs';
 
 const sections = [
   ['Overview','LayoutDashboard'],['Estimate','Calculator'],['Quotes','FileText'],
@@ -24,7 +25,7 @@ const offline=location.protocol==='file:';
 let projects, p, revision=0, view='Overview', client=false, filter, undo, timer;
 let saving=false, dirty=false, conflict=false, error=false;
 let edit=null, draftInvoice, reviewedQuote, estimatePosition;
-const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false,actual:view==='Actual costs'}};
+const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false}};
 const saveStatus=()=>offline?'Session preview':conflict?'Reload changes':error?'Retry save':dirty||saving?'Saving…':'Saved locally';
 function status() {
   const el=$('#saved');
@@ -153,11 +154,22 @@ function render() {
   document.body.classList.toggle('client',client);
   document.body.classList.remove('nav-open');
   const pages={'Overview':overview,'Estimate':estimate,'Quotes':quotes,'Schedule':schedule,
-    'Sourcing':sourcing,'Invoices':invoices,'Actual costs':estimate};
+    'Sourcing':sourcing,'Invoices':invoices,'Actual costs':actualCosts};
+  const amounts=client?null:totals(p);
   document.title=`${client?'Client preview':view} · ${p.name} | Terranode`;
   $('#app').innerHTML=(client?'':nav())+`<div id="work">${header()}<main>
-    ${client?clientView(p):pages[view](p,totals(p),filter)}
+    ${client?clientView(p):pages[view](p,amounts,filter)}
     </main></div>`;
+  if($('.cost-board')){
+    $('.cost-undo').disabled=undo?.view!==view;
+    mountCosts($('main'),amounts,filter,(line,patch,field)=>{
+      const l=p.lines.find(item=>item.id===line.id);
+      const label=field==='receipt'?'Updated notes for ':line.logged?'Recorded costs for ':'Cleared costs for ';
+      change(label+l.name,()=>Object.assign(l,patch),false);
+      undo.cost={id:l.id,field};
+      $('.cost-undo').disabled=false;
+    },notify);
+  }
   if($('.supply-board'))mountOrders($('.supply-board'),p,filter,(item,patch)=>{
     change('Updated order for '+item.name,()=>Object.assign(item,patch),false);
     $('.delivery-undo').disabled=false;
@@ -222,7 +234,6 @@ function openForm(action,id) {
       return $('[name=moveCat]',dialog).focus();
     case 'line':return show(lineForm(l||blankLine(+(id||filter.cat||0)),!l,p.markup));
     case 'order':return show(orderForm(l,p.tasks));
-    case 'cost':return show(costForm(l));
     case 'task':return show(taskForm(t));
     case 'paid':{
       const bill=p.invoices.find(i=>i.ref===id);
@@ -320,7 +331,6 @@ dialog.addEventListener('submit',event=>{
       if(view==='Schedule')focusTask(task.id,'move');
       break;
     }
-    case 'cost':updated('Recorded costs for '+l.name,()=>Object.assign(l,{actual:getRates(f),receipt:f.receipt}),true);break;
     case 'order':updated('Updated order for '+l.name,()=>Object.assign(l,f),true);break;
     case 'paid':{
       const bill=p.invoices.find(i=>i.ref===id);
@@ -508,16 +518,26 @@ document.addEventListener('click',ev=>{
       b.innerHTML=icon(filter.fold?'Plus':'Minus')+(filter.fold?'Expand all':'Collapse all');
       return refreshRows();
     case 'bucket':go('Estimate');filter.bucket=id;return render();
-    case 'move':case 'line':case 'task':case 'order':case 'cost':case 'settings':case 'new':case 'paid':return openForm(action,id);
+    case 'move':case 'line':case 'task':case 'order':case 'settings':case 'new':case 'paid':return openForm(action,id);
     case 'undo':
       if(undo){
         const top=$('.grid-scroll,.plan-scroll,.supply-scroll')?.scrollTop||0;
+        const cost=view==='Actual costs'&&!client&&undo.cost;
+        if(cost)filter.restoreCost=cost.id;
         const task=view==='Schedule'&&!client&&undo.task;
         if(task)filter.range=task.previous;
         const move=view==='Estimate'&&!client&&undo.move;
         if(move)filter=move.previous;
         Object.assign(p,undo.project);undo=null;dirty=true;save();render();
         $('.grid-scroll,.plan-scroll,.supply-scroll')?.scrollTo(0,top);
+        if(cost){
+          const row=$(`[data-cost-id="${CSS.escape(cost.id)}"]`);
+          if(row?.offsetHeight){
+            row.scrollIntoView({block:'nearest'});
+            if(cost.field==='receipt')$('.cost-note',row).click();
+            else $(`[data-actual="${cost.field}"]`,row).focus({preventScroll:true});
+          }
+        }
         if(task)focusTask(task.id,task.part);
         if(move)revealItem(move.id);
         notify('Undone');

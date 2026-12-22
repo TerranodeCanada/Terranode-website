@@ -4,7 +4,7 @@ This interactive prototype is part of the Terranode website repository. It uses 
 
 Run `npm ci` and `npm run preview:project` from the repository root with Node 20 or later. Open http://127.0.0.1:4471/. Set PORT to use another isolated set of sample records. The loopback server saves committed edits in the system temporary directory under `terranode-template-review-<port>/demo.json`. A reload recovers committed data until the temporary directory is cleared. Competing edits use a shared revision counter. Fields in an open dialog are committed on Save. Use sample information only.
 
-For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate`, `--quotes`, `--schedule`, `--sourcing` or `--invoices` to start on that page. The invoice export includes a fictional accepted quote, a paid invoice and a partial payment. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
+For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate`, `--quotes`, `--schedule`, `--sourcing`, `--invoices` or `--actual-costs` to start on that page. The invoice export includes a fictional accepted quote, a paid invoice and a partial payment. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
 
 ## Walkthrough
 
@@ -26,7 +26,10 @@ For a single-file review copy run `node project-template/preview.mjs --export /t
    - Before acceptance, use Open quote to save a revision. A pending revision can be reviewed in Client view. A draft stays out of the client preview. Only the accepted quote can be invoiced.
    - Review & save shows the proposed client copy. Save sample invoice adds a numbered copy to history and the sample client view. Print / PDF includes only the displayed invoice. HST is rounded per invoice using the quote's saved rate. Contract and unbilled amounts are before HST. Paid and outstanding amounts include HST.
    - Open History, select an invoice and choose Record payment. The default covers the balance. Enter a smaller amount to record a partial payment. Payment history lists individual entries. The simulation does not send invoices or move money.
-7. Record cumulative costs in Actual costs. An unreported line is excluded from matched variance.
+7. Open Actual costs at http://127.0.0.1:4471/#actual-costs. Enter the total spent to date in CAD before HST in each cost type. Each amount replaces the previous one. The estimate below the field includes applicable quantities, waste and pack rounding. An up arrow marks a cost type above estimate. The item difference compares the sum of the five inputs with its estimated cost before markup.
+   - Changes appear as you type and save when you leave a field. Use Tab to move across, Enter to move down, Shift+Enter to move up, Escape to cancel or Undo to restore the last edit. Next unlogged jumps to the next item without recorded costs.
+   - Zero is a recorded cost. Clear all five fields to mark an item unlogged. The summary compares actuals with the full estimated costs of logged items in the active scope, including partly entered items. Filters affect the visible rows and category subtotals. A category shows a difference once all its visible items have entries.
+   - Use the receipt icon for an internal reference or note. No notes finds logged items without either. Over finds items above their total estimate.
 
 ## Boundaries
 
