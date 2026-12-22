@@ -232,9 +232,9 @@
   function show(active){
     plate.hidden=active;
     stage.hidden=controls.hidden=!active;
-    toggle.querySelector('span').textContent=active?'Back to rendering':'Explore in 3D';
+    toggle.querySelector('span').textContent=active?'Back to room view':'Explore in 3D';
     toggle.setAttribute('aria-expanded',String(active));
-    label.textContent=active?'Illustrative model · Drag to rotate':'Staged rendering';
+    label.textContent=active?'Illustrative model · Drag to rotate':'Dining room';
     if(active) setLayer(step);else note.textContent=original;
     if (active && stage.getBoundingClientRect().top<innerHeight*.16) {
       const chapterBar=document.querySelector('.cv .chapters');
@@ -244,7 +244,7 @@
   }
   function fallback(){
     show(false);toggle.hidden=true;
-    label.textContent='Staged rendering · 3D is unavailable on this device.';
+    label.textContent='Dining room · 3D is unavailable on this device.';
   }
   if(!window.WebGL2RenderingContext) return;
   toggle.hidden=false;

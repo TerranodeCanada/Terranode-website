@@ -5,7 +5,7 @@ const sizes = {
   wide:[360,720,1200,1680,2400], std:[360,720,1200,1920],
   old:[540,860,1280,1920], portrait:[390,750,1200,1500], art:[380,860,1280,1726]
 };
-const sections=['Dining room','Refit','Kitchen','Outside','Renderings'];
+const sections=['Dining room','Refit','Kitchen','Outside','Service'];
 // Key, group, caption, date, accessible description, size set and focal points.
 const book=[
  ['dining',0,'The dining room','18 Jun 2020','A line of rust and ochre booths under a red light strip, with a long timber table in the foreground.','wide',[57,37],[69,40]],
@@ -42,8 +42,8 @@ const book=[
  ['sky',3,'Across the street','11 Jun 2021','Clouds above the entrance with outdoor dining on either side.','wide'],
  ['street',3,'The frontage','11 Jun 2021'],
  ['glass',3,'The gate','11 Jun 2021','An open glass gate between black metal posts on stone bases.','old'],
- ['empty',4,'Before service','Project rendering'],
- ['forecast',4,'The dinner rush','Project rendering','Project rendering. Guests dine at the booths under the strip of red light and the sports screens.','art',[50,44],[54,50]]
+ ['empty',4,'Before service',''],
+ ['forecast',4,'The dinner rush','','Guests dine at the booths under the strip of red light and the sports screens.','art',[50,44],[54,50]]
 ];
 export function bostonEdition(project){
   const locations = {linked:'room-ac5fb1d278ab',apart:'room-4ccbf5bb92b7',raised:'web-bd9092e4046e1e1372952e19',street:'web-d877860036dea43ca91bfdd4',empty:'room-082f7b9126ab'};
@@ -162,7 +162,7 @@ export function bostonStory(project,photos,{image,escape}){
   ];
   return `<article class="bp" id="gallery-title" aria-labelledby="project-title">
   <section class="bp-hero" aria-label="Project views" aria-roledescription="carousel">
-    <div class="bp-slides">${slides.map((k,i)=>`<figure class="bp-slide" data-label="${byKey[k].chapter}${byKey[k].group===4?' · Rendering':''}" ${i?'hidden':''}>${open(k,'Enlarge '+byKey[k].chapter,img(k,bostonHeroSizes,!i))}</figure>`).join('')}</div>
+    <div class="bp-slides">${slides.map((k,i)=>`<figure class="bp-slide" data-label="${byKey[k].chapter}" ${i?'hidden':''}>${open(k,'Enlarge '+byKey[k].chapter,img(k,bostonHeroSizes,!i))}</figure>`).join('')}</div>
     <div class="bp-topline"><a class="bp-return return" href="projects">${ico('prev')} All projects</a><a class="bp-collection" href="#photographs">${ico('grid')} View all ${photos.length} images</a></div>
     <div class="bp-cover">
       <div class="bp-heading"><p class="bp-tag"><i></i> ${escape(project.location)} <span></span> Restaurant refit</p>
@@ -179,7 +179,7 @@ export function bostonStory(project,photos,{image,escape}){
       </div>
       <div class="bp-arrows" data-interactive>
        <button aria-label="Previous project view" data-change="-1">${ico('prev')}</button>
-       <div class="bp-thumbs">${slides.map((k,i)=>`<button data-pick="${i}" aria-label="View ${byKey[k].chapter}${k==='forecast'?' rendering':''}" aria-pressed="${i===0}"><img width="95" height="65" src="${thumb(k,280)}" fetchpriority="low" alt=""></button>`).join('')}</div>
+       <div class="bp-thumbs">${slides.map((k,i)=>`<button data-pick="${i}" aria-label="View ${byKey[k].chapter}" aria-pressed="${i===0}"><img width="95" height="65" src="${thumb(k,280)}" fetchpriority="low" alt=""></button>`).join('')}</div>
        <button aria-label="Next project view" data-change="1">${ico('next')}</button>
       </div>
     </div>
@@ -239,8 +239,8 @@ export function bostonStory(project,photos,{image,escape}){
     <p class="bp-credit">Room model and plan based on the photographs. Layout, lighting and proportions are illustrative.</p>
   </section>
   <section class="bp-vision" aria-labelledby="bp-vision-title" id="dinner" tabindex="-1">
-   <div class="bp-vision-frame">${['forecast','empty'].map((k,i)=>`<div data-vision="${i}" ${i?'hidden':''}>${open(k,'Enlarge project rendering',img(k,'100vw')+full)}</div>`).join('')}</div>
-   <div class="bp-vision-title"><p class="bp-tag">Project renderings</p><h2 id="bp-vision-title">The dinner <em>rush.</em></h2></div>
+   <div class="bp-vision-frame">${['forecast','empty'].map((k,i)=>`<div data-vision="${i}" ${i?'hidden':''}>${open(k,'Enlarge '+byKey[k].chapter,img(k,'100vw')+full)}</div>`).join('')}</div>
+   <div class="bp-vision-title"><p class="bp-tag">At the table</p><h2 id="bp-vision-title">The dinner <em>rush.</em></h2></div>
    <div class="bp-views" data-interactive><button data-rush="0" aria-pressed="true">Game night</button><button data-rush="1" aria-pressed="false">Before service</button></div>
   </section>
   <section class="bp-space bp-finishes" aria-labelledby="bp-finish-title">
@@ -265,15 +265,15 @@ export function bostonStory(project,photos,{image,escape}){
    </div>
   </section>
   <section class="bp-space bp-archive" id="photographs" tabindex="-1" aria-labelledby="bp-book-title">
-    <p class="bp-tag">05 &nbsp; / &nbsp; Project archive</p><div class="bp-album-head"><h2 id="bp-book-title">Field <em>photographs.</em></h2>
-      <span>${photos.filter(p=>p.group!==4).length} photographs &nbsp; / &nbsp; 2 renderings</span></div>
+    <p class="bp-tag">05 &nbsp; / &nbsp; Project archive</p><div class="bp-album-head"><h2 id="bp-book-title">Project <em>gallery.</em></h2>
+      <span>${photos.length} images</span></div>
     <div class="bp-filters" data-interactive role="group" aria-label="Choose image group">
       ${['All',...sections].map((title,i)=>`<button aria-pressed="${!i}" data-filter-group="${i-1}">${title}<sup>${i?photos.filter(p=>p.group===i-1).length:photos.length}</sup></button>`).join('')}
     </div>
     <div class="bp-grid">${photos.map((p,i)=>`<figure id="photo-${p.id}" data-gallery-key="${p.key}" data-set="${p.group}">
-      <a data-large data-stage="${escape(p.chapter)}" href="${large(p.key)}" aria-label="${escape('Enlarge '+p.chapter+' · '+p.date)}">
+      <a data-large data-stage="${escape(p.chapter)}" href="${large(p.key)}" aria-label="${escape('Enlarge '+p.chapter+(p.date?' · '+p.date:''))}">
         ${image(p,{sizes:'(max-width: 700px) 46vw, (max-width: 1024px) 31vw, 23vw',draggable:false})}${full}</a>
-      <figcaption><b>${pad(i+1)}</b><span data-caption class="bp-cap">${escape(p.chapter)}</span><span data-medium ${p.group===4?'':'class="sr"'}>${p.date}</span></figcaption>
+      <figcaption><b>${pad(i+1)}</b><span data-caption class="bp-cap">${escape(p.chapter)}</span>${p.date?`<span data-medium class="sr">${p.date}</span>`:''}</figcaption>
     </figure>`).join('')}</div>
     <div class="bp-more" data-interactive><span aria-live="polite" data-shown></span><button class="text-link" data-all>View all ${photos.length} images &nbsp; +</button></div>
   </section>

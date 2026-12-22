@@ -59,8 +59,8 @@ export function rajuEdition(project) {
       };
     }
     if (key === 'chandelier') photo = {...photo,rendering:true};
-    if (key === 'round') photo = {...photo,desktop:[40,50],mobile:[40,50],alt:'Digitally staged view. Three round tables and ivory chairs follow the circular yellow banquette beneath the tree and chandelier.'};
-    if (key === 'window') photo = {...photo,alt:'Digitally staged view. Paired ivory chairs flank brass-coloured pedestal tables beside the front windows.'};
+    if (key === 'round') photo = {...photo,desktop:[40,50],mobile:[40,50],alt:'Three round tables and ivory chairs follow the circular yellow banquette beneath the tree and chandelier.'};
+    if (key === 'window') photo = {...photo,alt:'Paired ivory chairs flank brass-coloured pedestal tables beside the front windows.'};
     return {...photo,chapter,caption};
   });
   return {
@@ -77,7 +77,7 @@ export function rajuStory(project, photos, {image,escape,glyph}) {
   function photograph(key, sizes='(max-width: 760px) 94vw, 36vw', {hero=false,model=false}={}) {
     const p = byId.get(key) || byId.get('raju-' + key);
     return `<figure id="photo-${p.id}" class="ro-photo">
-      <a class="ro-frame" href="${escape(p.variants.at(-1).file)}" data-large data-stage="${escape(p.chapter)}" aria-label="Enlarge photograph. ${escape(p.alt)}">
+      <a class="ro-frame" href="${escape(p.variants.at(-1).file)}" data-large data-stage="${escape(p.chapter)}" aria-label="Enlarge ${p.rendering?'image':'photograph'}. ${escape(p.alt)}">
         ${image(p,{sizes,priority:hero,decoding:hero?'sync':'async',counter:model ? 'raju-omlet' : undefined})}<span class="ro-enlarge" aria-hidden="true">↗</span>
       </a><figcaption${hero?' class="sr"':''}>${escape(p.caption)}</figcaption></figure>`;
   }

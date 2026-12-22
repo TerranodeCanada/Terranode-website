@@ -35,7 +35,25 @@ async function check(viewport) {
   await archive();
   await listed(businesses.concat(homes));
 
+  const revealFilters=async selector=>{
+    if(!await $(selector).isVisible())await $('[data-refine]').click();
+    await $(selector).waitFor();
+  };
+  if(await $('.pf-feature').count()){
+    const story=$('.pf-story.is-current');
+    const first=await story.getAttribute('data-cover');
+    await $('.pf-reveal').click();
+    await $('.pf-feature[data-face=site]').waitFor();
+    assert.ok(await story.locator('.pf-site img').evaluate(img=>img.naturalWidth>0));
+    if(await $('.pf-story').count()>1){
+      await $('[data-turn="1"]').click();
+      await page.waitForFunction(first=>document.querySelector('.pf-story.is-current').dataset.cover!==first,first);
+      assert.equal(await $('.pf-feature').getAttribute('data-face'),'front');
+    }
+    await $('.pf-browse').click();
+  }
   // A project URL is safe to copy regardless of how the collection was filtered.
+  await revealFilters('[data-filter=franchise]');
   await $('[data-filter=franchise]').click();
   await $('[data-view=list]').click();
   const boston=$('.card a[href="boston-pizza"]');
@@ -67,6 +85,7 @@ async function check(viewport) {
   await archive();
   await $('[data-view=list]').click();
   await listed(businesses.concat(homes));
+  await revealFilters('[data-filter=residential]');
   await $('[data-filter=residential]').click();
   await listed(homes);
   assert.equal(await $('.sector:visible').getAttribute('data-sector'),'residential');
@@ -75,7 +94,9 @@ async function check(viewport) {
   await $('.reel').press('End');
   await $('.reel .plate.current[data-key="'+homes.at(-1).slug+'"]').waitFor();
   await $('.archive-toggle').click();
+  await revealFilters('[data-filter=all]');
   await $('[data-filter=all]').click();
+  await revealFilters('#archive-location');
   await $('#archive-location').selectOption({label:'Windsor, Ontario'});
   await listed(businesses.filter(p=>p.location==='Windsor, Ontario'));
   await $('.archive-fields [data-reset-filters]').click();

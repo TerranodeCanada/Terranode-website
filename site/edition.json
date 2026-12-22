@@ -4126,10 +4126,10 @@
       },
       {
         "id": "rear-extension",
-        "chapter": "Project rendering",
+        "chapter": "Garden elevation",
         "state": "cleared",
         "caption": "",
-        "alt": "Project rendering. The dark-clad addition meets the brick house. A white window and a sliding door face the garden under the sloping roof.",
+        "alt": "The dark-clad addition meets the brick house. A white window and a sliding door face the garden under the sloping roof.",
         "desktop": [
           49,
           49
@@ -4373,7 +4373,7 @@
       },
       {
         "id": "window",
-        "alt": "Project rendering. Paired ivory chairs flank the brass pedestal tables beside the front windows.",
+        "alt": "Paired ivory chairs flank the brass pedestal tables beside the front windows.",
         "caption": "Etobicoke, Ontario",
         "state": "cleared",
         "desktop": [
@@ -4462,7 +4462,7 @@
       },
       {
         "id": "seam",
-        "alt": "Digitally staged view. Matching pedestal tables and ivory chairs serve the yellow banquette beneath a tree at Raju Omlet.",
+        "alt": "Matching pedestal tables and ivory chairs serve the yellow banquette beneath a tree at Raju Omlet.",
         "caption": "Etobicoke, Ontario",
         "state": "private",
         "desktop": [
@@ -4511,7 +4511,7 @@
       },
       {
         "id": "round",
-        "alt": "Project rendering. Three matching round tables and ivory chairs serve the circular yellow banquette beneath the chandelier and tree.",
+        "alt": "Three matching round tables and ivory chairs serve the circular yellow banquette beneath the chandelier and tree.",
         "caption": "Etobicoke, Ontario",
         "state": "cleared",
         "desktop": [
@@ -5139,7 +5139,7 @@
       },
       {
         "id": "blue",
-        "alt": "Project rendering. Blue and white chairs face a gold crest on the planted wall at Jay Bhavani in Etobicoke.",
+        "alt": "Blue and white chairs face a gold crest on the planted wall at Jay Bhavani in Etobicoke.",
         "caption": "Etobicoke, Ontario",
         "state": "cleared",
         "desktop": [
@@ -6992,7 +6992,7 @@
             "height": 801
           }
         ],
-        "alt": "Project rendering. Empty upholstered booths open onto the aisle below the sports screens at Boston Pizza.",
+        "alt": "Empty upholstered booths open onto the aisle below the sports screens at Boston Pizza.",
         "caption": "Markham, Ontario",
         "desktop": [
           53,

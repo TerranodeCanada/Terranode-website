@@ -150,7 +150,7 @@ export function jimmyStory(project,photos,{escape,image,glyph}){
    const sizes=hero?'90vw':'(max-width:700px) 90vw, '+width+'vw';
    return `<figure id="photo-${p.id}" data-jj="${id}" class="jj-photo${m?' jj-clip':''}" style="--portion:${ratio}">
     <div class="jj-picture">
-     <a class="frame" href="${url}" data-large data-stage="${escape(p.chapter)}" aria-label="Enlarge ${m?'video still':p.staged?'virtual staging':'photograph'}. ${escape(p.alt)}">
+     <a class="frame" href="${url}" data-large data-stage="${escape(p.chapter)}" aria-label="Enlarge ${m?'video still':p.staged?'image':'photograph'}. ${escape(p.alt)}">
       ${image(p,{sizes,priority:hero,draggable:false})}<span aria-hidden="true">↗</span>
      </a>
      ${m?`<video aria-label="${escape(p.alt)}" preload="none" controls playsinline muted src="${m.file}" poster="${url}" data-seconds="${m.seconds}"></video>
