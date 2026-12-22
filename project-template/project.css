@@ -1,3 +1,4 @@
+@import './quotes.css';
 @font-face{font-family:Desk;src:url('../dist/assets/type/display.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/sans.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/bold.woff2') format('woff2');font-weight:700;font-display:swap}
@@ -447,16 +448,16 @@ main:has(.takeoff){--edge:clamp(16px,1.55vw,30px);max-width:1910px;gap:12px}
 .takeoff .grid-scroll{scroll-padding-top:54px}
 .takeoff .group-row{scroll-margin-top:55px}
 @media(min-width:961px) and (max-width:1239px){
-  body:has(.takeoff){--side:0px}
-  body:has(.takeoff) #sidebar{display:none;width:242px}
-  body:has(.takeoff) .mobile,.nav-open:has(.takeoff) #sidebar{display:flex}
-  body:has(.takeoff) .brand img:first-child{display:block}
-  body:has(.takeoff) .brand img+img{display:none}
-  body:has(.takeoff) .nav-item{padding-left:12px;justify-content:flex-start}
-  body:has(.takeoff) .nav-item span{display:block}
-  .nav-open:has(.takeoff) .shade{display:block;position:fixed;inset:0;background:#1e2c25a1;z-index:5}
-  body:has(.takeoff) .brand{justify-content:space-between}
-  body:has(.takeoff) :is(.desktop,.expand){display:none}
+  body:has(.takeoff,.quote-work){--side:0px}
+  body:has(.takeoff,.quote-work) #sidebar{display:none;width:242px}
+  body:has(.takeoff,.quote-work) .mobile,.nav-open:has(.takeoff,.quote-work) #sidebar{display:flex}
+  body:has(.takeoff,.quote-work) .brand img:first-child{display:block}
+  body:has(.takeoff,.quote-work) .brand img+img{display:none}
+  body:has(.takeoff,.quote-work) .nav-item{padding-left:12px;justify-content:flex-start}
+  body:has(.takeoff,.quote-work) .nav-item span{display:block}
+  .nav-open:has(.takeoff,.quote-work) .shade{display:block;position:fixed;inset:0;background:#1e2c25a1;z-index:5}
+  body:has(.takeoff,.quote-work) .brand{justify-content:space-between}
+  body:has(.takeoff,.quote-work) :is(.desktop,.expand){display:none}
 }
 .items{--quote-col:clamp(119px,11.8cqw,155px);--pad:14px;--space:clamp(5px,.58cqw,12px)}
 .work-row{
@@ -506,8 +507,8 @@ main:has(.takeoff){--edge:clamp(16px,1.55vw,30px);max-width:1910px;gap:12px}
 @container (max-width:955px){.move-hint{display:none}}
 @media(pointer:coarse){.grip{width:42px;min-height:44px}}
 @media(max-width:760px){.items [data-item]{scroll-margin-block:70px 110px}}
-body:has(.takeoff) #toast{top:8px;bottom:auto;border:1px solid #ffffff38;overflow-wrap:anywhere}
-body:has(.takeoff) #toast .link{flex:none;min-height:24px}
+body:has(.takeoff,.quote-work) #toast{top:8px;bottom:auto;border:1px solid #ffffff38;overflow-wrap:anywhere}
+body:has(.takeoff,.quote-work) #toast .link{flex:none;min-height:24px}
 .work-row .description small{font-size:12px;line-height:1.25}
 .entry>small,.visibility>small,.item-cost>small{display:none}
 .entry input,.entry select{border:1px solid #dfe3d9;background:#fbfbf8;border-radius:6px;font-size:13px;padding:0 5px;
@@ -556,7 +557,7 @@ body:has(.takeoff) #toast .link{flex:none;min-height:24px}
 
 
 @media(min-width:1240px) and (max-width:1320px){
-  body:has(.takeoff):not(.collapsed){--side:195px}
+  body:has(.takeoff,.quote-work):not(.collapsed){--side:195px}
 }
 @media(min-width:761px){
   main:has(.takeoff){min-height:540px;padding-block:14px}

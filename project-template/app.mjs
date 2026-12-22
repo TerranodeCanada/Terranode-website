@@ -2,10 +2,11 @@ import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, tag, title, card, empty, sortTasks } from './ui.mjs';
 import { sample } from './sample.mjs';
-import { quantityFromDimensions, iso, cents, percent, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine } from './model.mjs';
+import { quantityFromDimensions, iso, cents, percent, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine, saveRevision, decideRevision } from './model.mjs';
 import { overview, timeline } from './overview.mjs';
 import { estimate, rows, sourcing, updateAmounts, visibleLines, syncQuotePicker, categoryHeader } from './estimate.mjs';
-import { quotes, invoices, clientView, documentView, signed } from './documents.mjs';
+import { invoices, clientView, invoiceView, signed } from './documents.mjs';
+import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
 import { enableLineDrag } from './move.mjs';
 import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, settings, costForm, getRates, orderForm, invoiceForm } from './forms.mjs';
 
@@ -17,7 +18,7 @@ const dialog=$('dialog');
 const offline=location.protocol==='file:';
 let projects, p, revision=0, view='Overview', client=false, filter, undo, timer;
 let saving=false, dirty=false, conflict=false, error=false;
-let edit=null, draftInvoice;
+let edit=null, draftInvoice, reviewedQuote, estimatePosition;
 const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false,actual:view==='Actual costs'}};
 const saveStatus=()=>offline?'Session preview':conflict?'Reload changes':error?'Retry save':dirty||saving?'Saving…':'Saved locally';
 function status() {
@@ -64,15 +65,26 @@ function selectProject(id,initialView='Overview') {
   p=projects.find(x=>x.id===id)||projects[0];
   if(!offline)sessionStorage.setItem('tn-project',p.id);
   undo=null;
+  estimatePosition=null;
   $('#toast').classList.remove('show');
   client=false;
-  go(initialView);
+  const saved=history.state;
+  go(initialView,saved?.project===p.id?saved.ref:'');
 }
-function go(name) {
+function go(name,ref='') {
+  if(view==='Estimate'&&name==='Quotes'&&$('.takeoff')){
+    estimatePosition={filter,option:p.option,scroll:$('.grid-scroll')?.scrollTop||0,y:window.scrollY};
+  }
+  const restore=name==='Estimate'&&view==='Quotes'&&estimatePosition?.option===p.option?estimatePosition:null;
   view=name;
   resetFilter();
+  if(restore)filter=restore.filter;
+  if(name==='Quotes')filter.ref=ref;
+  else estimatePosition=null;
+  if(!offline&&!client)history.replaceState({project:p.id,ref},'','#'+pageKey(name));
   render();
-  window.scrollTo(0,0);
+  if(restore)$('.grid-scroll')?.scrollTo(0,restore.scroll);
+  window.scrollTo(0,restore?.y||0);
   $('main h1')?.focus({preventScroll:true});
 }
 function nav() {
@@ -255,7 +267,7 @@ dialog.addEventListener('submit',event=>{
       draftInvoice={kind:'invoice',name:q.name,site:q.site,client:q.client,date:iso(),due:f.due,
         ref:'INV-'+p.code+'-'+String(p.invoices.length+1).padStart(3,'0'),quote:q.ref,
         label:f.label,sales,tax,taxRate:q.taxRate,total:sales+tax,status:'Unpaid'};
-      show(panel('Preview invoice',documentView(draftInvoice,true),btn('close','Cancel')+btn('saveBill','Save sample invoice','Save','btn primary'),true));
+      show(panel('Preview invoice',invoiceView(draftInvoice,true),btn('close','Cancel')+btn('saveBill','Save sample invoice','Save','btn primary'),true));
       break;
     }
   }
@@ -342,6 +354,18 @@ function groupDisplay(el) {
 }
 
 document.addEventListener('change',({target:el})=>{
+  if(el.dataset.quote){
+    const key=el.dataset.quote;
+    if(!el.validity.valid){
+      el.value=p[key];
+      previewField(el);
+      return notify('Quote validity must be between 1 and 365 days.');
+    }
+    const value=key==='validity'?+el.value:el.value.trim();
+    el.value=value;
+    if(value!==p[key])change(key==='validity'?'Updated quote validity':'Updated client note',()=>p[key]=value,false);
+    return;
+  }
   if(el.name==='moveCat'){
     const item=p.lines.find(l=>l.id===edit.id);
     $('[name=before]',dialog).innerHTML=movePositions(totals(p).lines,item,+el.value);
@@ -359,6 +383,7 @@ document.addEventListener('change',({target:el})=>{
   }
 });
 document.addEventListener('input',({target:el})=>{
+  if(el.dataset.quote)return previewField(el);
   if(el.id==='search'){filter.search=el.value;refreshRows()}
   if(el.type==='number'&&(el.dataset.line||el.id==='markup'))editEstimate(el,false);
 });
@@ -381,6 +406,13 @@ document.addEventListener('keydown',ev=>{
 });
 
 
+function openRevision(q) {
+  const buttons=client&&q.status==='Pending'?btn('decline','Decline','','btn',q.ref)+btn('accept','Accept quote','Check','btn primary',q.ref):btn('close','Close');
+  const total=`<div class="decision-total">${ib('print','Print or save as PDF','Printer')}
+    <span>Total incl. HST</span><b>${money(q.total,true)}</b></div>`;
+  show(panel('Quote revision',proposalView(q),total+buttons,true));
+}
+
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-action]');
   const {action,id}=b?.dataset||{};
@@ -395,7 +427,7 @@ document.addEventListener('click',ev=>{
     case 'hide':document.body.classList.remove('nav-open');return $('#top button').focus();
     case 'collapse':return document.body.classList.toggle('collapsed');
     case 'go':return go(id);
-    case 'client':client=!client;return go(view);
+    case 'client':client=!client;return go(view,filter.ref);
     case 'projects':return popup(b,projects.map(x=>btn('selectProject',e(x.name),x===p?'Check':'FolderKanban','menu-item',x.id)).join('')+btn('new','New project','FolderPlus','menu-item'));
     case 'selectProject':return selectProject(id);
     case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+btn('new','New project','FolderPlus','menu-item'));
@@ -428,33 +460,33 @@ document.addEventListener('click',ev=>{
     case 'quote':{
       const draft=proposal(p);
       if(!draft.groups.length)return show(panel('Quote preview',empty('Include at least one estimate item first.'),btn('editEstimate','Open estimate','Calculator','btn primary')));
-      const footer=signed(p)?'Contract already accepted':btn('saveQuote','Save for client review','Save','btn primary');
-      return show(panel('Quote preview',documentView(draft,true),print+btn('editEstimate','Edit estimate')+footer,true));
+      const footer=signed(p)?'Contract already accepted':btn('reviewQuote','Review &amp; save','Save','btn primary');
+      return show(panel('Quote preview',proposalView(draft),print+btn('editEstimate','Edit estimate')+btn('showVersion','Quote details')+footer,true));
     }
     case 'editEstimate':dialog.close();if(view!=='Estimate')go('Estimate');return;
+    case 'showVersion':dialog.close();return go('Quotes',id);
+    case 'reviewQuote':{
+      reviewedQuote=proposal(p);
+      return show(panel('Save for client review?',reviewQuote(p,reviewedQuote),
+        btn('close','Cancel')+btn('saveQuote','Save revision','Save','btn primary',reviewedQuote.ref)));
+    }
     case 'saveQuote':{
-      const snapshot=proposal(p);
-      updated('Saved '+snapshot.ref,()=>{
-        p.quotes.forEach(q=>{if(q.option===snapshot.option&&q.status==='Pending')q.status='Superseded'});
-        p.quotes.unshift({...snapshot,status:'Pending'});
-      });
-      go('Quotes');
-      return show(panel('Revision saved',`<p>${e(snapshot.ref)} is ready in the sample client view. No email was sent.</p>`,btn('close','Done')+btn('asClient','Open client view','Eye','btn primary')));
+      const draft=reviewedQuote;
+      if(!draft||draft.ref!==id||signed(p)||q)return;
+      reviewedQuote=null;
+      dialog.close();
+      change('Saved '+id,()=>saveRevision(p,draft),false);
+      go('Quotes',id);
+      return notify('Revision saved to sample client view');
     }
-    case 'asClient':dialog.close();client=true;return go(view);
-    case 'revision':{
-      const buttons=client&&q.status==='Pending'?btn('decline','Decline','','btn',id)+btn('accept','Accept quote','Check','btn primary',id):btn('close','Close');
-      return show(panel('Quote revision',documentView(q),print+buttons,true));
-    }
+    case 'asClient':client=true;go('Quotes',id);return openRevision(q);
+    case 'revision':return openRevision(q);
     case 'accept':case 'decline':return confirmAction(action==='accept'?'Accept quote?':'Decline quote?',id+' · '+money(q.total,true)+' including HST. This records a sample decision only.',action==='accept'?'accepted':'declined',id,'Confirm');
     case 'accepted':case 'declined':
-      return updated('Quote '+action+' · '+id,()=>{
-        q.status=action==='accepted'?'Accepted':'Declined';
-        q.decided=iso();
-        if(q.status==='Accepted')p.quotes.forEach(other=>{if(other.status==='Pending')other.status='Superseded'});
-      });
+      if(!client||q?.status!=='Pending')return;
+      return updated('Quote '+action+' · '+id,()=>decideRevision(p,id,action==='accepted'?'Accepted':'Declined'));
     case 'saveBill':return updated('Saved '+draftInvoice.ref,()=>p.invoices.unshift(draftInvoice));
-    case 'bill':return show(panel('Invoice',documentView(bill),print+(!client&&bill.status==='Unpaid'?btn('paid','Record full payment','Check','btn primary',id):btn('close','Close')),true));
+    case 'bill':return show(panel('Invoice',invoiceView(bill),print+(!client&&bill.status==='Unpaid'?btn('paid','Record full payment','Check','btn primary',id):btn('close','Close')),true));
     case 'paid':return confirmAction('Record payment?',money(bill.total,true)+' for '+bill.ref,'confirmPaid',id,'Mark paid');
     case 'confirmPaid':return updated('Payment recorded · '+id,()=>{bill.status='Paid';bill.paid=iso()});
     case 'print':return window.print();
@@ -468,13 +500,17 @@ document.addEventListener('click',ev=>{
   }
 });
 
+const pageKey=name=>name.toLowerCase().replace(' ','-');
+const linkedPage=()=>sections.find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
+window.addEventListener('hashchange',()=>{
+  if(p&&!client&&!dialog.open&&linkedPage())go(linkedPage());
+});
 async function start(){
   try{
     const data=offline?{}:await (await fetch('/draft')).json();
     revision=data.revision||0;
     projects=data.projects||[sample()];
-    const startEstimate=location.hash==='#estimate'||document.body.dataset.start==='estimate';
-    selectProject(offline?null:sessionStorage.getItem('tn-project'),startEstimate?'Estimate':'Overview');
+    selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
     if(!offline&&!data.projects){dirty=true;save()}
   }catch(error){
     console.error(error);

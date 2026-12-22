@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankLine, blankProject, editItem, moveLine, price, proposal, quantityFromDimensions, totals } from './model.mjs';
+import { blankLine, blankProject, decideRevision, editItem, moveLine, price, saveRevision, proposal, quantityFromDimensions, totals } from './model.mjs';
 
 test('single equipment line reproduces the workbook sample including HST',()=>{
   const p=blankProject();
@@ -122,4 +122,48 @@ test('move rows up, down, to a heading and to an empty category, retaining hidde
   }
   assert.equal(moveLine(rows,c.id,{cat:0}),rows);
   assert.equal(moveLine(rows,'missing',{cat:1}),rows);
+});
+
+test('review saves an independent client copy and only supersedes the same scope',()=>{
+  const p={...blankProject(),code:'0248',client:'Test client',terms:'Original note'};
+  p.lines=[{...blankLine(),name:'Oak',rates:[25,0,0,0,0],supplier:'Private vendor'}];
+  const first=proposal(p);
+  assert.equal(saveRevision(p,first),true);
+  assert.equal(saveRevision(p,first),false);
+  first.groups[0].items[0].name='Mutated';
+  p.option='Extended';
+  saveRevision(p,proposal(p));
+  p.option='Base';
+  p.validity=30;
+  p.terms='Revised scope';
+  p.lines[0].qty=3;
+  saveRevision(p,proposal(p));
+  const [next,other,old]=p.quotes;
+  assert.equal(next.ref,'TN-0248-Q1-R02');
+  assert.deepEqual(p.quotes.map(q=>q.status),['Pending','Pending','Superseded']);
+  assert.equal(old.validity,7);
+  assert.equal(old.terms,'Original note');
+  assert.equal(old.groups[0].items[0].name,'Oak');
+  assert.doesNotMatch(JSON.stringify(old),/Private vendor|rates|markup/);
+  assert.equal(next.sales,old.sales*3);
+  assert.equal(next.terms,'Revised scope');
+  assert.equal(decideRevision(p,old.ref,'Accepted'),false);
+  assert.equal(decideRevision(p,next.ref,'Accepted'),true);
+  assert.equal(other.status,'Superseded');
+  assert.equal(next.decidedBy,'Test client');
+  assert.equal(decideRevision(p,next.ref,'Declined'),false);
+  assert.equal(saveRevision(p,proposal(p)),false);
+});
+
+test('declining one option leaves the other reviewable and empty quotes cannot be saved',()=>{
+  const p=blankProject();
+  assert.equal(saveRevision(p,proposal(p)),false);
+  p.lines=[{...blankLine(),fixed:300}];
+  saveRevision(p,proposal(p));
+  p.option='Extended';
+  saveRevision(p,proposal(p));
+  assert.equal(decideRevision(p,'missing','Accepted'),false);
+  assert.equal(decideRevision(p,p.quotes[0].ref,'Declined'),true);
+  assert.deepEqual(p.quotes.map(q=>q.status),['Declined','Pending']);
+  assert.equal(decideRevision(p,p.quotes[1].ref,'Accepted'),true);
 });

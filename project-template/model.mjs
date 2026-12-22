@@ -124,3 +124,26 @@ export function moveLine(lines,id,{cat,anchor,after=false}) {
   result.splice(index,0,{...line,cat});
   return result;
 }
+
+// Keep the reviewed document intact. Only the decision state changes later.
+export function saveRevision(p,draft) {
+  if(!draft.groups.length||p.quotes.some(q=>q.ref===draft.ref||q.status==='Accepted'))return false;
+  for(const q of p.quotes){
+    if(q.option===draft.option&&q.status==='Pending')q.status='Superseded';
+  }
+  p.quotes.unshift({...structuredClone(draft),status:'Pending',savedAt:new Date().toISOString(),savedBy:'Terranode'});
+  return true;
+}
+
+export function decideRevision(p,ref,decision) {
+  const q=p.quotes.find(q=>q.ref===ref);
+  if(q?.status!=='Pending'||!['Accepted','Declined'].includes(decision))return false;
+  q.status=decision;
+  q.decided=iso();
+  q.decidedAt=new Date().toISOString();
+  q.decidedBy=q.client;
+  if(decision==='Accepted'){
+    for(const other of p.quotes)if(other.status==='Pending')other.status='Superseded';
+  }
+  return true;
+}
