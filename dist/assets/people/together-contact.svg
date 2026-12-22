@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 720" preserveAspectRatio="none">
+  <defs>
+    <filter id="contact" x="-25%" y="-70%" width="150%" height="260%">
+      <feGaussianBlur stdDeviation="2 1.15"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-100%" width="180%" height="320%">
+      <feGaussianBlur stdDeviation="9 4.5"/>
+    </filter>
+    <filter id="cast" x="-25%" y="-90%" width="160%" height="300%">
+      <feGaussianBlur stdDeviation="22 11"/>
+    </filter>
+    <!-- Ground plane in the coordinates of the original photograph. -->
+    <path id="base" d="M303 524 Q553 513 869 525 L855 539 Q671 551 313 536Z"/>
+    <path id="soles" d="M539 561 Q565 557 610 582 L626 599 Q623 606 602 604 Q576 602 562 584 L546 575Z
+      M648 584 L682 568 L683 591 C679 604 652 602 645 593Z
+      M861 518 L919 534 L950 555 C949 564 923 569 906 559 L869 536Z"/>
+  </defs>
+  <g fill="#23190f">
+    <path filter="url(#cast)" opacity=".38" d="M302 499 Q611 476 966 529 L1005 551 Q827 562 709 574 Q452 557 310 542Z"/>
+    <g filter="url(#soft)">
+      <use href="#base" opacity=".55" transform="translate(7 4)"/>
+      <use href="#soles" opacity=".5" transform="translate(5 3)"/>
+    </g>
+    <g fill="#120e0a" filter="url(#contact)">
+      <use href="#base" opacity=".57"/>
+      <use href="#soles" opacity=".85"/>
+    </g>
+  </g>
+</svg>

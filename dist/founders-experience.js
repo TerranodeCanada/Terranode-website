@@ -22,7 +22,7 @@
   function prepare() {
     if (loading) return;
     loading = true;
-    import('./founders-portrait.js?v=1').then(m => m.createDuo(photo)).then(result => {
+    import('./founders-portrait.js?v=2').then(m => m.createDuo(photo)).then(result => {
       renderer = result;
       schedule();
     }).catch(() => {
@@ -70,7 +70,7 @@
       moving = true;
     }
     const live = renderer?.available;
-    if (live && time - lastDraw >= (moving ? 15 : 32)) {
+    if (live && (moving || time - lastDraw >= 15)) {
       renderer.draw(seconds, people);
       lastDraw = time;
     }

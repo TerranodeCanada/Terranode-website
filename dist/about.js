@@ -7,7 +7,8 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active), (prefers-contrast: more), print');
   const portraits = [...section.querySelectorAll('.founder img')].map(photo => ({
     photo, frame: photo.parentElement, summary: photo.closest('summary'),
-    light: '--'+photo.dataset.shot+'-light', delay: photo.dataset.shot==='dipesh' ? 90 : 125,
+    light: '--'+photo.dataset.shot+'-light', delay: photo.dataset.shot==='dipesh' ? 55 : 70,
+    velocityX: 0, velocityY: 0,
     x: 0, y: 0, targetX: 0, targetY: 0, renderer: null
   }));
   let enabled = true, visible = false, loading = false;
@@ -21,7 +22,7 @@
     // Each still remains usable while its own renderer is loading or when
     // hardware acceleration is unavailable.
     for (const item of portraits) {
-      import('./about-portrait.js?v=2').then(module => module.createPortrait(item.photo))
+      import('./about-portrait.js?v=3').then(module => module.createPortrait(item.photo))
         .then(renderer => {
           if (renderer) item.renderer = renderer;
           else item.frame.classList.add('still-depth');
@@ -44,6 +45,20 @@
     if (Math.abs(target-current)<.001) return target;
     return current + (target-current) * (1-Math.exp(-elapsed/delay));
   }
+  // A damped response carries velocity through a change in direction.
+  // Use elapsed time so touch, trackpad and mouse follow the same curve.
+  function follow(item, axis, velocity, target, elapsed) {
+    const rate = 1 / item.delay;
+    const decay = Math.exp(-elapsed * rate);
+    const offset = item[axis] - target;
+    const step = (item[velocity] + rate * offset) * elapsed;
+    item[axis] = target + (offset + step) * decay;
+    item[velocity] = (item[velocity] - rate * step) * decay;
+    if (Math.abs(item[axis] - target) < .0005 && Math.abs(item[velocity]) < .00001) {
+      item[axis] = target;
+      item[velocity] = 0;
+    }
+  }
   function paint(now) {
     frame = 0;
     if (!canMove()) return;
@@ -59,11 +74,11 @@
     depth = approach(depth,targetDepth,elapsed,115);
     let moving = scrolling;
     for (const item of portraits) {
-      const active = item.targetX !== item.x || item.targetY !== item.y;
+      const active = item.targetX !== item.x || item.targetY !== item.y || item.velocityX || item.velocityY;
       if (!active && !scrolling) continue;
       if (active) {
-        item.x = approach(item.x,item.targetX,elapsed,item.delay);
-        item.y = approach(item.y,item.targetY,elapsed,item.delay);
+        follow(item, 'x', 'velocityX', item.targetX, elapsed);
+        follow(item, 'y', 'velocityY', item.targetY, elapsed);
         item.frame.style.setProperty('--pan',(item.x*10).toFixed(2)+'px');
         item.frame.style.setProperty('--rise',(item.y*6).toFixed(2)+'px');
         moving = true;
@@ -75,7 +90,7 @@
       lights.style.setProperty(item.light,dx+'px, '+dy+'px');
     }
     const running = portraits.some(item => item.renderer?.available);
-    if (running && now-lastDraw >= (moving ? 15 : 32)) {
+    if (running && (moving || now - lastDraw >= 15)) {
       for (const item of portraits) item.renderer?.draw(time,item.x,item.y);
       lastDraw = now;
     }
@@ -95,6 +110,7 @@
     for (const item of portraits) {
       item.renderer?.still();
       item.x = item.y = item.targetX = item.targetY = 0;
+      item.velocityX = item.velocityY = 0;
       item.frame.style.removeProperty('--pan');
       item.frame.style.removeProperty('--rise');
       lights.style.removeProperty(item.light);
@@ -136,7 +152,10 @@
   control.addEventListener('click', () => { enabled = !enabled; sync(); });
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(studio);
   addEventListener('scroll', scrolled, {passive: true});
-  addEventListener('resize', scrolled);
+  addEventListener('resize', () => {
+    for (const item of portraits) item.renderer?.resize();
+    scrolled();
+  });
   document.addEventListener('visibilitychange', sync);
   reduce.addEventListener('change', sync);
   sync();
