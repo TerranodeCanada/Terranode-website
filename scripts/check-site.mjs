@@ -150,7 +150,7 @@ for (const [file, html] of Object.entries(pages)) {
     }
     if (url.startsWith('https://')) {
       if (url === canonical) continue;
-      if (file === 'team.html' && createHash('sha256').update(url).digest('hex') === '0a2f4cdbd260936e48ba6b3d596bb5e51e1227cdd57c8b39db286cb5049d36ef') continue;
+      if (file === 'team.html' && createHash('sha256').update(url).digest('hex') === '903cf9714cd73c8f256614af2bdb7f69edf4fa3702907295855be8aa9399e4cd') continue;
       if (url === 'https://www.instagram.com/terranodecanada/') continue;
       assert.ok(url.startsWith('https://docs.google.com/forms/d/e/'), `${file}: unexpected external URL ${url}`);
       continue;
@@ -193,6 +193,10 @@ const teamPhotos = {
 };
 const gateway = pages['team.html'].match(/<main [^>]*>([\s\S]*?)<\/main>/)[1];
 assert.equal((gateway.match(/href="https:\/\/script\.google\.com\//g) || []).length, 1, 'One workspace sign-in link');
+const workspaceUrl = gateway.match(/href="(https:\/\/script\.google\.com\/a\/macros\/terranode\.ca\/s\/[\w-]+\/exec)"/)?.[1];
+assert.ok(workspaceUrl, 'Team login uses the Terranode web app deployment');
+const webClip = readFileSync(resolve(dist, 'terranode-workspace-lichen.mobileconfig'), 'utf8');
+assert.equal(webClip.match(/<key>URL<\/key>\s*<string>([^<]+)<\/string>/)?.[1], workspaceUrl, 'iPhone shortcut and Team login use the same Workspace deployment');
 assert.match(gateway, /<a class="solid" href="https:\/\/script\.google\.com\/[^"]+" target="_blank" rel="noopener noreferrer">Sign in with Terranode Google/, 'Google sign-in opens in a separate browser view');
 assert.match(gateway, /Authorized accounts only/, 'Team access is clearly labeled');
 assert.match(gateway, /href="start\.html">Client enquiry<\/a>/, 'Separate route for clients');
