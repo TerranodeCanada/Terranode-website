@@ -107,6 +107,41 @@ export function blankProject() {
   return {id:uid(), name:'',code:'',client:'',site:'',phase:'Planning',cover:0,markup:10,tax:13,
     option:'Base',validity:7,terms:'',lines:[],tasks:[],quotes:[],invoices:[],activity:[]};
 }
+export const phases=['Planning','In progress','On hold','Complete'];
+
+// Project codes are independent of the internal project ID and of the
+// references on saved documents. Only pass editable fields to the project.
+export function projectEdits(fields,projects,current) {
+  const values={},errors={};
+  const text=key=>String(fields[key]??'').trim();
+  for(const [key,label] of Object.entries({name:'project name',code:'project ID',client:'client name',site:'location'})){
+    values[key]=text(key);
+    if(!values[key])errors[key]='Enter a '+label+'.';
+  }
+  if(values.code){
+    if(!/^[a-zA-Z0-9_-]{1,26}$/.test(values.code))errors.code='Use letters, numbers, underscores or dashes.';
+    values.code=values.code.toUpperCase();
+    if(projects.some(p=>p.id!==current?.id&&p.code.toUpperCase()===values.code))
+      errors.code='This project ID is already in use.';
+  }
+  values.terms=text('terms');
+  for(const [key,max] of [['markup',500],['tax',100],['validity',365]]){
+    const raw=text(key);
+    const days=key==='validity';
+    values[key]=Number(raw);
+    if(!raw||!Number.isFinite(values[key])||values[key]<(days?1:0)||values[key]>max||
+       Number(values[key].toFixed(days?0:2))!==values[key])
+      errors[key]=days?'Enter 1 to 365 whole days.':'Use 0 to '+max+'% with up to two decimals.';
+  }
+  values.phase=text('phase');
+  values.option=text('option');
+  values.cover=Number(fields.cover);
+  if(!phases.includes(values.phase))errors.phase='Select a phase.';
+  if(!['Base','Extended'].includes(values.option))errors.option='Select a scope.';
+  if(!text('cover')||![0,1,2].includes(values.cover))errors.cover='Select a cover.';
+  const changed=Object.keys(values).filter(key=>values[key]!==current?.[key]);
+  return {values,errors,changed};
+}
 export function blankLine(cat=0) {
   return {id:uid(),dimensions:[],cat,name:'',trade:'',qty:1,unit:'LS',rates:['','','','',''],supply:'Contractor',
     waste:0,pack:'',fixed:'',scope:'Both',quote:true,detail:'Show price',actual:['','','','',''],

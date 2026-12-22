@@ -1,4 +1,4 @@
-import {categories,buckets,units,price,iso,shift} from './model.mjs';
+import {categories,buckets,units,price,iso,shift,phases} from './model.mjs';
 import {statuses,orderStatuses,covers,options,e,money,btn,ib} from './ui.mjs';
 import {materialOrder} from './orders.mjs';
 import {balance} from './billing.mjs';
@@ -20,19 +20,19 @@ export function editor(label,content,save,removable=false) {
   return `<form>${panel(label,`<div class="fields">${content}</div><p id="message" role="alert"></p>`,footer)}</form>`;
 }
 
-export function settings(p,fresh) {
-  return editor(fresh?'Create project':'Project settings',
+export function newProjectForm(p) {
+  return editor('Create project',
     hint('Template preview · Use sample details only.')+
     field('Project name','name',p.name,'required maxlength="70"','full')+
     field('Project ID','code',p.code,'required maxlength="26" pattern="[A-Za-z0-9_\\-]+" title="Use letters, numbers, underscores or dashes"')+
-    select('Phase','phase',p.phase,['Planning','In progress','On hold','Complete'])+
+    select('Phase','phase',p.phase,phases)+
     field('Client','client',p.client,'required maxlength="70"')+field('Location','site',p.site,'required maxlength="100"')+
     `<fieldset class="full"><legend>Project cover</legend><div class="covers">${covers.map((url,i)=>`<label><input type="radio" name="cover" value="${i}" ${p.cover===i?'checked':''} aria-label="Cover ${i+1}"><img src="${url}" alt=""></label>`).join('')}</div></fieldset>`+
     field('Markup on cost (%)','markup',p.markup,'type="number" min="0" max="500" step="0.01" required')+
     field('HST (%)','tax',p.tax,'type="number" min="0" max="100" step="0.01" required')+
     field('Quote validity (days)','validity',p.validity,'type="number" min="1" max="365" required')+
     select('Active scope','option',p.option,['Base','Extended'])+
-    area('Client-facing quote notes','terms',p.terms), fresh?'Create project':'Save changes');
+    area('Client-facing quote notes','terms',p.terms),'Create project');
 }
 
 export function lineForm(l,fresh,markup) {

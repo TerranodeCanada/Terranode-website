@@ -4,7 +4,7 @@ This interactive prototype is part of the Terranode website repository. It uses 
 
 Run `npm ci` and `npm run preview:project` from the repository root with Node 20 or later. Open http://127.0.0.1:4471/. Set PORT to use another isolated set of sample records. The loopback server saves committed edits in the system temporary directory under `terranode-template-review-<port>/demo.json`. A reload recovers committed data until the temporary directory is cleared. Competing edits use a shared revision counter. Fields in an open dialog are committed on Save. Use sample information only.
 
-For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate`, `--quotes`, `--schedule`, `--sourcing`, `--invoices` or `--actual-costs` to start on that page. The invoice export includes a fictional accepted quote, a paid invoice and a partial payment. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
+For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate`, `--quotes`, `--schedule`, `--sourcing`, `--invoices`, `--actual-costs` or `--project-settings` to start on that page. The invoice export includes a fictional accepted quote, a paid invoice and a partial payment. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
 
 ## Walkthrough
 
@@ -30,6 +30,9 @@ For a single-file review copy run `node project-template/preview.mjs --export /t
    - Changes appear as you type and save when you leave a field. Use Tab to move across, Enter to move down, Shift+Enter to move up, Escape to cancel or Undo to restore the last edit. Next unlogged jumps to the next item without recorded costs.
    - Zero is a recorded cost. Clear all five fields to mark an item unlogged. The summary compares actuals with the full estimated costs of logged items in the active scope, including partly entered items. Filters affect the visible rows and category subtotals. A category shows a difference once all its visible items have entries.
    - Use the receipt icon for an internal reference or note. No notes finds logged items without either. Over finds items above their total estimate.
+8. Open [Project settings](http://127.0.0.1:4471/#project-settings) from the sidebar or the pencil on Overview. Change the project name, ID, client, location, phase or cover to see the updated project header. Editing a client name does not grant access.
+   - Pick Base or Extended and adjust markup, HST or quote validity. The total shows the difference from the current working draft. Fixed sell prices stay fixed. The client note and pricing settings apply to both scopes. Preview quote opens a read-only draft using your edits. Saved revisions, accepted quotes and invoices keep their original details.
+   - On a phone, switch between Project and Pricing & quote. Both sections share the same edits. Save changes (or press Cmd/Ctrl+S in the form) applies them together. Discard restores the saved fields. Undo reverses the last settings save. Leaving the page with edits prompts you to save, discard or keep editing.
 
 ## Boundaries
 

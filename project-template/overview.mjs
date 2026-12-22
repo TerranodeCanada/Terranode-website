@@ -10,7 +10,7 @@ export function hero(p,client=false) {
     <h1 tabindex="-1">${e(p.name)}</h1>
     <div class="details"><span>${icon('MapPin',16)}${e(p.site)}</span><span>${icon('UserRound',16)}${e(p.client)}</span>
     ${tasks.length?`<span>${icon('CalendarDays',16)}${date(tasks[0].start,tasks[0].start.slice(0,4)!==finish.slice(0,4))} – ${date(finish,true)}</span>`:''}</div></div>
-    ${client?'':ib('settings','Edit project','Pencil','','ib glass')}
+    ${client?'':ib('go','Edit project','Pencil','Project settings','ib glass')}
   </section>`;
 }
 

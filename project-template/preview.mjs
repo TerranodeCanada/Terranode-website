@@ -15,7 +15,7 @@ async function bundle(entry) {
 }
 async function page() {
   const [css,js] = await Promise.all([bundle('project.css'),bundle('app.mjs')]);
-  const start=['estimate','quotes','schedule','sourcing','invoices','actual-costs'].find(key=>process.argv.includes('--'+key))||'overview';
+  const start=['estimate','quotes','schedule','sourcing','invoices','actual-costs','project-settings'].find(key=>process.argv.includes('--'+key))||'overview';
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="icon" href="data:,"><title>Terranode · Master Project Template</title>

@@ -2,7 +2,7 @@ import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, empty } from './ui.mjs';
 import { sample,invoiceSample } from './sample.mjs';
-import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine, saveRevision, decideRevision } from './model.mjs';
+import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine, saveRevision, decideRevision, projectEdits } from './model.mjs';
 import { overview } from './overview.mjs';
 import { schedule, mountPlan } from './schedule.mjs';
 import { sourcing, mountOrders } from './sourcing.mjs';
@@ -14,23 +14,24 @@ import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError }
 import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
 import { enableLineDrag } from './move.mjs';
-import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, settings, orderForm, paymentForm } from './forms.mjs';
+import { settingsPage, mountSettings } from './settings.mjs';
+import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, newProjectForm, orderForm, paymentForm } from './forms.mjs';
 
 const sections = [
   ['Overview','LayoutDashboard'],['Estimate','Calculator'],['Quotes','FileText'],
-  ['Schedule','CalendarDays'],['Sourcing','Package'],['Invoices','ReceiptText'],['Actual costs','Wallet']
+  ['Schedule','CalendarDays'],['Sourcing','Package'],['Invoices','ReceiptText'],['Actual costs','Wallet'],['Project settings','Settings']
 ];
 const dialog=$('dialog');
 const offline=location.protocol==='file:';
 let projects, p, revision=0, view='Overview', client=false, filter, undo, timer;
 let saving=false, dirty=false, conflict=false, error=false;
-let edit=null, draftInvoice, reviewedQuote, estimatePosition;
+let edit=null, draftInvoice, reviewedQuote, estimatePosition, settingsEditor;
 const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false}};
-const saveStatus=()=>offline?'Session preview':conflict?'Reload changes':error?'Retry save':dirty||saving?'Saving…':'Saved locally';
+const saveStatus=()=>conflict?'Reload changes':error?'Retry save':settingsEditor?.pending?'Unsaved changes':offline?'Session preview':dirty||saving?'Saving…':'Saved locally';
 function status() {
   const el=$('#saved');
   if (!el) return;
-  el.innerHTML=icon(error||conflict?'Info':offline?'Eye':'CloudCheck')+`<span>${saveStatus()}</span>`;
+  el.innerHTML=icon(error||conflict?'Info':settingsEditor?.pending?'Pencil':offline?'Eye':'CloudCheck')+`<span>${saveStatus()}</span>`;
   el.classList.toggle('accent',error||conflict);
   el.title=saveStatus();
 }
@@ -95,15 +96,15 @@ function go(name,ref='') {
   $('main h1')?.focus({preventScroll:true});
 }
 function nav() {
-  const group=(label,items)=>`<div class="section-title">${label}</div>${items.map(([name,ico])=>
-    btn('go',`<span>${name}</span>`,ico,'nav-item',name,`title="${name}" ${view===name?'aria-current="page"':''}`)).join('')}`;
+  const link=([name,ico])=>btn('go',`<span>${name}</span>`,ico,'nav-item',name,`title="${name}" ${view===name?'aria-current="page"':''}`);
+  const group=(label,items)=>`<div class="section-title">${label}</div>${items.map(link).join('')}`;
   return `<div class="shade" data-action="hide"></div><aside id="sidebar">
     <div class="brand"><img src="${e(logo)}" alt="Terranode"><img src="${e(symbol)}" alt="Terranode">${ib('hide','Close navigation','X','','ib mobile')}</div>
     <nav aria-label="Project">
       ${group('Project',sections.slice(0,5))}
-      ${group('Financials',sections.slice(5))}
+      ${group('Financials',sections.slice(5,7))}
       <div class="rule"></div>
-      ${btn('settings','<span>Project settings</span>','Settings','nav-item','','title="Project settings"')}
+      ${link(sections[7])}
     </nav>
     <div class="spacer"></div>
     <div class="side-bottom">
@@ -151,15 +152,29 @@ function editTask(id,patch,part,range) {
 }
 
 function render() {
+  settingsEditor=null;
   document.body.classList.toggle('client',client);
   document.body.classList.remove('nav-open');
   const pages={'Overview':overview,'Estimate':estimate,'Quotes':quotes,'Schedule':schedule,
-    'Sourcing':sourcing,'Invoices':invoices,'Actual costs':actualCosts};
+    'Sourcing':sourcing,'Invoices':invoices,'Actual costs':actualCosts,'Project settings':settingsPage};
   const amounts=client?null:totals(p);
   document.title=`${client?'Client preview':view} · ${p.name} | Terranode`;
   $('#app').innerHTML=(client?'':nav())+`<div id="work">${header()}<main>
     ${client?clientView(p):pages[view](p,amounts,filter)}
     </main></div>`;
+  if($('.settings-page')){
+    settingsEditor=mountSettings($('.settings-page'),p,projects,filter,{
+      status,amounts,canUndo:undo?.settings,
+      preview:draft=>show(panel('Draft quote',proposalView(proposal(draft)),btn('close','Back to settings'),true)),
+      save:values=>{
+        change('Updated project settings',()=>Object.assign(p,values),false);
+        undo.settings=true;
+        render();
+        $('main h1').focus({preventScroll:true});
+        notify(offline?'Settings updated for this session':'Project settings updated');
+      }
+    });
+  }
   if($('.cost-board')){
     $('.cost-undo').disabled=undo?.view!==view;
     mountCosts($('main'),amounts,filter,(line,patch,field)=>{
@@ -222,13 +237,22 @@ function show(html) {
 function confirmAction(label,detail,action,id,ok) {
   show(panel(label,`<p>${e(detail)}</p>`,btn('close','Cancel')+btn(action,ok,'','btn primary',id)));
 }
+
+// Keep the draft on screen until the user chooses how to leave it.
+function leaveSettings(next) {
+  if(!settingsEditor?.pending)return next();
+  document.body.classList.remove('nav-open');
+  show(panel('Save changes before leaving?','<p>Your project settings have unsaved changes.</p>',
+    btn('close','Keep editing')+btn('leave','Discard')+btn('apply','Save changes','Save','btn primary')));
+  $('[data-action=leave]',dialog).onclick=()=>{dialog.close();settingsEditor.reset();next()};
+  $('[data-action=apply]',dialog).onclick=()=>{dialog.close();if(settingsEditor.save())next()};
+}
 function openForm(action,id) {
   const l=p.lines.find(x=>x.id===id);
   const t=p.tasks.find(x=>x.id===id);
   edit={action,id};
   switch(action){
-    case 'new':return show(settings(blankProject(),true));
-    case 'settings':return show(settings(p,false));
+    case 'new':return show(newProjectForm(blankProject()));
     case 'move':
       show(moveForm(l,totals(p).lines));
       return $('[name=moveCat]',dialog).focus();
@@ -287,18 +311,15 @@ dialog.addEventListener('submit',event=>{
   const {action,id}=edit;
   const l=p.lines.find(x=>x.id===id);
   switch(action){
-    case 'settings':case 'new': {
-      f.code=f.code.toUpperCase();
-      if(projects.some(x=>x.code===f.code&&(action==='new'||x!==p)))return warn('This project ID is already in use.');
-      ['markup','tax','validity','cover'].forEach(k=>f[k]=+f[k]);
-      if(action==='new'){
-        const item={...blankProject(),...f};
-        projects.push(item);
-        dialog.close();
-        dirty=true;save();
-        selectProject(item.id);
-        notify('Project created');
-      }else updated('Project settings updated',()=>Object.assign(p,f));
+    case 'new': {
+      const {values,errors}=projectEdits(f,projects);
+      if(Object.keys(errors).length)return warn(Object.values(errors)[0]);
+      const item={...blankProject(),...values};
+      projects.push(item);
+      dialog.close();
+      dirty=true;save();
+      selectProject(item.id);
+      notify('Project created');
       break;
     }
     case 'move':return moveItem(id,{cat:+f.moveCat,anchor:f.before});
@@ -492,7 +513,18 @@ function openRevision(q) {
 }
 
 document.addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-action]');
+  const button=ev.target.closest('[data-action]');
+  if(settingsEditor?.pending&&!dialog.open&&['go','client','selectProject','new','line','task'].includes(button?.dataset.action)){
+    if(button.dataset.action==='go'&&button.dataset.id===view){
+      document.body.classList.remove('nav-open');
+      return;
+    }
+    return leaveSettings(()=>perform(button));
+  }
+  perform(button);
+});
+
+function perform(b) {
   const {action,id}=b?.dataset||{};
   if(!['projects','quick'].includes(action))hidePop();
   if(!b)return;
@@ -518,7 +550,7 @@ document.addEventListener('click',ev=>{
       b.innerHTML=icon(filter.fold?'Plus':'Minus')+(filter.fold?'Expand all':'Collapse all');
       return refreshRows();
     case 'bucket':go('Estimate');filter.bucket=id;return render();
-    case 'move':case 'line':case 'task':case 'order':case 'settings':case 'new':case 'paid':return openForm(action,id);
+    case 'move':case 'line':case 'task':case 'order':case 'new':case 'paid':return openForm(action,id);
     case 'undo':
       if(undo){
         const top=$('.grid-scroll,.plan-scroll,.supply-scroll')?.scrollTop||0;
@@ -609,16 +641,24 @@ document.addEventListener('click',ev=>{
     case 'saved':
       if(conflict)return confirmAction('Reload saved copy?','Changes in this tab that could not be saved will be lost.','reload','','Reload');
       if(error)return save();
+      if(settingsEditor?.pending)return settingsEditor.save();
       // The saved indicator also explains the scope of this preview.
     case 'about':return show(panel('Master Project Template',`<p>This is a design preview using sample records. No live clients, emails or Drive files are connected.</p><p>${offline?'Changes last until this file is reloaded.':'Edits are saved on this Mac in temporary review storage.'}</p><p>Choose New project to start with an empty template, or open Estimate to try a takeoff and preview a quote.</p>`,btn('close','Done')));
-    case 'reload':dirty=false;return location.reload();
+    case 'reload':dirty=false;settingsEditor=null;return location.reload();
   }
-});
+}
 
 const pageKey=name=>name.toLowerCase().replace(' ','-');
 const linkedPage=()=>sections.find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 window.addEventListener('hashchange',()=>{
-  if(p&&!client&&!dialog.open&&linkedPage())go(linkedPage());
+  const target=linkedPage();
+  if(p&&!client&&!dialog.open&&target){
+    if(settingsEditor?.pending){
+      if(target===view)return;
+      history.replaceState(history.state,'','#'+pageKey(view));
+    }
+    leaveSettings(()=>go(target));
+  }
 });
 async function start(){
   try{
@@ -632,5 +672,5 @@ async function start(){
     $('#app').innerHTML=empty('Could not load the preview.',btn('reload','Try again'));
   }
 }
-window.addEventListener('beforeunload',ev=>{if(!offline&&(dirty||saving)){ev.preventDefault();ev.returnValue=true}});
+window.addEventListener('beforeunload',ev=>{if(settingsEditor?.pending||!offline&&(dirty||saving)){ev.preventDefault();ev.returnValue=true}});
 start();

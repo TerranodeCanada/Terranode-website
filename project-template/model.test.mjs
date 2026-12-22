@@ -4,7 +4,60 @@ import {materialOrder,materials,removeTask} from './orders.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,readAmount} from './billing.mjs';
 import {sample,invoiceSample} from './sample.mjs';
 import assert from 'node:assert/strict';
-import { blankLine, blankProject, compareCosts, decideRevision, editActual, editItem, iso, moveLine, price, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
+import { blankLine, blankProject, compareCosts, decideRevision, editActual, editItem, iso, moveLine, price, projectEdits, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
+
+test('settings trim text and compare project IDs without changing the current project',()=>{
+  const p=sample();
+  const projects=[p,{...blankProject(),code:'PRJ-0999'}];
+  const fields={...p,name:'  '+p.name+' ',code:' prj-0248 ',markup:'20.00',cover:'0'};
+  assert.deepEqual(projectEdits(fields,projects,p).changed,[]);
+  assert.deepEqual(projectEdits(fields,projects,p).errors,{});
+  assert.match(projectEdits(fields,projects).errors.code,/already in use/);
+  assert.match(projectEdits({...fields,code:'Prj-0999'},projects,p).errors.code,/already in use/);
+  const edit=projectEdits({...fields,id:'another',code:' new_1-a ',cover:'2',phase:'Complete',client:' Jo '},projects,p);
+  assert.deepEqual(edit.errors,{});
+  assert.equal(edit.values.id,undefined);
+  assert.equal(edit.values.code,'NEW_1-A');
+  assert.equal(edit.values.client,'Jo');
+  assert.equal(edit.values.cover,2);
+  assert.equal(p.code,'PRJ-0248');
+});
+
+test('settings reject missing, invalid and out of range fields without rejecting zero rates',()=>{
+  const p=sample();
+  for(const [key,invalid] of Object.entries({
+    name:[' '],site:[''],client:['\n'],code:['','a/b','no spaces','a'.repeat(27)],
+    markup:['','-1','0.001','500.01'],tax:['','foo',101],validity:['',0,1.5,366],
+    phase:['Other'],option:['Custom'],cover:[-1,3,'']
+  })){
+    for(const value of invalid)assert.ok(projectEdits({...p,[key]:value},[p],p).errors[key],key+' '+value);
+  }
+  for(const [markup,tax,validity] of [[0,0,1],[500,100,365],[22.25,9.75,28]]){
+    assert.deepEqual(projectEdits({...p,markup,tax,validity},[p],p).errors,{});
+  }
+});
+
+test('working quote follows settings while accepted terms, invoices and payments stay intact',()=>{
+  const p=invoiceSample();
+  const previous=structuredClone(p);
+  const edit=projectEdits({...p,code:'abc',name:'New name',option:'Extended',markup:'25',tax:'0',terms:'New terms',validity:'60'},[p],p);
+  const draft={...p,...edit.values};
+  const quote=proposal(draft);
+  assert.deepEqual(p,previous);
+  assert.equal(quote.ref,'TN-ABC-Q2-R01');
+  assert.equal(quote.total,totals(draft).sales);
+  assert.equal(quote.tax,0);
+  assert.equal(quote.validity,60);
+  assert.equal(quote.terms,'New terms');
+  assert.equal(totals(draft).lines.length,totals(p).lines.length+1);
+  Object.assign(p,edit.values);
+  assert.deepEqual(proposal(p),quote);
+  assert.equal(p.id,previous.id);
+  assert.deepEqual(p.quotes,previous.quotes);
+  assert.deepEqual(p.invoices,previous.invoices);
+  assert.deepEqual(billing(p).quote,previous.quotes[0]);
+  assert.equal(billing(p).outstanding,billing(previous).outstanding);
+});
 
 test('single equipment line reproduces the workbook sample including HST',()=>{
   const p=blankProject();

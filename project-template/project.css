@@ -2,6 +2,7 @@
 @import './delivery.css';
 @import './invoices.css';
 @import './actual.css';
+@import './settings.css';
 @font-face{font-family:Desk;src:url('../dist/assets/type/display.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/sans.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/bold.woff2') format('woff2');font-weight:700;font-display:swap}
@@ -57,6 +58,7 @@ nav .section-title:first-child{margin-top:14px}
 .user .ib{margin-left:auto}
 #work{margin-left:var(--side)}
 #top{position:sticky;top:0;z-index:4;height:72px;display:flex;align-items:center;gap:12px;background:var(--paper);border-bottom:1px solid var(--line);padding:0 var(--edge)}
+#top>button,#top>.anchored{flex-shrink:0}
 .crumb,.trail,.switch,#saved,.details,.details span,.eyebrow,.phase,.actions,.split,.card-head,.progress,.break-total,.metric-name,.legend-line span,.task-name,.client-note{display:flex;align-items:center}
 .crumb{gap:13px;min-width:0}
 .switch{font-weight:700;max-width:100%;gap:9px;height:42px}
@@ -77,6 +79,10 @@ main{padding:var(--edge);max-width:1630px;margin:auto;display:grid;gap:var(--gap
 .phase i,.event i{width:7px;height:7px;border-radius:50%;background:#b9dcaa}
 .hero h1{font-size:clamp(45px,4.3vw,74px);line-height:1.06;letter-spacing:-.035em;margin:13px 0 17px;overflow-wrap:anywhere}
 .hero-main{min-width:0;text-shadow:0 1px 8px #1a211c35}
+.hero .eyebrow{flex-wrap:wrap;overflow-wrap:anywhere;row-gap:6px}
+.hero .phase{flex:none}
+.hero:has(.glass) .eyebrow{padding-right:42px}
+.hero .details span{max-width:100%;overflow-wrap:anywhere}
 .details{gap:0;flex-wrap:wrap;row-gap:8px}
 .details span{gap:7px;font-size:13px}
 .details span+span:before{content:"";height:13px;width:1px;background:#ffffff63;margin:0 10px 0 17px}
@@ -348,7 +354,8 @@ fieldset,legend{padding:0;border:0;min-width:0}
   .donut{flex-basis:39%}
   .event,.legend-line{font-size:12px}
   .event{min-height:52px}
-  .client-note{font-size:12px}
+  .client-note{font-size:12px;flex-wrap:wrap}
+  .client-note span{flex:1;min-width:130px}
   dialog header,dialog footer,.scroll{padding:14px}
   .btn{padding:0 11px}
   .actions{gap:7px}
