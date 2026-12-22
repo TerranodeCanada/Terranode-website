@@ -1,3 +1,4 @@
+import { bluegrassEdition, bluegrassHeroSizes, bluegrassStory } from './bluegrass.mjs';
 import { andeEdition, andeHeroSizes, andeStory } from './ande-ka-funda.mjs';
 import { applyInterface } from './interface.mjs';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
@@ -38,6 +39,7 @@ function readPublicEdition() {
   const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi', 'jay-hamilton', 'brampton'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
   return projects.map(project => {
+    if (project.slug === 'residential-addition-and-basement' && !project.storyLayout) return bluegrassEdition(project);
     if (project.slug === 'ande-ka-funda-mississauga' && !project.storyLayout) return andeEdition(project);
     if (project.slug === 'boston-pizza-warden' && !project.storyLayout) return bostonEdition(project);
     if (project.slug === 'jabbarbhai-biriyani' && !project.storyLayout) return jabbarEdition(project);
@@ -213,6 +215,7 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
     ['chicknville','jayWindsor','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
     project.storyLayout === 'markham' ? count + ' views · Film · 2 studies in 3D' :
     project.storyLayout === 'atithi' ? count + ' photos · Lightbox study' :
+    project.storyLayout === 'bluegrass' ? count + ' views · 2 films · 3D study' :
     project.storyLayout === 'ande' ? count + ' photos · Film · 3D study' :
     project.storyLayout === 'spiceBar' ? count + ' photos · 3D studio' :
     project.storyLayout === 'rajuEtobicoke' ? count + ' photos · 3D walkthrough' :
@@ -304,6 +307,7 @@ function chapterGallery(project, services) {
   const photos = photoList(project);
   if (project.storyLayout === 'boston') return bostonStory(project, photos, { image, escape });
   const scope = projectScope(project, services);
+  if (project.storyLayout === 'bluegrass') return bluegrassStory(project, photos, { image, escape }) + scope;
   if (project.storyLayout === 'ande') return andeStory(project, photos, { image, escape }) + scope;
   if (project.storyLayout === 'brampton') return bramptonStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'jayHamilton') return hamiltonStory(project, photos, { image, escape, glyph }) + scope;
@@ -450,7 +454,8 @@ function projectMetadata(html, project, templateSlug) {
     if (poster) {
       html = html.replace(/<link rel="preload" as="image"[^>]+>/g,'')
         .replace(/<meta name="viewport"[^>]+>/, tag => tag + '<link rel="preload" as="image" href="assets/stories/' + poster + '.webp" fetchpriority="high">');
-    } else if (project.storyLayout === 'ande') html = preload(html,cover(project),andeHeroSizes);
+    } else if (project.storyLayout === 'bluegrass') html = preload(html,cover(project),bluegrassHeroSizes);
+    else if (project.storyLayout === 'ande') html = preload(html,cover(project),andeHeroSizes);
     else if (project.storyLayout === 'jabbar') html = preload(html, ordered[0], jabbarHeroSizes);
     else if (project.storyLayout === 'jayEtobicoke') html = preload(html, ordered[0], jayEtobicokeHeroSizes);
     else if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
@@ -624,6 +629,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     const templateSlug = template.match(/<body data-page="([^"]+)"/)[1];
     const page = section(section(template,'project-gallery',gallery(project,services.get(project.slug))),'related-projects',related(project,projects,services));
     let html = withStyles(projectMetadata(page,project,templateSlug))
+      .replace(/<!-- bluegrass-assets -->[\s\S]*?<!-- \/bluegrass-assets -->/g, '')
       .replace(/<!-- ande-assets -->[\s\S]*?<!-- \/ande-assets -->/g, '')
       .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '')
       .replace(/<!-- jimmy-assets -->[\s\S]*?<!-- \/jimmy-assets -->/g, '')
@@ -642,6 +648,9 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- uxbridge-assets -->[\s\S]*?<!-- \/uxbridge-assets -->/g, '')
       .replace(/<!-- jabbar-assets -->[\s\S]*?<!-- \/jabbar-assets -->/g, '')
       .replace(/<!-- raju-assets -->[\s\S]*?<!-- \/raju-assets -->/g, '');
+    if (project.storyLayout === 'bluegrass') {
+      html = html.replace('</head>', '<!-- bluegrass-assets --><link rel="stylesheet" href="bluegrass.css?v=1"><script type="module" src="bluegrass.js?v=1"></script><!-- /bluegrass-assets --></head>');
+    }
     if (project.storyLayout === 'ande') {
       html = html.replace('</head>', '<!-- ande-assets --><link rel="stylesheet" href="ande.css?v=2"><script type="module" src="ande.js?v=2"></script><!-- /ande-assets --></head>');
     }
