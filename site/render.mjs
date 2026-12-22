@@ -13,6 +13,8 @@ import { markhamStory } from './markham.mjs';
 import { jimmyStory } from './jimmy.mjs';
 import { pickeringStory } from './pickering.mjs';
 import { royalStory, royalHeroSizes } from './royal-rouge.mjs';
+import { forPhotos } from './restaurant-stories.mjs';
+import { restaurantExperience, restaurantHeroSizes } from './restaurant-experience.mjs';
 import { jayStory } from './jay-windsor.mjs';
 import { chicknvilleStory } from './chicknville.mjs';
 import { londonStory } from './london.mjs';
@@ -36,6 +38,7 @@ const editionFile = new URL('edition.json', import.meta.url);
 // edition with its own story layout takes precedence over this feature.
 function readPublicEdition() {
   if (!existsSync(editionFile)) return catalogSeed;
+  const additional = JSON.parse(readFileSync(new URL('restaurant-photos.json',import.meta.url),'utf8'));
   const projects = JSON.parse(readFileSync(editionFile, 'utf8'));
   const stories = ['markham', 'chicknville', 'jay-windsor', 'royal-rouge', 'pickering', 'jimmy', 'atithi', 'jay-hamilton', 'brampton'].map(name =>
     JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8')));
@@ -47,6 +50,11 @@ function readPublicEdition() {
     if (project.slug === 'jay-etobicoke' && !project.storyLayout) return jayEtobicokeEdition(project);
     if (project.slug === 'raju-omlet' && !project.storyLayout) return rajuEdition(project);
     if (project.slug === 'spice-bar' && !project.storyLayout) return spiceEdition(project);
+    const added = {'karnavati': additional.ka, 'raju-omlet-kitchener': additional.rk}[project.slug];
+    if (added && !project.storyLayout) {
+      const known = new Set(project.photos.map(p=>p.id));
+      return {...project,photos:[...project.photos,...added.filter(p=>!known.has(p.id))]};
+    }
     const story = stories.find(record => record.slug === project.slug);
     if (!story || (project.storyLayout && !(project.slug === 'jimmy-johns' && project.storyLayout === 'windsor'))) return project;
     const page = { ...project, ...story };
@@ -456,7 +464,9 @@ function projectMetadata(html, project, templateSlug) {
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
     const poster = { uxbridge: 'ux-room', jayHamilton: 'jh-room', brampton: 'br-room' }[project.storyLayout];
-    if (poster) {
+    const restaurant = forPhotos(project, ordered);
+    if (restaurant) html = preload(html,ordered[restaurant.start],restaurantHeroSizes);
+    else if (poster) {
       html = html.replace(/<link rel="preload" as="image"[^>]+>/g,'')
         .replace(/<meta name="viewport"[^>]+>/, tag => tag + '<link rel="preload" as="image" href="assets/stories/' + poster + '.webp" fetchpriority="high">');
     } else if (project.storyLayout === 'bluegrass') html = preload(html,cover(project),bluegrassHeroSizes);
@@ -633,7 +643,26 @@ export function renderCatalog(projects, dir = siteRoot) {
     const template = exists ? read(own) : readFileSync(new URL('project-template.html',import.meta.url),'utf8');
     if(!template.includes('<!-- catalog:project-gallery -->')) throw new Error('Project address is used by a site page: '+project.slug);
     const templateSlug = template.match(/<body data-page="([^"]+)"/)[1];
-    const page = section(section(template,'project-gallery',gallery(project,services.get(project.slug))),'related-projects',related(project,projects,services));
+    const ordered = photoList(project);
+    const feature = forPhotos(project,ordered);
+    const work = services.get(project.slug) || [];
+    let body = gallery(project,work);
+    if (feature) {
+      const rooms = {};
+      for (const p of projects) {
+        const list=photoList(p),item=forPhotos(p,list);
+        if(item) rooms[item.id]={href:projectUrl(p),opening:list[item.start]};
+      }
+      const scope = projectScope(project,work);
+      // Leave original deep studies, site films and links intact in the archive.
+      // The first gallery opens the same full-resolution viewer as the archive.
+      const archive = feature.archiveTitle ? body.replace(scope,'')
+        .replace(/<h1 id="project-title">([^<]*)<\/h1>/, '<h2 id="archive-title">$1</h2>')
+        .replaceAll('id="scope-title"','id="archive-scope"').replaceAll('project-title','archive-title').replaceAll('gallery-title','archive-gallery-title')
+        .replaceAll('fetchpriority="high"','loading="lazy"') : '';
+      body = restaurantExperience(project,ordered,{image,escape,scope,rooms,story:feature,archive});
+    }
+    const page = section(section(template,'project-gallery',body),'related-projects',related(project,projects,services));
     let html = withStyles(projectMetadata(page,project,templateSlug))
       .replace(/<!-- bluegrass-assets -->[\s\S]*?<!-- \/bluegrass-assets -->/g, '')
       .replace(/<!-- ande-assets -->[\s\S]*?<!-- \/ande-assets -->/g, '')
@@ -648,6 +677,8 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- atithi-assets -->[\s\S]*?<!-- \/atithi-assets -->/g, '')
       .replace(/<!-- spice-assets -->[\s\S]*?<!-- \/spice-assets -->/g, '')
       .replace(/<!-- jay-eto-assets -->[\s\S]*?<!-- \/jay-eto-assets -->/g, '')
+      .replace(/<style data-jv-transition>[\s\S]*?<\/style>/g, '')
+      .replace(/<!-- jv-assets -->[\s\S]*?<!-- \/jv-assets -->/g, '')
       .replace(/<!-- brampton-assets -->[\s\S]*?<!-- \/brampton-assets -->/g, '')
       .replace(/<!-- boston-assets -->[\s\S]*?<!-- \/boston-assets -->/g, '')
       .replace(/<!-- hamilton-assets -->[\s\S]*?<!-- \/hamilton-assets -->/g, '')
@@ -662,6 +693,11 @@ export function renderCatalog(projects, dir = siteRoot) {
     }
     if (project.storyLayout === 'boston') {
       html = html.replace('</head>', '<!-- boston-assets --><link rel="stylesheet" href="boston.css?v=2"><script type="module" src="boston.js?v=2"></script><!-- /boston-assets --></head>');
+    }
+    if (feature) {
+      // Supply the opt-in before the first paint, even on a cold visit.
+      html = html.replace('<title>', '<style data-jv-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><title>');
+      html = html.replace('</head>', '<!-- jv-assets --><link rel="stylesheet" href="restaurant-story.css?v=1"><script type="module" src="restaurant-story.js?v=1"></script><!-- /jv-assets --></head>');
     }
     if (project.storyLayout === 'brampton') {
       html = html.replace('</head>', '<!-- brampton-assets --><link rel="stylesheet" href="brampton.css?v=3"><script type="module" src="brampton.js?v=1"></script><!-- /brampton-assets --></head>');
