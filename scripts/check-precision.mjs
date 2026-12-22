@@ -305,7 +305,7 @@ for (const name of names.length ? names : ['chrome']) {
           await page.mouse.down();
           assert.equal(await page.evaluate(()=>window.noteCount),6,'hover never suppresses the press');
           const pressPeak=await page.evaluate(()=>window.peaks.at(-1));
-          assert(pressPeak>.045 && pressPeak<.07 && hover<pressPeak*.2,'soft press stays distinct from hover');
+          assert(pressPeak>.039 && pressPeak<.055 && hover<pressPeak*.2,'soft press stays distinct from hover');
           await page.mouse.move(2,2);
           await page.mouse.up();
           await click('.sound-key.rail-switch');

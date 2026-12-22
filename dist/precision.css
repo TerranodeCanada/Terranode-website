@@ -34,7 +34,7 @@ tn-press { display:contents }
 :where(:is(button, #main-nav a, .solid, .action, .text-link, .ask, .model-link, .study-link, [data-enter-light]):has(> tn-press)) { position:relative }
 /* Cover padding as well as lettering on keys. Leave wrapped inline links
    and photographs in their own text and image bounds. */
-:is(button, #main-nav a, .solid, .action, .text-link, .ask, .model-link, .study-link, [data-enter-light]) > tn-press::part(face)::before {
+:is(button, #main-nav a, .contact-key, .solid, .action, .text-link, .ask, .model-link, .study-link, [data-enter-light]) > tn-press::part(face)::before {
   content:""; position:absolute; inset:0; touch-action:manipulation;
 }
 a[data-large] { cursor:zoom-in }
@@ -337,6 +337,8 @@ body .invite#begin {
 @media (prefers-reduced-motion:no-preference) {
   /* Move the face and retract its side by the same distance, keeping the base still. */
   .contact-key { --key-motion:240ms cubic-bezier(.2,.78,.26,1) }
+  /* The native iPhone switch gives one fixed tap. Seat the key a little deeper with it. */
+  .contact-key:has(> tn-press) { --travel-y:calc(var(--depth)*.79) }
   .keycap { transition:transform var(--key-motion),box-shadow var(--key-motion) }
   .keycap::before { transition:transform var(--key-motion) }
   .key-face { transition:filter var(--key-motion),box-shadow var(--key-motion) }

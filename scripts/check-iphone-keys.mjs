@@ -32,8 +32,8 @@ try {
   });
   const keys=page.locator('.key-bed a.contact-key');
   const current=()=>page.evaluate(()=>testKeys);
-  const tap=async i=>{
-    const cap=keys.nth(i).locator('.keycap');
+  const tap=async (i,selector='.keycap')=>{
+    const cap=keys.nth(i).locator(selector);
     await cap.scrollIntoViewIfNeeded();
     const {x,y,width,height}=await cap.boundingBox();
     await page.touchscreen.tap(x+width/2,y+height/2);
@@ -44,10 +44,13 @@ try {
     assert.equal(await keys.count(),5);
     assert.equal(await page.locator('.key-bed').getByRole('link').count(),5);
     assert.equal(await page.locator('.key-bed').getByRole('switch').count(),0);
+    await observeKeys();
+  }
+  async function observeKeys(){
     await keys.evaluateAll(links=>{
       window.stay=true;
       links.forEach((a,i)=>{
-        const input=a.querySelector('.keycap').shadowRoot?.querySelector('input');
+        const input=a.querySelector('tn-press')?.shadowRoot?.querySelector('input');
         if(!input?.switch)throw Error('Missing native iPhone switch');
         input.addEventListener('change',e=>testKeys.toggles.push([i,e.isTrusted]));
       });
@@ -57,13 +60,17 @@ try {
   const hrefs=await keys.evaluateAll(links=>links.map(a=>a.getAttribute('href')));
   for(let i=0;i<5;i++)await tap(i);
   assert.deepEqual(await current(),{toggles:hrefs.map((_,i)=>[i,true]),actions:hrefs,notes:0});
+  await page.evaluate(()=>{testKeys.actions=[];testKeys.toggles=[];});
+  for(let i=0;i<5;i++)await tap(i,'.key-label');
+  assert.deepEqual(await current(),{toggles:hrefs.map((_,i)=>[i,true]),actions:hrefs,notes:0});
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.waitForFunction(()=>document.querySelector('.keycap').shadowRoot.querySelector('input').disabled);
+  await page.waitForFunction(()=>!document.querySelector('.contact-key tn-press'));
   await tap(1);
   assert.equal((await current()).toggles.length,5);
   assert.deepEqual((await current()).actions,[...hrefs,hrefs[1]]);
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.waitForFunction(()=>!document.querySelector('.keycap').shadowRoot.querySelector('input').disabled);
+  await page.waitForFunction(()=>document.querySelector('.contact-key tn-press'));
+  await observeKeys();
   await keys.first().press('Enter');
   assert.equal((await current()).toggles.length,5);
   await page.locator('.mast .sound-key').tap();
