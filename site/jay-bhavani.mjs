@@ -50,7 +50,7 @@ export function jayExperience(project,photos,{image,escape,glyph:arrow,scope,roo
     <div class="jv-pass jv-full">${img(finish,jvHeroSizes)}</div>
     <div class="jv-wash jv-full"></div>
     <div class="jv-top">
-      <a href="projects">${glyph('back')}<span>Projects</span></a>
+      <a class="return" href="projects">${glyph('back')}<span>Projects</span></a>
       <a href="#gallery">${glyph('grid')}<span>${galleryLabel}</span></a>
     </div>
     <header class="jv-head">

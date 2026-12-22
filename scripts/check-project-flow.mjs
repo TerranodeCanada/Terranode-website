@@ -50,7 +50,31 @@ async function check(viewport) {
       await page.waitForFunction(first=>document.querySelector('.pf-story.is-current').dataset.cover!==first,first);
       assert.equal(await $('.pf-feature').getAttribute('data-face'),'front');
     }
+    const nodes=$('.nd-track [data-journey]');
+    assert.equal(await nodes.count(),await $('.pf-story').count());
+    await $('.nd-map').click();
+    await $('.nd-atlas[open]').waitFor();
+    assert.equal(await $('.nd-tiles button').count(),await nodes.count());
+    await $('.nd-tiles button').last().click();
+    await page.waitForFunction(()=>document.querySelector('.nd-track button:last-child').getAttribute('aria-pressed')==='true');
+    assert.equal(await story.locator('h2 a').getAttribute('href'),await $('.nd-open').getAttribute('href'));
+    await $('.pf-reveal').click();
+    await $('.nd-sketch').click();
+    assert.match(await $('.nd-sketch').innerText(),/Separate/);
+    await $('[data-beat="2"]').click();
+    await $('.pf-feature[data-face=detail]').waitFor();
+    await $('[data-exit]').click();
     await $('.pf-browse').click();
+    await $('#nd-query').fill('Boston');
+    await listed(businesses.filter(p=>p.slug.startsWith('boston-')));
+    await $('#nd-query').fill('');
+    await listed(businesses.concat(homes));
+    const third=$('.nd-pager [data-jump="2"]');
+    if(await third.count()){
+      await third.click();
+      await page.waitForFunction(()=>document.querySelector('.work-grid').scrollLeft>innerWidth);
+      await $('.nd-pager [data-jump="0"]').click();
+    }
   }
   // A project URL is safe to copy regardless of how the collection was filtered.
   await revealFilters('[data-filter=franchise]');
@@ -62,17 +86,18 @@ async function check(viewport) {
   await boston.click();
   await page.waitForURL(base+'boston-pizza');
   assert.equal(await $('#project-title').innerText(),'Boston Pizza');
-  await $('.return[href*="filter=franchise"]').waitFor();
+  // The original project file may also contain a link inside its closed archive.
+  await $('.return[href*="filter=franchise"]:visible').waitFor();
   await page.reload();
-  await $('.return[href*="filter=franchise"]').waitFor();
+  await $('.return[href*="filter=franchise"]:visible').waitFor();
   assert.equal(page.url(),base+'boston-pizza');
-  await $('.return').click();
+  await $('.return:visible').click();
   await page.waitForSelector('.work-grid.list');
   assert.equal(await $('[data-filter=franchise]').getAttribute('aria-pressed'),'true');
   await page.waitForFunction(y=>Math.abs(scrollY-y)<12,y);
   await page.goto(base+'boston-pizza-warden.html?from=all&view=gallery&at=440&slide=boston-pizza-warden#scope-title');
   await page.waitForURL(base+'boston-pizza#scope-title');
-  await $('.return').click();
+  await $('.return:visible').click();
   await page.waitForFunction(()=>Math.abs(scrollY-440)<10);
   assert.equal(page.url(),base+'projects');
   await go('start.html?project=boston-pizza-warden');
