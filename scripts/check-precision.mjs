@@ -106,14 +106,26 @@ for (const name of names.length ? names : ['chrome']) {
           const {width,height}=getComputedStyle(node);
           return parseFloat(width)>=44 && parseFloat(height)>=44;
         }),'allow touch around the inset square');
-        await press('.stamp','Space');
-        assert.equal(await get('.stamp').getAttribute('aria-pressed'),'true');
         const isInk=async colour=>page.locator('.maker .wordmark span').evaluateAll(
           (letters,ink)=>letters.every(letter=>getComputedStyle(letter).color===ink),colour);
-        assert(await isInk('rgb(182, 106, 78)'));
-        await press('.stamp','Escape');
-        assert.equal(await get('.stamp').getAttribute('aria-pressed'),'false');
+        const checkLight=async theme=>{
+          assert.equal(await get('html').getAttribute('data-theme'),theme);
+          for(const target of ['.stamp','.wall-switch','.node-switch'])
+            assert.equal(await get(target).getAttribute('aria-checked'),String(theme==='dark'));
+        };
+        await press('.stamp','Space');
+        await checkLight('dark');
+        assert(await isInk('rgb(245, 242, 233)'));
+        await press('.stamp','Enter');
+        await checkLight('light');
         assert(await isInk('rgb(38, 53, 47)'));
+        if(width===1440){
+          await page.locator('.maker .wordmark span').nth(4).hover();
+          assert.deepEqual(await page.locator('.maker .wordmark span').evaluateAll(letters=>
+            letters.filter(letter=>getComputedStyle(letter).color==='rgb(182, 106, 78)').map(letter=>letter.textContent)),['A']);
+          await page.mouse.move(0,0);
+          assert(await isInk('rgb(38, 53, 47)'));
+        }
         assert(await get('.shore-switch').isHidden());
         assert.equal(await page.locator('.shoreline canvas').count(),0);
         assert(await page.locator('#begin .key-label').evaluateAll(labels=>labels.every(label=>
@@ -242,19 +254,14 @@ for (const name of names.length ? names : ['chrome']) {
         await press('.shore-switch','Space');
         assert.equal(await get('.shore-switch').getAttribute('aria-pressed'),'false');
         const frozen=await snapshots();
+        const sky=()=>get('.sky img').evaluate(node=>getComputedStyle(node).transform);
+        const night=await sky();
+        await checkLight('dark');
         const stamp=get('.stamp');
         if(width===1440)await stamp.click();
         else await stamp.tap();
-        assert.equal(await stamp.getAttribute('aria-pressed'),'true');
-        await page.waitForFunction(()=>getComputedStyle(document.querySelector('.wordmark span:last-child')).color==='rgb(182, 106, 78)');
-        assert(await isInk('rgb(182, 106, 78)'));
-        await stamp.press('Escape');
-        assert.equal(await stamp.getAttribute('aria-pressed'),'false');
-        assert.deepEqual(await snapshots(),frozen,'changing the lettering preserves the paused scene');
-        const sky=()=>get('.sky img').evaluate(node=>getComputedStyle(node).transform);
-        const night=await sky();
-        await click('.node-switch');
-        await page.waitForTimeout(260);
+        await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+        await checkLight('light');
         assert.notEqual(await sky(),night);
         assert.deepEqual(await snapshots(),frozen,'changing the sky preserves the paused pose');
         assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'false');

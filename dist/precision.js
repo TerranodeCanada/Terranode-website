@@ -172,7 +172,7 @@
       : hit.matches('.sound-key') ? 'wide'
       : hit.matches('a[href]') ? 'link'
       : hit.matches('.solid,.action,.ask') ? 'wide'
-      : hit.matches('.wall-switch,.node-switch,[data-pair],[data-filter],[data-view],input,select') ? 'light' : 'normal';
+      : hit.matches('.wall-switch,.node-switch,.stamp,[data-pair],[data-filter],[data-view],input,select') ? 'light' : 'normal';
     // Pick any stroke except the one we just heard.
     previous=previous<0 ? 0 : (previous+1+Math.floor(Math.random()*(strokes.length-1)))%strokes.length;
     const note=play(kind,previous);
@@ -427,18 +427,6 @@
   document.addEventListener('change',e=>{
     if(e.isTrusted && e.target.matches('input[type=range],select'))strike(e.target);
   });
-
-  const stamp=document.querySelector('#begin .stamp');
-  if (stamp) {
-    const highlight=active=>{
-      stamp.setAttribute('aria-pressed',String(active));
-      stamp.title=active?'Restore the original colours':'Highlight Terranode in terracotta';
-      stamp.parentElement.classList.toggle('highlighted',active);
-    };
-    stamp.hidden=false;
-    stamp.addEventListener('click',()=>highlight(stamp.getAttribute('aria-pressed')!=='true'));
-    stamp.addEventListener('keydown',event=>{ if(event.key==='Escape')highlight(false); });
-  }
 
   // Keep the still engraving until the invitation approaches the viewport.
   const shore = document.querySelector('#begin .shoreline');

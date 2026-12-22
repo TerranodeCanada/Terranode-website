@@ -135,60 +135,48 @@ details[open] > summary::after, .build-steps button[aria-pressed=true]::after { 
   .node-switch:active::after { scale:1.15 }
 }
 
-/* A brushed brass switch plate, a recessed ferrule and a porcelain bat. */
+/* A small porcelain toggle in a brass ring, without a backing plate. */
 .mast .wall-switch {
-  display:grid; place-items:center; position:relative;
-  font-size:clamp(14px,1.12vw,18px); min-height:44px; border-radius:5px;
+  position:relative; min-height:44px; display:grid; place-items:center;
+  border-radius:4px; font-size:clamp(14px,1vw,16px);
 }
-.switch-plate {
-  width:5.12em; height:2.54em; padding-inline:.34em; border-radius:.32em;
-  display:flex; justify-content:space-between; align-items:center; position:relative;
-  color:#3c2918; border:1px solid #593717; pointer-events:none;
-  background:
-    repeating-linear-gradient(0deg,#451e090e 0 1px,transparent 1px 3px),
-    linear-gradient(116deg,#a6794c,#efd3a1 27%,#c49963 53%,#a67745 81%,#d7ad79);
-  box-shadow:inset 0 0 0 1px #ffe5adad,inset 0 -2px 2px #56310d8f,
-    0 1px 0 #432812,0 2px 4px #1b100940;
+.switch-dial {
+  display:flex; align-items:center; gap:.64em; pointer-events:none;
 }
-.switch-plate::before, .switch-plate::after {
-  content:""; position:absolute; width:.25em; aspect-ratio:1; left:50%;
-  translate:-50% 0; border-radius:50%; top:.15em;
-  background:linear-gradient(135deg,#fae0ad,#ad814f 41%,#4e321d 42% 58%,#f6d89b 59%,#906037);
-  box-shadow:0 0 0 .5px #48301b;
+.switch-dial svg {
+  width:1.05em; fill:none; stroke:currentColor; stroke-width:1.65;
+  stroke-linecap:round;
 }
-.switch-plate::after { top:auto; bottom:.15em; rotate:75deg }
-.switch-plate svg { width:1.02em; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round }
-.switch-plate svg:last-child { opacity:.5 }
-[data-theme=dark] .switch-plate { color:#ffdda4; background:linear-gradient(120deg,#56422e,#846041 30%,#624328 57%,#422c1b) }
-[data-theme=dark] .switch-plate svg:first-child { opacity:.5 }
-[data-theme=dark] .switch-plate svg:last-child { opacity:1; filter:drop-shadow(0 0 3px #ffa348) }
+[data-theme=dark] .switch-dial svg:first-child,
+:root:not([data-theme=dark]) .switch-dial svg:last-child { opacity:.52 }
 .toggle-seat {
-  display:grid; place-items:center; position:relative;
-  width:1.36em; aspect-ratio:1; border-radius:50%;
-  background:radial-gradient(#1e170e 48%,#573e27 54%,transparent 58%),
-    conic-gradient(#67452a,#f4cf91,#815024,#fff1bc,#67452a);
-  box-shadow:0 0 0 1px #5a351a,0 1px 2px #220d0999;
+  position:relative; display:grid; place-items:center;
+  width:1.22em; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle,#251e16 48%,transparent 53%),
+    linear-gradient(140deg,#fff1c8,#c49254 42%,#825830 65%,#ebcc95);
+  box-shadow:0 0 0 .6px #482f18,0 1px 2px #190e0440;
 }
 .lever {
-  position:absolute; width:61%; height:43%; border-radius:3px; right:50%;
-  transform-origin:right center; transform:rotateY(0deg);
-  background:linear-gradient(#aa864f,#f2dcad 25%,#bf9053 44%,#60432c 76%,#936638);
+  position:absolute; width:67%; height:42%; right:50%; border-radius:2px;
+  transform-origin:right center;
+  background:linear-gradient(#efd698,#916437);
 }
 .lever::after {
-  content:""; position:absolute; top:-22%; right:32%; width:94%; height:144%;
-  border-radius:45% 24% 24% 45%;
-  background:linear-gradient(#fff9e4 8%,#faf0d3 33%,#dec8a4 62%,#96724f);
-  box-shadow:inset 1px 0 2px #fffbe5,0 0 0 .6px #4c3016,0 2px 3px #140a03b0;
+  content:""; position:absolute; top:-19%; right:32%; width:90%; height:138%;
+  border-radius:45% 30% 30% 45%;
+  background:linear-gradient(#fffdf2,#f4e5c9 57%,#c8a67b);
+  box-shadow:0 0 0 .7px #513920,0 1px 2px #140a035e;
 }
 [data-theme=dark] .lever { transform:rotateY(180deg) }
-.wall-switch:is(:hover,:focus-visible) .switch-plate { filter:brightness(1.1) }
+.wall-switch:is(:hover,:focus-visible) .toggle-seat { box-shadow:0 0 0 1px #ba8754,0 0 7px #d79d5470 }
 @media (prefers-reduced-motion:no-preference) {
   .lever { transition:transform .24s cubic-bezier(.4,0,.1,1) }
-  .switch-plate { transition:filter .18s }
+  .toggle-seat { transition:box-shadow .18s }
+  .switch-dial svg { transition:opacity .2s }
 }
 @media (forced-colors:active) {
-  .switch-plate { color:ButtonText; border:1px solid ButtonText }
-  .lever::after,.node-switch::after { background:ButtonText; forced-color-adjust:none }
+  .toggle-seat { border:1px solid ButtonText }
+  .lever::after,.node-switch::after,.maker .stamp::after { background:ButtonText; forced-color-adjust:none }
 }
 
 /* A band of twilight travels across the viewport. Only the old surface
@@ -199,9 +187,11 @@ details[open] > summary::after, .build-steps button[aria-pressed=true]::after { 
 }
 :root[data-light-from] .wall-switch { view-transition-name:wall }
 :root[data-light-from] .node-switch { view-transition-name:node }
+:root[data-light-from] .maker .stamp { view-transition-name:stamp }
 :root[data-light-from]::view-transition { pointer-events:none }
 :root[data-light-from]::view-transition-group(*) { animation:none }
 :root[data-light-from]::view-transition-old(wall),
+:root[data-light-from]::view-transition-old(stamp),
 :root[data-light-from]::view-transition-old(node) { display:none }
 :root[data-light-from]::view-transition-new(*) { animation:none; mix-blend-mode:normal }
 :root[data-light-from]::view-transition-old(root) {
@@ -608,7 +598,6 @@ body .invite#begin {
 .maker .wordmark span:first-child { opacity:.999 }
 .maker .wordmark span:nth-child(5) { margin-left:.16cqw }
 .maker .wordmark ::selection { color:var(--terracotta); background:#1b2923; text-shadow:none }
-#begin .maker.highlighted,.maker.highlighted .wordmark span { color:var(--terracotta) }
 .maker .stamp {
   display:grid; place-items:center; position:absolute;
   left:5.063%; top:33.497%; transform:translate(-50%,-50%);
@@ -619,7 +608,10 @@ body .invite#begin {
   content:""; width:1.954cqw; aspect-ratio:1;
   background:var(--terracotta); box-shadow:inset 0 1px #ffd19e66,0 1px 2px #130d0a80;
 }
-.maker .stamp[aria-pressed=true]::after { background:var(--mark-ink) }
+.maker .stamp[aria-checked=true]::after {
+  background:#e68759;
+  box-shadow:inset 0 1px #ffdfaa99,0 0 .58em #e8703b80;
+}
 .maker .stamp:is(:hover,:focus-visible)::after {
   box-shadow:0 0 0 1px #ffe5bcd1,0 0 .9em .13em #db754fba;
 }
@@ -630,11 +622,10 @@ body .invite#begin {
   .shoreline .etching .beaver { left:12.5%; width:23%; top:80% }
 }
 @media (hover:hover) and (pointer:fine) {
-  .maker:not(.highlighted) .wordmark span:hover { color:var(--terracotta); transition-duration:45ms }
+  .maker .wordmark span:hover { color:var(--terracotta); transition-duration:45ms }
 }
 @media (prefers-reduced-motion:no-preference) {
   .maker .wordmark span { transition:color .42s ease-out }
-  .maker.highlighted .wordmark span { transition-delay:calc(var(--i)*44ms) }
   .maker::before { transition:background-color .6s }
   .maker .stamp::after { transition:scale .14s, box-shadow .25s, background-color .2s }
   /* Keep the letters and the link stationary while each illustration responds. */

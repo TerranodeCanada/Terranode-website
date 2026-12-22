@@ -36,12 +36,13 @@
       return saved==='light' || saved==='dark' ? saved : 'system';
     } catch { return fallback; }
   }
+  const lightSwitches=all('.wall-switch,.node-switch,.stamp');
   let theme=savedTheme();
   function appearance(choice){
     if(choice){theme=choice;try{localStorage.setItem(themeKey,choice)}catch{}}
     let mode=theme==='system'?(prefers.matches?'dark':'light'):theme;
     root.dataset.theme=mode;
-    all('.wall-switch,.node-switch').forEach(button=>{
+    lightSwitches.forEach(button=>{
       button.setAttribute('aria-checked',mode==='dark');
       button.title=mode==='dark'?'Switch to day':'Switch to night';
     });
@@ -57,7 +58,7 @@
       appearance(next);
       return;
     }
-    root.dataset.lightFrom=event.currentTarget.matches('.node-switch')?'left':'right';
+    root.dataset.lightFrom=event.currentTarget.matches('.wall-switch')?'right':'left';
     const transition=shift=document.startViewTransition(()=>appearance(next));
     // Skipping before capture rejects ready, but still applies the choice.
     transition.ready.catch(()=>{});
@@ -401,7 +402,7 @@
     const {searchParams:params,hash}=new URL(path,'https://terranode.ca/');
     const button=$('.menu');
     button.onclick=()=>menu(button.getAttribute('aria-expanded')!=='true');
-    all('.wall-switch,.node-switch').forEach(b=>b.onclick=switchLight);
+    lightSwitches.forEach(b=>{b.onclick=switchLight;b.hidden=false});
     $('.system').onclick=()=>appearance('system');
     appearance();setPosition();serviceMenu();home(params);viewer();enquiry(params);
     const id=document.body.dataset.page;

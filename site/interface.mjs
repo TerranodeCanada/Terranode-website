@@ -13,13 +13,13 @@ const logo = `<span class="logo"><a class="home-link" href="index.html" aria-lab
   ['horizontal','reverse'].map(face => `<img class="logo-${face}" src="terranode-logo-${face}.svg" alt="Terranode Bespoke Construction" width="607" height="147">`).join('') +
   `<span class="inlay" aria-hidden="true">${'<i></i>'.repeat(9)}</span></a>` +
   `<button class="node-switch" ${toggle}></button></span>`;
-const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-plate" aria-hidden="true">
+const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-dial" aria-hidden="true">
   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>
   <span class="toggle-seat"><span class="lever"></span></span>
   <svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
 </span></button>`;
 const versions = {
-  'rooms.css':11, 'rooms.js':18, 'becoming.css':22, 'becoming.js':16,
+  'rooms.css':11, 'rooms.js':19, 'becoming.css':22, 'becoming.js':16,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':5, 'jabbar.css':5,
   'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':6
 };
@@ -38,8 +38,8 @@ function simplifyLinks(html) {
 }
 
 const signature = `<div class="maker">
-    <span class="wordmark">${[...'TERRANODE'].map((char,i)=>`<span style="--i:${i}">${char}</span>`).join('')}</span>
-    <button hidden class="stamp" type="button" aria-pressed="false" aria-label="Highlight Terranode in terracotta" title="Highlight Terranode in terracotta"></button>
+    <span class="wordmark">${[...'TERRANODE'].map(char=>`<span>${char}</span>`).join('')}</span>
+    <button hidden class="stamp" ${toggle}></button>
   </div>`;
 
 function invitation(_, heading, href, firstLink) {
@@ -105,7 +105,7 @@ export function applyInterface(page) {
       (tag, attr, file) => assets[file] ? `${attr}="${file}?v=${assets[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=13"><script defer src="precision.js?v=21"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=14"><script defer src="precision.js?v=22"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace(/(<header class="mast"><div class="bar">).*?(?=<nav )/s, '$1' + logo + '\n')
     .replace(/<div class="themes"[^>]*>.*?<\/div>|<button class="wall-switch".*?<\/button>/s, wallSwitch)

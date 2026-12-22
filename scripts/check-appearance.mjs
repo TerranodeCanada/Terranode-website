@@ -116,7 +116,7 @@ try {
     await review({colorScheme:theme,javaScriptEnabled:false},async page=>{
       await go(page);
       assert.equal(await page.locator('.mast .logo img:visible').count(),1);
-      assert.equal(await page.locator('.node-switch:visible,.wall-switch:visible,.sound-key:visible').count(),0);
+      assert.equal(await page.locator('.node-switch:visible,.wall-switch:visible,.stamp:visible,.sound-key:visible').count(),0);
       assert.ok(await page.locator('#selected .card img:visible').count());
       assert.equal(await page.locator('.counter-poster:visible').count(),1);
     });
