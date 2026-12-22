@@ -2,17 +2,15 @@
    shadows registered to the same stationary photograph. */
 section.portrait-story.founders-experience {
   --portrait-rule: color-mix(in srgb, var(--ink) 24%, transparent);
-  --mineral: #b2997d;
-  --wall-shade: #67432559;
-  --side-light: #fff0d5a8;
+  --stone-filter: contrast(1.36) brightness(.86) saturate(1.08);
+  --side-light: #fff0cdb3;
+  --wall-shade: #71422260;
   --floor-light: #fff4dcbd;
   --floor-shade: #54341b40;
   --occlusion: #36200d5e;
-  --horizon: 55%;
   position: relative;
   isolation: isolate;
-  background: var(--stone) center / 58rem auto var(--mineral);
-  background-blend-mode: luminosity;
+  background: var(--stone) center / 58rem auto var(--paper);
   --depth-x: 0deg;
   --depth-y: 0deg;
   --parallax-x: 0px;
@@ -29,17 +27,16 @@ section.portrait-story.founders-experience {
   border-block: 1px solid var(--portrait-rule);
 }
 [data-theme=dark] section.portrait-story.founders-experience {
-  --mineral: #383936;
-  --wall-shade: #080f10ad;
-  --side-light: #ffdcab54;
-  --floor-light: #ffdfb068;
-  --floor-shade: #070d0c85;
-  --occlusion: #0d0b09bb;
+  --stone-filter: brightness(1.57) contrast(1.22) saturate(.87);
+  --side-light: #ffdcaa65;
+  --wall-shade: #0a1a15c4;
+  --floor-shade: #112e2499;
+  --floor-light: #ffdcaa57;
+  --occlusion: #0a1a1570;
   --quiet: #d9d5cb;
 }
 .founders-experience .founder-stage {
   position: relative;
-  height: clamp(46rem, 62vw, 83rem);
   touch-action: pan-y pinch-zoom;
   transform-style: preserve-3d;
 }
@@ -58,12 +55,8 @@ section.portrait-story.founders-experience {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--stone) center / clamp(34rem, 75vw, 72rem) auto var(--mineral);
-  background-blend-mode: luminosity;
-  filter: contrast(1.3) brightness(.88);
-}
-[data-theme=dark] .founders-experience .founder-architecture::before {
-  filter: brightness(1.75) contrast(1.18);
+  background: var(--stone) center / clamp(34rem, 75vw, 72rem) auto var(--paper);
+  filter: var(--stone-filter);
 }
 .founders-experience .founder-light {
   position: absolute;
@@ -96,11 +89,10 @@ section.portrait-story.founders-experience {
 }
 .founders-experience .founder-floor::before {
   bottom: -63%;
-  background: var(--stone) 52% 83% / clamp(24rem, 52vw, 52rem) auto var(--mineral);
-  background-blend-mode: luminosity;
+  background: var(--stone) 52% 83% / clamp(24rem, 52vw, 52rem) auto var(--paper);
   transform-origin: center top;
   transform: perspective(max(52rem, 95vw)) rotateX(56deg);
-  filter: contrast(1.18);
+  filter: contrast(1.1);
 }
 .founders-experience .founder-floor::after {
   background:
@@ -110,8 +102,6 @@ section.portrait-story.founders-experience {
 }
 .founders-experience .founder-eyebrow {
   position: absolute;
-  top: 2.8rem;
-  left: var(--g);
   margin: 0;
   font-size: .7rem;
   letter-spacing: .2em;
@@ -119,21 +109,16 @@ section.portrait-story.founders-experience {
 }
 .founders-experience .founder-title-back {
   position: absolute;
-  left: 5.1%;
-  top: 10.5%;
-  font-size: clamp(8rem, 20.3vw, 29rem);
   line-height: .9;
   letter-spacing: -.065em;
   white-space: nowrap;
   color: color-mix(in srgb, var(--ink) 88%, var(--paper));
-  text-shadow: 0 1px 0 #fff2, 0 3px 1px #08180f20, 0 15px 35px #05180f30;
+  text-shadow: 0 .05em .12em #05180f20;
   transform: translate3d(calc(var(--parallax-x) * -.8), calc(var(--scroll-depth) * -.55 - var(--parallax-y) * .7), 0);
   z-index: 1;
 }
 .portrait-story.founders-experience .frame.founder-portrait {
   position: absolute;
-  inset: 8% auto auto 16%;
-  width: min(80%, 107rem);
   height: auto;
   aspect-ratio: 3 / 2;
   min-height: 0;
@@ -157,65 +142,37 @@ section.portrait-story.founders-experience {
 .founder-portrait.is-live .founder-surface { visibility: visible; }
 .founder-portrait.is-live img.photo { opacity: 0; }
 @media print, (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .founders-experience .founder-motion,
   .founder-portrait.is-live .founder-surface { display: none; }
   .founder-portrait.is-live img.photo { opacity: 1; }
 }
-/* Positions are percentages of the untrimmed photo, including the studio floor.
-   The first layer retains the fine shadows from the original photograph. */
-#founders .founder-portrait::before {
-  background:
-    var(--ground) center / 100% 100% no-repeat,
-    radial-gradient(ellipse 31% 3.2% at 54% 74.9%, #180e06c2 28%, #1c130a94 66%, transparent),
-    radial-gradient(ellipse 6% 1.4% at 54.7% 83.4%, #110c08ae, transparent),
-    radial-gradient(ellipse 4.8% 1.35% at 62% 83.2%, #110c08ad, transparent),
-    radial-gradient(ellipse 6.9% 1.4% at 85% 77.9%, #110c08ae, transparent),
-    radial-gradient(ellipse 41% 8% at 59% 75%, #180f08a6 20%, transparent);
+/* The original studio shadows provide the long falloff. The tighter shadow
+   follows the actual feet and furniture in the untrimmed image coordinates.
+   It stays on the same plane as the still and animated photographs. */
+#founders .founder-portrait { --contact: url(assets/people/together-contact.svg); }
+#team-portrait .founder-portrait { --contact: url(assets/people/welcome-contact.svg); }
+#team-portrait .founder-portrait img.photo {
+  mask-image: var(--outline), url(assets/people/welcome-boots.svg);
 }
-#team-portrait .founder-portrait::before {
-  background:
-    var(--ground) center / 100% 100% no-repeat,
-    radial-gradient(ellipse 6.5% .75% at 12% 74.65%, #0d0b07c9, transparent),
-    radial-gradient(ellipse 7% .85% at 19% 73.3%, #0d0b07ad, transparent),
-    radial-gradient(ellipse 12% 1.9% at 41% 71.6%, #0d0b07d4, transparent),
-    radial-gradient(ellipse 6% 1% at 54% 78.6%, #0d0b07d4, transparent),
-    radial-gradient(ellipse 10% 1% at 67% 71.5%, #0d0b07cf, transparent),
-    radial-gradient(ellipse 7% 1.1% at 81% 74.8%, #0d0b07b0, transparent),
-    radial-gradient(ellipse 49% 5.2% at 51% 72.4%, #130f0b87, transparent);
+:is(#team-portrait, #founders) .founder-portrait::before {
+  background: var(--contact) center / 100% 100% no-repeat,
+              var(--ground) center / 100% 100% no-repeat;
 }
 .portrait-story.founders-experience .founder-title-front {
   position: absolute;
-  bottom: max(6.7rem, 9.6%);
-  left: 51%;
   margin: 0;
-  font-size: clamp(7.7rem, 18.6vw, 25.5rem);
   line-height: .9;
   letter-spacing: -.065em;
   white-space: nowrap;
   color: var(--ink);
-  text-shadow: 0 1px 0 #f7e9ce88, 0 3px 1px #16291e66, 0 14px 22px #08170f48;
-  transform: translate3d(var(--parallax-x), calc(var(--scroll-depth) * .75 + var(--parallax-y)), 100px);
+  text-shadow: 0 .04em .1em #08170f35;
+  transform: translate3d(var(--parallax-x), calc(var(--scroll-depth) * .3 + var(--parallax-y) * .6), 100px);
   z-index: 4;
 }
 [data-theme=light] .portrait-story.founders-experience .founder-title-front {
-  text-shadow: 0 0 2px #ffedca, 0 1px 0 #fff4dd, 0 4px 2px #341f135e, 0 12px 18px #3629193b;
-}
-.portrait-story.founders-experience .founder-note {
-  position: absolute;
-  left: 5.2%;
-  bottom: max(7.5rem, 12.8%);
-  width: 23.8%;
-  max-width: 27rem;
-  padding: 1.45rem 1.5rem;
-  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
-  border-left-color: color-mix(in srgb, var(--ink) 28%, transparent);
-  background: #efe3cfba;
-  box-shadow: 12px 18px 40px #0820110a, inset 0 1px 0 #fff4;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  z-index: 5;
+  text-shadow: 0 .04em .09em #5c331718;
 }
 .portrait-story.founders-experience .founder-note p {
-  max-width: 28ch;
   font-size: clamp(.94rem, 1.07vw, 1.2rem);
   line-height: 1.65;
   margin: 0;
@@ -235,13 +192,11 @@ section.portrait-story.founders-experience {
 }
 .portrait-story.founders-experience .founder-note .text-link:hover::after { transform: translate(2px, -2px); }
 .portrait-story.founders-experience .founder-colophon {
-  position: absolute;
-  inset: auto var(--g) 1.25rem;
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 2rem;
-  padding: .9rem 0 0;
   border-top: 1px solid var(--portrait-rule);
   color: var(--quiet);
   z-index: 6;
@@ -266,64 +221,11 @@ section.portrait-story.founders-experience {
   white-space: nowrap;
 }
 .founders-experience .founder-motion span[aria-hidden] { color: var(--clay); }
-[data-theme=dark] .portrait-story.founders-experience .founder-note {
-  background: #1c1e1bba;
-  box-shadow: 12px 18px 40px #0e090629, inset 0 1px 0 #fff1;
-}
-@media (min-width: 761px) and (max-width: 1100px) {
-  .founders-experience .founder-stage { height: 75vw; min-height: 43rem; }
-  .founders-experience .founder-title-back { top: 13%; }
-  .portrait-story.founders-experience .frame.founder-portrait { top: 19%; left: 11%; width: 89%; }
-  .portrait-story.founders-experience .founder-note { bottom: max(6rem, 12.5%); width: 29%; padding: 1rem 1.1rem; }
-  .portrait-story.founders-experience .founder-title-front { bottom: max(6rem, 11%); left: 47%; font-size: 20vw; }
-}
 @media (max-width: 760px) {
-  .founders-experience .founder-stage { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 2rem var(--g) 1.2rem; }
-  .founders-experience .founder-eyebrow { order: 0; position: relative; top: auto; left: auto; font-size: .65rem; transform: none; }
-  .founders-experience .founder-title-back {
-    position: relative;
-    display: block;
-    order: 1;
-    left: auto;
-    top: auto;
-    font-size: 27vw;
-    line-height: 1;
-    margin-top: 1.75rem;
-  }
-  .portrait-story.founders-experience .frame.founder-portrait {
-    position: relative;
-    order: 2;
-    inset: auto;
-    width: 120vw;
-    margin-left: calc(-10vw - var(--g));
-    margin-top: -21.5vw;
-    aspect-ratio: 3 / 2;
-    transform: translateZ(0);
-  }
-  .portrait-story.founders-experience .founder-title-front {
-    position: relative;
-    display: block;
-    order: 3;
-    left: auto;
-    bottom: auto;
-    margin: -22vw 0 0 auto;
-    width: fit-content;
-    font-size: 28vw;
-    transform: translate3d(var(--parallax-x), calc(var(--scroll-depth) * .75 + var(--parallax-y)), 48px);
-  }
-  .portrait-story.founders-experience .founder-note {
-    position: relative;
-    order: 4;
-    left: auto;
-    bottom: auto;
-    width: auto;
-    max-width: none;
-    margin: .3rem var(--g) 0;
-    padding: 1.3rem;
-    transform: none;
-  }
-  .portrait-story.founders-experience .founder-note p { max-width: none; font-size: 1rem; }
-  .portrait-story.founders-experience .founder-colophon { position: relative; inset: auto; margin: 1.5rem var(--g) 1.4rem; gap: 1rem; }
+  .founders-experience .founder-eyebrow { font-size: .65rem; transform: none; }
+  .portrait-story.founders-experience .frame.founder-portrait { transform: none; }
+  .portrait-story.founders-experience .founder-note p { font-size: 1rem; }
+  .portrait-story.founders-experience .founder-colophon { gap: 1rem; }
   .portrait-story.founders-experience .founder-colophon p { display: grid; gap: .35rem; font-size: .64rem; }
   .founders-experience .founder-motion { font-size: .72rem; padding-left: .4rem; gap: .45rem; }
   .founders-experience .founder-floor { height: 118%; }
@@ -333,14 +235,129 @@ section.portrait-story.founders-experience {
   .portrait-story.founders-experience .founder-note .text-link::after { transition: none; }
 }
 
-/* The login scene shares the About page's natural stone and side light.
-   Preserve the colour in the texture on the wall, floor and page. */
+/* Group the headline on the open side of the room. The note participates
+   in layout so a larger font can increase the room height naturally. */
+#founders {
+  --rail: clamp(3.5rem, 4.4vw, 5rem);
+  --scene: min(100vw, max(63rem, (100svh - var(--top) - var(--rail) - 2px) * 2.22), 135rem);
+  --edge: calc(50% - var(--scene) * .4485);
+  --horizon: 64%;
+}
+#founders .founder-architecture {
+  mask-image: linear-gradient(90deg, #0001 34%, #000 53%);
+}
+#founders .founder-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: calc(var(--scene) * .445);
+  padding-block: clamp(1.6rem, 2.1vw, 3.75rem);
+}
+#founders .founder-eyebrow,
+#founders .founder-title-back,
+#founders .founder-title-front,
+#founders .founder-note {
+  position: relative;
+  inset: auto;
+  margin: 0 0 0 var(--edge);
+}
+#founders .founder-title-back {
+  font-size: calc(var(--scene) * .134);
+  margin-top: clamp(1.5rem, 2vw, 2.6rem);
+  line-height: .92;
+}
+#founders .founder-title-front {
+  font-size: calc(var(--scene) * .152);
+  margin-left: calc(var(--edge) + var(--scene) * .023);
+  line-height: .76;
+  transform: translate3d(var(--parallax-x), calc(var(--scroll-depth) * .4 + var(--parallax-y)), 42px);
+}
+#founders .founder-portrait {
+  inset: 50% auto auto calc(50% - var(--scene) * .22);
+  translate: 0 -46%;
+  width: calc(var(--scene) * .746);
+}
+#founders .founder-note {
+  width: calc(var(--scene) * .313);
+  max-width: 32rem;
+  margin-top: clamp(2rem, 2.9vw, 4.8rem);
+}
+#founders .founder-note p { max-width: 34ch; font-size: clamp(1rem, 1.15vw, 1.4rem); }
+#founders .founder-note .text-link { max-width: 22rem; }
+#founders .founder-colophon {
+  margin: 0 var(--edge);
+  min-height: var(--rail);
+  padding: 0;
+}
+/* Keep the complete sofa in view on short landscape screens. */
+@media (min-width: 560px) and (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  #founders {
+    --scene: min(100vw, (100svh - var(--top)) * 2.2);
+    --edge: var(--g);
+    --horizon: min(62%, (100svh - var(--top)) * .63);
+  }
+  #founders .founder-stage {
+    min-height: min(100svh - var(--top), 55vw);
+    padding-block: .75rem;
+  }
+  #founders .founder-title-back { margin-top: .65rem; font-size: calc(var(--scene) * .104); }
+  #founders .founder-title-front { font-size: calc(var(--scene) * .118); }
+  #founders .founder-portrait {
+    top: min(50%, (100svh - var(--top)) / 2);
+    left: calc(70% - var(--scene) * .344);
+    width: calc(var(--scene) * .66);
+  }
+  #founders .founder-note { margin-top: clamp(.5rem, 4svh - .125rem, 1rem); width: 38vw; }
+  #founders .founder-note p { font-size: clamp(.85rem, 4svh, .9rem); line-height: 1.4; }
+  #founders .founder-note .text-link { margin-top: .25rem; min-height: 44px; padding-block: .4rem; }
+}
+@media (width < 560px), (max-width: 760px) and (height > 560px), (max-width: 1100px) and (orientation: portrait) {
+  #founders { --edge: var(--g); --horizon: calc(4.5rem + 54vw); }
+  #founders .founder-architecture { mask-image: none; }
+  #founders .founder-stage {
+    padding: 2rem 0 1.8rem;
+  }
+  #founders .founder-title-back {
+    font-size: min(23vw, 11rem);
+    margin-top: 1.5rem;
+  }
+  #founders .founder-portrait {
+    position: relative;
+    inset: auto;
+    width: 121vw;
+    order: 1;
+    translate: none;
+    margin: -8vw 0 0 -12vw;
+    transform: none;
+  }
+  #founders .founder-title-front {
+    order: 2;
+    font-size: min(24.5vw, 12rem);
+    margin: -13vw var(--g) 0 auto;
+    line-height: .84;
+  }
+  #founders .founder-note {
+    order: 3;
+    margin: 1.8rem var(--g) 0;
+    width: calc(100% - var(--g) * 2);
+    max-width: none;
+  }
+  #founders .founder-note p { max-width: 40ch; font-size: clamp(1rem, 2.5vw, 1.28rem); }
+  #founders .founder-note .text-link { max-width: none; }
+  #founders .founder-colophon { min-height: 4.6rem; }
+}
+@media (max-width: 559px) and (max-height: 740px) {
+  #founders .founder-stage { padding-block: 1rem; }
+  #founders .founder-title-back { margin-top: 1rem; }
+  #founders .founder-note { margin-top: 1rem; }
+  #founders .founder-note .text-link { margin-top: .6rem; }
+}
+
+/* Reserve space for the actual access controls. The portrait is sized to the
+   remaining row, including after changing orientation or opening help. */
 #team-portrait.founders-experience {
   --horizon: 62%;
-  --mineral: var(--paper);
-  --stone-filter: contrast(1.36) brightness(.86) saturate(1.08);
-  --side-light: #fff0cdb3;
-  --wall-shade: #71422260;
   --rail: 4rem;
   --room: calc(100svh - var(--top) - var(--rail) - 2px);
   --spread: min(89.7vw, 154svh, 118rem);
@@ -352,28 +369,7 @@ section.portrait-story.founders-experience {
   grid-template-rows: minmax(min-content, 1fr) auto;
   min-height: calc(100svh - var(--top));
   gap: 0;
-  background-blend-mode: normal;
 }
-[data-theme=dark] #team-portrait {
-  --stone-filter: brightness(1.57) contrast(1.22) saturate(.87);
-  --side-light: #ffdcaa65;
-  --wall-shade: #0a1a15c4;
-  --floor-shade: #112e2499;
-  --floor-light: #ffdcaa57;
-  --occlusion: #0a1a1570;
-}
-#team-portrait .founder-architecture::before {
-  background-blend-mode: normal;
-  filter: var(--stone-filter);
-}
-#team-portrait .founder-floor::before {
-  background-blend-mode: normal;
-  filter: contrast(1.1);
-}
-[data-theme=dark] #team-portrait .founder-note { background: #152b23c9; }
-
-/* Reserve space for the actual access controls. The portrait is sized to the
-   remaining row, including after changing orientation or opening help. */
 #team-portrait .founder-stage,
 #team-portrait .founder-note { grid-area: 1 / 1; }
 #team-portrait .founder-stage {
@@ -388,9 +384,9 @@ section.portrait-story.founders-experience {
 }
 #team-portrait .founder-eyebrow::before { display: none; }
 #team-portrait .founder-portrait {
-  inset: 46% auto auto calc(50% + var(--spread) * .195);
+  inset: 43.7% auto auto calc(50% + var(--spread) * .195);
   translate: -50% -46.5%;
-  width: min(52%, 79cqh, 65rem);
+  width: min(52%, 73cqh, 65rem);
   aspect-ratio: 2 / 3;
 }
 #team-portrait .founder-title-back {
@@ -402,9 +398,16 @@ section.portrait-story.founders-experience {
   bottom: 2%;
   left: calc(50% + var(--spread) * .24);
   translate: -50% 0;
-  font-size: min(20vw, 32cqh, 26rem);
+  font-size: min(20vw, 29cqh, 26rem);
 }
 #team-portrait .founder-note {
+  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  border-left-color: color-mix(in srgb, var(--ink) 28%, transparent);
+  background: #efe3cfba;
+  box-shadow: 12px 18px 40px #0820110a, inset 0 1px 0 #fff4;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index: 5;
   position: relative;
   inset: auto;
   align-self: start;
@@ -412,6 +415,10 @@ section.portrait-story.founders-experience {
   max-width: none;
   margin: calc(var(--title-top) + var(--title-size) * .88 + 1rem) 0 1rem var(--side);
   padding: clamp(1rem, 2.3svh, 2rem) clamp(1rem, 1.75vw, 2rem) .35rem;
+}
+[data-theme=dark] #team-portrait .founder-note {
+  background: #152b23c9;
+  box-shadow: 12px 18px 40px #0e090629, inset 0 1px 0 #fff1;
 }
 #team-portrait .team-access {
   margin: 0;
@@ -493,14 +500,14 @@ section.portrait-story.founders-experience {
   #team-portrait .founder-title-back { position: absolute; margin: 0; }
   #team-portrait .founder-portrait {
     position: absolute;
-    inset: 46% auto auto 75%;
-    width: min(43vw, 77cqh);
+    inset: 43.5% auto auto 75%;
+    width: min(43vw, 70cqh);
     margin: 0;
   }
   #team-portrait .founder-title-front {
     position: absolute;
-    inset: auto auto 6% 76%;
-    font-size: min(16vw, 25cqh);
+    inset: auto auto 5% 76%;
+    font-size: min(16vw, 23cqh);
     margin: 0;
   }
   #team-portrait .founder-note {
@@ -527,21 +534,22 @@ section.portrait-story.founders-experience {
   }
   #team-portrait .founder-title-back {
     position: absolute;
-    top: max(2.65rem, 8%);
+    top: max(2.32rem, 7%);
+    transform: translate3d(calc(var(--parallax-x) * -.8), calc(var(--scroll-depth) * -.2 - var(--parallax-y) * .5), 0);
     margin: 0;
-    font-size: min(21.5vw, 21cqh);
+    font-size: min(21vw, 19.5cqh);
   }
   #team-portrait .founder-portrait {
     position: absolute;
-    inset: 46% auto auto 60%;
-    width: min(89%, 78cqh);
+    inset: 44.5% auto auto 60%;
+    width: min(89%, 71cqh);
     margin: 0;
   }
   #team-portrait .founder-title-front {
     position: absolute;
     inset: auto 7% 2% auto;
     translate: none;
-    font-size: min(26vw, 27cqh);
+    font-size: min(26vw, 25cqh);
     margin: 0;
   }
   #team-portrait .founder-note {

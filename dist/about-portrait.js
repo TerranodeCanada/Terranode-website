@@ -1,5 +1,6 @@
 // Relief meshes fitted to the two original seated portraits. All measurements
-// are in the 1440 × 2160 image plane. The visible square ends at the ledge.
+// are in the 1440 × 2160 image plane. Each portrait ends at its own ledge height.
+const cropTop = 192;
 const poses = {
   dipesh: {
     face: [739, 635, 205, 246], brim: [744, 393, 322, 790], neck: [744, 844],
@@ -16,15 +17,17 @@ function ramp(start, end, value) {
   return t*t*(3-2*t);
 }
 
-function surface(pose, top) {
+function surface(pose, cut) {
   const [cx, cy, rx, ry] = pose.face;
   const [bx, by, radius, back] = pose.brim;
   const vertices = [], triangles = [];
-  const steps = 144, stride = steps + 1;
-  for (let j = 0; j <= steps; ++j) {
-    const y = top + 1440*j/steps;
-    for (let i = 0; i <= steps; ++i) {
-      const x = 1440*i/steps;
+  const columns = 160;
+  const rows = Math.ceil((cut - cropTop) / 9);
+  const stride = columns + 1;
+  for (let j = 0; j <= rows; ++j) {
+    const y = cropTop + (cut - cropTop) * j / rows;
+    for (let i = 0; i <= columns; ++i) {
+      const x = 1440 * i / columns;
       const dx = x-cx, dy = y-cy;
       const u = (x-bx)/radius;
       const arc = dome(u, 0);
@@ -46,7 +49,7 @@ function surface(pose, top) {
       const sleeve = dome((side-389)/155, (y-1420)/605);
       const fabricZ = Math.max(156*chest, 131*sleeve)-42;
       const z = fabricZ + (headZ-fabricZ)*head;
-      const free = 1-ramp(1160,top+1410,y);
+      const free = 1-ramp(1130, 1630, y);
       vertices.push(x,y,z,head, chest*(1-head),free,hat);
       if (i && j) {
         const n = j*stride+i;
@@ -62,6 +65,7 @@ layout(location=0) in vec4 photo;
 layout(location=1) in vec3 weights;
 uniform vec2 neck;
 uniform vec4 pose;    // yaw, pitch, roll, breath
+uniform vec2 extent;
 uniform float cropTop;
 out vec2 uv;
 out float light;
@@ -71,7 +75,7 @@ mat2 rotation(float a) {
 }
 void main(){
   const float focal = 4600.;
-  vec2 center = vec2(720.,cropTop+720.);
+  vec2 center = extent * .5 + vec2(0.,cropTop);
   float head = photo.w, chest = weights.x, free = weights.y;
   // Inverse projection makes the resting pose match the source exactly.
   vec3 p = vec3((photo.xy-center)*(1.-photo.z/focal),photo.z);
@@ -87,10 +91,10 @@ void main(){
   p.x += pose.w*free*chest*p.x*.005;
   p.z += pose.w*free*chest*10.;
   float w = 1.-p.z/focal;
-  gl_Position = vec4(p.xy*vec2(1.,-1.)/720.,0.,w);
-  uv = (photo.xy-vec2(0.,cropTop))/1440.;
+  gl_Position = vec4(p.xy*vec2(2.,-2.)/extent,0.,w);
+  uv = (photo.xy-vec2(0.,cropTop))/extent;
   // Grazing light affects fabric and felt only.
-  light = 1. + (chest*.026 + weights.z*.016) *
+  light = 1. + (chest*.014 + weights.z*.008) *
       (pose.w + pose.x*15. * (uv.x-.5));
 }`;
 
@@ -99,13 +103,14 @@ precision highp float;
 uniform sampler2D portrait;
 uniform float reflection;
 uniform bool glasses;
+uniform vec2 extent;
 uniform float cropTop;
 in vec2 uv;
 in float light;
 out vec4 color;
 void main(){
-  vec4 sampleColor = texture(portrait,uv,-.68);
-  vec2 p = uv*1440. + vec2(0.,cropTop);
+  vec4 sampleColor = texture(portrait,uv,-.45);
+  vec2 p = uv*extent + vec2(0.,cropTop);
   float metal = 0.;
   if(glasses && p.y>548. && p.y<675.){
     // Restrict reflections to the existing bright portions of the wire rims.
@@ -136,34 +141,36 @@ function programFor(gl) {
   return program;
 }
 
-// Rasterize the same outside contour as the CSS still at the selected
-// source resolution. Premultiplication before mipmapping prevents a white
-// fringe from the studio background when the portrait recedes.
-function upload(gl, photo, outline, top) {
-  const size = Number(photo.currentSrc.match(/-(\d+)\.webp/)?.[1]) || photo.naturalWidth;
-  if (!size || size > gl.getParameter(gl.MAX_TEXTURE_SIZE)) throw new Error('Unsupported texture size');
+// Crop the full-resolution texture once, with the matte in place before
+// filtering. The canvas and the CSS fallback both end on the same source row.
+function upload(gl, photo, outline, cut) {
+  const size = photo.naturalWidth;
+  const scale = size / 1440;
+  const height = Math.round((cut - cropTop) * scale);
+  if (!size || Math.max(size, height) > gl.getParameter(gl.MAX_TEXTURE_SIZE)) {
+    throw new Error('Unsupported portrait size');
+  }
   const source = document.createElement('canvas');
-  source.width = source.height = size;
+  source.width = size;
+  source.height = height;
   const ctx = source.getContext('2d');
-  const offset = -size*top/1440;
-  ctx.drawImage(photo,0,offset,size,size*1.5);
+  ctx.drawImage(photo, 0, -cropTop * scale);
   ctx.globalCompositeOperation = 'destination-in';
-  ctx.drawImage(outline,0,offset,size,size*1.5);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+  ctx.drawImage(outline, 0, -cropTop * scale, size, photo.naturalHeight);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
   gl.generateMipmap(gl.TEXTURE_2D);
   source.width = source.height = 0;
   if (gl.getError() !== gl.NO_ERROR) throw new Error('Portrait texture unavailable');
-  return size;
 }
 
 export async function createPortrait(photo) {
   const id = photo.dataset.shot;
   const fit = poses[id];
   const frame = photo.parentElement;
-  const top = Number(getComputedStyle(frame).getPropertyValue('--cut')) - 1440;
+  const cut = Number(getComputedStyle(frame).getPropertyValue('--cut'));
   const outline = new Image();
-  outline.src = new URL('assets/people/'+id+'-profile.svg',import.meta.url).href;
+  outline.src = new URL('assets/people/'+id+'-profile.svg?v=2',import.meta.url).href;
   await Promise.all([photo.decode(),outline.decode()]);
   const canvas = document.createElement('canvas');
   canvas.className = 'portrait-surface';
@@ -175,7 +182,7 @@ export async function createPortrait(photo) {
   if (!gl) return null;
 
   const program = programFor(gl);
-  const {vertices,indices} = surface(fit,top);
+  const {vertices,indices} = surface(fit,cut);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
@@ -186,14 +193,15 @@ export async function createPortrait(photo) {
   gl.vertexAttribPointer(1,3,gl.FLOAT,false,28,16);
   const uniform = name => gl.getUniformLocation(program,name);
   const pose = uniform('pose'), reflection = uniform('reflection');
-  gl.uniform1f(uniform('cropTop'),top);
+  gl.uniform1f(uniform('cropTop'), cropTop);
+  gl.uniform2f(uniform('extent'), 1440, cut - cropTop);
   gl.uniform2f(uniform('neck'),...fit.neck);
   gl.uniform1i(uniform('glasses'),id==='dipesh');
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  let size = upload(gl,photo,outline,top);
+  upload(gl, photo, outline, cut);
   let lost = false;
   function still() { frame.classList.remove('rendered'); }
   function resize() {
@@ -202,28 +210,25 @@ export async function createPortrait(photo) {
     const box = photo.getBoundingClientRect();
     const clip = frame.getBoundingClientRect();
     const scale = devicePixelRatio;
-    const edge = Math.round(box.width);
-    canvas.style.width = canvas.style.height = edge+'px';
-    canvas.style.left = (Math.round(box.left)-clip.left)+'px';
-    canvas.style.top = (Math.round(clip.bottom)-clip.top-edge)+'px';
-    const width = Math.min(size, Math.round(edge*scale));
-    if (width && (width !== canvas.width || width !== canvas.height)) {
-      canvas.width = canvas.height = width;
-      gl.viewport(0,0,width,width);
+    const width = Math.round(box.width * scale);
+    const height = Math.round(box.height * scale * (cut - cropTop) / 2160);
+    if (!width || !height) return;
+    canvas.style.width = width / scale + 'px';
+    canvas.style.height = height / scale + 'px';
+    canvas.style.left = Math.round(box.left * scale) / scale - clip.left + 'px';
+    canvas.style.top = (Math.round(clip.bottom * scale) - height) / scale - clip.top + 'px';
+    if (canvas.width !== width || canvas.height !== height) {
+      still();
+      canvas.width = width;
+      canvas.height = height;
+      gl.viewport(0, 0, width, height);
     }
-  }
-  function reload() {
-    try {
-      size = upload(gl,photo,outline,top);
-      resize();
-    } catch { fallback(); }
   }
   function fallback() {
     lost = true;
     still();
     frame.classList.add('still-depth');
     observer.disconnect();
-    photo.removeEventListener('load',reload);
     canvas.remove();
   }
   const observer = new ResizeObserver(resize);
@@ -231,7 +236,6 @@ export async function createPortrait(photo) {
   resize();
   observer.observe(photo);
   observer.observe(frame);
-  photo.addEventListener('load',reload);
   canvas.addEventListener('webglcontextlost',fallback,{once:true});
 
   function draw(time, x, y) {
@@ -251,5 +255,5 @@ export async function createPortrait(photo) {
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
     if (!frame.classList.contains('rendered')) frame.classList.add('rendered');
   }
-  return {draw,still, get available() { return !lost; }};
+  return {draw,still,resize, get available() { return !lost; }};
 }

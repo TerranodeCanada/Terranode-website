@@ -12,7 +12,7 @@ const sittings = {
     ]
   },
   welcome: {
-    size: [960,1440], seam:504, mask:'welcome-detail',
+    size: [960,1440], seam:504, mask:'welcome-detail', detail:'welcome-boots.svg',
     people: [
       { neck:[330,550], face:[320,503,45,54,-.16], nose:-17,
         hat:[321,470,70], chest:[334,612,119,138,-.05], anchor:722 },
@@ -152,15 +152,16 @@ function setup(gl,geometry) {
 
 // Use the existing full-size alpha matte before generating mipmaps. There is
 // no intermediate JPEG, no artificial background and no replacement pixels.
-function texture(gl,photo,outline) {
+function texture(gl, photo, outline, detail) {
   const {naturalWidth:w,naturalHeight:h}=outline;
   if (Math.max(w,h)>gl.getParameter(gl.MAX_TEXTURE_SIZE)) throw new Error('Photo exceeds texture size');
   const source=document.createElement('canvas');
   source.width=w; source.height=h;
   const ctx=source.getContext('2d');
-  ctx.drawImage(photo,0,0,w,h);
-  ctx.globalCompositeOperation='destination-in';
-  ctx.drawImage(outline,0,0);
+  ctx.drawImage(outline, 0, 0);
+  if (detail) ctx.drawImage(detail, 0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.drawImage(photo, 0, 0, w, h);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
@@ -181,13 +182,19 @@ export async function createDuo(photo) {
   const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,depth:false,
     stencil:false,antialias:false,powerPreference:'low-power'});
   if(!gl) return null;
-  const outline=new Image();
-  outline.src=new URL('assets/people/'+shot.mask+'.webp',import.meta.url).href;
-  await Promise.all([photo.decode(),outline.decode()]);
+  async function matte(file) {
+    const image = new Image();
+    image.src = new URL('assets/people/' + file, import.meta.url).href;
+    await image.decode();
+    return image;
+  }
+  const [outline, detail] = await Promise.all([
+    matte(shot.mask + '.webp'), shot.detail && matte(shot.detail), photo.decode()
+  ]);
   const geometry=mesh(shot);
   const uniforms=setup(gl,geometry);
   const ranges=geometry.ranges;
-  texture(gl,photo,outline);
+  texture(gl, photo, outline, detail);
   gl.uniform2fv(uniforms.extent,shot.size);
   let lost=false;
   function still() { frame.classList.remove('is-live'); }

@@ -55,15 +55,22 @@ try {
     const top=await heading.evaluate(h=>h.getBoundingClientRect().top+scrollY);
     const framing=await page.evaluate(()=>{
       const [left,right]=[...document.querySelectorAll('.founder img')].map(img=>img.getBoundingClientRect());
+      const ledge=document.querySelector('.ledge').getBoundingClientRect();
+      const site=document.querySelector('.site-photo img').getBoundingClientRect();
       // Original brim spans, eye levels and sleeve edges in the reference frames.
       return {
         difference:Math.abs(left.width*642-right.width*574)/1440,
         eyes:Math.abs(left.top+left.height*609/2160-right.top-right.height*545/2160),
-        gap:(right.left+right.width*205/1440)-(left.left+left.width*1380/1440)
+        gap:(right.left+right.width*205/1440)-(left.left+left.width*1380/1440),
+        seated:ledge.top >= left.top + left.height*1900/2160 &&
+          ledge.top >= right.top + right.height*1700/2160,
+        fullSite:Math.abs(site.height - site.width*2652/1800) < 1
       };
     });
     assert.ok(framing.difference<1 && framing.eyes<1,'Mismatched portrait framing at '+width);
     assert.ok(framing.gap>width*.12,'Crowded portraits at '+width);
+    assert.ok(framing.seated,'Seated poses cropped at '+width);
+    assert.ok(framing.fullSite,'Jobsite photograph cropped at '+width);
     if (width<=1100 && height>=width) {
       const layout=await page.evaluate(()=>{
         const bounds=el=>el.getBoundingClientRect();
@@ -169,7 +176,15 @@ try {
   for(const id of ['dipesh','manjil']) {
     const portrait=motion.locator('.'+id+' '+live);
     await portrait.waitFor({state:'visible'});
-    if(gpu) assert.ok(await portrait.evaluate(c=>c.width>=c.clientWidth*2.9 && c.height===c.width));
+    if (gpu) assert.ok(await portrait.evaluate(canvas => {
+      const rect = canvas.getBoundingClientRect();
+      const frame = canvas.parentElement.getBoundingClientRect();
+      const img = canvas.previousElementSibling.getBoundingClientRect();
+      return Math.abs(canvas.width - rect.width * devicePixelRatio) < 1 &&
+        Math.abs(canvas.height - rect.height * devicePixelRatio) < 1 &&
+        Math.abs(rect.bottom - frame.bottom) < 1 && Math.abs(rect.width - img.width) < 1 &&
+        rect.top < img.top + img.height * 280 / 2160;
+    }), 'Full-density portrait from above the hat to the ledge');
     const target=motion.locator('.'+id+' .frame');
     const box=await target.boundingBox();
     await motion.mouse.move(box.x+box.width*.8,box.y+box.height*.35);
