@@ -612,22 +612,16 @@
 .home .door-target:focus-visible { outline:2px solid #fff5db; outline-offset:3px }
 .home .door-target:active { translate:-50% -50%; background-color:#4118071f }
 
-/* Only the home masthead uses the sculpted Earth Studies signature.
-   Keep it tied to appearance even over the full-bleed gallery. */
-.home .mast .bar .earth-mark {
-  width:min(clamp(12.25rem,16.4vw,19rem),calc(var(--top) * 2.7));
-  margin-left:0;
+/* Keep the signature on the same surface as the navigation. Dark ink
+   picks up the sandstone grain. Chalk lets a little of the room through. */
+@media (prefers-contrast:no-preference) and (forced-colors:none) {
+  .home .mast .logo-horizontal {mix-blend-mode:multiply}
+  .home .mast .logo-reverse {opacity:.91}
+  :root:not([data-theme=dark]) .home.overlay .mast:not(.scrolled):not(.open) .logo-reverse {
+    filter:brightness(.9) sepia(.26) saturate(1.16);
+    opacity:.96;
+  }
 }
-.home .mast .bar .earth-mark .logo-horizontal {display:block}
-.home .mast .bar .earth-mark .logo-reverse {display:none}
-[data-theme=dark] .home .mast .bar .earth-mark .logo-horizontal {display:none}
-[data-theme=dark] .home .mast .bar .earth-mark .logo-reverse {display:block}
-@media(max-width:1100px){
-  .home .mast .bar .earth-mark {width:11.2rem}
-}
-@media(max-width:940px){
-  .home .mast .bar .earth-mark {width:min(45vw,12.5rem)}
-}
-@media(max-width:390px){
-  .home .mast .bar .earth-mark {width:44vw}
+@media (max-width:500px) and (orientation:portrait) {
+  .home .mast .bar .logo {width:min(42vw,12rem)}
 }
