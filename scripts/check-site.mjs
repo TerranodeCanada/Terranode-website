@@ -92,7 +92,10 @@ for (const [file, html] of Object.entries(pages)) {
     assert.ok(html.includes(`property="og:image:alt" content="${shareAlt}"`), file + ' Open Graph image description');
     assert.ok(html.includes(`name="twitter:image:alt" content="${shareAlt}"`), file + ' social card image description');
   }
-  assert.ok(html.includes('data-theme-set="dark"') && html.includes('data-theme-set="light"') && html.includes('class="system"'));
+  const mast = html.match(/<header class="mast">[\s\S]*?<\/header>/)?.[0] || '';
+  assert.match(mast, /<a class="home-link" href="index.html"[^>]*>.*?<\/a><button class="node-switch"/s, file+' independent home and theme targets');
+  assert.equal((mast.match(/role="switch" aria-checked=/g)||[]).length,2,file+' both light switches');
+  assert.ok(mast.includes('class="wall-switch"') && html.includes('class="system"'));
   titles.add(html.match(/<title>([^<]+)<\/title>/)?.[1]);
   assert.equal((html.match(/src="measurement\.js/g)||[]).length,file==='team.html'?0:1);
   descriptions.add(html.match(/<meta name="description" content="([^"]+)"/)?.[1]);

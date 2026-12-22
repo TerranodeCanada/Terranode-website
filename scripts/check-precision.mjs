@@ -1,6 +1,7 @@
 // Optional local browser matrix. Never send synthetic enquiries to the real forms.
 // Example usage and executable paths are documented in docs/PRECISION-REVIEW.md.
 import assert from 'node:assert/strict';
+import { publicEdition } from '../site/render.mjs';
 
 const base = process.env.SCROLL_BASE_URL || 'http://127.0.0.1:4668/';
 assert(['127.0.0.1','localhost'].includes(new URL(base).hostname));
@@ -74,7 +75,7 @@ for (const name of names.length ? names : ['chrome']) {
           await page.keyboard.press('Escape');
           assert(await get('.menu').evaluate(n=>document.activeElement===n));
         }
-        await click('[data-theme-set=dark]');
+        await click('.wall-switch');
         assert.equal(await page.evaluate(()=>window.noteCount),0);
         await press('.sound-key','Space');
         assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'true');
@@ -84,7 +85,7 @@ for (const name of names.length ? names : ['chrome']) {
         assert(Math.abs(stroke.peak-.047123)<.0001 && stroke.onset>=0 && stroke.onset<.001);
         assert(stroke.peakTime>.005 && stroke.peakTime<.007 && Math.abs(stroke.duration-.064)<.0001);
         await page.waitForTimeout(180);
-        await press('[data-theme-set=light]','Enter');
+        await press('.node-switch','Enter');
         await page.waitForFunction(()=>window.noteCount===2);
         await page.reload();
         assert.equal(await get('html').getAttribute('data-theme'),'light');
@@ -117,7 +118,7 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await page.locator('.shoreline canvas').count(),0);
         assert(await page.locator('#begin .key-label').evaluateAll(labels=>labels.every(label=>
           label.innerText.trim() && label.scrollWidth<=label.clientWidth+1 && label.getBoundingClientRect().right<=innerWidth+1)));
-        await click('[data-theme-set=dark]');
+        await click('.wall-switch');
         assert.equal(await page.evaluate(()=>window.noteCount),0);
         assert.equal(await page.locator('.contact-key').count(),5);
         assert(await isInk('rgb(245, 242, 233)'));
@@ -158,17 +159,18 @@ for (const name of names.length ? names : ['chrome']) {
         await get('[data-refine]').waitFor();
         if(!await get('[data-filter=residential]').isVisible())await click('[data-refine]');
         await click('[data-filter=residential]');
-        assert.equal(await page.locator('.work-grid .card:visible').count(),5);
+        assert.equal(await page.locator('.work-grid .card:visible').count(),
+          publicEdition.filter(project=>project.category==='residential').length);
         await press('[data-view=gallery]','ArrowRight');
         assert(await get('.work-grid').evaluate(n=>n.classList.contains('list')));
         await go('atithi');
-        await click('a[data-large]');
+        await click('a[data-open="0"]:visible');
         await get('dialog.viewer[open]').waitFor();
         await page.keyboard.press('ArrowRight');
         await page.waitForFunction(()=>document.querySelector('.viewer-base p').textContent.startsWith('2 /'));
         await page.keyboard.press('Escape');
         await get('dialog.viewer').waitFor({state:'hidden'});
-        assert(await page.evaluate(()=>document.activeElement.matches('[data-large]')));
+        assert(await page.evaluate(()=>document.activeElement.matches('[data-open="0"]')));
         await click('.contact-key[href*="call=1"]');
         await get('body.callback').waitFor();
         assert.match(await get('#reference').inputValue(),/Atithi/);
@@ -227,8 +229,9 @@ for (const name of names.length ? names : ['chrome']) {
         // Start in reduced motion. Turning it off in place must enhance the
         // original plate. The lake and the sound preference are independent.
         await go('atithi#begin');
-        await get('.console-rail').scrollIntoViewIfNeeded();
         await page.emulateMedia({reducedMotion:'no-preference'});
+        // Atithi's film expands when motion is enabled, moving the invitation.
+        await get('.console-rail').scrollIntoViewIfNeeded();
         await get('.shore-switch').waitFor({state:'visible'});
         await page.waitForFunction(()=>document.querySelectorAll('.shoreline canvas').length===4);
         const snapshots=()=>page.locator('.shoreline canvas').evaluateAll(nodes=>nodes.map(n=>n.toDataURL()));
@@ -250,7 +253,7 @@ for (const name of names.length ? names : ['chrome']) {
         assert.deepEqual(await snapshots(),frozen,'changing the lettering preserves the paused scene');
         const sky=()=>get('.sky img').evaluate(node=>getComputedStyle(node).transform);
         const night=await sky();
-        await click('[data-theme-set=light]');
+        await click('.node-switch');
         await page.waitForTimeout(260);
         assert.notEqual(await sky(),night);
         assert.deepEqual(await snapshots(),frozen,'changing the sky preserves the paused pose');
@@ -270,7 +273,7 @@ for (const name of names.length ? names : ['chrome']) {
         await click('.sound-key');
         await page.waitForFunction(()=>window.noteCount===1);
         await page.waitForTimeout(135);
-        const button=get('[data-theme-set=dark]');
+        const button=get('.wall-switch');
         if(width===1440) {
           await button.hover();
           await page.mouse.down();

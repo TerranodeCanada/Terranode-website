@@ -612,30 +612,10 @@
 .home .door-target:focus-visible { outline:2px solid #fff5db; outline-offset:3px }
 .home .door-target:active { translate:-50% -50%; background-color:#4118071f }
 
-/* Earth Studies. Register the cut against the SVG's full viewBox so
-   the square and the small Bespoke Construction line stay untouched. */
-@media (prefers-contrast:no-preference) and (forced-colors:none) {
-  .home .mast .logo {position:relative}
-  .home .mast .logo::after {
-    content:"";
-    position:absolute;
-    inset:0;
-    background:url(assets/terranode-incision.svg) center / 100% 100% no-repeat;
-    pointer-events:none;
-  }
-  .home .mast .logo img {
-    /* Let the surface through the capitals. The second mask preserves
-       the 11-unit square at (45,39) in the 606.888 × 147 master. */
-    mask:linear-gradient(#000d 62%,#000 63%),
-         linear-gradient(#000 0 0) 7.55% 28.8% / 1.86% 7.9% no-repeat;
-  }
-  .home .mast .logo-horizontal {mix-blend-mode:multiply}
-  .home .mast .logo-reverse {opacity:.91}
-  :root:not([data-theme=dark]) .home.overlay .mast:not(.scrolled):not(.open) .logo-reverse {
-    filter:brightness(.9) sepia(.26) saturate(1.16);
-    opacity:.96;
-  }
+/* A cooler exposure at night keeps the lettering and lights warm. */
+[data-theme=dark] .home .hero .slides img {
+  filter:brightness(.78) contrast(1.12) saturate(.87);
 }
-@media (max-width:500px) and (orientation:portrait) {
-  .home .mast .bar .logo {width:min(42vw,12rem)}
+[data-theme=dark] .home .hero .slides:after {
+  box-shadow:inset 0 0 24vw #09273c69;
 }

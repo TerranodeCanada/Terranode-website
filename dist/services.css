@@ -162,8 +162,7 @@
   :is(.services,.service-detail) .footmain .logo {max-width:100%}
   :is(.services,.service-detail) .bar .logo {max-width:43vw}
   :is(.services,.service-detail) .utilities {gap:min(2vw,10px)}
-  :is(.services,.service-detail) :is(.menu,.themes button) {width:clamp(40px,12vw,44px);height:44px}
-  :is(.services,.service-detail) .themes button::after {width:36px;height:36px}
+  :is(.services,.service-detail) .menu {width:clamp(40px,12vw,44px);height:44px}
   :is(.services,.service-detail) #main-nav a:not(.menu-ask) {white-space:normal}
   :is(.services,.service-detail) main .solid {max-width:100%}
   .directory-copy h1 {font-size:min(22vw,clamp(3.6rem,13vw,5.8rem))}

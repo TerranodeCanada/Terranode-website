@@ -63,33 +63,178 @@ details[open] > summary::after, .build-steps button[aria-pressed=true]::after { 
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 7-5 5 5 5m10-10 5 5-5 5M2 12h20' stroke='black' stroke-width='1.7' fill='none'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 
-/* A shallow recess groups the two appearance keys. Sound is a separate switch. */
-.mast .utilities { gap:clamp(.4rem,1.1vw,1.4rem) }
-.mast .themes {
-  padding:2px;
-  border-radius:100px;
-  background:color-mix(in srgb,currentColor 8%,transparent);
-  box-shadow:inset 0 1px 3px #07161124,0 1px 0 #fff2;
+/* The master is 606.888 × 147. The die covers just the nine capitals,
+   leaving the inset and the Bespoke Construction line on the original SVG. */
+.mast .logo { position:relative; container-type:inline-size }
+.home-link { display:block; position:relative }
+.inlay { display:none }
+@media (prefers-contrast:no-preference) and (forced-colors:none) {
+  .home-link::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:url(assets/terranode-incision.svg) center/100% 100% no-repeat;
+  }
+  .home-link img { mask-image:linear-gradient(#000e 61%,#000 64%) }
+  .home-link .logo-horizontal { mix-blend-mode:multiply }
+  .home-link .logo-reverse { filter:sepia(.24) }
+  [data-theme=dark] .home-link .logo-reverse { filter:sepia(.07) }
+  .inlay {
+    position:absolute; inset:0; display:grid; padding-inline:3.625%;
+    /* Gaps are split midway between adjacent outlines in the die. */
+    grid-template-columns:72fr 57fr 62fr 62fr 68fr 57fr 70fr 62fr 53fr;
+    -webkit-mask:url(assets/terranode-die.svg) center 27.67%/92.75% 45.92% no-repeat;
+    mask:url(assets/terranode-die.svg) center 27.67%/92.75% 45.92% no-repeat;
+    --oxide:color-mix(in srgb,#d06237 70%,currentColor);
+    --ochre:color-mix(in srgb,#ba7523 61%,currentColor);
+    --earth:color-mix(in srgb,#c54d2a 55%,currentColor);
+  }
+  .inlay i {
+    opacity:0; background:linear-gradient(155deg,#fff5 20%,transparent 38%,#42150442 57%,transparent 62%),
+      var(--sandstone-grain) center/130px, var(--oxide);
+    background-blend-mode:normal,soft-light;
+  }
+  .inlay i:nth-child(3n+2) { background-color:var(--ochre) }
+  .inlay i:nth-child(3n) { background-color:var(--earth) }
+  .home-link:focus-visible .inlay i, .logo:has(.node-switch:focus-visible) i:first-child { opacity:1 }
+  @media (hover:hover) and (pointer:fine) {
+    .inlay i:hover, .logo:has(.node-switch:hover) i:first-child { opacity:1; transition-duration:45ms }
+    .inlay i:has(+ i:hover), .inlay i:hover + i { opacity:.38; transition-duration:95ms }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .inlay i { transition:opacity .48s ease-out }
+  }
 }
-.mast .themes button, .sound-key {
+/* The visible tile registers to shape-1 in the T. Its hit area grows
+   outwards towards the margin so the E is still part of the home link. */
+.mast .node-switch {
+  position:absolute; left:8.32%; top:30.35%; transform:translate(-50%,-50%);
+  --target:24px;
+  --reach:min(12px,7.4cqw);
+  width:var(--target); height:28px; display:grid; place-items:center;
+  margin-left:calc(var(--reach) - var(--target)/2);
+  padding-left:calc(var(--target) - 2 * var(--reach));
+  background:none; border:0; border-radius:2px;
+}
+.node-switch::after {
+  content:""; width:max(3px,1.82cqw); aspect-ratio:1; background:#c36b47;
+  box-shadow:inset 0 1px #ffe1af88,0 .5px 1px #1d100b77;
+}
+[data-theme=dark] .node-switch::after {
+  background:#ff9a62; box-shadow:0 0 5px #fe8146, inset 0 1px #ffeacd;
+}
+.node-switch:is(:hover,:focus-visible)::after {
+  scale:1.8; box-shadow:0 0 0 .7px #ffe7b9,0 0 7px 2px #da744987;
+}
+@media (pointer:coarse) {
+  .mast .node-switch { --target:32px; height:40px }
+}
+@media (max-width:500px) and (orientation:portrait) {
+  .mast .bar .logo { width:min(42vw,12rem) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .node-switch::after { transition:scale .18s,box-shadow .2s }
+  .node-switch:active::after { scale:1.15 }
+}
+
+/* A brushed brass switch plate, a recessed ferrule and a porcelain bat. */
+.mast .wall-switch {
+  display:grid; place-items:center; position:relative;
+  font-size:clamp(14px,1.12vw,18px); min-height:44px; border-radius:5px;
+}
+.switch-plate {
+  width:5.12em; height:2.54em; padding-inline:.34em; border-radius:.32em;
+  display:flex; justify-content:space-between; align-items:center; position:relative;
+  color:#3c2918; border:1px solid #593717; pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg,#451e090e 0 1px,transparent 1px 3px),
+    linear-gradient(116deg,#a6794c,#efd3a1 27%,#c49963 53%,#a67745 81%,#d7ad79);
+  box-shadow:inset 0 0 0 1px #ffe5adad,inset 0 -2px 2px #56310d8f,
+    0 1px 0 #432812,0 2px 4px #1b100940;
+}
+.switch-plate::before, .switch-plate::after {
+  content:""; position:absolute; width:.25em; aspect-ratio:1; left:50%;
+  translate:-50% 0; border-radius:50%; top:.15em;
+  background:linear-gradient(135deg,#fae0ad,#ad814f 41%,#4e321d 42% 58%,#f6d89b 59%,#906037);
+  box-shadow:0 0 0 .5px #48301b;
+}
+.switch-plate::after { top:auto; bottom:.15em; rotate:75deg }
+.switch-plate svg { width:1.02em; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round }
+.switch-plate svg:last-child { opacity:.5 }
+[data-theme=dark] .switch-plate { color:#ffdda4; background:linear-gradient(120deg,#56422e,#846041 30%,#624328 57%,#422c1b) }
+[data-theme=dark] .switch-plate svg:first-child { opacity:.5 }
+[data-theme=dark] .switch-plate svg:last-child { opacity:1; filter:drop-shadow(0 0 3px #ffa348) }
+.toggle-seat {
+  display:grid; place-items:center; position:relative;
+  width:1.36em; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(#1e170e 48%,#573e27 54%,transparent 58%),
+    conic-gradient(#67452a,#f4cf91,#815024,#fff1bc,#67452a);
+  box-shadow:0 0 0 1px #5a351a,0 1px 2px #220d0999;
+}
+.lever {
+  position:absolute; width:61%; height:43%; border-radius:3px; right:50%;
+  transform-origin:right center; transform:rotateY(0deg);
+  background:linear-gradient(#aa864f,#f2dcad 25%,#bf9053 44%,#60432c 76%,#936638);
+}
+.lever::after {
+  content:""; position:absolute; top:-22%; right:32%; width:94%; height:144%;
+  border-radius:45% 24% 24% 45%;
+  background:linear-gradient(#fff9e4 8%,#faf0d3 33%,#dec8a4 62%,#96724f);
+  box-shadow:inset 1px 0 2px #fffbe5,0 0 0 .6px #4c3016,0 2px 3px #140a03b0;
+}
+[data-theme=dark] .lever { transform:rotateY(180deg) }
+.wall-switch:is(:hover,:focus-visible) .switch-plate { filter:brightness(1.1) }
+@media (prefers-reduced-motion:no-preference) {
+  .lever { transition:transform .24s cubic-bezier(.4,0,.1,1) }
+  .switch-plate { transition:filter .18s }
+}
+@media (forced-colors:active) {
+  .switch-plate { color:ButtonText; border:1px solid ButtonText }
+  .lever::after,.node-switch::after { background:ButtonText; forced-color-adjust:none }
+}
+
+/* A band of twilight travels across the viewport. Only the old surface
+   is masked, so the new surface stays opaque throughout the change. */
+/* Keep named project photos in the same scene during a change of light. */
+:root[data-light-from] :is(.jv-entrance,.jv-next-photo,.sq-entrance,.nd-pictures) {
+  view-transition-name:none !important;
+}
+:root[data-light-from] .wall-switch { view-transition-name:wall }
+:root[data-light-from] .node-switch { view-transition-name:node }
+:root[data-light-from]::view-transition { pointer-events:none }
+:root[data-light-from]::view-transition-group(*) { animation:none }
+:root[data-light-from]::view-transition-old(wall),
+:root[data-light-from]::view-transition-old(node) { display:none }
+:root[data-light-from]::view-transition-new(*) { animation:none; mix-blend-mode:normal }
+:root[data-light-from]::view-transition-old(root) {
+  z-index:1; mix-blend-mode:normal;
+  --penumbra:transparent 39%,#0002 46%,#000e 54%,black 61%;
+  mask:linear-gradient(to right,var(--penumbra)) 100% 0/265% 100% no-repeat;
+  animation:shift-light 3.6s cubic-bezier(.23,.37,.38,.93) both;
+}
+:root[data-light-from=right]::view-transition-old(root) {
+  mask-image:linear-gradient(to left,var(--penumbra));
+  animation-direction:reverse;
+  animation-timing-function:cubic-bezier(.62,.07,.77,.63);
+}
+@keyframes shift-light { from { mask-position:100% 0 } to { mask-position:0 0 } }
+@media (prefers-reduced-motion:reduce) {
+  :root[data-light-from]::view-transition-old(root) { animation:none; display:none }
+}
+
+.mast .utilities { gap:clamp(.4rem,1.1vw,1.4rem) }
+.sound-key {
   width:clamp(2.2rem,2.7vw,2.8rem);
   height:clamp(2.2rem,2.7vw,2.8rem);
   display:grid; place-items:center; border-radius:50%;
 }
-.mast .themes button[aria-pressed=true] {
-  background:var(--ink); color:var(--paper); box-shadow:var(--seat);
-}
-.overlay .mast:not(.scrolled):not(.open) .themes button[aria-pressed=true] { background:var(--chalk); color:var(--pine) }
-.mast .themes svg { width:1.2rem }
 .mast .ask { border-radius:var(--edge); font-weight:700; padding-inline:1.22em }
 .sound-key .tn-icon { width:1.28rem;height:1.28rem }
 .sound-key[aria-pressed=true] .i-muted, .sound-key[aria-pressed=false] .i-sound { display:none }
-@media (hover:hover) { .sound-key:hover, .themes button:hover { background:color-mix(in srgb,currentColor 12%,transparent) } }
+@media (hover:hover) { .sound-key:hover { background:color-mix(in srgb,currentColor 12%,transparent) } }
 @media (max-width:1100px) { .mast .bar { gap:1vw } .mast .ask { padding-inline:.85em } }
-@media (max-width:940px) { .mast .utilities { gap:1.7vw } .mast .themes button, .sound-key { width:2.45rem;height:2.45rem } }
+@media (max-width:940px) { .mast .utilities { gap:1.7vw } .sound-key { width:2.45rem;height:2.45rem } }
 @media (max-width:390px) {
   .mast .bar .logo { width:38vw }
-  .mast .themes button, .sound-key { width:2.12rem; height:2.12rem }
+  .sound-key { width:2.12rem; height:2.12rem }
   .mast .utilities { gap:1vw }
   .mast .menu { width:2.38rem }
 }
@@ -213,7 +358,7 @@ body .invite#begin {
 }
 .invite#begin h2 em { color:var(--key-accent) }
 .contact-console {
-  --diameter:clamp(5.4rem,8.05vw,13.5rem);
+  --diameter:clamp(4.6rem,6.35vw,10.5rem);
   --depth:calc(var(--diameter)*.086);
   --travel-y:calc(var(--depth)*.64);
   --corner:6%;
@@ -221,16 +366,20 @@ body .invite#begin {
 }
 .key-bed {
   display:grid;
+  --rise:calc(.44 * var(--diameter));
   grid-template-columns:repeat(5,minmax(0,1fr));
   position:relative;
 }
-/* A single engraved rule visible between the five brass collars. */
+/* A shallow arch links the brass collars. The keys follow the same curve
+   at 0, 1/4, 1/2, 3/4 and 1 along the span. */
 .key-bed::before {
-  content:""; position:absolute;
-  top:calc(var(--diameter)*.52); left:10%; right:10%;
-  height:1px;
-  background:linear-gradient(90deg,#836b49,#c3a376,#836b49);
-  box-shadow:0 1px 1px #08120c;
+  content:""; position:absolute; pointer-events:none;
+  top:calc(var(--diameter)*.52); left:10%; right:10%; height:var(--rise);
+  background:url(assets/contact-rail.svg) center/100% 100% no-repeat;
+}
+@media (min-width:761px) {
+  .contact-key:first-child,.contact-key:last-child { margin-top:var(--rise) }
+  .contact-key:nth-child(2),.contact-key:nth-child(4) { margin-top:calc(.25 * var(--rise)) }
 }
 .contact-key {
   display:flex; align-items:center;
@@ -366,7 +515,7 @@ body .invite#begin {
   }
 }
 @media (max-width:1060px) {
-  .contact-console { width:63%; --diameter:8.6vw }
+  .contact-console { width:63%; --diameter:7.15vw }
   .contact-key { font-size:clamp(.86rem,1.31vw,.96rem) }
   .invite#begin .shoreline { width:110%; left:-7.2% }
 }
@@ -379,18 +528,30 @@ body .invite#begin {
   .invitation-copy { width:90% }
   .invite#begin h2 { font-size:clamp(2.8rem,12.5vw,4.3rem) }
   .invite#begin h2 em { display:block }
-  .contact-console { width:min(93%,33rem); --diameter:clamp(4rem,18.8vw,6rem) }
-  .key-bed { grid-template-columns:repeat(6,minmax(0,1fr)); row-gap:1.6rem }
-  .key-bed::before { display:none }
+  .contact-console { width:min(93%,33rem); --diameter:clamp(3.4rem,15.2vw,5rem) }
+  .key-bed {
+    --upper:clamp(3.75rem,17.4vw,5.6rem);
+    grid-template-columns:repeat(6,minmax(0,1fr)); row-gap:1.6rem; isolation:isolate;
+  }
+  .key-bed::before {
+    height:1px; background:linear-gradient(90deg,#87633d, #d8af72, #87633d);
+    top:calc(.52 * var(--upper)); left:25%; right:25%;
+  }
+  .contact-key:nth-child(4)::after {
+    content:""; position:absolute; z-index:-1; pointer-events:none;
+    left:-50%; width:200%; top:calc(.52 * var(--diameter)); height:calc(.68 * var(--rise));
+    background:url(assets/contact-rail.svg) center/100% 100% no-repeat;
+  }
+  .contact-key:nth-child(3),.contact-key:last-child { margin-top:calc(var(--rise) * .68) }
   .contact-key { grid-column:span 2; font-size:clamp(.86rem,3.56vw,1rem) }
-  .contact-key:nth-child(-n+2) { grid-column:span 3; --diameter:clamp(4.5rem,21vw,6.6rem) }
+  .contact-key:nth-child(-n+2) { grid-column:span 3; --diameter:var(--upper) }
   .contact-key:first-child { padding-left:4vw }
   .contact-key:nth-child(2) { padding-right:4vw }
   .key-label { max-width:14ch }
   .console-rail { margin-top:1rem }
 }
 @media (forced-colors:active) {
-  .key-face,.themes button[aria-pressed=true] { border:1px solid ButtonText }
+  .key-face { border:1px solid ButtonText }
   .tn-icon { stroke:currentColor }
   summary::after,.build-steps button::after { forced-color-adjust:none; background:CanvasText }
   .shoreline { display:none }
@@ -511,7 +672,7 @@ body .invite#begin {
 @media (min-width:1061px) and (min-aspect-ratio:17/10) {
   body .invite#begin { gap:2.1vw; --river:9.3vw; padding-block:clamp(1.25rem,4vw - 2.15rem,2rem) calc(min(14.55vw,26rem) + var(--river)) }
   .invite#begin h2 { font-size:5.4vw }
-  .contact-console { --diameter:min(7vw,13.5rem) }
+  .contact-console { --diameter:min(5.8vw,10.5rem) }
   .invite#begin .label { margin-bottom:.8vw }
   .console-rail { margin-top:.95vw }
   #begin .maker { width:68%; bottom:1.15vw }

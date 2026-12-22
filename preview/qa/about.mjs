@@ -153,9 +153,9 @@ try {
   assert.ok(await phone.locator('.service-context').isHidden());
   await desktop.goto(about+'#manjil-name');
   await desktop.locator('.manjil[open] .biography').waitFor({state:'visible'});
-  await desktop.locator('[data-theme-set=light]').click();
+  await desktop.locator('.node-switch').click();
   assert.equal(await desktop.locator('html').getAttribute('data-theme'),'light');
-  await desktop.locator('[data-theme-set=dark]').click();
+  await desktop.locator('.wall-switch').click();
   assert.equal(await desktop.locator('html').getAttribute('data-theme'),'dark');
   // The same original must remain available on either side of the GPU handoff.
   const motion=await createPage(390,844,{deviceScaleFactor:3});
