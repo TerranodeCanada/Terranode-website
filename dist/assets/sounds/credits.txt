@@ -1,0 +1,5 @@
+contact-soft.wav
+ASUS Keyboard (soft), down8, from Button Sounds by Josh W. Comeau.
+https://github.com/joshwcomeau/button-sounds/blob/0bd72bd34e58ad6a7f2c1d4f2e42102b6bc62802/package/assets/asus-kbd-soft.mp3
+Source interval 8.000–8.190 seconds. Mono, 48 kHz PCM, gain 0.56, original pitch.
+MIT license included in LICENSE.txt.
