@@ -595,36 +595,41 @@
         61,
         52
       ],
-      "originalWidth": 1536,
-      "originalHeight": 1024,
+      "originalWidth": 6000,
+      "originalHeight": 4000,
       "variants": [
         {
-          "file": "assets/rooms/leaves-open-160.webp",
+          "file": "assets/rooms/leaves-edited-20261222-160.jpg",
           "width": 160,
-          "height": 107
+          "height": 106
         },
         {
-          "file": "assets/rooms/leaves-open-540.webp",
-          "width": 540
+          "file": "assets/rooms/leaves-edited-20261222-540.jpg",
+          "width": 540,
+          "height": 360
         },
         {
-          "file": "assets/rooms/leaves-open-860.webp",
-          "width": 860
+          "file": "assets/rooms/leaves-edited-20261222-860.jpg",
+          "width": 860,
+          "height": 573
         },
         {
-          "file": "assets/rooms/leaves-open-1280.webp",
-          "width": 1280
+          "file": "assets/rooms/leaves-edited-20261222-1280.jpg",
+          "width": 1280,
+          "height": 853
         },
         {
-          "file": "assets/rooms/leaves-open-1680.webp",
-          "width": 1680
+          "file": "assets/rooms/leaves-edited-20261222-1680.jpg",
+          "width": 1680,
+          "height": 1120
         },
         {
-          "file": "assets/rooms/leaves-open-2400.webp",
-          "width": 2400
+          "file": "assets/rooms/leaves-edited-20261222-2400.jpg",
+          "width": 2400,
+          "height": 1600
         },
         {
-          "file": "assets/atelier/garden-open-3200.avif",
+          "file": "assets/rooms/leaves-edited-20261222-3200.jpg",
           "width": 3200,
           "height": 2133
         }

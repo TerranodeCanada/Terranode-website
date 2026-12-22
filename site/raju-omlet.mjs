@@ -59,8 +59,8 @@ export function rajuEdition(project) {
       };
     }
     if (key === 'chandelier') photo = {...photo,rendering:true};
-    if (key === 'round') photo = {...photo,desktop:[40,50],mobile:[40,50],alt:'Three round tables and ivory chairs follow the circular yellow banquette beneath the tree and chandelier.'};
-    if (key === 'window') photo = {...photo,alt:'Paired ivory chairs flank brass-coloured pedestal tables beside the front windows.'};
+    if (key === 'round') photo = {...photo,desktop:[40,50],mobile:[40,50],alt:'Digitally staged view. Three round tables and ivory chairs follow the circular yellow banquette beneath the tree and chandelier.'};
+    if (key === 'window') photo = {...photo,alt:'Digitally staged view. Paired ivory chairs flank brass-coloured pedestal tables beside the front windows.'};
     return {...photo,chapter,caption};
   });
   return {

@@ -953,36 +953,41 @@
           61,
           52
         ],
-        "originalWidth": 1536,
-        "originalHeight": 1024,
+        "originalWidth": 6000,
+        "originalHeight": 4000,
         "variants": [
           {
-            "file": "assets/rooms/leaves-open-160.webp",
+            "file": "assets/rooms/leaves-edited-20261222-160.jpg",
             "width": 160,
-            "height": 107
+            "height": 106
           },
           {
-            "file": "assets/rooms/leaves-open-540.webp",
-            "width": 540
+            "file": "assets/rooms/leaves-edited-20261222-540.jpg",
+            "width": 540,
+            "height": 360
           },
           {
-            "file": "assets/rooms/leaves-open-860.webp",
-            "width": 860
+            "file": "assets/rooms/leaves-edited-20261222-860.jpg",
+            "width": 860,
+            "height": 573
           },
           {
-            "file": "assets/rooms/leaves-open-1280.webp",
-            "width": 1280
+            "file": "assets/rooms/leaves-edited-20261222-1280.jpg",
+            "width": 1280,
+            "height": 853
           },
           {
-            "file": "assets/rooms/leaves-open-1680.webp",
-            "width": 1680
+            "file": "assets/rooms/leaves-edited-20261222-1680.jpg",
+            "width": 1680,
+            "height": 1120
           },
           {
-            "file": "assets/rooms/leaves-open-2400.webp",
-            "width": 2400
+            "file": "assets/rooms/leaves-edited-20261222-2400.jpg",
+            "width": 2400,
+            "height": 1600
           },
           {
-            "file": "assets/atelier/garden-open-3200.avif",
+            "file": "assets/rooms/leaves-edited-20261222-3200.jpg",
             "width": 3200,
             "height": 2133
           }
@@ -4383,27 +4388,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/raju-window-seating-render-v2-160.webp",
+            "file": "assets/stories/window-edited-20261222-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/raju-window-seating-render-v2-540.webp",
+            "file": "assets/stories/window-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/raju-window-seating-render-v2-860.webp",
+            "file": "assets/stories/window-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/raju-window-seating-render-v2-1280.webp",
+            "file": "assets/stories/window-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/raju-window-seating-render-v2-1448.webp",
+            "file": "assets/stories/window-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -4521,32 +4526,32 @@
         "originalHeight": 730,
         "variants": [
           {
-            "file": "assets/stories/raju-dining-room-render-v2-160.webp",
+            "file": "assets/stories/round-edited-20261222-160.jpg",
             "width": 160,
             "height": 54
           },
           {
-            "file": "assets/stories/raju-dining-room-render-v2-540.webp",
+            "file": "assets/stories/round-edited-20261222-540.jpg",
             "width": 540,
             "height": 183
           },
           {
-            "file": "assets/stories/raju-dining-room-render-v2-860.webp",
+            "file": "assets/stories/round-edited-20261222-860.jpg",
             "width": 860,
             "height": 291
           },
           {
-            "file": "assets/stories/raju-dining-room-render-v2-1280.webp",
+            "file": "assets/stories/round-edited-20261222-1280.jpg",
             "width": 1280,
-            "height": 434
+            "height": 433
           },
           {
-            "file": "assets/stories/raju-dining-room-render-v2-1680.webp",
+            "file": "assets/stories/round-edited-20261222-1680.jpg",
             "width": 1680,
             "height": 569
           },
           {
-            "file": "assets/stories/raju-dining-room-render-v2-2154.webp",
+            "file": "assets/stories/round-edited-20261222-2154.jpg",
             "width": 2154,
             "height": 730
           }
@@ -4586,27 +4591,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/jabbar-3824-160.jpg",
+            "file": "assets/stories/jabbar-3824-edited-20261222-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/jabbar-3824-540.jpg",
+            "file": "assets/stories/jabbar-3824-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/jabbar-3824-860.jpg",
+            "file": "assets/stories/jabbar-3824-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/jabbar-3824-1280.jpg",
+            "file": "assets/stories/jabbar-3824-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/jabbar-3824-1448.jpg",
+            "file": "assets/stories/jabbar-3824-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -4630,27 +4635,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/jabbar-6304-160.jpg",
+            "file": "assets/stories/jabbar-6304-edited-20261222-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/jabbar-6304-540.jpg",
+            "file": "assets/stories/jabbar-6304-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/jabbar-6304-860.jpg",
+            "file": "assets/stories/jabbar-6304-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/jabbar-6304-1280.jpg",
+            "file": "assets/stories/jabbar-6304-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/jabbar-6304-1448.jpg",
+            "file": "assets/stories/jabbar-6304-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -4718,22 +4723,22 @@
         "originalHeight": 1448,
         "variants": [
           {
-            "file": "assets/stories/jabbar-6313-160.jpg",
+            "file": "assets/stories/jabbar-6313-edited-20261222-160.jpg",
             "width": 160,
             "height": 213
           },
           {
-            "file": "assets/stories/jabbar-6313-540.jpg",
+            "file": "assets/stories/jabbar-6313-edited-20261222-540.jpg",
             "width": 540,
             "height": 720
           },
           {
-            "file": "assets/stories/jabbar-6313-860.jpg",
+            "file": "assets/stories/jabbar-6313-edited-20261222-860.jpg",
             "width": 860,
-            "height": 1147
+            "height": 1146
           },
           {
-            "file": "assets/stories/jabbar-6313-1086.jpg",
+            "file": "assets/stories/jabbar-6313-edited-20261222-1086.jpg",
             "width": 1086,
             "height": 1448
           }
@@ -4757,27 +4762,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/jabbar-7999-160.jpg",
+            "file": "assets/stories/jabbar-7999-edited-20261222-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/jabbar-7999-540.jpg",
+            "file": "assets/stories/jabbar-7999-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/jabbar-7999-860.jpg",
+            "file": "assets/stories/jabbar-7999-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/jabbar-7999-1280.jpg",
+            "file": "assets/stories/jabbar-7999-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/jabbar-7999-1448.jpg",
+            "file": "assets/stories/jabbar-7999-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -4801,27 +4806,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/jabbar-8952-160.jpg",
+            "file": "assets/stories/jabbar-8952-edited-20261222-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/jabbar-8952-540.jpg",
+            "file": "assets/stories/jabbar-8952-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/jabbar-8952-860.jpg",
+            "file": "assets/stories/jabbar-8952-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/jabbar-8952-1280.jpg",
+            "file": "assets/stories/jabbar-8952-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/jabbar-8952-1448.jpg",
+            "file": "assets/stories/jabbar-8952-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -4845,27 +4850,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/jabbar-9044-160.jpg",
+            "file": "assets/stories/jabbar-9044-edited-20261222-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/jabbar-9044-540.jpg",
+            "file": "assets/stories/jabbar-9044-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/jabbar-9044-860.jpg",
+            "file": "assets/stories/jabbar-9044-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/jabbar-9044-1280.jpg",
+            "file": "assets/stories/jabbar-9044-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/jabbar-9044-1448.jpg",
+            "file": "assets/stories/jabbar-9044-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -4889,27 +4894,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/jabbar-9045-160.jpg",
+            "file": "assets/stories/jabbar-9045-edited-20261222-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/jabbar-9045-540.jpg",
+            "file": "assets/stories/jabbar-9045-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/jabbar-9045-860.jpg",
+            "file": "assets/stories/jabbar-9045-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/jabbar-9045-1280.jpg",
+            "file": "assets/stories/jabbar-9045-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/jabbar-9045-1448.jpg",
+            "file": "assets/stories/jabbar-9045-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -4933,27 +4938,27 @@
         "originalHeight": 1086,
         "variants": [
           {
-            "file": "assets/stories/jabbar-9131-finished-160.jpg",
+            "file": "assets/stories/jabbar-9131-edited-20261222-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/jabbar-9131-finished-540.jpg",
+            "file": "assets/stories/jabbar-9131-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/jabbar-9131-finished-860.jpg",
+            "file": "assets/stories/jabbar-9131-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/jabbar-9131-finished-1280.jpg",
+            "file": "assets/stories/jabbar-9131-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/jabbar-9131-finished-1448.jpg",
+            "file": "assets/stories/jabbar-9131-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -4977,27 +4982,27 @@
         "originalHeight": 945,
         "variants": [
           {
-            "file": "assets/stories/jabbar-9136-160.jpg",
+            "file": "assets/stories/jabbar-9136-edited-20261222-160.jpg",
             "width": 160,
             "height": 91
           },
           {
-            "file": "assets/stories/jabbar-9136-540.jpg",
+            "file": "assets/stories/jabbar-9136-edited-20261222-540.jpg",
             "width": 540,
             "height": 307
           },
           {
-            "file": "assets/stories/jabbar-9136-860.jpg",
+            "file": "assets/stories/jabbar-9136-edited-20261222-860.jpg",
             "width": 860,
-            "height": 489
+            "height": 488
           },
           {
-            "file": "assets/stories/jabbar-9136-1280.jpg",
+            "file": "assets/stories/jabbar-9136-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 727
           },
           {
-            "file": "assets/stories/jabbar-9136-1663.jpg",
+            "file": "assets/stories/jabbar-9136-edited-20261222-1663.jpg",
             "width": 1663,
             "height": 945
           }
@@ -5235,32 +5240,37 @@
           53
         ],
         "originalWidth": 6000,
-        "originalHeight": 4000,
+        "originalHeight": 4500,
         "variants": [
           {
-            "file": "assets/rooms/kitchen-160.webp",
+            "file": "assets/rooms/kitchen-edited-20261222-160.jpg",
             "width": 160,
-            "height": 107
+            "height": 120
           },
           {
-            "file": "assets/rooms/kitchen-540.webp",
-            "width": 540
+            "file": "assets/rooms/kitchen-edited-20261222-540.jpg",
+            "width": 540,
+            "height": 405
           },
           {
-            "file": "assets/rooms/kitchen-860.webp",
-            "width": 860
+            "file": "assets/rooms/kitchen-edited-20261222-860.jpg",
+            "width": 860,
+            "height": 645
           },
           {
-            "file": "assets/rooms/kitchen-1280.webp",
-            "width": 1280
+            "file": "assets/rooms/kitchen-edited-20261222-1280.jpg",
+            "width": 1280,
+            "height": 960
           },
           {
-            "file": "assets/rooms/kitchen-1680.webp",
-            "width": 1680
+            "file": "assets/rooms/kitchen-edited-20261222-1680.jpg",
+            "width": 1680,
+            "height": 1260
           },
           {
-            "file": "assets/rooms/kitchen-1800.webp",
-            "width": 1800
+            "file": "assets/rooms/kitchen-edited-20261222-1800.jpg",
+            "width": 1800,
+            "height": 1350
           }
         ],
         "chapter": "Kitchen"
@@ -5646,22 +5656,22 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-shell-540.webp",
+            "file": "assets/stories/ux-shell-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/ux-shell-860.webp",
+            "file": "assets/stories/ux-shell-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/ux-shell-1280.webp",
+            "file": "assets/stories/ux-shell-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/ux-shell-1448.webp",
+            "file": "assets/stories/ux-shell-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -5686,17 +5696,17 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-marking-540.webp",
+            "file": "assets/stories/ux-marking-edited-20261222-540.jpg",
             "width": 540,
             "height": 720
           },
           {
-            "file": "assets/stories/ux-marking-860.webp",
+            "file": "assets/stories/ux-marking-edited-20261222-860.jpg",
             "width": 860,
-            "height": 1147
+            "height": 1146
           },
           {
-            "file": "assets/stories/ux-marking-1086.webp",
+            "file": "assets/stories/ux-marking-edited-20261222-1086.jpg",
             "width": 1086,
             "height": 1448
           }
@@ -5761,22 +5771,22 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-cut-540.webp",
+            "file": "assets/stories/ux-cut-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/ux-cut-860.webp",
+            "file": "assets/stories/ux-cut-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/ux-cut-1280.webp",
+            "file": "assets/stories/ux-cut-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/ux-cut-1448.webp",
+            "file": "assets/stories/ux-cut-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -5801,17 +5811,17 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-branches-540.webp",
+            "file": "assets/stories/ux-branches-edited-20261222-540.jpg",
             "width": 540,
             "height": 720
           },
           {
-            "file": "assets/stories/ux-branches-860.webp",
+            "file": "assets/stories/ux-branches-edited-20261222-860.jpg",
             "width": 860,
-            "height": 1147
+            "height": 1146
           },
           {
-            "file": "assets/stories/ux-branches-1086.webp",
+            "file": "assets/stories/ux-branches-edited-20261222-1086.jpg",
             "width": 1086,
             "height": 1448
           }
@@ -5836,17 +5846,17 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-pour-540.webp",
+            "file": "assets/stories/ux-pour-edited-20261222-540.jpg",
             "width": 540,
             "height": 720
           },
           {
-            "file": "assets/stories/ux-pour-860.webp",
+            "file": "assets/stories/ux-pour-edited-20261222-860.jpg",
             "width": 860,
-            "height": 1147
+            "height": 1146
           },
           {
-            "file": "assets/stories/ux-pour-1086.webp",
+            "file": "assets/stories/ux-pour-edited-20261222-1086.jpg",
             "width": 1086,
             "height": 1448
           }
@@ -5871,17 +5881,17 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-open-v2-540.webp",
+            "file": "assets/stories/ux-open-edited-20261222-540.jpg",
             "width": 540,
             "height": 720
           },
           {
-            "file": "assets/stories/ux-open-v2-860.webp",
+            "file": "assets/stories/ux-open-edited-20261222-860.jpg",
             "width": 860,
-            "height": 1147
+            "height": 1146
           },
           {
-            "file": "assets/stories/ux-open-v2-1086.webp",
+            "file": "assets/stories/ux-open-edited-20261222-1086.jpg",
             "width": 1086,
             "height": 1448
           }
@@ -6056,22 +6066,22 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-grid-540.webp",
+            "file": "assets/stories/ux-grid-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/ux-grid-860.webp",
+            "file": "assets/stories/ux-grid-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/ux-grid-1280.webp",
+            "file": "assets/stories/ux-grid-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/ux-grid-1448.webp",
+            "file": "assets/stories/ux-grid-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -6136,17 +6146,17 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-tile-540.webp",
+            "file": "assets/stories/ux-tile-edited-20261222-540.jpg",
             "width": 540,
             "height": 720
           },
           {
-            "file": "assets/stories/ux-tile-860.webp",
+            "file": "assets/stories/ux-tile-edited-20261222-860.jpg",
             "width": 860,
-            "height": 1147
+            "height": 1146
           },
           {
-            "file": "assets/stories/ux-tile-1086.webp",
+            "file": "assets/stories/ux-tile-edited-20261222-1086.jpg",
             "width": 1086,
             "height": 1448
           }
@@ -6211,22 +6221,22 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-joinery-540.webp",
+            "file": "assets/stories/ux-joinery-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/ux-joinery-860.webp",
+            "file": "assets/stories/ux-joinery-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/ux-joinery-1280.webp",
+            "file": "assets/stories/ux-joinery-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/ux-joinery-1448.webp",
+            "file": "assets/stories/ux-joinery-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -6251,22 +6261,22 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-cookline-540.webp",
+            "file": "assets/stories/ux-cookline-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/ux-cookline-860.webp",
+            "file": "assets/stories/ux-cookline-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/ux-cookline-1280.webp",
+            "file": "assets/stories/ux-cookline-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/ux-cookline-1448.webp",
+            "file": "assets/stories/ux-cookline-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -6291,22 +6301,22 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-sign-540.webp",
+            "file": "assets/stories/ux-sign-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/ux-sign-860.webp",
+            "file": "assets/stories/ux-sign-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/ux-sign-1280.webp",
+            "file": "assets/stories/ux-sign-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/ux-sign-1448.webp",
+            "file": "assets/stories/ux-sign-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
@@ -6325,30 +6335,30 @@
           50,
           50
         ],
-        "originalWidth": 1448,
-        "originalHeight": 1086,
+        "originalWidth": 6000,
+        "originalHeight": 4800,
         "caption": "The white top steps down from the glass case to the till.",
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-counter-540.webp",
+            "file": "assets/stories/ux-counter-edited-20261222-540.jpg",
             "width": 540,
-            "height": 405
+            "height": 432
           },
           {
-            "file": "assets/stories/ux-counter-860.webp",
+            "file": "assets/stories/ux-counter-edited-20261222-860.jpg",
             "width": 860,
-            "height": 645
+            "height": 688
           },
           {
-            "file": "assets/stories/ux-counter-1280.webp",
+            "file": "assets/stories/ux-counter-edited-20261222-1280.jpg",
             "width": 1280,
-            "height": 960
+            "height": 1024
           },
           {
-            "file": "assets/stories/ux-counter-1448.webp",
+            "file": "assets/stories/ux-counter-edited-20261222-1448.jpg",
             "width": 1448,
-            "height": 1086
+            "height": 1158
           }
         ],
         "chapter": "Fit-out",
@@ -6365,30 +6375,30 @@
           50,
           50
         ],
-        "originalWidth": 1448,
-        "originalHeight": 1086,
+        "originalWidth": 6000,
+        "originalHeight": 4800,
         "caption": "Three tables sit between the window booths and the timber edge of the divider.",
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-seats-540.webp",
+            "file": "assets/stories/ux-seats-edited-20261222-540.jpg",
             "width": 540,
-            "height": 405
+            "height": 432
           },
           {
-            "file": "assets/stories/ux-seats-860.webp",
+            "file": "assets/stories/ux-seats-edited-20261222-860.jpg",
             "width": 860,
-            "height": 645
+            "height": 688
           },
           {
-            "file": "assets/stories/ux-seats-1280.webp",
+            "file": "assets/stories/ux-seats-edited-20261222-1280.jpg",
             "width": 1280,
-            "height": 960
+            "height": 1024
           },
           {
-            "file": "assets/stories/ux-seats-1448.webp",
+            "file": "assets/stories/ux-seats-edited-20261222-1448.jpg",
             "width": 1448,
-            "height": 1086
+            "height": 1158
           }
         ],
         "chapter": "Dining room",
@@ -6411,27 +6421,27 @@
         "state": "cleared",
         "variants": [
           {
-            "file": "assets/stories/ux-aisle-160.webp",
+            "file": "assets/stories/ux-aisle-edited-20261222-160.jpg",
             "width": 160,
             "height": 120
           },
           {
-            "file": "assets/stories/ux-aisle-540.webp",
+            "file": "assets/stories/ux-aisle-edited-20261222-540.jpg",
             "width": 540,
             "height": 405
           },
           {
-            "file": "assets/stories/ux-aisle-860.webp",
+            "file": "assets/stories/ux-aisle-edited-20261222-860.jpg",
             "width": 860,
             "height": 645
           },
           {
-            "file": "assets/stories/ux-aisle-1280.webp",
+            "file": "assets/stories/ux-aisle-edited-20261222-1280.jpg",
             "width": 1280,
             "height": 960
           },
           {
-            "file": "assets/stories/ux-aisle-1448.webp",
+            "file": "assets/stories/ux-aisle-edited-20261222-1448.jpg",
             "width": 1448,
             "height": 1086
           }
