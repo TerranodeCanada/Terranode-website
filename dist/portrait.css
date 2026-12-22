@@ -1,0 +1,34 @@
+/* Keep the original responsive photos, masks and floor shadows on the same canvas. */
+.home .people .frame {
+  --outline: url(assets/people/together-outline.webp);
+  --ground: url(assets/people/together-ground.webp);
+  --ratio: 3 / 2;
+}
+.login .team .frame {
+  --outline: url(assets/people/welcome-outline.webp);
+  --ground: url(assets/people/welcome-ground.webp);
+  --ratio: 2 / 3;
+  min-height: 51vw;
+}
+.home .people .frame, .login .team .frame { background: transparent; }
+:is(.home .people, .login .team) .frame::before,
+:is(.home .people, .login .team) .frame img.photo {
+  position: absolute;
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ratio);
+  object-fit: fill;
+}
+:is(.home .people, .login .team) .frame::before {
+  content: "";
+  background: var(--ground) center / 100% 100% no-repeat;
+}
+:is(.home .people, .login .team) .frame img.photo {
+  -webkit-mask: var(--outline) center / 100% 100% no-repeat;
+  mask: var(--outline) center / 100% 100% no-repeat;
+}
+@media(max-width:559px),(max-width:740px) and (min-height:844px) {
+  .login .team .frame { height: 116vw; }
+}
