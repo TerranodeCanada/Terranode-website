@@ -3,6 +3,7 @@
 @import './invoices.css';
 @import './actual.css';
 @import './settings.css';
+@import './client.css';
 @font-face{font-family:Desk;src:url('../dist/assets/type/display.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/sans.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/bold.woff2') format('woff2');font-weight:700;font-display:swap}
@@ -59,7 +60,7 @@ nav .section-title:first-child{margin-top:14px}
 #work{margin-left:var(--side)}
 #top{position:sticky;top:0;z-index:4;height:72px;display:flex;align-items:center;gap:12px;background:var(--paper);border-bottom:1px solid var(--line);padding:0 var(--edge)}
 #top>button,#top>.anchored{flex-shrink:0}
-.crumb,.trail,.switch,#saved,.details,.details span,.eyebrow,.phase,.actions,.split,.card-head,.progress,.break-total,.metric-name,.legend-line span,.task-name,.client-note{display:flex;align-items:center}
+.crumb,.trail,.switch,#saved,.details,.details span,.eyebrow,.phase,.actions,.split,.card-head,.progress,.break-total,.metric-name,.legend-line span,.task-name{display:flex;align-items:center}
 .crumb{gap:13px;min-width:0}
 .switch{font-weight:700;max-width:100%;gap:9px;height:42px}
 .switch span,.task-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -90,7 +91,7 @@ main{padding:var(--edge);max-width:1630px;margin:auto;display:grid;gap:var(--gap
 .glass:hover{background:var(--pine);color:white}
 
 
-.metrics,.dashboard,.columns{display:grid;gap:var(--gap)}
+.metrics,.dashboard{display:grid;gap:var(--gap)}
 .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 .card,.metric{border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:0 2px 4px #33291603}
 .metric{display:flex;flex-direction:column;padding:17px var(--pad);align-items:flex-start;gap:4px;text-align:left}
@@ -163,12 +164,6 @@ main:has(.estimate) .metric{padding-block:10px;gap:1px}
 main:has(.estimate) .metric strong{font-size:24px}
 main:has(.estimate) .totalbar{padding-block:9px}
 .actions{gap:10px}
-.client-note{gap:10px}
-.client-note .link{margin-left:auto}
-.client #work{margin-left:0}
-.client main{max-width:1200px}
-.columns{grid-template-columns:minmax(0,1.6fr) minmax(345px,1fr);align-items:start}
-.columns>div>.card+.card{margin-top:var(--gap)}
 .pad{padding:12px var(--pad) var(--pad)}
 
 
@@ -289,7 +284,6 @@ fieldset,legend{padding:0;border:0;min-width:0}
   .donut{max-width:172px}
   .legend{max-width:360px}
   #saved span,.trail{display:none}
-  .columns{grid-template-columns:minmax(0,1fr)}
   .metric{padding:15px}
   .metric strong{font-size:23px}
 }
@@ -354,8 +348,6 @@ fieldset,legend{padding:0;border:0;min-width:0}
   .donut{flex-basis:39%}
   .event,.legend-line{font-size:12px}
   .event{min-height:52px}
-  .client-note{font-size:12px;flex-wrap:wrap}
-  .client-note span{flex:1;min-width:130px}
   dialog header,dialog footer,.scroll{padding:14px}
   .btn{padding:0 11px}
   .actions{gap:7px}

@@ -8,27 +8,43 @@ import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(new URL('.',import.meta.url));
 const read = path => readFileSync(join(here,path),'utf8');
 const inline = ['.jpg','.svg','.woff2'];
-async function bundle(entry) {
-  const result = await build({entryPoints:[join(here,entry)],bundle:true,write:false,
+async function bundle(entry,options={}) {
+  const result = await build({entryPoints:[join(here,entry)],bundle:true,write:false,...options,
     loader:Object.fromEntries(inline.map(ext=>[ext,'dataurl']))});
   return result.outputFiles[0].text;
 }
+async function clientExample() {
+  // Run the local sample renderer here so a reader never receives the project
+  // generator, editable data or admin bundle. Only build from this fixed entry.
+  const code=await bundle('client-sample.mjs',{platform:'node',format:'esm'});
+  const {clientSample}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+  return clientSample();
+}
+const clientOnly=process.argv.includes('--client-view');
 async function page() {
-  const [css,js] = await Promise.all([bundle('project.css'),bundle('app.mjs')]);
+  const [css,content] = await Promise.all([bundle('project.css'),clientOnly?clientExample():bundle('app.mjs')]);
   const start=['estimate','quotes','schedule','sourcing','invoices','actual-costs','project-settings'].find(key=>process.argv.includes('--'+key))||'overview';
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <link rel="icon" href="data:,"><title>Terranode · Master Project Template</title>
+    <link rel="icon" href="data:,"><title>Terranode · ${clientOnly?'Client portal sample':'Master Project Template'}</title>
     <style>${css}</style></head>
     <body data-start="${start}"><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
-    <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
+    ${clientOnly?content:`<div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status"></div>
-    <script>${js.replaceAll('</script','<\\/script')}</script></body></html>`;
+    <script>${content.replaceAll('</script','<\\/script')}</script>`}</body></html>`;
 }
 
 // This review server is intentionally isolated from production and Drive.
 if (process.argv[2]==='--export') {
   writeFileSync(process.argv[3],await page());
+} else if(clientOnly){
+  const port=Number(process.env.PORT||4472);
+  const html=await page();
+  createServer((req,res)=>{
+    if(req.method!=='GET'||req.url!=='/')return res.writeHead(404).end();
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+    res.end(html);
+  }).listen(port,'127.0.0.1',()=>console.log('Terranode client sample at http://127.0.0.1:'+port));
 } else {
   const port = Number(process.env.PORT || 4471);
   const host = '127.0.0.1:'+port;

@@ -9,7 +9,8 @@ import { sourcing, mountOrders } from './sourcing.mjs';
 import { removeTask } from './orders.mjs';
 import { estimate, rows, updateAmounts, visibleLines, syncQuotePicker, categoryHeader } from './estimate.mjs';
 import { actualCosts, mountCosts } from './actual.mjs';
-import { clientView } from './documents.mjs';
+import { clientProject } from './client-data.mjs';
+import { clientView, scheduleList } from './documents.mjs';
 import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
 import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
@@ -23,7 +24,7 @@ const sections = [
 ];
 const dialog=$('dialog');
 const offline=location.protocol==='file:';
-let projects, p, revision=0, view='Overview', client=false, filter, undo, timer;
+let projects, p, revision=0, view='Overview', client=false, clientData, filter, undo, timer;
 let saving=false, dirty=false, conflict=false, error=false;
 let edit=null, draftInvoice, reviewedQuote, estimatePosition, settingsEditor;
 const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false}};
@@ -74,8 +75,9 @@ function selectProject(id,initialView='Overview') {
   undo=null;
   estimatePosition=null;
   $('#toast').classList.remove('show');
-  client=false;
   const saved=history.state;
+  client=location.hash==='#client-view'&&!offline;
+  if(client&&sections.some(([page])=>page===saved?.returnTo))initialView=saved.returnTo;
   go(initialView,saved?.project===p.id?saved.ref:'');
 }
 function go(name,ref='') {
@@ -89,7 +91,7 @@ function go(name,ref='') {
   if(restore)filter=restore.filter;
   if(name==='Quotes'||name==='Invoices')filter.ref=ref;
   if(name!=='Quotes')estimatePosition=null;
-  if(!offline&&!client)history.replaceState({project:p.id,ref},'','#'+pageKey(name));
+  if(!offline)history.replaceState({project:p.id,ref,returnTo:name},'',client?'#client-view':'#'+pageKey(name));
   render();
   if(restore)$('.grid-scroll')?.scrollTo(0,restore.scroll);
   window.scrollTo(0,restore?.y||0);
@@ -117,14 +119,13 @@ function nav() {
 
 function header() {
   return `<header id="top">
-    ${client?`<b>Client view</b>`:
-      ib('nav','Open navigation','Menu','','ib mobile')+ib('collapse','Expand sidebar','PanelLeftOpen','','ib expand')+
-      `<div class="crumb"><div class="anchored">${btn('projects',`<span>${e(p.name)}</span>`+icon('ChevronDown',15),'FolderKanban','switch','','aria-expanded="false"')}</div>
-        <span class="trail">${icon('ChevronRight',14)} ${view}</span></div>`}
+    ${ib('nav','Open navigation','Menu','','ib mobile')+ib('collapse','Expand sidebar','PanelLeftOpen','','ib expand')}
+    <div class="crumb"><div class="anchored">${btn('projects',`<span>${e(p.name)}</span>`+icon('ChevronDown',15),'FolderKanban','switch','','aria-expanded="false"')}</div>
+      <span class="trail">${icon('ChevronRight',14)} ${view}</span></div>
     <div class="spacer"></div>
     ${btn('saved','','','link','','id="saved"')}
-    ${btn('client',`<span>${client?'Back to project':'Client view'}</span>`,client?'ArrowLeft':'Eye','btn client-button','','aria-label="'+(client?'Exit client view':'Client view')+'"')}
-    ${client?'':`<div class="anchored">${btn('quick',`<span>Quick add</span>`+icon('ChevronDown',14),'Plus','btn primary quick','','aria-label="Quick add" aria-expanded="false"')}</div>`}
+    ${btn('client','<span>Client view</span>','Eye','btn client-button','','aria-label="Client view"')}
+    <div class="anchored">${btn('quick',`<span>Quick add</span>`+icon('ChevronDown',14),'Plus','btn primary quick','','aria-label="Quick add" aria-expanded="false"')}</div>
   </header>`;
 }
 
@@ -157,11 +158,17 @@ function render() {
   document.body.classList.remove('nav-open');
   const pages={'Overview':overview,'Estimate':estimate,'Quotes':quotes,'Schedule':schedule,
     'Sourcing':sourcing,'Invoices':invoices,'Actual costs':actualCosts,'Project settings':settingsPage};
-  const amounts=client?null:totals(p);
   document.title=`${client?'Client preview':view} · ${p.name} | Terranode`;
-  $('#app').innerHTML=(client?'':nav())+`<div id="work">${header()}<main>
-    ${client?clientView(p):pages[view](p,amounts,filter)}
-    </main></div>`;
+  if(client){
+    dialog.replaceChildren();
+    $('#toast').replaceChildren();
+    clientData=clientProject(p);
+    $('#app').innerHTML=clientView(clientData);
+    return status();
+  }
+  clientData=null;
+  const amounts=totals(p);
+  $('#app').innerHTML=nav()+`<div id="work">${header()}<main>${pages[view](p,amounts,filter)}</main></div>`;
   if($('.settings-page')){
     settingsEditor=mountSettings($('.settings-page'),p,projects,filter,{
       status,amounts,canUndo:undo?.settings,
@@ -528,8 +535,9 @@ function perform(b) {
   const {action,id}=b?.dataset||{};
   if(!['projects','quick'].includes(action))hidePop();
   if(!b)return;
-  const q=p?.quotes.find(x=>x.ref===id);
-  const bill=p?.invoices.find(x=>x.ref===id);
+  const source=clientData||p;
+  const q=source?.quotes.find(x=>x.ref===id);
+  const bill=source?.invoices.find(x=>x.ref===id);
   const print=ib('print','Print or save as PDF','Printer');
   switch(action) {
     case 'close':return dialog.close();
@@ -606,8 +614,14 @@ function perform(b) {
       go('Quotes',id);
       return notify('Revision saved to sample client view');
     }
-    case 'asClient':client=true;go(view,id);return openRevision(q);
-    case 'revision':return openRevision(q);
+    case 'clientSchedule':return show(panel('Full schedule',scheduleList(clientData),btn('close','Done'),true));
+    case 'asClient':{
+      client=true;go(view,id);
+      const copy=clientData.quotes.find(item=>item.ref===id);
+      if(copy)openRevision(copy);
+      return;
+    }
+    case 'revision':if(q)openRevision(q);return;
     case 'accept':case 'decline':return confirmAction(action==='accept'?'Accept quote?':'Decline quote?',id+' · '+money(q.total,true)+' including HST. This records a sample decision only.',action==='accept'?'accepted':'declined',id,'Confirm');
     case 'accepted':case 'declined':
       if(!client||q?.status!=='Pending')return;
@@ -652,7 +666,13 @@ const pageKey=name=>name.toLowerCase().replace(' ','-');
 const linkedPage=()=>sections.find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 window.addEventListener('hashchange',()=>{
   const target=linkedPage();
-  if(p&&!client&&!dialog.open&&target){
+  if(!p||dialog.open)return;
+  if(location.hash==='#client-view'&&!client){
+    if(settingsEditor?.pending)history.replaceState(history.state,'','#'+pageKey(view));
+    return leaveSettings(()=>{client=true;go(view,filter.ref)});
+  }
+  if(target){
+    client=false;
     if(settingsEditor?.pending){
       if(target===view)return;
       history.replaceState(history.state,'','#'+pageKey(view));

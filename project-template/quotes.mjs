@@ -4,8 +4,8 @@ import {proposal,shift} from './model.mjs';
 import {scope} from './estimate.mjs';
 import {signed} from './billing.mjs';
 
-const wide=matchMedia('(min-width: 880px) and (min-height: 620px)');
-wide.addEventListener('change',()=>{
+const wide=globalThis.matchMedia?.('(min-width: 880px) and (min-height: 620px)');
+wide?.addEventListener?.('change',()=>{
   for(const el of document.querySelectorAll('.quote-tools details'))el.open=wide.matches;
 });
 
@@ -89,7 +89,7 @@ function history(p,current,open) {
 export function quotes(p,t,filter) {
   const saved=p.quotes.find(q=>q.ref===filter.ref);
   const q=saved||proposal(p);
-  const open=wide.matches?'open':'';
+  const open=wide?.matches?'open':'';
   return `<div class="heading quote-heading">
     <h1 tabindex="-1">Quotes</h1>
     ${saved?btn('showVersion','Working draft','ArrowLeft','btn'):scope(p)}

@@ -3,6 +3,7 @@ import {adjustTask,daysBetween,duration,projectRange,rangeFor} from './calendar.
 import {materialOrder,materials,removeTask} from './orders.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,readAmount} from './billing.mjs';
 import {sample,invoiceSample} from './sample.mjs';
+import {clientProject,clientProgress} from './client-data.mjs';
 import assert from 'node:assert/strict';
 import { blankLine, blankProject, compareCosts, decideRevision, editActual, editItem, iso, moveLine, price, projectEdits, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
 
@@ -426,4 +427,72 @@ test('the invoice walkthrough is isolated from the initial editable project',()=
   assert.deepEqual(p.invoices.map(i=>i.status),['Part paid','Paid']);
   assert.equal(sample().quotes.length,0);
   assert.equal(sample().invoices.length,0);
+});
+
+test('client data includes saved copies without private project, trade, pricing or payment fields',()=>{
+  const p=invoiceSample();
+  const note='INTERNAL ONLY';
+  p.terms=note;
+  p.tasks[0].owner=note;
+  p.lines[0].receipt=note;
+  p.invoiceDrafts={Base:{label:note}};
+  p.quotes[0].groups[0].items[0].rates=[note];
+  p.quotes[0].savedBy=note;
+  p.invoices[0].payments[0].recordedBy=note;
+  p.quotes.push({status:'Draft',terms:note});
+  p.invoices.push({status:'Draft',label:note});
+  const c=clientProject(p);
+  assert.doesNotMatch(JSON.stringify(c),/INTERNAL ONLY|Northshore Supply|markup|activity|actualCost|supplier|recordedBy/);
+  assert.equal(c.quotes.length,1);
+  assert.equal(c.invoices.length,2);
+  assert.equal(c.quotes[0].terms,p.quotes[0].terms);
+  assert.equal(c.quotes[0].groups[0].items[0].amount,p.quotes[0].groups[0].items[0].amount);
+  assert.deepEqual(Object.keys(c.tasks[0]),['name','start','end','status']);
+  c.quotes[0].groups[0].items[0].name='Changed';
+  assert.notEqual(p.quotes[0].groups[0].items[0].name,'Changed');
+});
+
+test('clients see due invoices first, partial balances and paid totals without double counting',()=>{
+  const p=invoiceSample();
+  p.invoices.reverse();
+  const c=clientProject(p);
+  assert.deepEqual(c.invoices.map(i=>i.status),['Part paid','Paid']);
+  assert.deepEqual([c.due,c.paid],[1286000,3290500]);
+  assert.equal(c.due,billing(p).outstanding);
+  assert.equal(c.paid,billing(p).paid);
+  assert.equal(p.invoices[0].status,'Paid');
+  p.invoices.push({...p.invoices[1],ref:'new',due:shift(iso(),-1),payments:[],status:'Unpaid'});
+  assert.equal(clientProject(p).invoices[0].ref,'new');
+});
+
+test('only saved quotes are shown, with client decisions ahead of older revisions',()=>{
+  const p=sample();
+  assert.deepEqual(clientProject(p).quotes,[]);
+  p.lines[0].detail='Hide line';
+  p.lines[1].detail='Hide price';
+  saveRevision(p,proposal(p));
+  saveRevision(p,proposal(p));
+  p.quotes.reverse();
+  const c=clientProject(p);
+  assert.deepEqual(c.quotes.map(q=>q.status),['Pending','Superseded']);
+  assert.deepEqual(c.quotes[0].groups[0].items.map(i=>i.amount),[null]);
+  assert.equal(c.quotes[0].total,p.quotes[1].total);
+});
+
+test('client progress counts completed tasks and keeps active and upcoming dates in view',()=>{
+  const p=sample();
+  p.tasks.reverse();
+  const tasks=clientProject(p).tasks;
+  const plan=clientProgress(tasks);
+  assert.deepEqual([plan.done,plan.count,plan.percent],[3,6,50]);
+  assert.deepEqual(plan.focus,[tasks[3],tasks[4]]);
+  assert.equal(plan.start,tasks[0].start);
+  assert.equal(plan.finish,tasks[5].end);
+  assert.equal(clientProgress([]).percent,null);
+  assert.equal(clientProgress(tasks.slice(0,3)).percent,100);
+  const long=clientProgress([...Array(220).fill(tasks[0]),...tasks.slice(3)]);
+  assert.equal(long.percent,99);
+  assert.equal(long.shown.length,6);
+  assert.ok(long.shown.includes(tasks[3]));
+  assert.deepEqual(long.focus,[tasks[3],tasks[4]]);
 });
