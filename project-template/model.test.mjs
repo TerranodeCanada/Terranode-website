@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankLine, blankProject, price, proposal, quantityFromDimensions, totals } from './model.mjs';
+import { blankLine, blankProject, editItem, price, proposal, quantityFromDimensions, totals } from './model.mjs';
 
 test('single equipment line reproduces the workbook sample including HST',()=>{
   const p=blankProject();
@@ -57,4 +57,32 @@ test('zero is recorded, unreported lines are excluded from matched variance',()=
   assert.equal(recorded.length,2);
   assert.equal(actual,6000);
   assert.equal(variance,-19000);
+});
+
+test('inline display choices only remove revenue when the line is excluded',()=>{
+  const p=blankProject();
+  const line={...blankLine(),name:'Oak panels',qty:5,rates:[20,0,0,0,0]};
+  for(const [mode,count,amount] of [['Show price',1,11000],['Hide price',1,null],['Hide line',0],['Exclude',0]]){
+    p.lines=[editItem(line,'display',mode)];
+    const quote=proposal(p);
+    const items=quote.groups.flatMap(g=>g.items);
+    assert.equal(items.length,count);
+    assert.equal(items[0]?.amount,amount);
+    assert.equal(quote.sales,mode==='Exclude'?0:11000);
+    assert.equal(totals(p).cost,10000);
+  }
+});
+
+test('inline takeoff changes recalculate automatically unless a fixed price is set',()=>{
+  const p=blankProject();
+  const original={...blankLine(),dimensions:[2,3],qty:6,rates:[10,'','','','']};
+  const fixed=editItem(original,'fixed','195.75');
+  const resized=editItem(fixed,'qty','8');
+  const updated=editItem(resized,'rate1','6');
+  const priceNow=line=>proposal({...p,lines:[line]}).sales;
+  assert.deepEqual(updated.dimensions,[]);
+  assert.equal(priceNow(updated),19575);
+  assert.equal(priceNow(editItem(updated,'fixed','')),14080);
+  assert.equal(priceNow(original),6600);
+  assert.throws(()=>editItem(original,'rate0',''),/rate/);
 });

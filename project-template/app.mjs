@@ -2,9 +2,9 @@ import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, tag, title, card, empty, sortTasks } from './ui.mjs';
 import { sample } from './sample.mjs';
-import { quantityFromDimensions, iso, cents, percent, uid, blankProject, blankLine, totals, proposal, filled, price } from './model.mjs';
+import { quantityFromDimensions, iso, cents, percent, uid, blankProject, blankLine, totals, proposal, filled, price, editItem } from './model.mjs';
 import { overview, timeline } from './overview.mjs';
-import { estimate, rows, sourcing } from './estimate.mjs';
+import { estimate, rows, sourcing, updateAmounts, visibleLines, syncQuotePicker, categoryHeader } from './estimate.mjs';
 import { quotes, invoices, clientView, documentView, signed } from './documents.mjs';
 import { panel, lineForm, getLine, lineCalc, taskForm, settings, costForm, getRates, orderForm, invoiceForm } from './forms.mjs';
 
@@ -17,7 +17,7 @@ const offline=location.protocol==='file:';
 let projects, p, revision=0, view='Overview', client=false, filter, undo, timer;
 let saving=false, dirty=false, conflict=false, error=false;
 let edit=null, draftInvoice;
-const resetFilter=()=>{filter={rates:false,cat:'',bucket:'',search:'',closed:new Set(),fold:false,actual:view==='Actual costs'}};
+const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false,actual:view==='Actual costs'}};
 const saveStatus=()=>offline?'Session preview':conflict?'Reload changes':error?'Retry save':dirty||saving?'Saving…':'Saved locally';
 function status() {
   const el=$('#saved');
@@ -59,13 +59,13 @@ function notify(message,canUndo=false) {
   toast.classList.add('show');
   timer=setTimeout(()=>toast.classList.remove('show'),4500);
 }
-function selectProject(id) {
+function selectProject(id,initialView='Overview') {
   p=projects.find(x=>x.id===id)||projects[0];
   if(!offline)sessionStorage.setItem('tn-project',p.id);
   undo=null;
   $('#toast').classList.remove('show');
   client=false;
-  go('Overview');
+  go(initialView);
 }
 function go(name) {
   view=name;
@@ -199,15 +199,16 @@ dialog.addEventListener('submit',event=>{
       if(!next.rates.some(filled)&&!filled(next.fixed))return warn('Enter a rate or a fixed sell price.');
       const item={...(l||blankLine()),...next};
       try {price(item,p.markup)} catch {return warn('Amount too large. Check rates and quantity.')}
-      if(!l){
-        const rates=filter.rates;
-        resetFilter();
-        filter.rates=rates;
-      }
+      if(!l)resetFilter();
       updated((l?'Edited ':'Added ')+item.name,()=>{
         if(l)Object.assign(l,item);else p.lines.push(item);
         if(item.scope!=='Both')p.option=item.scope;
       },true);
+      if(!l&&view==='Estimate'){
+        const field=$(`[data-item="${item.id}"] [data-field=qty]`);
+        field?.scrollIntoView({block:'nearest'});
+        field?.focus({preventScroll:true});
+      }
       break;
     }
     case 'task':{
@@ -252,39 +253,67 @@ function refreshRows() {
   const grid=$('.grid-scroll');
   if(grid)grid.scrollTo(left,top);
 }
-function updateLine(el) {
-  const line=p.lines.find(l=>l.id===el.dataset.line);
+function editEstimate(el,commit) {
   const key=el.dataset.field;
-  if(!el.checkValidity()) {
-    el.value=key.startsWith('rate')?line.rates[key.slice(-1)]:line[key];
-    notify('Check the value. Quantities must be positive and waste must be between 0 and 100%.');
+  const markup=el.id==='markup';
+  const line=markup?null:p.lines.find(l=>l.id===el.dataset.line);
+  const value=el.value;
+  let next,t;
+  try {
+    if(!el.validity.valid)throw Error(el.validationMessage);
+    if(markup) t=totals({...p,markup:+value});
+    else {
+      next=editItem(line,key,value);
+      t=totals({...p,lines:p.lines.map(l=>l===line?next:l)});
+    }
+  } catch(err) {
+    updateAmounts(totals(p),filter,line?.id);
+    if(commit){
+      el.value=markup?p.markup:key.startsWith('rate')?line.rates[+key.slice(-1)]:line[key];
+      notify(err.message);
+    }
     return;
   }
-  const value=key==='quote'?el.checked:el.value;
-  const next=structuredClone(line);
-  if(key.startsWith('rate')){
-    next.rates[+key.slice(-1)]=value;
-    if(!next.rates.some(filled)&&!filled(next.fixed)){
-      el.value=line.rates[+key.slice(-1)];
-      return notify('Enter at least one rate, including zero, or a fixed price.');
+  if(commit){
+    if(markup)change('Updated estimate markup',()=>p.markup=+value,false);
+    else {
+      change('Updated '+line.name,()=>Object.assign(line,next),false);
+      if(key==='display')syncQuotePicker(el,line);
+      if(key.startsWith('rate')||key==='waste')el.defaultValue=value;
+      // Remove a non-matching row after the edit, without rebuilding the other inputs.
+      if(filter.bucket!==''&&!t.lines.find(l=>l.id===line.id).costs[filter.bucket]){
+        const row=el.closest('[data-item]');
+        const group=el.closest('.sheet').querySelector('[data-category="'+line.cat+'"]');
+        const count=visibleLines(t,filter).filter(l=>l.cat===line.cat).length;
+        row.remove();
+        if(!count)group.remove();
+        else group.outerHTML=categoryHeader(line.cat,t,filter);
+        if(!$('[data-item]')&&!$('[data-category]'))refreshRows();
+      }
     }
-  }else {
-    next[key]=value;
-    if(key==='qty')next.dimensions=[];
+    $('.undo').disabled=false;
   }
-  try{price(next,p.markup)}catch{el.value=key.startsWith('rate')?line.rates[+key.slice(-1)]:line[key];notify('Check line amount.');return}
-  change('Updated '+line.name,()=>Object.assign(line,next),false);
-  // Keep the active field and its siblings in place for tab-through editing.
-  const temp=document.createElement('div');
-  temp.innerHTML=estimate(p,totals(p),filter);
-  for(const selector of ['.metrics','.totalbar']) $(selector).innerHTML=$(selector,temp).innerHTML;
-  for(const selector of ['.grid-row > span', '.grid-row > b','.grid-row > .numeric','.group-row > b']) {
-    const cells=document.querySelectorAll(selector);
-    temp.querySelectorAll(selector).forEach((n,i)=>{if(cells[i]) cells[i].textContent=n.textContent});
-  }
+  updateAmounts(t,filter,line?.id);
 }
+
+function groupDisplay(el) {
+  const ids=new Set(visibleLines(totals(p),filter).filter(l=>l.cat===+el.dataset.group).map(l=>l.id));
+  change('Updated client display for '+ids.size+' items',()=>{
+    for(const line of p.lines){
+      if(!ids.has(line.id))continue;
+      Object.assign(line,editItem(line,'display',el.value));
+      const picker=$(`[data-line="${line.id}"][data-field=display]`);
+      if(picker)syncQuotePicker(picker,line);
+    }
+  },false);
+  el.value='';
+  $('.undo').disabled=false;
+  updateAmounts(totals(p),filter);
+}
+
 document.addEventListener('change',({target:el})=>{
-  if(el.dataset.line)return updateLine(el);
+  if(el.dataset.line||el.id==='markup')return editEstimate(el,true);
+  if(el.dataset.group!=null)return groupDisplay(el);
   if(el.id==='scope'){
     resetFilter();
     change('Switched to '+el.value+' scope',()=>p.option=el.value);
@@ -296,6 +325,10 @@ document.addEventListener('change',({target:el})=>{
 });
 document.addEventListener('input',({target:el})=>{
   if(el.id==='search'){filter.search=el.value;refreshRows()}
+  if(el.type==='number'&&(el.dataset.line||el.id==='markup'))editEstimate(el,false);
+});
+document.addEventListener('focusin',({target})=>{
+  if(target.matches('.work-row input[type=number], #markup'))target.select();
 });
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'){
@@ -303,10 +336,11 @@ document.addEventListener('keydown',ev=>{
     hidePop();
     document.body.classList.remove('nav-open');
   }
+  if(ev.key==='Enter'&&ev.target.id==='markup'){ev.preventDefault();ev.target.blur()}
   if(ev.key==='Enter'&&ev.target.matches('input[type=number][data-field]')){
     ev.preventDefault();
     const inputs=[...document.querySelectorAll('[data-field="'+ev.target.dataset.field+'"]')];
-    const next=inputs[inputs.indexOf(ev.target)+1];
+    const next=inputs[inputs.indexOf(ev.target)+(ev.shiftKey?-1:1)];
     if(next){next.focus();next.select()}else ev.target.blur();
   }
 });
@@ -332,12 +366,20 @@ document.addEventListener('click',ev=>{
     case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+btn('new','New project','FolderPlus','menu-item'));
     case 'toggle':filter.closed.has(+id)?filter.closed.delete(+id):filter.closed.add(+id);refreshRows();return $('.group[data-id="'+id+'"]')?.focus();
     case 'clear':resetFilter();return render();
-    case 'fold':filter.fold=!filter.fold;filter.closed=new Set(filter.fold?p.lines.map(l=>l.cat):[]);return render();
-    case 'rates':filter.rates=!!+id;filter.bucket='';return render();
+    case 'fold':
+      filter.fold=!filter.fold;
+      filter.closed=new Set(filter.fold?p.lines.map(l=>l.cat):[]);
+      b.innerHTML=icon(filter.fold?'Plus':'Minus')+(filter.fold?'Expand all':'Collapse all');
+      return refreshRows();
     case 'bucket':go('Estimate');filter.bucket=id;return render();
     case 'line':case 'task':case 'order':case 'cost':case 'settings':case 'new':case 'invoice':return openForm(action,id);
     case 'undo':
-      if(undo){Object.assign(p,undo);undo=null;dirty=true;save();render();notify('Undone')}
+      if(undo){
+        const top=$('.grid-scroll')?.scrollTop||0;
+        Object.assign(p,undo);undo=null;dirty=true;save();render();
+        $('.grid-scroll')?.scrollTo(0,top);
+        notify('Undone');
+      }
       return;
     case 'delete':return confirmAction('Remove '+(edit.action==='task'?'task':'item')+'?',edit.action==='task'?'This will update the project schedule.':'Linked cost and sourcing entries will also be removed. Saved documents stay unchanged.','remove',edit.id,'Remove');
     case 'remove':{
@@ -351,7 +393,7 @@ document.addEventListener('click',ev=>{
       const footer=signed(p)?'Contract already accepted':btn('saveQuote','Save for client review','Save','btn primary');
       return show(panel('Quote preview',documentView(draft,true),print+btn('editEstimate','Edit estimate')+footer,true));
     }
-    case 'editEstimate':dialog.close();return go('Estimate');
+    case 'editEstimate':dialog.close();if(view!=='Estimate')go('Estimate');return;
     case 'saveQuote':{
       const snapshot=proposal(p);
       updated('Saved '+snapshot.ref,()=>{
@@ -393,7 +435,8 @@ async function start(){
     const data=offline?{}:await (await fetch('/draft')).json();
     revision=data.revision||0;
     projects=data.projects||[sample()];
-    selectProject(offline?null:sessionStorage.getItem('tn-project'));
+    const startEstimate=location.hash==='#estimate'||document.body.dataset.start==='estimate';
+    selectProject(offline?null:sessionStorage.getItem('tn-project'),startEstimate?'Estimate':'Overview');
     if(!offline&&!data.projects){dirty=true;save()}
   }catch(error){
     console.error(error);

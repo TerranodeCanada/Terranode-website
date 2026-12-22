@@ -19,7 +19,7 @@ async function page() {
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="icon" href="data:,"><title>Terranode · Master Project Template</title>
     <style>${css}</style></head>
-    <body><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
+    <body data-start="${process.argv.includes('--estimate')?'estimate':'overview'}"><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
     <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status"></div>
     <script>${js.replaceAll('</script','<\\/script')}</script></body></html>`;

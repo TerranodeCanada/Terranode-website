@@ -91,3 +91,17 @@ export function blankLine(cat=0) {
     waste:0,pack:'',fixed:'',scope:'Both',quote:true,detail:'Show price',actual:['','','','',''],
     receipt:'',supplier:'',order:'To order',reference:'',need:''};
 }
+
+// The estimate and the item editor share the same inclusion and display flags.
+export function editItem(line,key,value) {
+  if(key==='display')return {...line,quote:value!=='Exclude',detail:value==='Exclude'?line.detail:value};
+  if(key.startsWith('rate')){
+    const rates=line.rates.slice();
+    rates[+key.slice(-1)]=value;
+    if(!rates.some(filled)&&!filled(line.fixed))throw Error('Enter a rate, including zero, or a fixed price.');
+    return {...line,rates};
+  }
+  if(key==='fixed'&&!filled(value)&&!line.rates.some(filled))throw Error('Enter a rate before removing the fixed price.');
+  if(key==='qty')return {...line,qty:value,dimensions:[]};
+  return {...line,[key]:value};
+}
