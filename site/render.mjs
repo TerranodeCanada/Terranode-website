@@ -16,14 +16,15 @@ import { pickeringStory } from './pickering.mjs';
 import { royalStory, royalHeroSizes } from './royal-rouge.mjs';
 import { forPhotos } from './restaurant-stories.mjs';
 import { restaurantExperience, restaurantHeroSizes } from './restaurant-experience.mjs';
-import { jayStory } from './jay-windsor.mjs';
+import { jayExperience } from './jay-bhavani.mjs';
+import { cityFor, jvHeroSizes, stories as jayRooms } from './jv-stories.mjs';
+import { subwayEdition, subwayHeroSizes, subwayStory } from './subway.mjs';
 import { chicknvilleStory } from './chicknville.mjs';
 import { londonStory } from './london.mjs';
 import { atithiHero, atithiHeroSizes, atithiStory } from './atithi.mjs';
 import { spiceEdition, spiceHeroSizes, spiceStory } from './spice-bar.mjs';
 import { rajuEdition, rajuHeroSizes, rajuStory } from './raju-omlet.mjs';
-import { jayEtobicokeEdition, jayEtobicokeHeroSizes, jayEtobicokeStory } from './jay-etobicoke.mjs';
-import { bramptonStory } from './brampton.mjs';
+import { jayEtobicokeEdition } from './jay-etobicoke.mjs';
 import { bostonEdition, bostonStory, bostonHeroSizes } from './boston.mjs';
 import { hamiltonStory } from './jay-hamilton.mjs';
 import { uxbridgeStory } from './uxbridge.mjs';
@@ -47,6 +48,7 @@ function readPublicEdition() {
   if (!projects.some(p => p.slug === 'turnstone-node')) projects.push(stories.find(p => p.slug === 'turnstone-node'));
   return projects.map(project => {
     if (project.slug === 'residential-addition-and-basement' && !project.storyLayout) return bluegrassEdition(project);
+    if (project.slug === 'subway' && !project.storyLayout) return subwayEdition(project);
     if (project.slug === 'ande-ka-funda-mississauga' && !project.storyLayout) return andeEdition(project);
     if (project.slug === 'boston-pizza-warden' && !project.storyLayout) return bostonEdition(project);
     if (project.slug === 'jabbarbhai-biriyani' && !project.storyLayout) return jabbarEdition(project);
@@ -230,6 +232,7 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
     project.storyLayout === 'royalRouge' ? featureMedia(views,'2 studies in 3D') :
     ['chicknville','jayWindsor','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
     project.storyLayout === 'markham' ? count + ' views · Film · 2 studies in 3D' :
+    project.storyLayout === 'subway' ? count + ' photos · Scroll film · 3D studies' :
     project.storyLayout === 'atithi' ? count + ' photos · Lightbox study' :
     project.storyLayout === 'bluegrass' ? count + ' views · 2 films · 3D study' :
     project.storyLayout === 'ande' ? count + ' photos · Film · 3D study' :
@@ -322,18 +325,24 @@ function workReel(projects) {
 
 // Archive covers stay on the cards. The order of the photographs drives both
 // the printed page and the keyboard / swipe sequence in the full-screen viewer.
-function chapterGallery(project, services) {
+function chapterGallery(project, services, projects) {
   const photos = photoList(project);
   if (project.storyLayout === 'boston') return bostonStory(project, photos, { image, escape });
   const scope = projectScope(project, services);
   if (project.storyLayout === 'houseWalk') return houseWalk(project, photos, {image, escape}) + scope;
   if (project.storyLayout === 'bluegrass') return bluegrassStory(project, photos, { image, escape }) + scope;
   if (project.storyLayout === 'ande') return andeStory(project, photos, { image, escape }) + scope;
-  if (project.storyLayout === 'brampton') return bramptonStory(project, photos, { image, escape, glyph }) + scope;
+  if (project.storyLayout === 'subway') return subwayStory(project, photos, { image, escape }) + scope;
+  if (cityFor[project.storyLayout]) {
+    const rooms = Object.fromEntries(projects.filter(p=>cityFor[p.storyLayout]).map(p=>{
+      const id = cityFor[p.storyLayout];
+      return [id, { href: projectUrl(p), opening: photoList(p)[jayRooms[id].start] }];
+    }));
+    return jayExperience(project, photos, { image, escape, glyph, scope, rooms });
+  }
   if (project.storyLayout === 'jayHamilton') return hamiltonStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'uxbridge') return uxbridgeStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'jabbar') return jabbarStory(project, photos, { image, escape, glyph }) + scope;
-  if (project.storyLayout === 'jayEtobicoke') return jayEtobicokeStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'rajuEtobicoke') return rajuStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'spiceBar') return spiceStory(project, photos, { image, escape, glyph }) + scope;
   if (project.storyLayout === 'atithi') return atithiStory(project, photos, { image, escape, glyph }) + scope;
@@ -343,9 +352,6 @@ function chapterGallery(project, services) {
   }
   if (project.storyLayout === 'royalRouge') {
     return royalStory(project, photos, { image, escape, glyph }) + scope;
-  }
-  if (project.storyLayout === 'jayWindsor') {
-    return jayStory(project, photos, { image, escape, glyph }) + scope;
   }
   if (project.storyLayout === 'chicknville') {
     return chicknvilleStory(project, photos, { image, escape, glyph }) + scope;
@@ -412,9 +418,9 @@ function comparison(project) {
   <div class="light-study"><div class="pair">${views.join('')}</div></div></section>`;
 }
 
-function gallery(project, services = []) {
+function gallery(project, services = [], projects = []) {
   const ordered = photoList(project);
-  if (ordered.length && ordered.every(p=>p.chapter)) return chapterGallery(project, services);
+  if (ordered.length && ordered.every(p=>p.chapter)) return chapterGallery(project, services, projects);
   const currentCover = cover(project);
   const photos = photoList(project).filter(photo => photo !== currentCover);
   const figure = (photo, priority = false) => {
@@ -468,7 +474,7 @@ function projectMetadata(html, project, templateSlug) {
     const story = ordered.length && ordered.every(p=>p.chapter);
     const sizes = project.storyLayout === 'windsor' ? '(max-width:700px) 100vw, 28vw'
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
-    const poster = { uxbridge: 'ux-room', jayHamilton: 'jh-room', brampton: 'br-room' }[project.storyLayout];
+    const poster = { uxbridge: 'ux-room', jayHamilton: 'jh-room' }[project.storyLayout];
     const restaurant = forPhotos(project, ordered);
     if (restaurant) html = preload(html,ordered[restaurant.start],restaurantHeroSizes);
     else if (poster) {
@@ -477,14 +483,15 @@ function projectMetadata(html, project, templateSlug) {
     } else if (project.storyLayout === 'bluegrass') html = preload(html,cover(project),bluegrassHeroSizes);
     else if (project.storyLayout === 'ande') html = preload(html,cover(project),andeHeroSizes);
     else if (project.storyLayout === 'jabbar') html = preload(html, ordered[0], jabbarHeroSizes);
-    else if (project.storyLayout === 'jayEtobicoke') html = preload(html, ordered[0], jayEtobicokeHeroSizes);
+    else if (cityFor[project.storyLayout]) html = preload(html, ordered[jayRooms[cityFor[project.storyLayout]].start], jvHeroSizes);
+    else if (project.storyLayout === 'subway') html = preload(html,cover(project),subwayHeroSizes);
     else if (project.storyLayout === 'atithi') html = preload(html, ordered.find(item => item.id === atithiHero), atithiHeroSizes);
     else if (project.storyLayout === 'boston') html = preload(html, ordered[0], bostonHeroSizes);
     else if (project.storyLayout === 'spiceBar') html = preload(html, ordered[0], spiceHeroSizes);
     else if (project.storyLayout === 'rajuEtobicoke') html = preload(html, ordered[0], rajuHeroSizes);
     else if (project.storyLayout === 'houseWalk') html = preload(html,ordered[0],'max(100vw,140svh)');
     else if (project.storyLayout === 'royalRouge') html = preload(html,ordered[0],royalHeroSizes);
-    else if (['jayWindsor','pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
+    else if (['pickering','jimmy'].includes(project.storyLayout)) html = preload(html,ordered[0],'90vw');
     else if (project.storyLayout === 'chicknville') html = preload(html,ordered[2],'(max-width:700px) 100vw, 60vw');
     else if (project.storyLayout === 'markham') {
       html = preload(html,ordered[0],'max(100vw,134svh)');
@@ -652,7 +659,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     const ordered = photoList(project);
     const feature = forPhotos(project,ordered);
     const work = services.get(project.slug) || [];
-    let body = gallery(project,work);
+    let body = gallery(project,work,projects);
     if (feature) {
       const rooms = {};
       for (const p of projects) {
@@ -674,6 +681,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       .replace(/<!-- ande-assets -->[\s\S]*?<!-- \/ande-assets -->/g, '')
       .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '')
       .replace(/<!-- jimmy-assets -->[\s\S]*?<!-- \/jimmy-assets -->/g, '')
+      .replace(/<!-- subway-assets -->[\s\S]*?<!-- \/subway-assets -->/g, '')
       .replace(/<!-- walk-assets -->[\s\S]*?<!-- \/walk-assets -->/g, '')
       .replace(/<!-- pickering-assets -->[\s\S]*?<!-- \/pickering-assets -->/g, '')
       .replace(/<!-- royal-assets -->[\s\S]*?<!-- \/royal-assets -->/g, '')
@@ -701,13 +709,14 @@ export function renderCatalog(projects, dir = siteRoot) {
     if (project.storyLayout === 'boston') {
       html = html.replace('</head>', '<!-- boston-assets --><link rel="stylesheet" href="boston.css?v=2"><script type="module" src="boston.js?v=2"></script><!-- /boston-assets --></head>');
     }
-    if (feature) {
+    if (feature || cityFor[project.storyLayout]) {
       // Supply the opt-in before the first paint, even on a cold visit.
       html = html.replace('<title>', '<style data-jv-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><title>');
-      html = html.replace('</head>', '<!-- jv-assets --><link rel="stylesheet" href="restaurant-story.css?v=1"><script type="module" src="restaurant-story.js?v=1"></script><!-- /jv-assets --></head>');
+      const entry = feature ? 'restaurant-story' : 'jv';
+      html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=1"><script type="module" src="${entry}.js?v=1"></script><!-- /jv-assets --></head>`);
     }
     if (project.storyLayout === 'brampton') {
-      html = html.replace('</head>', '<!-- brampton-assets --><link rel="stylesheet" href="brampton.css?v=3"><script type="module" src="brampton.js?v=1"></script><!-- /brampton-assets --></head>');
+      html = html.replace('</head>', '<!-- brampton-assets --><link rel="stylesheet" href="brampton.css?v=5"><script type="module" src="brampton.js?v=5"></script><!-- /brampton-assets --></head>');
     }
     if (project.storyLayout === 'jayHamilton') {
       html = html.replace('</head>', '<!-- hamilton-assets --><link rel="stylesheet" href="jay-hamilton.css?v=1"><script type="module" src="jay-hamilton.js?v=1"></script><!-- /hamilton-assets --></head>');
@@ -719,7 +728,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       html = html.replace('</head>', '<!-- jabbar-assets --><link rel="stylesheet" href="jabbar.css?v=1"><script type="module" src="jabbar.js?v=2"></script><!-- /jabbar-assets --></head>');
     }
     if (project.storyLayout === 'jayEtobicoke') {
-      html = html.replace('</head>', '<!-- jay-eto-assets --><link rel="stylesheet" href="jay-etobicoke.css?v=1"><script type="module" src="jay-etobicoke.js?v=1"></script><!-- /jay-eto-assets --></head>');
+      html = html.replace('</head>', '<!-- jay-eto-assets --><link rel="stylesheet" href="jay-etobicoke.css?v=5"><script type="module" src="jay-etobicoke.js?v=5"></script><!-- /jay-eto-assets --></head>');
     }
     if (project.storyLayout === 'rajuEtobicoke') {
       html = html.replace('</head>', '<!-- raju-assets --><link rel="stylesheet" href="raju-omlet.css?v=3"><script type="module" src="raju-omlet.js?v=6"></script><!-- /raju-assets --></head>');
@@ -733,6 +742,9 @@ export function renderCatalog(projects, dir = siteRoot) {
       html = html.replace('</head>', assets + '</head>');
     }
     if (project.storyLayout === 'jimmy') html = html.replace('</head>', '<!-- jimmy-assets --><link rel="stylesheet" href="jimmy.css?v=1"><script defer src="jimmy.js?v=1"></script><!-- /jimmy-assets --></head>');
+    if (project.storyLayout === 'subway') {
+      html = html.replace('</head>', '<!-- subway-assets --><link rel="stylesheet" href="subway.css?v=1"><script type="module" src="subway.js?v=1"></script><!-- /subway-assets --></head>');
+    }
     if (project.storyLayout === 'houseWalk') {
       html = html.replace('</head>', '<!-- walk-assets --><link rel="stylesheet" href="house-walk.css?v=1"><script type="module" src="house-walk.js?v=1"></script><!-- /walk-assets --></head>');
     }
@@ -746,7 +758,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     }
     if (project.storyLayout === 'jayWindsor') {
       if (project.slug !== 'jay-windsor') throw new Error('The ceiling study belongs to Jay Bhavani Windsor.');
-      html = html.replace('</head>', '<!-- jay-assets --><link rel="stylesheet" href="jay-windsor.css?v=1"><script defer src="jay-windsor.js?v=1"></script><!-- /jay-assets --></head>');
+      html = html.replace('</head>', '<!-- jay-assets --><link rel="stylesheet" href="jay-windsor.css?v=5"><script defer src="jay-windsor.js?v=5"></script><!-- /jay-assets --></head>');
     }
     if (project.storyLayout === 'chicknville') {
       if (project.slug !== 'chicknville-windsor') throw new Error('Check the restaurant address');

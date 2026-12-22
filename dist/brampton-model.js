@@ -1,3 +1,4 @@
+import {plate,resize,enclosure} from './restaurant-optics.js';
 import * as T from './assets/vendor/three-170.js';
 import { planting, strips, finCount, lengths } from './brampton-plan.js';
 
@@ -14,7 +15,7 @@ const white = 0xfff7e5;
 const dark = 0x24262a;
 const clamp = (x,a=0,b=1) => Math.max(a,Math.min(x,b));
 export async function makeRoom(canvas){
-  const renderer = new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+  const renderer = new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
   renderer.setClearColor(0,0);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -234,8 +235,11 @@ export async function makeRoom(canvas){
   for(let i=0;i<7;i++)box(fit,0x747b7a,1.275,1.04+i*.118,-3.98,1.02,.006,.009,false);
   for(let i=0;i<3;i++)box(fit,0xe1e5dc,1.275,1.14+i*.236,-3.968,.005,.226,.011,false);
   const pitch=4.3/finCount;
+  const comb=[];
   for(let i=0;i<finCount;i++){
-    box(beams,i%3?wood:end,-2.15+pitch*(i+.5),2.69,-2.434,.054,.268,2.531);
+    const fin=group(beams);
+    comb.push(fin);
+    box(fin,i%3?wood:end,-2.15+pitch*(i+.5),2.69,-2.434,.054,.268,2.531);
   }
   strips.forEach((slot,i)=>{
     const x=slot*pitch-2.15, len=lengths[i]*2.515;
@@ -330,12 +334,15 @@ export async function makeRoom(canvas){
     if(!((j===1&&i===0)||(j===1&&i===3)||(j===0&&i===7)))
       box(boxes,planting[j][i]?wood:end,x,2.655,z,.541,.046,.56,false);
   }
+  const pockets=[];
   planting.forEach((row,j)=>row.forEach((filled,i)=>{
     const x=(i-3.5)*.59175, z=.333+j*.606;
     if(!filled)return;
-    box(garden,0x385318,x,2.59,z,.534,.134,.55);
-    face(garden,fernFace,x,2.518,z,.534,.55,Math.PI/2);
-    leaves(garden,x,2.515,z,.52,.541,true);
+    const pocket=group(garden);
+    pockets.push({pocket,i,j});
+    box(pocket,0x385318,x,2.59,z,.534,.134,.55);
+    face(pocket,fernFace,x,2.518,z,.534,.55,Math.PI/2);
+    leaves(pocket,x,2.515,z,.52,.541,true);
   }));
   function slats(p,x,y){
     box(p,0x402c22,x,y,0,1.62,1.28,.045);
@@ -412,33 +419,17 @@ export async function makeRoom(canvas){
     const ink=new T.LineSegments(g,lineInk);
     root.add(ink);drawings.push(ink);
   }
-  let previous='',cw=0,ch=0,pixelRatio=0;
-  function draw(v,ratio=1){
-    const w=canvas.clientWidth,h=canvas.clientHeight;
-    if(!w||!h)return;
-    ratio=Math.min(ratio,2600/Math.max(w,h));
-    if(w!==cw||h!==ch||ratio!==pixelRatio){
-      renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);cw=w;ch=h;pixelRatio=ratio;
-    }
-    const {x,y,z,yaw,pitch,range,span,height,zoom=1,phase=3,spread=1,lit=1,detail=false,ink=0}=v;
-    const frameWidth=Math.min(w,h*(v.aspect||w/h));
-    camera.aspect=frameWidth/h;
-    renderer.setViewport((w-frameWidth)*.5,0,frameWidth,h);
-    camera.fov=360/Math.PI*Math.atan(Math.max(height,span/camera.aspect)/(2*range*zoom));
-    camera.updateProjectionMatrix();
-    camera.position.set(x+Math.sin(yaw)*Math.cos(pitch)*range,y+Math.sin(pitch)*range,z+Math.cos(yaw)*Math.cos(pitch)*range);
-    camera.lookAt(x,y,z);
+  const support=new T.Mesh(new T.PlaneGeometry(48,48),new T.ShadowMaterial({opacity:.19,color:0x37231b}));
+  support.rotation.x=-Math.PI/2;support.position.y=-.252;support.receiveShadow=true;scene.add(support);
+  let previous='';
+  function draw(v){
+    if(!resize(canvas,renderer))return;
+    const {yaw,pitch,range,phase=3,spread=1,lit=1,detail=false,ink=0,extract=0,lightTest=false}=v;
+    const frameWidth=canvas.clientWidth,h=canvas.clientHeight;
+    const point=plate(canvas,camera,v);
+    support.visible=!detail;
     cut.visible=!detail;exploded.visible=detail;
-    const service=range<7&&yaw>-.68;
     const upward=range<3.1&&yaw<-2.23;
-    soffit.visible=pitch<.08;
-    finsTop.visible=!soffit.visible;
-    kitchen.visible=service;
-    roof.visible=upward||range<7;
-    shopfront.visible=upward||(range<7&&yaw<=-.68);
-    built.visible=!service&&phase>1;
-    rough.visible=service||(phase>.08&&phase<=1);
-    trellis.visible=boxes.visible=!service;
     built.position.y=.22*(1-clamp(phase-1))**2;
     slab.material=phase<.4?concrete:floor;
     frameTest.visible=phase<2.3;
@@ -448,7 +439,15 @@ export async function makeRoom(canvas){
     beams.visible=phase>.055;beams.position.y=.68*(1-clamp(phase))**2;
     panels.visible=phase>1.07;panels.position.x=.41*(1-progress);
     bench.visible=phase>2.03;bench.position.y=.29*(1-clamp(phase-2))**2;
-    plantingBed.visible=!service&&phase>2.03;plantingBed.position.x=.39*(1-clamp(phase-2));
+    plantingBed.position.x=.39*(1-clamp(phase-2));
+    // Lift the timber grid separately from each planted pocket.
+    trellis.position.y=extract*.68;
+    boxes.position.y=extract*.82;
+    for(const {pocket,i,j} of pockets){
+      pocket.position.y=extract*(1.28+.09*j+.23*(7-i)/7);
+      pocket.position.z=extract*.143;
+    }
+    comb.forEach((fin,i)=>fin.position.y=extract*(.15+.61*(.5+.5*Math.cos(i*.258))));
     const on=lit*(detail?1:clamp((phase-1)*1.7));
     light.emissiveIntensity=on*2.2;light.color.set(0x817e70).lerp(new T.Color(white),on);
     fascia.emissiveIntensity=on*.63;
@@ -459,19 +458,33 @@ export async function makeRoom(canvas){
     lineInk.opacity=.78;
     drawings.forEach(o=>o.visible=ink>=.996);
     solids.forEach(o=>o.visible=ink<.996);
-    const key=[detail,spread,phase,ink<.996,kitchen.visible,soffit.visible,shopfront.visible,roof.visible].join('/');
-    if(previous!==key){renderer.shadowMap.needsUpdate=true;previous=key}
-    renderer.render(scene,camera);
+    enclosure(renderer,v,closed=>{
+      const service=v.inspection?lightTest:closed&&v.t>.5;
+      soffit.visible=v.inspection?pitch<.08:closed;
+      finsTop.visible=!soffit.visible;
+      kitchen.visible=service;
+      roof.visible=v.inspection?upward||range<7&&pitch<.094:closed;
+      shopfront.visible=v.inspection?upward||range<7&&yaw<=-.68:closed&&!service;
+      built.visible=!service&&phase>1;
+      rough.visible=service||(phase>.08&&phase<=1);
+      trellis.visible=boxes.visible=!service;
+      plantingBed.visible=!service&&phase>2.03;
+      const key=[detail,extract,spread,phase,ink<.996,kitchen.visible,soffit.visible,shopfront.visible,roof.visible].join('/');
+      if(previous!==key){renderer.shadowMap.needsUpdate=true;previous=key}
+      renderer.render(scene,camera);
+    });
     // Wipe from the same camera, using the same geometry on either side.
     if(ink>.004&&ink<.996){
       const across=Math.round(frameWidth*ink);
-      renderer.setScissor((w+frameWidth)*.5-across,0,across,h);
+      renderer.setScissor(frameWidth-across,0,across,h);
       renderer.setScissorTest(true);
       solids.forEach(o=>o.visible=false);
       drawings.forEach(o=>o.visible=true);
       renderer.render(scene,camera);
       renderer.setScissorTest(false);
     }
+    return [point(2.01,1.91,-.23),point(1.245,2.6+extract*1.54,1.63),
+      point(.12,2.61,-1.62),point(-.587,.93,-1.38),point(1.09,3.04,.8)];
   }
   return {draw};
 }

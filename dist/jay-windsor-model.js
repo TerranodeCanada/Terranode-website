@@ -1,9 +1,12 @@
 // Windsor dining room, inferred from the site photographs. Units are relative.
 // The storefront and the wall closest to the observer are section cuts.
-export function windsorRoom(T, canvas) {
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
-  const scene=new T.Scene(), cam=new T.OrthographicCamera(-8,8,6,-6,.1,110);
-  const pi=Math.PI, vec=(...p)=>new T.Vector3(...p);
+import * as T from './assets/vendor/three-170.js';
+import {plate,resize,prints,shorten,shadow,ease,enclosure} from './restaurant-optics.js';
+export async function makeRoom(canvas){
+  const ink=await prints(['park','living','welcome','sign','painting','kitchen']);
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
+  const scene=new T.Scene(), cam=new T.PerspectiveCamera(42,1,.045,100);
+  const pi=Math.PI;
   let seed=9264;
   const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   const group=(parent=scene,x=0,y=0,z=0)=>{const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g};
@@ -63,11 +66,7 @@ export function windsorRoom(T, canvas) {
   box(north,coal,-1.88,1.51,-5.343,.27,.47,.03);box(north,chrome,-1.48,1.06,-5.333,.16,.04,.06);
   box(north,coal,.78,1.3,-5.428,1.17,2.6,.04);
   box(north,blue,2.46,1.85,-5.31,1.34,3.7,.37);
-  const welcome=texture(312,540,c=>{
-    c.fillStyle='#163997';c.fillRect(0,0,312,540);c.textAlign='center';c.fillStyle='#ffe293';c.font='bold 92px Georgia';c.fillText('JB',156,219);
-    c.font='bold 33px Arial';c.fillText('WELCOME',156,285);c.font='26px Arial';c.fillText('WINDSOR',156,350);
-  });
-  panel(north,picture(welcome),2.46,2,-5.118,1.19,2.04);
+  panel(north,ink.welcome,2.46,2,-5.118,1.19,2.04);
   box(north,dark,2.46,.48,-4.89,1.31,.96,.53);box(north,pale,2.46,.98,-4.89,1.35,.045,.55);
   box(north,chrome,-.65,1.06,-5.05,.86,2.12,.74);
   box(north,coal,-.65,1.06,-4.665,.77,1.81,.05);
@@ -79,15 +78,7 @@ export function windsorRoom(T, canvas) {
   box(west,white,-3.765,1.85,0,.13,3.7,11.1);
   box(west,coal,-3.765,3.71,0,.14,.06,11.12);
   box(west,dark,-3.59,.61,2.69,.21,1.22,4.05);
-  const foliage=texture(768,576,(c,w,h)=>{
-    c.fillStyle='#1e382d';c.fillRect(0,0,w,h);
-    for(let i=0;i<14000;i++){
-      c.save();c.translate(rnd()*w,rnd()*h);c.rotate(rnd()*6);
-      c.fillStyle='hsl('+(74+rnd()*74)+','+(31+rnd()*31)+'%,'+(10+Math.pow(rnd(),2)*44)+'%)';
-      c.beginPath();c.ellipse(0,0,2+rnd()*4,4+rnd()*12,0,0,pi*2);c.fill();c.restore()
-    }
-  });
-  panel(west,picture(foliage),-3.536,2.435,2.69,4.05,2.55,pi/2);
+  panel(west,ink.living,-3.536,2.435,2.69,4.05,2.55,pi/2);
   const greens=[0x364d26,0x536d39,0x286043,0x49662b,0x587e3e,0x23543f].map(m=>material(m));
   const sprig=new T.IcosahedronGeometry(1,0);
   for(let i=0;i<230;i++){
@@ -98,16 +89,8 @@ export function windsorRoom(T, canvas) {
     c.beginPath();c.moveTo(160,307);c.bezierCurveTo(86,249,20,220,20,128);c.bezierCurveTo(20,17,114,14,160,70);c.bezierCurveTo(202,16,300,16,300,128);c.bezierCurveTo(300,221,233,255,160,307);c.fillStyle='#ffcd19';c.fill();c.lineWidth=15;c.strokeStyle='#ac2124';c.stroke();c.fillStyle='#be321d';c.textAlign='center';c.font='bold 124px Georgia';c.fillText('JB',160,194)
   });
   const badge=material(0xffffff,{map:emblem,alphaTest:.4});
-  panel(west,badge,-3.31,2.47,2.69,.69,.69,pi/2);
-  const screens=texture(960,180,(c,w,h)=>{
-    c.fillStyle='#26272d';c.fillRect(0,0,w,h);
-    for(let j=0;j<5;j++){
-      const a=j*192;c.fillStyle='#0f1418';c.fillRect(a,0,5,h);c.fillStyle='#ffcb30';c.fillRect(a+16,16,126,8);
-      for(let i=0;i<10;i++){c.fillStyle='#eaddcd';c.fillRect(a+16,38+i*11,40+rnd()*51,4)}
-      for(let i=0;i<2;i++){c.beginPath();c.arc(a+141,60+i*65,28,0,pi*2);c.fillStyle=i?'#c48f61':'#d3ad57';c.fill()}
-    }
-  });
-  panel(west,picture(screens),-3.67,2.63,-2.1,4.5,.84,pi/2);
+  panel(west,ink.sign,-3.664,1.94,-1.91,1.15,.43,pi/2);
+  panel(west,ink.kitchen,-3.67,2.63,-2.1,4.5,.84,pi/2);
   box(base,white,-3.38,.48,-2.25,.63,.94,5.21);box(base,black,-3.36,.978,-2.25,.7,.062,5.25);
   for(let i=0;i<8;i++)cyl(base,i%2?chrome:dark,-3.37,1.12,-3+i*.3,.09,.25);
   box(base,coal,-1.32,.54,-1.86,.74,1.08,4.82);box(base,white,-.93,.55,-1.86,.06,.89,4.64);
@@ -120,15 +103,7 @@ export function windsorRoom(T, canvas) {
   // Low cut along the near wall keeps the seating visible in the axonometric.
   box(east,plaster,3.74,1.85,0,.14,3.7,11.1);box(east,dark,3.64,.61,0,.14,1.22,11);
   box(east,coal,3.74,3.72,0,.16,.06,11.14);
-  const print=texture(1024,272,(c,w,h)=>{
-    c.fillStyle='#fff2d1';c.fillRect(0,0,w,h);c.strokeStyle='#506878';
-    for(let i=0;i<65;i++){
-      const x=rnd()*w,y=(.22+rnd()*.6)*h;
-      c.fillStyle=['#9dcaaa','#e4c459','#dc7450','#e6e2b9','#95cacf'][i%5];
-      c.beginPath();c.moveTo(x-30,y);c.lineTo(x,y-40);c.lineTo(x+30,y);c.lineTo(x+30,y+70);c.lineTo(x-30,y+70);c.fill();c.stroke()
-    }
-  });
-  panel(east,picture(print),3.58,2.14,.6,5.2,1.38,-pi/2);
+  panel(east,ink.painting,3.58,2.14,.6,5.2,1.38,-pi/2);
   box(base,dark,3.72,.085,0,.085,.16,11);
   box(front,coal,0,.03,5.48,7.42,.085,.1);
   for(let i=0;i<4;i++)box(front,coal,-3.6+i*1.35,.36,5.46,.052,.72,.072);
@@ -164,8 +139,9 @@ export function windsorRoom(T, canvas) {
     for(const x of [2.246,2.983]){chair(x,z-.596,pi);chair(x,z+.596,0)}
   }
   // Each panel has a wave edge, extruded thickness and two suspension points.
+  const banks=[],blades=[];
   function bank(cx,cz,turn,len,spacing,clrs){
-    const g=group(roof,cx,0,cz);g.rotation.y=turn;
+    const g=group(roof,cx,0,cz);g.rotation.y=turn;banks.push(g);
     const y=t=>.087*Math.sin((t+.03)*pi*2)+.024*Math.sin(t*pi*4);
     const path=new T.Shape();
     for(let i=0;i<=54;i++)path[i?'lineTo':'moveTo'](len*(i/54-.5),y(i/54));
@@ -174,10 +150,11 @@ export function windsorRoom(T, canvas) {
     const blade=new T.ExtrudeGeometry(path,{depth:.042,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:1});
     for(let i=0;i<clrs.length;i++){
       const z=(i-(clrs.length-1)/2)*spacing;
-      mesh(g,blade,clrs[i]==='y'?yellow:blue,0,3.03,z-.021);
+      const leaf=group(g);blades.push(leaf);
+      mesh(leaf,blade,clrs[i]==='y'?yellow:blue,0,3.03,z-.021);
       for(let side of [-1,1]){
         const t=.5+side*.337,top=3.29+y(t);
-        cyl(g,chrome,side*.337*len,(top+3.94)/2,z,.007,3.94-top)
+        cyl(leaf,chrome,side*.337*len,(top+3.94)/2,z,.007,3.94-top)
       }
     }
     for(let s of [-1,1])box(g,coal,s*.337*len,3.956,0,.048,.054,spacing*clrs.length+.26);
@@ -211,38 +188,63 @@ export function windsorRoom(T, canvas) {
       mesh(root,geo,mat,0,0,0)
     }
   }
-  for(const g of [base,west,north,east,roof,front])batch(g);
-  scene.add(new T.HemisphereLight(0xfff9ef,0xfff7ed,1.55));
-  const lightAt=(x,y,z,intensity,color)=>{const q=new T.DirectionalLight(color,intensity);q.position.set(x,y,z);scene.add(q)};
-  lightAt(5,8,5,1.99,0xfff7f0);lightAt(-3,4,-4,1.05,0xe5efff);
-  const corners=(xmin,xmax,ymin,ymax,zmin,zmax)=>{
-    let list=[];for(const x of [xmin,xmax])for(const y of [ymin,ymax])for(const z of [zmin,zmax])list.push(vec(x,y,z));
-    return list
-  };
-  const frame=corners(-3.81,3.81,-.29,3.76,-5.68,5.6);
-  const top=corners(-3.64,3.67,2.86,4.04,-3.83,5.13);
-  return function paint({angle,tilt,lift,focus,zoom=1}){
-    const width=canvas.clientWidth,height=canvas.clientHeight;
-    if(!width||!height)return;
-    const ratio=Math.min(2,devicePixelRatio,2450/Math.max(width,height));
-    if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)){
-      renderer.setPixelRatio(ratio);renderer.setSize(width,height,false)
-    }
-    const detail=focus==='roof',plan=focus==='plan';
-    // Remove the near walls as the visitor orbits around the model.
-    base.visible=front.visible=!detail;
-    west.visible=!detail&&(Math.sin(angle)>-.075||plan);
-    north.visible=!detail&&(Math.cos(angle)>-.075||plan);
-    east.visible=!detail&&(Math.sin(angle)<-.17||plan);
-    roof.visible=!plan;roof.position.y=detail?0:lift*2.82;
-    cam.position.set(30*Math.sin(angle)*Math.cos(tilt),30*Math.sin(tilt),30*Math.cos(angle)*Math.cos(tilt));
-    cam.lookAt(0,0,0);cam.updateMatrixWorld(true);
-    const bounds=new T.Box3();
-    for(const q of detail?[]:frame)bounds.expandByPoint(q.clone().applyMatrix4(cam.matrixWorldInverse));
-    if(!plan)for(const p of top)bounds.expandByPoint(p.clone().add(roof.position).applyMatrix4(cam.matrixWorldInverse));
-    const sz=bounds.getSize(vec()),center=bounds.getCenter(vec()),aspect=width/height;
-    const half=Math.max(sz.x/aspect,sz.y)*.525/zoom;
-    cam.left=center.x-half*aspect;cam.right=center.x+half*aspect;cam.top=center.y+half;cam.bottom=center.y-half;
-    cam.updateProjectionMatrix();renderer.render(scene,cam)
+  for(const g of [base,west,north,east,front])batch(g);
+  const street=group(),deck=group(),joints=group();
+  panel(street,ink.park,0,1.625,5.519,7.4,3.20,pi);
+  for(let i=0;i<=5;i++)box(street,coal,-3.675+i*1.47,1.645,5.47,.055,3.3,.09);
+  for(const h of [.06,2.52,3.198])box(street,coal,0,h,5.469,7.4,.058,.076);
+  box(street,coal,0,3.58,5.472,7.4,.82,.156);
+  box(deck,coal,0,4.07,0,7.57,.084,11.12);
+  for(let i=0;i<31;i++)box(deck,dark,-3.65+i*.246,4.01,0,.045,.062,11.08);
+  for(let i=0;i<8;i++)box(deck,black,0,3.947,-5.28+i*1.493,7.59,.045,.08);
+  const main=cyl(deck,dark,0,3.835,-.26,.127,10.48);
+  main.rotation.x=pi/2;
+  // Geometry of a single herringbone repeat, set just above the floor.
+  const tally=group(joints,0,.019,0);tally.rotation.y=pi/4;
+  for(let i=-3;i<=3;i++){
+    const delta=i*.235;
+    box(tally,light,-.38+delta,0,delta,.962,.012,.025);
+    box(tally,light,.101+delta,0,-.47+delta,.025,.012,.963);
   }
+  for(const root of [deck,street])batch(root);
+  scene.traverse(q=>{
+    if(!q.isMesh||q.material.isMeshBasicMaterial)return;
+    q.castShadow=q.receiveShadow=true;
+  });
+  const lights=shadow(scene,renderer,-.27,8);
+  function draw(v){
+    if(!resize(canvas,renderer))return;
+    const {yaw,pitch,focus,lift=0,inspection=false,detail=false,plan=false,t=0}=v;
+    const point=plate(canvas,cam,v);
+    const envelope=1-focus;
+    const w=inspection?ease(-.48,.18,Math.sin(yaw)):1;
+    const s=inspection?ease(-.48,.18,Math.cos(yaw)):ease(1.87,1.29,yaw);
+    const e=inspection?ease(.25,-.39,Math.sin(yaw)):Math.max(ease(.908,.936,t),ease(.23,.018,Math.sin(yaw)));
+    shorten(west,detail?0:w);
+    shorten(east,detail?0:e);
+    shorten(north,detail?0:s);
+    shorten(street,inspection?0:envelope*(1-ease(.3,.66,t)));
+    base.visible=front.visible=!detail;
+    joints.visible=!inspection&&t>.202&&t<.376;
+    joints.scale.setScalar(.001+.999*ease(.202,.27,t)*(1-ease(.315,.376,t)));
+    roof.visible=!plan;
+    banks.forEach((b,k)=>{
+      b.position.y=lift*(k?1.62:1.325);
+      b.position.x=(k?1:-1)*(detail?.045:lift*.39)+(k?1.63:-1.69);
+    });
+    blades.forEach((blade,i)=>{
+      const k=i%10;
+      blade.position.y=lift*(.64*Math.sin((k+1)*.279)+(i<10?.047*k:0));
+      blade.rotation.x=lift*.112;
+      blade.position.z=lift*(k-4.5)*.099+lift*.38;
+    });
+    enclosure(renderer,v,closed=>{
+      deck.visible=closed;
+      lights([detail,plan,w,e,s,lift,envelope,closed].join('/'),focus);
+      renderer.render(scene,cam);
+    });
+    return [point(-3.43,2.46,2.69),point(-1.74,3.16+lift*2.12,3.25),
+      point(1.67,3.18+lift*2.23,-1.7),point(-.863,1.12,-1.49),point(.46,.023,.13)];
+  }
+  return {draw};
 }
