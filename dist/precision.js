@@ -127,7 +127,8 @@
       voice?.stop();
       const note=context.createBufferSource();
       note.buffer=buffer;
-      note.playbackRate.value=.986+Math.random()*.028;
+      // Lower the entire contact stroke, including its initial tap and decay.
+      note.playbackRate.value=(kind==='key' ? .8 : 1)*(.986+Math.random()*.028);
       note.connect(context.destination);
       voice=note;
       // Queue on the input event itself, even as a cold device wakes up.
