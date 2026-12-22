@@ -117,6 +117,22 @@ body .solid, body .action { border-radius:var(--edge); box-shadow:var(--seat) }
   .js .mast.open #main-nav { animation:tn-unfold var(--drift) }
   @keyframes tn-unfold { from { opacity:.7; transform:translateY(-6px) } }
 }
+/* Let the native touch tick coincide with a short press and a gradual release.
+   The contact keys keep their separate moving faces and stationary labels. */
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  body :is(button,#main-nav a,.model-link,.study-link,[data-enter-light]) {
+    --press:55ms;
+    --return:165ms cubic-bezier(.22,.75,.28,1);
+  }
+  body :is(.solid,.action,.ask,.menu-ask,.project-call,.ro-primary) {
+    --press:75ms;
+    --return:220ms cubic-bezier(.2,.78,.26,1);
+  }
+  body :is(.solid,.action,.ask,.menu-ask,.project-call,.ro-primary):active {
+    translate:0 2px; scale:.98; transition-duration:var(--press);
+  }
+  .contact-key { --key-down:75ms }
+}
 body :is(.solid,.action,.slide-nav button,.ask,.model-bar button):active { box-shadow:var(--pressed) }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   .work-grid:not(.list) .frame, .featured .frame { transition:transform var(--drift); transform:perspective(96rem) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) }
@@ -344,7 +360,7 @@ body .invite#begin {
   .key-face { transition:filter var(--key-motion),box-shadow var(--key-motion) }
   .switch-track { transition:filter .17s ease-out,background-color .16s ease-out }
   .switch-track span { transition:transform var(--return) }
-  .contact-key:is(.pressed,:active) { --key-motion:95ms cubic-bezier(.22,.66,.38,1) }
+  .contact-key:is(.pressed,:active) { --key-motion:var(--key-down,95ms) cubic-bezier(.22,.66,.38,1) }
   .contact-key:is(.pressed,:active) .keycap {
     transform:perspective(35rem) translateY(var(--travel-y)) rotateX(1deg) rotateY(0deg) scale(.993);
   }

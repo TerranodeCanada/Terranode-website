@@ -270,29 +270,29 @@
     }
   });
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-  // One short downstroke and a lighter return. Rapid repeats still operate the control.
-  const pressReturn=[7,32,4];
+  // Share the same targets between native iPhone taps and the Vibration API.
+  // Reading links, form actions and consent controls keep their native behaviour.
+  const primary='.contact-key,.solid,.action,.ask,.menu-ask,.project-call,.ro-primary';
+  const eligible=`button:not([type=submit],[type=reset]),a[href]:not([download]):is(${primary},#main-nav a,[data-large],.card a,.plate a,.model-link,.study-link,[data-enter-light])`;
+  const excluded='form,#measurement-choice,[contenteditable]';
+  const pressReturn=[12,27,5];
   const pulseLength=pressReturn.reduce((total,ms)=>total+ms);
+  const lightTap=6;
   const tactileTaps=new WeakSet();
   let lastPulse=-Infinity;
   function touchFeedback(event,hit) {
     if(reduced.matches || document.hidden || event.button || event.altKey || event.ctrlKey ||
-       event.metaKey || event.shiftKey || !hit.matches('button,a[href]'))return;
+       event.metaKey || event.shiftKey || !hit.matches(eligible) || hit.closest(excluded))return;
     const now=performance.now();
-    const contactKey=hit.matches('.contact-key');
-    // Keep each key independent when tapping across the contact row.
-    if(!contactKey && now-lastPulse<180)return;
-    if(!contactKey)lastPulse=now;
+    const full=hit.matches(primary);
+    // Repeated slide and filter changes should never become a continuous buzz.
+    if(!full && now-lastPulse<180)return;
+    if(!full)lastPulse=now;
     tactileTaps.add(event);
     try {
-      const sent=navigator.vibrate?.(pressReturn);
-      if(sent && hit.matches('a[href]'))linkPulse={hit,until:now+pulseLength};
+      const sent=navigator.vibrate?.(full ? pressReturn : lightTap);
+      if(sent && full && hit.matches('a[href]'))linkPulse={hit,until:now+pulseLength};
     } catch { /* System haptics may be unavailable. */ }
-    // A subpixel lift marks the return even on devices with one native tap.
-    if(!contactKey && !hit.matches('.door-target,[data-large],.card a,.plate a')) {
-      hit.animate?.([{transform:'translateY(.8px)'},{transform:'translateY(-.35px)',offset:.38},
-        {transform:'translateY(0)'}],{duration:115,composite:'add',easing:'ease-out'});
-    }
   }
   document.addEventListener('click',e=>{
     const hit=control(e);
@@ -362,7 +362,6 @@
   if(/iPhone/.test(navigator.userAgent) && !navigator.vibrate &&
      'switch' in HTMLInputElement.prototype && Element.prototype.attachShadow) {
     const enabled=matchMedia('(pointer:coarse) and (prefers-reduced-motion:no-preference)');
-    const eligible='button:not([type=submit],[type=reset]),a[href]:not([download])';
     function install(cap,action) {
       if(cap.shadowRoot)return;
       const face=document.createElement('label');
@@ -394,7 +393,7 @@
     }
     function enhance(action) {
       if(!(action instanceof HTMLButtonElement || action instanceof HTMLAnchorElement) ||
-         !action.matches(eligible) || action.closest('form,#measurement-choice,[contenteditable]') ||
+         !action.matches(eligible) || action.closest(excluded) ||
          action.querySelector('input,select,textarea,video,canvas,button,a[href]'))return;
       let cap=action.firstElementChild;
       if(cap?.localName!=='tn-press') {

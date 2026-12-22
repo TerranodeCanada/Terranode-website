@@ -117,6 +117,8 @@ try {
     assert.equal(await page.getByRole('switch').count(),0);
   }
   await open('/');
+  assert.equal(await page.locator('footer a tn-press,.skip tn-press').count(),0);
+  assert.equal(await page.locator('.hero .call-link > tn-press').count(),1);
   await checkPress('[data-slide="1"]');
   assert.equal(await page.locator('.counter span').first().textContent(),'02');
   await checkPress('.menu');

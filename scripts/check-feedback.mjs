@@ -62,7 +62,7 @@ async function check(touch) {
   await sound.waitFor();
   assert.equal(await sound.getAttribute('aria-pressed'),'false');
   await activate(keys.first());
-  assert.deepEqual(await result(), {sounds:[],taps:touch?[[7,32,4]]:[]}, 'Silent by default, haptics independent');
+  assert.deepEqual(await result(), {sounds:[],taps:touch?[[12,27,5]]:[]}, 'Silent by default, haptics independent');
   await activate(sound);
   assert.equal(await page.locator('.sound-key[aria-pressed=true]').count(),2);
   assert.equal((await result()).sounds.length,1);
@@ -76,7 +76,7 @@ async function check(touch) {
     assert(Math.abs(sounds[0].peak-.0335)<.0002,'Soft contact click');
     assert.equal(sounds[0].rate,1,'Consistent mix pitch on each contact key');
     assert.equal(sounds[0].phase,touch?'pointerup':'pointerdown');
-    assert.deepEqual(taps,touch?[[7,32,4]]:[]);
+    assert.deepEqual(taps,touch?[[12,27,5]]:[]);
   }
   await reset();
   await keys.first().evaluate(a => a.click());
@@ -111,11 +111,14 @@ async function check(touch) {
   assert.deepEqual((await result()).taps,[],'Reduced motion also skips button feedback');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await reset();
+  await activate(page.locator('footer a[href="projects"]').first());
+  assert.deepEqual((await result()).taps,[],'Footer reading links stay quiet');
+  await reset();
   const ordinary = page.locator('.hero .call-link').first();
   await activate(ordinary);
   assert.deepEqual((await result()).sounds.map(s=>s.phase),[touch?'pointerup':'pointerdown']);
   assert((await result()).sounds[0].rate>.985,'Ordinary link retains its pitch');
-  assert.deepEqual((await result()).taps,touch?[[7,32,4]]:[]);
+  assert.deepEqual((await result()).taps,touch?[[12,27,5]]:[]);
   if (touch) {
     // Fix the clock for the guard only. Both real taps must change slides.
     await reset();
@@ -128,7 +131,7 @@ async function check(touch) {
     await next.tap();
     await next.tap();
     assert.equal(await page.evaluate(()=>advances),2);
-    assert.deepEqual((await result()).taps,[[7,32,4]],'Rapid taps share one press and return');
+    assert.deepEqual((await result()).taps,[6],'Rapid taps share one light pulse');
     await page.evaluate(()=>{delete performance.now;});
     await page.waitForTimeout(245);
   }
@@ -147,11 +150,11 @@ async function check(touch) {
     await reset();
     await activate(keys.nth(i));
     assert.equal((await result()).sounds.length,1);
-    assert.deepEqual((await result()).taps,touch?[[7,32,4]]:[]);
+    assert.deepEqual((await result()).taps,touch?[[12,27,5]]:[]);
   }
   if(!touch) {
     await reset();
-    await ordinary.click({modifiers:['Shift']});
+    await keys.first().click({modifiers:['Shift']});
   }
   assert.deepEqual(await page.evaluate(()=>nativeActions),touch?[true,true]:[true,true,true]);
   if(touch) {
