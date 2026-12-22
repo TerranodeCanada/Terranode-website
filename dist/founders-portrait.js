@@ -1,3 +1,5 @@
+import { greetingFor } from './portrait-greeting.js?v=2';
+
 // The two frames have different poses. Coordinates below refer to the full
 // photograph, before it is scaled for the screen. The seam is in empty space
 // between the two moving regions. Everything near it stays at rest.
@@ -102,7 +104,9 @@ void main() {
   vec3 joint=vec3(neck-center,0.);
   vec3 local=p-joint;
   local.xz=turn(-pose.x)*local.xz;
-  local.yz=turn(-pose.y)*local.yz;
+  // Pitch about a point slightly behind the visible ear, so the brim,
+  // eyes and chin lower together while the collar stays anchored.
+  local.yz=turn(-pose.y)*(local.yz+vec2(0.,.24*radius))-vec2(0.,.24*radius);
   local.xy=turn(pose.z)*local.xy;
   float head=source.w, chest=weights.x;
   p=mix(p,joint+local,head);
@@ -197,7 +201,11 @@ export async function createDuo(photo) {
   texture(gl, photo, outline, detail);
   gl.uniform2fv(uniforms.extent,shot.size);
   let lost=false;
-  function still() { frame.classList.remove('is-live'); }
+  const greetings=shot.people.map(({face},i)=>greetingFor(face, i===0 ? 1 : -1));
+  function still() {
+    frame.classList.remove('is-live');
+    for (const greeting of greetings) greeting.reset();
+  }
   function resize() {
     const rect=photo.getBoundingClientRect();
     if(!rect.width || !rect.height) return;
@@ -232,35 +240,29 @@ export async function createDuo(photo) {
   resize();
   observer.observe(photo);
 
-  // One finger stays assigned to the person it touched. Use the actual image
-  // box rather than the viewport, including the off-centre mobile crops.
-  function aim(x,y,locked) {
-    const px=x*shot.size[0], py=y*shot.size[1];
-    const i=locked ?? (px<shot.seam?0:1);
-    const person=shot.people[i];
-    const [cx,cy,rx,ry]=person.face;
-    const [tx,ty,w,h]=person.chest;
-    if(locked==null && Math.hypot((px-cx)/(2.8*rx),(py-cy)/(2.25*ry))>1 &&
-        Math.hypot((px-tx)/(1.55*w),(py-ty)/(1.25*h))>1) return null;
-    return {i,x:(px-cx)/(2.25*rx),y:(py-cy)/(2.4*ry)};
+  function approach(x,y,seconds) {
+    for (const greeting of greetings) greeting.approach(x*shot.size[0],y*shot.size[1],seconds);
+  }
+  function leave(tap) {
+    for (const greeting of greetings) greeting.leave(tap);
   }
 
-  function draw(seconds,people) {
+  function draw(seconds) {
     if(lost) return;
     gl.clear(gl.COLOR_BUFFER_BIT);
     for (const [i,{person,count,offset}] of ranges.entries()) {
-      const {x,y}=people[i];
+      const {turn,dip}=greetings[i].pose(seconds);
       const cycle=i===0 ? seconds*1.11+.16*Math.sin(.37*seconds)
                         : seconds*1.44+2.73+.22*Math.cos(.51*seconds);
       const breath=Math.sin(cycle-.16*Math.cos(cycle));
-      const settle=Math.sin(cycle*.54+(i?1.91:.28))*(.6+.4*Math.cos(.41*seconds+i));
-      const tilt=(i?-1:1)*.0065*Math.cos(cycle*.69+i);
+      const pitch=.076*dip+.004*Math.sin(cycle-.8);
+      const tilt=.003*turn+(i?-1:1)*.0025*Math.cos(cycle*.69+i);
       gl.uniform2fv(uniforms.neck,person.neck);
       gl.uniform1f(uniforms.radius,person.face[2]);
-      gl.uniform4f(uniforms.pose,.042*x+.012*settle,.023*y+.006*Math.sin(cycle-.8),.009*x+tilt,breath);
+      gl.uniform4f(uniforms.pose,.028*turn,pitch,tilt,breath);
       gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,offset);
     }
     if(!frame.classList.contains('is-live')) frame.classList.add('is-live');
   }
-  return {resize,aim,draw,still,get available(){return !lost;}};
+  return {resize,approach,leave,draw,still,get available(){return !lost;}};
 }

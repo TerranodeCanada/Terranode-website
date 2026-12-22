@@ -13,17 +13,18 @@
   let frame = 0, lastTime = 0;
   let x = 0, y = 0, scroll = 0;
   let targetX = 0, targetY = 0, targetScroll = 0;
-  let measure = true, loading = false, renderer = null, held = null;
+  let measure = true, loading = false, renderer = null, pending = null;
   let seconds = 0, lastDraw = 0;
-  const people = [90, 125].map(delay => ({delay, x:0, y:0, toX:0, toY:0}));
 
   // Leave the homepage's lazy photo and the accessible still in place. Only
   // load geometry once the portrait actually enters the viewport.
   function prepare() {
     if (loading) return;
     loading = true;
-    import('./founders-portrait.js?v=2').then(m => m.createDuo(photo)).then(result => {
+    import('./founders-portrait.js?v=4').then(m => m.createDuo(photo)).then(result => {
       renderer = result;
+      if (pending && allowed()) renderer?.approach(pending.x, pending.y, seconds);
+      pending = null;
       schedule();
     }).catch(() => {
       // With no hardware acceleration, the photo and its real shadows remain.
@@ -61,20 +62,12 @@
     y = approach(y, targetY, ease);
     scroll = approach(scroll, targetScroll, ease);
     if (ambient) lightScene();
-    let moving = false;
-    for (const person of people) {
-      if (person.toX === person.x && person.toY === person.y) continue;
-      const step = 1 - Math.exp(-elapsed / person.delay);
-      person.x = approach(person.x, person.toX, step);
-      person.y = approach(person.y, person.toY, step);
-      moving = true;
-    }
     const live = renderer?.available;
-    if (live && (moving || time - lastDraw >= 15)) {
-      renderer.draw(seconds, people);
+    if (live && time - lastDraw >= 15) {
+      renderer.draw(seconds);
       lastDraw = time;
     }
-    if (ambient || moving || live) schedule();
+    if (ambient || live) schedule();
   }
   function lightScene() {
     const phone = compact.matches;
@@ -87,9 +80,9 @@
   }
   function centerPointer(event) {
     if (event && !event.isPrimary) return;
-    held = null;
+    pending = null;
+    renderer?.leave(event?.type === 'pointerup' && event.pointerType === 'touch');
     targetX = targetY = 0;
-    for (const person of people) person.toX = person.toY = 0;
     schedule();
   }
   function track(event) {
@@ -97,15 +90,8 @@
     const rect = photo.getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
-    const focus = renderer?.aim(px, py, held);
-    if (event.type === 'pointerdown' && focus) {
-      held = focus.i;
-      stage.setPointerCapture(event.pointerId);
-    }
-    people.forEach((person, index) => {
-      person.toX = focus?.i === index ? clamp(focus.x) : 0;
-      person.toY = focus?.i === index ? clamp(focus.y) : 0;
-    });
+    if (renderer) renderer.approach(px, py, seconds);
+    else pending = {x:px, y:py};
     // Move the wall and lettering gently without shifting the portrait.
     targetX = .36 * clamp(px * 2 - 1);
     targetY = .36 * clamp(py * 2 - 1);
@@ -123,7 +109,6 @@
     cancelAnimationFrame(frame);
     renderer?.still();
     centerPointer();
-    for (const person of people) person.x = person.y = 0;
     frame = lastTime = lastDraw = 0;
     targetScroll = x = y = scroll = 0;
     for (const key of ['--depth-x', '--depth-y', '--light-shift', '--parallax-x', '--parallax-y', '--scroll-depth']) stage.style.removeProperty(key);
@@ -131,7 +116,10 @@
 
   // Touch, pen and mouse share the same scene. Keep page scrolling and zoom native.
   for (const type of ['pointerdown', 'pointermove']) stage.addEventListener(type, track, {passive: true});
-  for (const type of ['pointercancel', 'pointerleave', 'pointerup']) stage.addEventListener(type, centerPointer);
+  for (const type of ['pointercancel', 'pointerleave']) stage.addEventListener(type, centerPointer);
+  stage.addEventListener('pointerup', event => {
+    if (event.pointerType === 'touch') centerPointer(event);
+  });
   control.addEventListener('click', () => { enabled = !enabled; availability(); });
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; availability(); }).observe(stage);
   addEventListener('scroll', onScroll, {passive: true});

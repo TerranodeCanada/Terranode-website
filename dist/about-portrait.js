@@ -1,3 +1,5 @@
+import { greetingFor } from './portrait-greeting.js?v=2';
+
 // Relief meshes fitted to the two original seated portraits. All measurements
 // are in the 1440 × 2160 image plane. Each portrait ends at its own ledge height.
 const cropTop = 192;
@@ -82,7 +84,9 @@ void main(){
   vec3 pivot = vec3(neck-center,0.);
   vec3 h = p-pivot;
   h.xz = rotation(-pose.x)*h.xz;
-  h.yz = rotation(-pose.y)*h.yz;
+  // Pivot just behind the ear, keeping a little forward travel at the brim.
+  vec2 offset = vec2(0., 47.);
+  h.yz = rotation(-pose.y)*(h.yz+offset)-offset;
   h.xy = rotation(pose.z)*h.xy;
   p = mix(p,h+pivot,head);
 
@@ -203,7 +207,14 @@ export async function createPortrait(photo) {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   upload(gl, photo, outline, cut);
   let lost = false;
-  function still() { frame.classList.remove('rendered'); }
+  const greeting = greetingFor(fit.face, fit.side);
+  function approach(x, y, time) {
+    greeting.approach(x * 1440, y * 2160, time);
+  }
+  function still() {
+    frame.classList.remove('rendered');
+    greeting.reset();
+  }
   function resize() {
     // Snap to physical pixels so CSS compositing does not filter an already
     // sampled lens edge a second time at fractional responsive widths.
@@ -238,22 +249,20 @@ export async function createPortrait(photo) {
   observer.observe(frame);
   canvas.addEventListener('webglcontextlost',fallback,{once:true});
 
-  function draw(time, x, y) {
+  function draw(time) {
     if (lost) return;
     const {period,phase,side} = fit;
     const cycle = time * Math.PI*2 / period + phase + .23*Math.sin(.54*time + phase);
-    // Only this portrait's pointer can steer its head. Breathing and small
-    // changes of posture have independent rhythms and a fixed camera.
+    const {turn,dip} = greeting.pose(time);
     const breath = Math.sin(cycle-.16*Math.cos(cycle));
     const settle = Math.sin(cycle*.54+phase) * (.6+.4*Math.cos(.41*time + phase));
-    const yaw = .036*x + .009*settle;
-    const pitch = .018*y + .004*Math.sin(cycle-.75);
-    const roll = .006*x + .004*settle*side;
-    gl.uniform4f(pose,yaw,pitch,roll,breath);
-    gl.uniform1f(reflection,-.24 + .67*x + .17*settle);
+    const pitch = .072*dip + .003*Math.sin(cycle-.75);
+    const roll = .003*turn + .002*settle*side;
+    gl.uniform4f(pose,.027*turn,pitch,roll,breath);
+    gl.uniform1f(reflection,-.24 + .35*turn + .15*dip + .17*settle);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
     if (!frame.classList.contains('rendered')) frame.classList.add('rendered');
   }
-  return {draw,still,resize, get available() { return !lost; }};
+  return {draw,still,resize,approach,leave:greeting.leave, get available() { return !lost; }};
 }
