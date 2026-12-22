@@ -4,6 +4,15 @@ export const signed = p=>p.quotes.find(q=>q.status==='Accepted');
 export const paidAmount = bill=>bill.status==='Paid'?bill.total:sum(bill.payments||[],entry=>entry.amount);
 export const balance = bill=>bill.total-paidAmount(bill);
 
+// Both portals put outstanding bills in due-date order, then paid bills most recent first.
+export function issuedInvoices(records,copy) {
+  return records.filter(i=>['Unpaid','Part paid','Paid'].includes(i.status)).map(copy).sort((a,b)=>{
+    if(!balance(a)&&!balance(b))return b.date.localeCompare(a.date);
+    if(!balance(a)||!balance(b))return balance(a)?-1:1;
+    return a.due.localeCompare(b.due);
+  });
+}
+
 export function billing(p) {
   const quote=signed(p)||p.quotes.find(q=>q.status==='Pending'&&q.option===p.option)||proposal(p);
   const left=quote.sales-sum(p.invoices,i=>i.sales);
@@ -21,7 +30,7 @@ export function initialDraft(p,account) {
   return {quote:quote.ref,label:'Progress payment '+Number(number),amount:(amount/100).toFixed(2),due:shift(iso(),28)};
 }
 
-const validDate = s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(new Date(s+'T12:00'))===s;
+export const validDate = s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(new Date(s+'T12:00'))===s;
 export function readAmount(input) {
   if(!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(input))return null;
   try{return cents(input)}catch{return null}

@@ -59,3 +59,40 @@ export function invoiceSample() {
   }
   return p;
 }
+
+// Separate trade walkthrough. Never append these assignments to a saved job.
+export function vendorSample() {
+  const day=n=>shift(iso(),n);
+  const vendorId=uid();
+  function job(code,name,site,phase,cover,scope,notes,work,bills) {
+    const p={...blankProject(),code,name,site,phase,cover};
+    p.tasks=work.map(([name,a,b])=>({id:uid(),name,start:day(a),end:day(b),
+      status:b<0?'Complete':a<=0?'In progress':'Planned'}));
+    const invoices=bills.map(([num,label,price,issued,due,received])=>{
+      const bill={ref:'NM-'+num,label,date:day(issued),due:day(due),total:price*100,status:'Unpaid',payments:[]};
+      if(received)recordPayment(bill,{id:uid(),amount:received*100,date:day(Math.min(issued+7,-1))});
+      return bill;
+    });
+    p.vendors=[{id:vendorId,name:'Northline Millwork',active:true,scope:scope.join('\n'),notes,
+      taskIds:p.tasks.map(t=>t.id),invoices}];
+    return p;
+  }
+  const projects=[
+    job('PRJ-0248','Cedar Ridge Residence','Muskoka, ON','In progress',0,
+      ['Build white oak kitchen cabinetry','Install the island and pantry panels','Fit hardware and adjust doors'],
+      'Use the north driveway. Check in at the site trailer before unloading.',
+      [['Site measurements',-28,-27],['Shop drawings',-24,-19],['Cabinet fabrication',-12,-3],
+       ['Kitchen installation',-2,3],['Hardware & adjustments',5,6]],
+      [[108,'Installation',2450,-2,12,0],[104,'Cabinet fabrication',8400,-12,4,5000],[98,'Design deposit',2800,-28,-14,2800]]),
+    job('PRJ-0253','Harbour Bistro','Etobicoke, ON','Planning',1,
+      ['Confirm bar dimensions on site','Build a ribbed oak bar front','Install shelving behind the bar'],
+      'Deliver through the west service entrance before 10 am. The dining room stays open.',
+      [['Field measurements',8,8],['Bar fabrication',10,20],['Bar & shelving install',23,26]],[]),
+    job('PRJ-0221','Juniper Café','Toronto, ON','Complete',2,
+      ['Build upholstered banquettes','Fit solid oak tabletops'],
+      'Use the loading bay off the lane. Protect the finished tile during delivery.',
+      [['Bench fabrication',-64,-55],['Seating installation',-53,-51],['Final inspection',-48,-48]],
+      [[91,'Seating & tabletops',6750,-48,-18,6750]])
+  ];
+  return {projects,vendorId};
+}

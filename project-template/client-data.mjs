@@ -1,4 +1,4 @@
-import {balance,paidAmount} from './billing.mjs';
+import {balance,paidAmount,issuedInvoices} from './billing.mjs';
 import {sum} from './model.mjs';
 
 // Keep a positive list at each level, including line items inside a saved quote.
@@ -22,12 +22,7 @@ function invoiceCopy(i) {
 export function clientProject(p) {
   const quotes=p.quotes.filter(q=>['Pending','Accepted','Declined','Superseded'].includes(q.status))
     .map(quoteCopy).sort((a,b)=>priority(a)-priority(b));
-  const invoices=p.invoices.filter(i=>['Unpaid','Part paid','Paid'].includes(i.status))
-    .map(invoiceCopy).sort((a,b)=>{
-      if(!balance(a)&&!balance(b))return b.date.localeCompare(a.date);
-      if(!balance(a)||!balance(b))return balance(a)?-1:1;
-      return a.due.localeCompare(b.due);
-    });
+  const invoices=issuedInvoices(p.invoices,invoiceCopy);
   return {
     ...pick(p,'name code client site phase cover'),
     tasks:p.tasks.map(task=>pick(task,'name start end status')).sort((a,b)=>a.start.localeCompare(b.start)),

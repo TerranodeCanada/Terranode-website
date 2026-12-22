@@ -28,7 +28,7 @@ function projectDetails(p) {
     ${choices(p,'phase','Phase',phases)}
     <fieldset class="setting-cover">
       <legend class="sr">Project cover</legend>
-      <div class="split"><h3>Project cover</h3><small>${icon('Eye',15)}Overview &amp; client view</small></div>
+      <div class="split"><h3>Project cover</h3><small>${icon('Eye',15)}Overview &amp; both portals</small></div>
       <div class="cover-preview" aria-hidden="true">
         <img src="${covers[p.cover]}" alt="">
         <div class="eyebrow"><span data-preview="code"></span><span class="phase"><i></i><span data-preview="phase"></span></span></div>

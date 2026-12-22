@@ -22,5 +22,6 @@ export function removeTask(p,id) {
   for(const item of p.lines){
     if(item.taskId===id)Object.assign(item,{taskId:'',need:task.start});
   }
+  for(const v of p.vendors||[])v.taskIds=v.taskIds.filter(key=>key!==id);
   p.tasks=p.tasks.filter(t=>t!==task);
 }

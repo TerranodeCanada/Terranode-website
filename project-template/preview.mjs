@@ -13,23 +13,24 @@ async function bundle(entry,options={}) {
     loader:Object.fromEntries(inline.map(ext=>[ext,'dataurl']))});
   return result.outputFiles[0].text;
 }
-async function clientExample() {
+async function example() {
   // Run the local sample renderer here so a reader never receives the project
   // generator, editable data or admin bundle. Only build from this fixed entry.
-  const code=await bundle('client-sample.mjs',{platform:'node',format:'esm'});
-  const {clientSample}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
-  return clientSample();
+  const code=await bundle(vendorOnly?'vendor-sample.mjs':'client-sample.mjs',{platform:'node',format:'esm'});
+  const renderer=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+  return vendorOnly?renderer.vendorWalkthrough():renderer.clientSample();
 }
-const clientOnly=process.argv.includes('--client-view');
+const vendorOnly=process.argv.includes('--vendor-view');
+const readOnly=vendorOnly||process.argv.includes('--client-view');
 async function page() {
-  const [css,content] = await Promise.all([bundle('project.css'),clientOnly?clientExample():bundle('app.mjs')]);
+  const [css,content] = await Promise.all([bundle('project.css'),readOnly?example():bundle('app.mjs')]);
   const start=['estimate','quotes','schedule','sourcing','invoices','actual-costs','project-settings'].find(key=>process.argv.includes('--'+key))||'overview';
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <link rel="icon" href="data:,"><title>Terranode · ${clientOnly?'Client portal sample':'Master Project Template'}</title>
+    <link rel="icon" href="data:,"><title>Terranode · ${vendorOnly?'Vendor portal sample':readOnly?'Client portal sample':'Master Project Template'}</title>
     <style>${css}</style></head>
     <body data-start="${start}"><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
-    ${clientOnly?content:`<div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
+    ${readOnly?content:`<div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status"></div>
     <script>${content.replaceAll('</script','<\\/script')}</script>`}</body></html>`;
 }
@@ -37,14 +38,14 @@ async function page() {
 // This review server is intentionally isolated from production and Drive.
 if (process.argv[2]==='--export') {
   writeFileSync(process.argv[3],await page());
-} else if(clientOnly){
-  const port=Number(process.env.PORT||4472);
+} else if(readOnly){
+  const port=Number(process.env.PORT||(vendorOnly?4473:4472));
   const html=await page();
   createServer((req,res)=>{
     if(req.method!=='GET'||req.url!=='/')return res.writeHead(404).end();
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
     res.end(html);
-  }).listen(port,'127.0.0.1',()=>console.log('Terranode client sample at http://127.0.0.1:'+port));
+  }).listen(port,'127.0.0.1',()=>console.log('Terranode portal sample at http://127.0.0.1:'+port));
 } else {
   const port = Number(process.env.PORT || 4471);
   const host = '127.0.0.1:'+port;

@@ -4,6 +4,7 @@
 @import './actual.css';
 @import './settings.css';
 @import './client.css';
+@import './vendor.css';
 @font-face{font-family:Desk;src:url('../dist/assets/type/display.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/sans.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Text;src:url('../dist/assets/type/bold.woff2') format('woff2');font-weight:700;font-display:swap}

@@ -1,0 +1,161 @@
+// Internal preview controls. The read-only export never loads this module.
+import {e,btn,ib,icon,money,options,sortTasks} from './ui.mjs';
+import {uid,iso,shift} from './model.mjs';
+import {balance,readAmount,recordPayment,paymentError} from './billing.mjs';
+import {editor,panel,paymentForm} from './forms.mjs';
+import {vendorSample} from './sample.mjs';
+import {scheduleList,range} from './documents.mjs';
+import {activeVendors,vendorDirectory,vendorProjects,vendorInvoice} from './vendor-data.mjs';
+import {vendorView,noVendors,vendorPhotos,vendorBill,projectList,scopeDetail} from './vendor.mjs';
+
+const primary=(action,label,ico)=>btn(action,label,ico,'btn primary');
+const done=btn('close','Done');
+const print=ib('print','Print or save as PDF','Printer');
+const jobTitle=p=>`<small class="full">${e(p.code)} · ${e(p.name)}</small>`;
+
+function manage(p,v) {
+  const list=activeVendors(p);
+  const choose=list.length>1?`<label class="vendor-select">Preview as
+    <select id="preview-vendor">${options(list.map(x=>[x.id,x.name]),v.id)}</select></label>`:
+    `<h3>${e(v.name)}</h3>`;
+  return panel('Manage vendors',`<div class="vendor-tool">${jobTitle(p)}${choose}
+    <div class="split">${btn('editVendor','Edit assignment','Pencil')}
+      ${btn('assignVendor','Assign vendor','Plus','link')}</div>
+    <div class="split"><h3>Vendor invoices</h3>${btn('addVendorBill','Record invoice','Plus','link')}</div>
+    ${v.invoices.map((bill,i)=>`<div class="vendor-entry"><span><b>${e(bill.ref)} · ${e(bill.label)}</b>
+      <small>${money(bill.total,true)} · ${balance(bill)?money(balance(bill),true)+' outstanding':'Paid'}</small></span>
+      ${balance(bill)?btn('payVendor','Record payment','','btn',i):icon('CircleCheck')}</div>`).join('')||
+      '<p>No invoices recorded for this vendor.</p>'}
+    <small>Local preview only. No invitations or payments are sent.</small></div>`,done);
+}
+
+function assignmentForm(projects,p,v) {
+  const directory=vendorDirectory(projects).filter(x=>!activeVendors(p).some(a=>a.id===x.id));
+  const tasks=sortTasks(p).map(t=>`<label class="check"><input type="checkbox" name="tasks"
+    value="${e(t.id)}" ${v?.taskIds.includes(t.id)?'checked':''}><span>${e(t.name)}
+    <small>${range(t.start,t.end,true)}</small></span></label>`).join('');
+  const choose=directory.length?`<label class="full">Vendor<select name="existing">
+    <option value="">New vendor</option>${options(directory.map(x=>[x.id,x.name]))}</select></label>`:'';
+  const company=v?`<h3 class="full">${e(v.name)}</h3>`:choose+
+    `<label class="full">Company name<input required maxlength="80" name="company" autocomplete="off"></label>`;
+  return editor(v?'Edit assignment':'Assign vendor',jobTitle(p)+company+
+    `<label class="full">Scope of work<textarea name="scope" rows="3" required maxlength="2000" placeholder="One item per line">${e(v?.scope)}</textarea></label>
+    <label class="full">Site instructions (optional)<textarea name="notes" rows="2" maxlength="1000" placeholder="Access, parking or delivery instructions">${e(v?.notes)}</textarea></label>
+    <fieldset class="full vendor-tasks"><legend>Schedule tasks visible to this vendor</legend>
+      ${tasks||'<p>Add tasks on the Schedule page to share dates.</p>'}</fieldset>
+    <p class="full hint">For this preview only. No invitation will be sent.</p>
+    ${v?btn('unassignVendor','Remove assignment','Trash2','link danger full'):''}`,v?'Save assignment':'Assign vendor');
+}
+
+function invoiceForm(p,v) {
+  return editor('Record vendor invoice',jobTitle(p)+`<h3 class="full">${e(v.name)}</h3>
+    <label>Invoice number<input name="ref" maxlength="40" required></label>
+    <label>Total incl. tax (CAD)<input name="amount" type="number" min=".01" max="1000000000" step=".01" inputmode="decimal" required></label>
+    <label class="full">Description<input name="label" maxlength="85" required></label>
+    <label>Invoice date<input name="date" type="date" max="${iso()}" value="${iso()}" required></label>
+    <label>Due date<input name="due" type="date" value="${shift(iso(),30)}" required></label>
+    <p class="full hint">Only this vendor’s preview will show the invoice. Client billing and actual costs stay unchanged.</p>`,'Record invoice');
+}
+
+// Stay on the administrator's original project when leaving a multi-project preview.
+export function vendorPreview(projects,origin,{dialog,show,refresh,commit},saved={}) {
+  let job=projects.find(p=>p.id===saved.job)||origin;
+  let vendorId=activeVendors(job).find(v=>v.id===saved.id)?.id||activeVendors(job)[0]?.id;
+  let example,list,index,v,action,bill;
+  const redraw=()=>{dialog.close();refresh()};
+  function render() {
+    v=activeVendors(job).find(x=>x.id===vendorId);
+    if(!v&&!example)return noVendors(job);
+    list=example?example.list:vendorProjects(projects,vendorId);
+    index=example?example.index:list.findIndex(x=>x.code===job.code);
+    return vendorPhotos(list)+vendorView(list,index,example?'example':'preview');
+  }
+  function changeVendor(id) {
+    if(!activeVendors(job).some(x=>x.id===id))return;
+    vendorId=id;
+    redraw();
+  }
+  function perform(key,id) {
+    action=key;
+    if(key==='vendorExample'){
+      const sample=vendorSample();
+      example={list:vendorProjects(sample.projects,sample.vendorId),index:0};
+      return redraw();
+    }
+    if(key==='vendorProject'&&list[+id]){
+      if(example)example.index=+id;
+      else job=projects.find(p=>p.code===list[+id].code);
+      return redraw();
+    }
+    if(key==='vendorProjects')return show(panel('My projects',projectList(list,index,false),done));
+    if(key==='vendorScope')return show(panel('Assignment details',scopeDetail(list[index]),print+done,true));
+    if(key==='vendorSchedule')return show(panel('Full schedule',jobTitle(list[index])+scheduleList(list[index]),print+done,true));
+    if(key==='vendorBill'){
+      const i=list[index].invoices[+id.split('-')[1]];
+      return show(panel('Invoice',vendorBill(list[index],i),print+done,true));
+    }
+    if(example)return;
+    if(key==='assignVendor'||key==='editVendor'){
+      show(assignmentForm(projects,job,key==='editVendor'?v:null));
+      const select=dialog.querySelector('[name=existing]');
+      if(select)select.onchange=()=>{
+        const name=dialog.querySelector('[name=company]');
+        name.disabled=name.closest('label').hidden=!!select.value;
+        const previous=job.vendors?.find(x=>x.id===select.value);
+        dialog.querySelector('.hint').textContent=previous?
+          'Reassigning restores this vendor’s previous invoices for this project. No invitation will be sent.':
+          'For this preview only. No invitation will be sent.';
+      };
+      return;
+    }
+    if(!v)return;
+    if(key==='manageVendors'){
+      show(manage(job,v));
+      const select=dialog.querySelector('#preview-vendor');
+      if(select)select.onchange=()=>changeVendor(select.value);
+    }
+    if(key==='unassignVendor')show(panel('Remove assignment?',
+      `<p>${e(v.name)} will lose this project in the preview. Its invoices will be kept. Other projects stay unchanged.</p>`,
+      btn('close','Cancel')+primary('removeVendor','Remove assignment','Trash2')));
+    if(key==='removeVendor'){
+      v.active=false;
+      vendorId=activeVendors(job)[0]?.id;
+      commit(job,'Removed assignment for '+v.name);
+    }
+    if(key==='addVendorBill')show(invoiceForm(job,v));
+    if(key==='payVendor'){
+      bill=v.invoices[+id];
+      show(paymentForm(bill));
+    }
+  }
+  function submit(form,f,warn) {
+    if(example||!dialog.open)return;
+    if(action==='assignVendor'||action==='editVendor'){
+      const directory=vendorDirectory(projects);
+      const known=directory.find(x=>x.id===f.existing);
+      if(!known&&action==='assignVendor'&&directory.some(x=>x.name.toLowerCase()===f.company.toLowerCase()))
+        return warn('This vendor already exists. Choose the existing company or edit its assignment.');
+      const contact=action==='editVendor'?v:known||{id:uid(),name:f.company};
+      const ids=new Set(new FormData(form).getAll('tasks'));
+      const taskIds=job.tasks.filter(t=>ids.has(t.id)).map(t=>t.id);
+      const assignments=job.vendors??=[];
+      const current=assignments.find(x=>x.id===contact.id);
+      const next=current||{id:contact.id,name:contact.name,invoices:[]};
+      Object.assign(next,{active:true,scope:f.scope,notes:f.notes,taskIds});
+      if(!current)assignments.push(next);
+      vendorId=next.id;
+      commit(job,(action==='editVendor'?'Updated assignment for ':'Assigned ')+next.name);
+    }else if(action==='addVendorBill'){
+      const {bill:invoice,error}=vendorInvoice(v,f);
+      if(error)return warn(error);
+      v.invoices.unshift(invoice);
+      commit(job,'Recorded '+invoice.ref+' from '+v.name);
+    }else if(action==='payVendor'){
+      const entry={id:uid(),amount:readAmount(f.amount),date:f.date};
+      const error=paymentError(bill,entry);
+      if(error)return warn(error);
+      if(recordPayment(bill,entry))commit(job,'Recorded payment to '+v.name+' · '+bill.ref);
+    }
+  }
+  return {render,perform,submit,get state(){return {id:vendorId,job:job.id}}};
+}

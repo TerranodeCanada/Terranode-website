@@ -5,14 +5,14 @@ import {iso,shift} from './model.mjs';
 import {daysBetween,duration} from './calendar.mjs';
 import {clientProgress} from './client-data.mjs';
 
-const range=(start,end,full=false)=>start===end?date(end,full):
+export const range=(start,end,full=false)=>start===end?date(end,full):
   date(start,full&&start.slice(0,4)!==end.slice(0,4))+' – '+date(end,full);
 const cash=value=>money(value,true);
-const none=message=>`<p class="portal-empty">${message}</p>`;
-const heading=(ico,label,action='')=>`<div class="portal-head"><h2>${icon(ico,19)}${label}</h2>${action}</div>`;
+export const none=message=>`<p class="portal-empty">${message}</p>`;
+export const heading=(ico,label,action='')=>`<div class="portal-head"><h2>${icon(ico,19)}${label}</h2>${action}</div>`;
 
 // The static walkthrough uses ordinary links so its documents open even without JavaScript.
-function control(sample,action,id,content,cls) {
+export function control(sample,action,id,content,cls) {
   return sample?`<a class="${cls}" href="#${action}-${e(id)}">${content}</a>`:btn(action,content,'',cls,id);
 }
 
@@ -51,7 +51,7 @@ function taskRow(task,chart) {
   </li>`;
 }
 
-function taskList(tasks) {
+export function taskList(tasks) {
   return `<ol class="portal-list">${tasks.map(t=>taskRow(t)).join('')}</ol>`;
 }
 
@@ -89,7 +89,7 @@ function schedule(p,plan,sample) {
   </section>`;
 }
 
-function record(sample,action,id,title,detail,status,amount) {
+export function record(sample,action,id,title,detail,status,amount) {
   return control(sample,action,id,`<span class="portal-record-name"><b>${e(title)}</b><small>${e(detail)}</small></span>
     <span class="portal-amount">${['Overdue','Review quote','Part paid'].includes(status)?
       `<span class="tag clay">${status}</span>`:tag(status)}<b>${cash(amount)}</b></span>${icon('ChevronRight',17)}`,'portal-record');

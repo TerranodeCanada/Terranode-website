@@ -2,7 +2,8 @@ import test from 'node:test';
 import {adjustTask,daysBetween,duration,projectRange,rangeFor} from './calendar.mjs';
 import {materialOrder,materials,removeTask} from './orders.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,readAmount} from './billing.mjs';
-import {sample,invoiceSample} from './sample.mjs';
+import {sample,invoiceSample,vendorSample} from './sample.mjs';
+import {vendorDirectory,vendorProjects,vendorInvoice} from './vendor-data.mjs';
 import {clientProject,clientProgress} from './client-data.mjs';
 import assert from 'node:assert/strict';
 import { blankLine, blankProject, compareCosts, decideRevision, editActual, editItem, iso, moveLine, price, projectEdits, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
@@ -495,4 +496,87 @@ test('client progress counts completed tasks and keeps active and upcoming dates
   assert.equal(long.shown.length,6);
   assert.ok(long.shown.includes(tasks[3]));
   assert.deepEqual(long.focus,[tasks[3],tasks[4]]);
+});
+
+test('vendor projects require an active assignment by ID, independent of company name or task ownership',()=>{
+  const {projects,vendorId}=vendorSample();
+  const [a,b,c]=projects;
+  const hidden=sample();
+  hidden.tasks[0].owner=a.vendors[0].name;
+  hidden.lines[0].supplier=a.vendors[0].name;
+  hidden.vendors=[{...a.vendors[0],id:'other'}];
+  projects.push(hidden);
+  assert.deepEqual(vendorProjects(projects,vendorId).map(p=>p.code),[a.code,b.code,c.code]);
+  assert.equal(vendorDirectory(projects).length,2);
+  for(const id of [null,undefined,'','unknown',a.vendors[0].name])assert.deepEqual(vendorProjects(projects,id),[]);
+  a.vendors[0].active=false;
+  delete c.vendors[0].active;
+  assert.deepEqual(vendorProjects(projects,vendorId).map(p=>p.code),[b.code]);
+  assert.equal(a.vendors[0].invoices.length,3);
+  assert.equal(vendorProjects([sample()],vendorId).length,0);
+});
+
+test('each side sees only its own records including nested payment fields',()=>{
+  const p=invoiceSample(),{projects,vendorId}=vendorSample();
+  const [a]=projects[0].vendors;
+  a.taskIds=[p.tasks[2].id];
+  p.vendors=[a,{...a,id:'other',name:'SECRET competitor',scope:'SECRET bid'}];
+  p.tasks[2].owner='SECRET owner';
+  p.tasks[2].note='SECRET staff note';
+  a.invoices[1].payments[0].recordedBy='SECRET administrator';
+  a.invoices[0].cost='SECRET margin';
+  a.invoices.push({status:'Draft',label:'SECRET draft'});
+  const [v]=vendorProjects([p],vendorId);
+  assert.equal(v.tasks.length,1);
+  assert.equal(v.invoices.length,3);
+  assert.doesNotMatch(JSON.stringify(v),/SECRET|Parker|client|terms|markup|recorded|activity|supplier|Northshore|INV-PRJ|TN-PRJ|Site preparation/);
+  assert.doesNotMatch(JSON.stringify(clientProject(p)),/Northline|SECRET|NM-104|north driveway/);
+  v.invoices[0].payments[0].amount=1;
+  assert.equal(a.invoices[1].payments[0].amount,500000);
+});
+
+test('assigned work follows live dates, is chronological and drops removed tasks',()=>{
+  const {projects,vendorId}=vendorSample();
+  const [p]=projects;
+  const v=p.vendors[0],t=p.tasks[4];
+  v.taskIds=[t.id,p.tasks[0].id,'missing'];
+  t.start=t.end=shift(iso(),-50);
+  t.status='Complete';
+  const [job]=vendorProjects([p],vendorId);
+  assert.deepEqual(job.tasks[0],{name:t.name,start:t.start,end:t.end,status:t.status});
+  assert.equal(job.tasks.length,2);
+  removeTask(p,t.id);
+  assert.ok(!v.taskIds.includes(t.id));
+  assert.equal(vendorProjects([p],vendorId)[0].tasks.length,1);
+  v.taskIds=[];
+  assert.deepEqual(vendorProjects([p],vendorId)[0].tasks,[]);
+});
+
+test('vendor balances are project-specific, use invoice totals and put the next amount due first',()=>{
+  const {projects,vendorId}=vendorSample();
+  const [a,b,c]=vendorProjects(projects,vendorId);
+  assert.deepEqual(a.invoices.map(x=>x.status),['Part paid','Unpaid','Paid']);
+  assert.deepEqual([a.due,a.paid,b.due,b.paid,c.due,c.paid],[585000,780000,0,0,0,675000]);
+  assert.equal(balance(a.invoices[0]),340000);
+  const v=projects[0].vendors[0];
+  const bill=v.invoices.find(i=>i.ref==='NM-104');
+  const payment={amount:340000,date:iso(),id:'final'};
+  assert.ok(recordPayment(bill,payment));
+  assert.ok(!recordPayment(bill,payment));
+  const [after]=vendorProjects(projects,vendorId);
+  assert.deepEqual([after.due,after.paid],[245000,1120000]);
+  assert.equal(after.invoices[0].ref,'NM-108');
+  assert.deepEqual(projects[0].invoices,[]);
+});
+
+test('recording a vendor invoice checks dates, cents and duplicate numbers within the assignment',()=>{
+  const v={invoices:[]};
+  const fields={ref:'  INV 1 ',label:'  Hardware ',amount:'105.37',date:shift(iso(),-31),due:shift(iso(),-1)};
+  const {bill}=vendorInvoice(v,fields);
+  assert.deepEqual([bill.ref,bill.label,bill.total,bill.status],['INV 1','Hardware',10537,'Unpaid']);
+  for(const patch of [{date:shift(iso(),1)},{date:'2026-02-30'},{due:shift(iso(),-33)},{amount:'-3'},{amount:'0'},{amount:'1.333'},{ref:' '},{label:''}])
+    assert.ok(vendorInvoice(v,{...fields,...patch}).error);
+  v.invoices.push(bill);
+  assert.ok(vendorInvoice(v,{...fields,ref:'inv 1'}).error);
+  assert.ok(vendorInvoice({invoices:[]},fields).bill);
 });

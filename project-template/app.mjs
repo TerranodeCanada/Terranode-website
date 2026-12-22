@@ -11,6 +11,7 @@ import { estimate, rows, updateAmounts, visibleLines, syncQuotePicker, categoryH
 import { actualCosts, mountCosts } from './actual.mjs';
 import { clientProject } from './client-data.mjs';
 import { clientView, scheduleList } from './documents.mjs';
+import { vendorPreview } from './vendor-admin.mjs';
 import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
 import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
@@ -24,7 +25,7 @@ const sections = [
 ];
 const dialog=$('dialog');
 const offline=location.protocol==='file:';
-let projects, p, revision=0, view='Overview', client=false, clientData, filter, undo, timer;
+let projects, p, revision=0, view='Overview', client=false, clientData, vendor, filter, undo, timer;
 let saving=false, dirty=false, conflict=false, error=false;
 let edit=null, draftInvoice, reviewedQuote, estimatePosition, settingsEditor;
 const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false}};
@@ -77,8 +78,21 @@ function selectProject(id,initialView='Overview') {
   $('#toast').classList.remove('show');
   const saved=history.state;
   client=location.hash==='#client-view'&&!offline;
-  if(client&&sections.some(([page])=>page===saved?.returnTo))initialView=saved.returnTo;
+  vendor=location.hash==='#vendor-view'&&!offline?previewVendor(saved?.project===p.id?saved.vendor:undefined):null;
+  if((client||vendor)&&sections.some(([page])=>page===saved?.returnTo))initialView=saved.returnTo;
   go(initialView,saved?.project===p.id?saved.ref:'');
+}
+function previewVendor(saved) {
+  const refresh=()=>go(view,filter.ref);
+  return vendorPreview(projects,p,{dialog,show,refresh,commit(job,label){
+    dialog.close();
+    undo=null;
+    job.activity.unshift({label,date:iso()});
+    dirty=true;
+    save();
+    refresh();
+    notify(label);
+  }},saved);
 }
 function go(name,ref='') {
   $('#toast').classList.remove('show');
@@ -91,7 +105,8 @@ function go(name,ref='') {
   if(restore)filter=restore.filter;
   if(name==='Quotes'||name==='Invoices')filter.ref=ref;
   if(name!=='Quotes')estimatePosition=null;
-  if(!offline)history.replaceState({project:p.id,ref,returnTo:name},'',client?'#client-view':'#'+pageKey(name));
+  if(!offline)history.replaceState({project:p.id,ref,returnTo:name,vendor:vendor?.state},'',
+    vendor?'#vendor-view':client?'#client-view':'#'+pageKey(name));
   render();
   if(restore)$('.grid-scroll')?.scrollTo(0,restore.scroll);
   window.scrollTo(0,restore?.y||0);
@@ -125,6 +140,7 @@ function header() {
     <div class="spacer"></div>
     ${btn('saved','','','link','','id="saved"')}
     ${btn('client','<span>Client view</span>','Eye','btn client-button','','aria-label="Client view"')}
+    ${btn('vendor','<span>Vendor view</span>','Building2','btn client-button','','aria-label="Vendor view" title="Vendor view"')}
     <div class="anchored">${btn('quick',`<span>Quick add</span>`+icon('ChevronDown',14),'Plus','btn primary quick','','aria-label="Quick add" aria-expanded="false"')}</div>
   </header>`;
 }
@@ -154,16 +170,17 @@ function editTask(id,patch,part,range) {
 
 function render() {
   settingsEditor=null;
-  document.body.classList.toggle('client',client);
+  document.body.classList.toggle('client',!!(client||vendor));
   document.body.classList.remove('nav-open');
   const pages={'Overview':overview,'Estimate':estimate,'Quotes':quotes,'Schedule':schedule,
     'Sourcing':sourcing,'Invoices':invoices,'Actual costs':actualCosts,'Project settings':settingsPage};
   document.title=`${client?'Client preview':view} · ${p.name} | Terranode`;
-  if(client){
+  if(client||vendor){
     dialog.replaceChildren();
     $('#toast').replaceChildren();
-    clientData=clientProject(p);
-    $('#app').innerHTML=clientView(clientData);
+    clientData=client?clientProject(p):null;
+    $('#app').innerHTML=vendor?vendor.render():clientView(clientData);
+    if(vendor)document.title='Vendor preview · '+$('main h1').textContent+' | Terranode';
     return status();
   }
   clientData=null;
@@ -314,7 +331,8 @@ dialog.addEventListener('submit',event=>{
   const form=event.target;
   const f=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,v.trim()]));
   const warn=message=>{$('#message').textContent=message;$('#message').scrollIntoView({block:'nearest'})};
-  if([...form.querySelectorAll('[required]')].some(el=>!el.value.trim()))return warn('Please fill in the required fields.');
+  if([...form.querySelectorAll('[required]:enabled')].some(el=>!el.value.trim()))return warn('Please fill in the required fields.');
+  if(vendor)return vendor.submit(form,f,warn);
   const {action,id}=edit;
   const l=p.lines.find(x=>x.id===id);
   switch(action){
@@ -521,7 +539,7 @@ function openRevision(q) {
 
 document.addEventListener('click',ev=>{
   const button=ev.target.closest('[data-action]');
-  if(settingsEditor?.pending&&!dialog.open&&['go','client','selectProject','new','line','task'].includes(button?.dataset.action)){
+  if(settingsEditor?.pending&&!dialog.open&&['go','client','vendor','selectProject','new','line','task'].includes(button?.dataset.action)){
     if(button.dataset.action==='go'&&button.dataset.id===view){
       document.body.classList.remove('nav-open');
       return;
@@ -535,6 +553,7 @@ function perform(b) {
   const {action,id}=b?.dataset||{};
   if(!['projects','quick'].includes(action))hidePop();
   if(!b)return;
+  if(vendor&&!['close','print','vendor','saved','reload'].includes(action))return vendor.perform(action,id);
   const source=clientData||p;
   const q=source?.quotes.find(x=>x.ref===id);
   const bill=source?.invoices.find(x=>x.ref===id);
@@ -546,6 +565,7 @@ function perform(b) {
     case 'collapse':return document.body.classList.toggle('collapsed');
     case 'go':return go(id);
     case 'client':client=!client;return go(view,filter.ref);
+    case 'vendor':vendor=vendor?null:previewVendor();return go(view,filter.ref);
     case 'projects':return popup(b,projects.map(x=>btn('selectProject',e(x.name),x===p?'Check':'FolderKanban','menu-item',x.id)).join('')+btn('new','New project','FolderPlus','menu-item'));
     case 'selectProject':return selectProject(id);
     case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+btn('new','New project','FolderPlus','menu-item'));
@@ -667,12 +687,14 @@ const linkedPage=()=>sections.find(([name])=>pageKey(name)===(location.hash.slic
 window.addEventListener('hashchange',()=>{
   const target=linkedPage();
   if(!p||dialog.open)return;
-  if(location.hash==='#client-view'&&!client){
+  const toVendor=location.hash==='#vendor-view';
+  if((location.hash==='#client-view'&&!client)||(toVendor&&!vendor)){
     if(settingsEditor?.pending)history.replaceState(history.state,'','#'+pageKey(view));
-    return leaveSettings(()=>{client=true;go(view,filter.ref)});
+    return leaveSettings(()=>{client=!toVendor;vendor=toVendor?previewVendor():null;go(view,filter.ref)});
   }
   if(target){
     client=false;
+    vendor=null;
     if(settingsEditor?.pending){
       if(target===view)return;
       history.replaceState(history.state,'','#'+pageKey(view));

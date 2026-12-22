@@ -36,16 +36,27 @@ For a single-file review copy run `node project-template/preview.mjs --export /t
 9. Choose Client view from the project header, or open the [local client preview](http://127.0.0.1:4471/#client-view). Exit preview returns to the previous workspace. The preview follows the selected project and does not create sample records for it.
    - Progress counts completed tasks equally. The percentage stays below 100 until all tasks are complete. The dashboard shows up to six tasks on a timeline and prioritizes current and upcoming work on phones. Full schedule lists every task with its dates and status.
    - Open a quote to review the saved proposal or try a sample decision. Pending versions appear first. Open an invoice to see the total, payments and balance. Unpaid invoices appear first by due date. Expand older documents below the visible rows.
+10. Choose Vendor view beside Client view or open the [local vendor preview](http://127.0.0.1:4471/#vendor-view). On a project with no vendors, choose Assign vendor or explore the fictional sample. Exit preview returns to the original workspace.
+   - Enter a company or select an existing one to reuse its ID across projects. Add the scope, one item per line, any site instructions and the schedule tasks this vendor should see. The vendor sees the project cover, location, phase and selected tasks. Dates and status follow the Schedule page. Typing a supplier, trade or responsible party never assigns work.
+   - Select a project in My projects. On phones the switcher is on the project cover when more than one project is assigned. Full scope includes site instructions. Full schedule lists all assigned tasks. Open an invoice for its total, payment history, outstanding balance and print view.
+   - In the internal preview, Manage lets you switch vendors, edit the selected assignment, assign another vendor, record a submitted invoice or record a payment. Enter the full vendor invoice amount including tax. This separate ledger does not change client billing or Actual costs. Removing an assignment hides that job from the vendor preview. Reassigning the same company restores its previous invoices.
 
 ## Read-only walkthrough
 
-Run `node project-template/preview.mjs --client-view` for a separate [read-only example](http://127.0.0.1:4472/). To try it on a different device, run `node project-template/preview.mjs --export /tmp/Client-View.html --client-view` and open that file in a browser. The two localhost addresses work only on the computer running the preview servers.
+Run `node project-template/preview.mjs --client-view` for a separate [client example](http://127.0.0.1:4472/). Run `node project-template/preview.mjs --vendor-view` for the [vendor example](http://127.0.0.1:4473/). These addresses work only on the computer running the preview servers.
 
-This walkthrough uses the fictional Cedar Ridge sample with an accepted quote, a paid invoice and a partial payment. It renders the selected client fields to HTML before delivery. It contains no editable project data, admin app, sign-in or connection to the draft store. The project, schedule and document links work without JavaScript. Print / PDF uses the browser print dialog. The file is a fixed example and cannot receive updates.
+To try either sample on another device, open the corresponding exported HTML file in a browser.
+
+```sh
+node project-template/preview.mjs --export /tmp/Client-View.html --client-view
+node project-template/preview.mjs --export /tmp/Vendor-View.html --vendor-view
+```
+
+The client example uses the fictional Cedar Ridge project with an accepted quote, a paid invoice and a partial payment. The vendor example follows Northline Millwork across three fictional projects with different scopes, installation dates and payments. Both examples render selected fields to fixed HTML before delivery. They contain no editable project data, admin app, sign-in or connection to the draft store. Project, schedule and document links work without JavaScript. Print / PDF uses the browser print dialog.
 
 ## Boundaries
 
-The editable app's Client view is a simulation inside the admin demo. Keep that app and its exports internal. Its browser receives admin data and its Exit preview button returns to admin tools. Documents are samples and decisions are local. Real client access requires authentication, project-level authorization on the server, scoped data projections, storage and audit, plus workbook reconciliation before use. The prototype does not sync workbooks, issue contracts, collect payments, automate schedule dependencies or implement all invoice rules. The Operations Hub, vendor and client accounts and access management are deferred.
+The editable app's Client view and Vendor view simulate portals inside the admin demo. Keep that app and its exports internal. Its browser receives admin data and its Exit preview button returns to admin tools. Documents are samples and decisions are local. Real portal access requires authentication, project and assignment authorization on the server, scoped data projections, storage and audit, plus workbook reconciliation before use. The prototype does not sync workbooks, issue contracts, collect payments, automate schedule dependencies or implement all invoice rules. The Operations Hub, accounts, live access management and vendor submissions are deferred.
 
 Run `npm run check:project` to test representative calculation, quote, scheduling, sourcing and invoice cases. The model uses the template's five rates, input quantities at four decimal places, per-component rounding, material waste and pack rounding. The tests do not establish full workbook parity. Verify the workbook independently before operational use.
 
