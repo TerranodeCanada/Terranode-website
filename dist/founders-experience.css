@@ -235,24 +235,21 @@ section.portrait-story.founders-experience {
   .portrait-story.founders-experience .founder-note .text-link::after { transition: none; }
 }
 
-/* Group the headline on the open side of the room. The note participates
-   in layout so a larger font can increase the room height naturally. */
+/* The first line sits on the wall, the italic line on the near side of
+   the floor. Keep their sizing tied to the photograph, even on wide screens. */
 #founders {
   --rail: clamp(3.5rem, 4.4vw, 5rem);
-  --scene: min(100vw, max(63rem, (100svh - var(--top) - var(--rail) - 2px) * 2.22), 135rem);
-  --edge: calc(50% - var(--scene) * .4485);
-  --horizon: 64%;
-}
-#founders .founder-architecture {
-  mask-image: linear-gradient(90deg, #0001 34%, #000 53%);
+  --scene: min(100vw, max(64rem, (100svh - var(--top) - var(--rail) - 2px) * 1.94), 135rem);
+  --edge: max(var(--g), 50% - var(--scene) * .515);
+  --horizon: 55%;
 }
 #founders .founder-stage {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  min-height: calc(var(--scene) * .445);
-  padding-block: clamp(1.6rem, 2.1vw, 3.75rem);
+  min-height: calc(var(--scene) * .515);
+  padding-block: clamp(1.35rem, 2.2vw, 3rem) calc(var(--scene) * .035);
 }
 #founders .founder-eyebrow,
 #founders .founder-title-back,
@@ -263,25 +260,23 @@ section.portrait-story.founders-experience {
   margin: 0 0 0 var(--edge);
 }
 #founders .founder-title-back {
-  font-size: calc(var(--scene) * .134);
-  margin-top: clamp(1.5rem, 2vw, 2.6rem);
+  font-size: min(14vw, var(--scene) * .162);
+  color: var(--ink);
+  margin-top: clamp(1rem, 1.25vw, 1.7rem);
   line-height: .92;
 }
 #founders .founder-title-front {
-  font-size: calc(var(--scene) * .152);
-  margin-left: calc(var(--edge) + var(--scene) * .023);
   line-height: .76;
-  transform: translate3d(var(--parallax-x), calc(var(--scroll-depth) * .4 + var(--parallax-y)), 42px);
+  transform: translate3d(var(--parallax-x), calc(var(--scroll-depth) * .32 + var(--parallax-y) * .8), 42px);
 }
 #founders .founder-portrait {
-  inset: 50% auto auto calc(50% - var(--scene) * .22);
-  translate: 0 -46%;
-  width: calc(var(--scene) * .746);
+  inset: calc(var(--scene) * .032) auto auto calc(50% - var(--scene) * .211);
+  translate: 0 -10%;
+  width: calc(var(--scene) * .72);
 }
 #founders .founder-note {
-  width: calc(var(--scene) * .313);
-  max-width: 32rem;
-  margin-top: clamp(2rem, 2.9vw, 4.8rem);
+  z-index: 5;
+  max-width: 30rem;
 }
 #founders .founder-note p { max-width: 34ch; font-size: clamp(1rem, 1.15vw, 1.4rem); }
 #founders .founder-note .text-link { max-width: 22rem; }
@@ -289,6 +284,30 @@ section.portrait-story.founders-experience {
   margin: 0 var(--edge);
   min-height: var(--rail);
   padding: 0;
+}
+@media (width > 760px) and (height > 560px) and (orientation: landscape), (width > 1100px) and (orientation: portrait) {
+  #founders .founder-stage { justify-content: flex-start; }
+  #founders .founder-title-front {
+    position: absolute;
+    inset: auto auto 1.8% calc(50% + var(--scene) * .03);
+    font-size: calc(var(--scene) * .194);
+    margin: 0;
+    line-height: .82;
+  }
+  #founders .founder-title-back { margin-bottom: calc(var(--scene) * .048); }
+  #founders .founder-note {
+    margin-top: auto;
+    width: clamp(17rem, 28vw, var(--scene) * .315);
+    background: #f4e7d2d9;
+    padding: clamp(1.1rem, 1.65vw, 1.9rem);
+    border: 1px solid var(--portrait-rule);
+    box-shadow: 0 .6rem 2.5rem #2414070c, inset 0 1px 0 #fff4;
+  }
+  [data-theme=dark] #founders .founder-note {
+    background: #152b23e3;
+    box-shadow: 0 .6rem 2.5rem #070f0c2b, inset 0 1px 0 #fff1;
+  }
+  #founders .founder-note p { font-size: clamp(.965rem, 1.1vw, 1.275rem); }
 }
 /* Keep the complete sofa in view on short landscape screens. */
 @media (min-width: 560px) and (max-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -302,11 +321,15 @@ section.portrait-story.founders-experience {
     padding-block: .75rem;
   }
   #founders .founder-title-back { margin-top: .65rem; font-size: calc(var(--scene) * .104); }
-  #founders .founder-title-front { font-size: calc(var(--scene) * .118); }
+  #founders .founder-title-front {
+    font-size: calc(var(--scene) * .118);
+    margin-left: calc(var(--edge) + var(--scene) * .023);
+  }
   #founders .founder-portrait {
     top: min(50%, (100svh - var(--top)) / 2);
     left: calc(70% - var(--scene) * .344);
     width: calc(var(--scene) * .66);
+    translate: 0 -46%;
   }
   #founders .founder-note { margin-top: clamp(.5rem, 4svh - .125rem, 1rem); width: 38vw; }
   #founders .founder-note p { font-size: clamp(.85rem, 4svh, .9rem); line-height: 1.4; }
@@ -314,12 +337,17 @@ section.portrait-story.founders-experience {
 }
 @media (width < 560px), (max-width: 760px) and (height > 560px), (max-width: 1100px) and (orientation: portrait) {
   #founders { --edge: var(--g); --horizon: calc(4.5rem + 54vw); }
-  #founders .founder-architecture { mask-image: none; }
   #founders .founder-stage {
     padding: 2rem 0 1.8rem;
   }
+  [data-theme=dark] #founders .founder-light::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 65% 60% at 36% 47%, #0d1d18a3 8%, transparent 76%);
+  }
   #founders .founder-title-back {
-    font-size: min(23vw, 11rem);
+    font-size: min(25.2vw, 12.5rem);
     margin-top: 1.5rem;
   }
   #founders .founder-portrait {
@@ -328,13 +356,13 @@ section.portrait-story.founders-experience {
     width: 121vw;
     order: 1;
     translate: none;
-    margin: -8vw 0 0 -12vw;
+    margin: -10vw 0 0 -12vw;
     transform: none;
   }
   #founders .founder-title-front {
     order: 2;
-    font-size: min(24.5vw, 12rem);
-    margin: -13vw var(--g) 0 auto;
+    font-size: min(27vw, 13.5rem);
+    margin: -15.5vw var(--g) 0 auto;
     line-height: .84;
   }
   #founders .founder-note {

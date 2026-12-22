@@ -18,6 +18,18 @@
   --shadow: #0e0a08;
   --rim: #fff3dd38;
 }
+/* Warm the stone around the black-and-white prints. The portrait layers
+   stay separate from both the coloured lights and the texture filters. */
+[data-theme=dark] .about .introductions {
+  --stone-filter: brightness(1.62) contrast(1.2) saturate(.34);
+  --wall-light: #ffe0b578;
+  --wall-shade: #111c19c9;
+  --shade-strength: .39;
+}
+[data-theme=dark] .about .studio-light {
+  background: radial-gradient(ellipse 30% 75% at 23% 53%, #ba784435, transparent),
+              radial-gradient(ellipse 30% 75% at 77% 53%, #ba784435, transparent);
+}
 .about main .solid {
   gap: clamp(1.3rem, 2.35vw, 3rem);
   font-size: max(1rem, var(--small));
@@ -99,7 +111,7 @@
 .hello .label { margin-bottom: clamp(1.65rem, 2.4vw, 3.5rem); }
 .hello h1 {
   line-height: .87;
-  font-size: min(8.95vw, max(4.6rem, 14svh), 11.65rem);
+  font-size: min(9.3vw, max(4.6rem, 14.8svh), 12rem);
   letter-spacing: -.055em;
   text-shadow: 0 5px 16px #21160617;
 }
@@ -108,15 +120,15 @@
   align-items: center;
   justify-content: center;
   gap: .35em;
-  font-size: .73em;
+  font-size: .66em;
   line-height: .78;
-  margin-block: .16em .12em;
+  margin-block: .29em .155em;
   letter-spacing: 0;
 }
 .amp::before, .amp::after {
   content: "";
-  flex: 0 0 .94em;
-  flex-basis: round(.94em, 1px);
+  flex: 0 0 1.25em;
+  flex-basis: round(1.25em, 1px);
   border-top: 1px solid currentColor;
   opacity: .78;
 }
@@ -127,7 +139,7 @@
   align-self: start;
   width: 85%;
   max-width: 36ch;
-  margin: clamp(1.65rem, min(2.6vw, 4svh), 3.65rem) auto clamp(1.75rem, min(3.9vw, 5svh), 5.5rem);
+  margin: clamp(1.85rem, min(2.8vw, 4.65svh), 3.65rem) auto clamp(1.75rem, min(3.9vw, 4.7svh), 5.5rem);
   font-size: clamp(1.02rem, 1.26vw, 1.55rem);
   line-height: 1.6;
   text-wrap: balance;
@@ -420,6 +432,9 @@
     grid-area: 1 / 1 / 2 / -1;
     padding: var(--top-space) 0 0;
   }
+  [data-theme=dark] .about .studio-light {
+    background: radial-gradient(ellipse 62% 50% at 50% 69%, #b477453b, transparent);
+  }
   .studio-light::before { mask-image: radial-gradient(ellipse 26% 41% at 28% 68%, #000 8%, transparent); }
   .studio-light::after { mask-image: radial-gradient(ellipse 26% 41% at 72% 68%, #000 8%, transparent); }
   .about .hello .label {
@@ -548,12 +563,12 @@
   .biography { border-bottom: 1px solid var(--seam); margin-bottom: 1rem; }
   .conversation { grid-template-rows: auto; align-items: start; }
   .site-photo { grid-area: 1 / 1; align-self: start; }
-  .site-photo .frame { background-color: #14211a; }
+  .site-photo .frame { background-color: #211e19; }
   .site-photo .frame::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, #081710e6, #081710b8 20%, transparent 37%);
+    background: linear-gradient(180deg, #16120fe6, #171512c9 20%, transparent 34%);
   }
   .plans-heading {
     grid-area: 1 / 1;
