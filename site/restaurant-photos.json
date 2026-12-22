@@ -1,0 +1,439 @@
+{
+  "rk": [
+    {
+      "id": "rt-rk-9",
+      "chapter": "Open wall",
+      "alt": "The stainless hood hangs against the stripped wall below the open ceiling.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-rk-9-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/rt-rk-9-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/rt-rk-9-1280.webp",
+          "width": 1280,
+          "height": 1706
+        }
+      ]
+    },
+    {
+      "id": "rt-rk-10",
+      "chapter": "Cladding",
+      "alt": "White panels now line the wall below the same kitchen hood.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-rk-10-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/rt-rk-10-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/rt-rk-10-1280.webp",
+          "width": 1280,
+          "height": 1706
+        }
+      ]
+    },
+    {
+      "id": "rt-rk-15",
+      "chapter": "Wall graphics",
+      "alt": "A pair of tables stands against the timber and charcoal graphics.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2880,
+      "originalHeight": 1920,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-rk-15-480.webp",
+          "width": 480,
+          "height": 320
+        },
+        {
+          "file": "assets/stories/rt-rk-15-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/rt-rk-15-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/rt-rk-15-1920.webp",
+          "width": 1920,
+          "height": 1280
+        }
+      ]
+    },
+    {
+      "id": "rt-rk-12",
+      "chapter": "Lightbox",
+      "alt": "A Kitchener sign and a bright food panel over a long red banquette.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2880,
+      "originalHeight": 1920,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-rk-12-480.webp",
+          "width": 480,
+          "height": 320
+        },
+        {
+          "file": "assets/stories/rt-rk-12-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/rt-rk-12-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/rt-rk-12-1920.webp",
+          "width": 1920,
+          "height": 1280
+        }
+      ]
+    },
+    {
+      "id": "rt-rk-11",
+      "chapter": "Banquette",
+      "alt": "Two timber tables sit below the illuminated graphic at the end of the banquette.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2880,
+      "originalHeight": 1920,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-rk-11-480.webp",
+          "width": 480,
+          "height": 320
+        },
+        {
+          "file": "assets/stories/rt-rk-11-860.webp",
+          "width": 860,
+          "height": 573
+        },
+        {
+          "file": "assets/stories/rt-rk-11-1280.webp",
+          "width": 1280,
+          "height": 853
+        },
+        {
+          "file": "assets/stories/rt-rk-11-1920.webp",
+          "width": 1920,
+          "height": 1280
+        }
+      ]
+    }
+  ],
+  "ka": [
+    {
+      "id": "rt-ka-6",
+      "chapter": "Kitchen",
+      "alt": "A stainless prep table and red quarry tiles under the new kitchen ceiling.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-ka-6-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/rt-ka-6-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/rt-ka-6-1280.webp",
+          "width": 1280,
+          "height": 1706
+        }
+      ]
+    },
+    {
+      "id": "rt-ka-7",
+      "chapter": "Cart wheels",
+      "alt": "Two timber cart wheels fixed to the lower run of red tiles beneath the glass.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-ka-7-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/rt-ka-7-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/rt-ka-7-1280.webp",
+          "width": 1280,
+          "height": 1706
+        }
+      ]
+    },
+    {
+      "id": "rt-ka-0",
+      "chapter": "From the till",
+      "alt": "From behind the counter the window and painted wall come into view.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-ka-0-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/rt-ka-0-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/rt-ka-0-1280.webp",
+          "width": 1280,
+          "height": 1706
+        }
+      ]
+    },
+    {
+      "id": "rt-ka-5",
+      "chapter": "Mural",
+      "alt": "Two café tables with bentwood chairs beneath the painted kitchen scene.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-ka-5-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/rt-ka-5-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/rt-ka-5-1280.webp",
+          "width": 1280,
+          "height": 1706
+        }
+      ]
+    },
+    {
+      "id": "rt-ka-4",
+      "chapter": "The window",
+      "alt": "A timber bench beside the front glass.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 1556,
+      "originalHeight": 2074,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-ka-4-480.webp",
+          "width": 480,
+          "height": 640
+        },
+        {
+          "file": "assets/stories/rt-ka-4-860.webp",
+          "width": 860,
+          "height": 1146
+        },
+        {
+          "file": "assets/stories/rt-ka-4-1280.webp",
+          "width": 1280,
+          "height": 1706
+        }
+      ]
+    },
+    {
+      "id": "rt-ka-2",
+      "chapter": "The counter",
+      "alt": "A straight view of the stepped timber counter, red tile and two spoked wheels.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2766,
+      "originalHeight": 2074,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-ka-2-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/rt-ka-2-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/rt-ka-2-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/rt-ka-2-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    },
+    {
+      "id": "rt-ka-3",
+      "chapter": "The finished room",
+      "alt": "The painted yellow wall faces the tiled counter under the open black ceiling.",
+      "state": "cleared",
+      "desktop": [
+        50,
+        50
+      ],
+      "mobile": [
+        50,
+        50
+      ],
+      "originalWidth": 2766,
+      "originalHeight": 2074,
+      "caption": "",
+      "variants": [
+        {
+          "file": "assets/stories/rt-ka-3-480.webp",
+          "width": 480,
+          "height": 360
+        },
+        {
+          "file": "assets/stories/rt-ka-3-860.webp",
+          "width": 860,
+          "height": 645
+        },
+        {
+          "file": "assets/stories/rt-ka-3-1280.webp",
+          "width": 1280,
+          "height": 960
+        },
+        {
+          "file": "assets/stories/rt-ka-3-1920.webp",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    }
+  ]
+}
