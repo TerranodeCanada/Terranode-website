@@ -1,0 +1,466 @@
+[
+  {
+    "id": "ux-cookline",
+    "chapter": "Cookline",
+    "medium": "Kitchen study",
+    "date": "Kitchen study",
+    "alt": "A stainless hood and griddle face the end of the Uxbridge prep line.",
+    "caption": "The hood wraps around the corner. A short length of white worktop meets the griddle.",
+    "state": "cleared",
+    "desktop": [
+      50,
+      53
+    ],
+    "mobile": [
+      50,
+      53
+    ],
+    "originalWidth": 1448,
+    "originalHeight": 1086,
+    "variants": [
+      {
+        "file": "assets/stories/brock-cookline-160.webp",
+        "width": 160,
+        "height": 120
+      },
+      {
+        "file": "assets/stories/brock-cookline-540.webp",
+        "width": 540,
+        "height": 405
+      },
+      {
+        "file": "assets/stories/brock-cookline-860.webp",
+        "width": 860,
+        "height": 645
+      },
+      {
+        "file": "assets/stories/brock-cookline-1280.webp",
+        "width": 1280,
+        "height": 960
+      },
+      {
+        "file": "assets/stories/brock-cookline-1448.webp",
+        "width": 1448,
+        "height": 1086
+      }
+    ]
+  },
+  {
+    "id": "ux-counter",
+    "chapter": "Prep line",
+    "medium": "Service study",
+    "date": "Service study",
+    "alt": "From above the maple ledge, the black counter steps up to a glass guard below the menus.",
+    "caption": "The glass rises above the wells. The till stays low enough to see over.",
+    "state": "cleared",
+    "desktop": [
+      50,
+      53
+    ],
+    "mobile": [
+      50,
+      53
+    ],
+    "originalWidth": 4800,
+    "originalHeight": 6000,
+    "variants": [
+      {
+        "file": "assets/stories/brock-counter-160.webp",
+        "width": 160,
+        "height": 200
+      },
+      {
+        "file": "assets/stories/brock-counter-540.webp",
+        "width": 540,
+        "height": 675
+      },
+      {
+        "file": "assets/stories/brock-counter-860.webp",
+        "width": 860,
+        "height": 1075
+      },
+      {
+        "file": "assets/stories/brock-counter-1280.webp",
+        "width": 1280,
+        "height": 1600
+      },
+      {
+        "file": "assets/stories/brock-counter-1720.webp",
+        "width": 1720,
+        "height": 2150
+      },
+      {
+        "file": "assets/stories/brock-counter-2240.webp",
+        "width": 2240,
+        "height": 2800
+      },
+      {
+        "file": "assets/stories/brock-counter-2560.webp",
+        "width": 2560,
+        "height": 3200
+      }
+    ]
+  },
+  {
+    "id": "ux-seats",
+    "chapter": "Dining room",
+    "medium": "Furnishing study",
+    "date": "Furnishing study",
+    "alt": "Green booths, red stools and light timber chairs flank the black divider at the corner windows.",
+    "caption": "A maple rail runs from the window end of the room toward the tables.",
+    "state": "cleared",
+    "desktop": [
+      50,
+      53
+    ],
+    "mobile": [
+      50,
+      53
+    ],
+    "originalWidth": 6000,
+    "originalHeight": 4800,
+    "variants": [
+      {
+        "file": "assets/stories/brock-seats-160.webp",
+        "width": 160,
+        "height": 128
+      },
+      {
+        "file": "assets/stories/brock-seats-540.webp",
+        "width": 540,
+        "height": 432
+      },
+      {
+        "file": "assets/stories/brock-seats-860.webp",
+        "width": 860,
+        "height": 688
+      },
+      {
+        "file": "assets/stories/brock-seats-1280.webp",
+        "width": 1280,
+        "height": 1024
+      },
+      {
+        "file": "assets/stories/brock-seats-1720.webp",
+        "width": 1720,
+        "height": 1376
+      },
+      {
+        "file": "assets/stories/brock-seats-2240.webp",
+        "width": 2240,
+        "height": 1792
+      },
+      {
+        "file": "assets/stories/brock-seats-2560.webp",
+        "width": 2560,
+        "height": 2048
+      }
+    ]
+  },
+  {
+    "id": "ux-aisle",
+    "chapter": "Window seats",
+    "medium": "Furnishing study",
+    "date": "Furnishing study",
+    "alt": "A row of white tables looks toward red stools and a wall sign, between green window booths and a black tiled divider.",
+    "caption": "Three white tables follow the maple edge to the far end of the dining room.",
+    "state": "cleared",
+    "desktop": [
+      50,
+      53
+    ],
+    "mobile": [
+      50,
+      53
+    ],
+    "originalWidth": 1448,
+    "originalHeight": 1086,
+    "variants": [
+      {
+        "file": "assets/stories/brock-aisle-160.webp",
+        "width": 160,
+        "height": 120
+      },
+      {
+        "file": "assets/stories/brock-aisle-540.webp",
+        "width": 540,
+        "height": 405
+      },
+      {
+        "file": "assets/stories/brock-aisle-860.webp",
+        "width": 860,
+        "height": 645
+      },
+      {
+        "file": "assets/stories/brock-aisle-1280.webp",
+        "width": 1280,
+        "height": 960
+      },
+      {
+        "file": "assets/stories/brock-aisle-1448.webp",
+        "width": 1448,
+        "height": 1086
+      }
+    ]
+  },
+  {
+    "id": "ux-galley",
+    "chapter": "Kitchen",
+    "medium": "Kitchen study",
+    "date": "Kitchen study",
+    "alt": "Black cabinet fronts, glass and a white counter under the Pita Pit menu and wall mark.",
+    "caption": "White tops pick out the two sides of the prep aisle.",
+    "state": "cleared",
+    "desktop": [
+      50,
+      53
+    ],
+    "mobile": [
+      50,
+      53
+    ],
+    "originalWidth": 1448,
+    "originalHeight": 1086,
+    "variants": [
+      {
+        "file": "assets/stories/brock-galley-160.webp",
+        "width": 160,
+        "height": 120
+      },
+      {
+        "file": "assets/stories/brock-galley-540.webp",
+        "width": 540,
+        "height": 405
+      },
+      {
+        "file": "assets/stories/brock-galley-860.webp",
+        "width": 860,
+        "height": 645
+      },
+      {
+        "file": "assets/stories/brock-galley-1280.webp",
+        "width": 1280,
+        "height": 960
+      },
+      {
+        "file": "assets/stories/brock-galley-1448.webp",
+        "width": 1448,
+        "height": 1086
+      }
+    ]
+  },
+  {
+    "id": "ux-checkout",
+    "chapter": "Order counter",
+    "medium": "Service study",
+    "date": "Service study",
+    "alt": "Low white checkout counter beside the glass display at Pita Pit Uxbridge.",
+    "caption": "The small change in height marks the shift from making lunch to paying for it.",
+    "state": "cleared",
+    "desktop": [
+      50,
+      53
+    ],
+    "mobile": [
+      50,
+      53
+    ],
+    "originalWidth": 6000,
+    "originalHeight": 4800,
+    "variants": [
+      {
+        "file": "assets/stories/brock-checkout-160.webp",
+        "width": 160,
+        "height": 128
+      },
+      {
+        "file": "assets/stories/brock-checkout-540.webp",
+        "width": 540,
+        "height": 432
+      },
+      {
+        "file": "assets/stories/brock-checkout-860.webp",
+        "width": 860,
+        "height": 688
+      },
+      {
+        "file": "assets/stories/brock-checkout-1280.webp",
+        "width": 1280,
+        "height": 1024
+      },
+      {
+        "file": "assets/stories/brock-checkout-1720.webp",
+        "width": 1720,
+        "height": 1376
+      },
+      {
+        "file": "assets/stories/brock-checkout-2240.webp",
+        "width": 2240,
+        "height": 1792
+      },
+      {
+        "file": "assets/stories/brock-checkout-2560.webp",
+        "width": 2560,
+        "height": 2048
+      }
+    ]
+  },
+  {
+    "id": "ux-approach",
+    "chapter": "Ordering aisle",
+    "medium": "Furnishing study",
+    "date": "Furnishing study",
+    "alt": "An open aisle separates the tiled divider from the stepped white counter under the green Pita Pit mark.",
+    "caption": "The queue and the tables each have a side of the same low wall.",
+    "state": "cleared",
+    "desktop": [
+      50,
+      53
+    ],
+    "mobile": [
+      50,
+      53
+    ],
+    "originalWidth": 1448,
+    "originalHeight": 1086,
+    "variants": [
+      {
+        "file": "assets/stories/brock-approach-160.webp",
+        "width": 160,
+        "height": 120
+      },
+      {
+        "file": "assets/stories/brock-approach-540.webp",
+        "width": 540,
+        "height": 405
+      },
+      {
+        "file": "assets/stories/brock-approach-860.webp",
+        "width": 860,
+        "height": 645
+      },
+      {
+        "file": "assets/stories/brock-approach-1280.webp",
+        "width": 1280,
+        "height": 960
+      },
+      {
+        "file": "assets/stories/brock-approach-1448.webp",
+        "width": 1448,
+        "height": 1086
+      }
+    ]
+  },
+  {
+    "id": "ux-communal",
+    "chapter": "Shared table",
+    "medium": "Furnishing study",
+    "date": "Furnishing study",
+    "alt": "Three red stools face the counter across a maple table in the Uxbridge dining room.",
+    "caption": "At the end of the room the maple ledge widens into a shared table.",
+    "state": "cleared",
+    "desktop": [
+      50,
+      53
+    ],
+    "mobile": [
+      50,
+      53
+    ],
+    "originalWidth": 4800,
+    "originalHeight": 6000,
+    "variants": [
+      {
+        "file": "assets/stories/brock-communal-160.webp",
+        "width": 160,
+        "height": 200
+      },
+      {
+        "file": "assets/stories/brock-communal-540.webp",
+        "width": 540,
+        "height": 675
+      },
+      {
+        "file": "assets/stories/brock-communal-860.webp",
+        "width": 860,
+        "height": 1075
+      },
+      {
+        "file": "assets/stories/brock-communal-1280.webp",
+        "width": 1280,
+        "height": 1600
+      },
+      {
+        "file": "assets/stories/brock-communal-1720.webp",
+        "width": 1720,
+        "height": 2150
+      },
+      {
+        "file": "assets/stories/brock-communal-2240.webp",
+        "width": 2240,
+        "height": 2800
+      },
+      {
+        "file": "assets/stories/brock-communal-2560.webp",
+        "width": 2560,
+        "height": 3200
+      }
+    ]
+  },
+  {
+    "id": "ux-tables",
+    "chapter": "Dining room",
+    "medium": "Furnishing study",
+    "date": "Furnishing study",
+    "alt": "Three pairs of timber chairs face each other across white tables with the serving line just beyond.",
+    "caption": "The menus stay in sight from a seat across the room.",
+    "state": "cleared",
+    "desktop": [
+      50,
+      53
+    ],
+    "mobile": [
+      50,
+      53
+    ],
+    "originalWidth": 4800,
+    "originalHeight": 6000,
+    "variants": [
+      {
+        "file": "assets/stories/brock-tables-160.webp",
+        "width": 160,
+        "height": 200
+      },
+      {
+        "file": "assets/stories/brock-tables-540.webp",
+        "width": 540,
+        "height": 675
+      },
+      {
+        "file": "assets/stories/brock-tables-860.webp",
+        "width": 860,
+        "height": 1075
+      },
+      {
+        "file": "assets/stories/brock-tables-1280.webp",
+        "width": 1280,
+        "height": 1600
+      },
+      {
+        "file": "assets/stories/brock-tables-1720.webp",
+        "width": 1720,
+        "height": 2150
+      },
+      {
+        "file": "assets/stories/brock-tables-2240.webp",
+        "width": 2240,
+        "height": 2800
+      },
+      {
+        "file": "assets/stories/brock-tables-2560.webp",
+        "width": 2560,
+        "height": 3200
+      }
+    ]
+  }
+]

@@ -1,3 +1,4 @@
+import { counterEdition, journey, portraitSource } from './counter-journeys.mjs';
 import { bluegrassEdition, bluegrassHeroSizes, bluegrassStory } from './bluegrass.mjs';
 import { galleryPhoto, displayTitle, folioIcon, storyPairs, opening as projectOpening, views as viewChoices, folioSize, catalogTools } from './collection.mjs';
 import { andeEdition, andeHeroSizes, andeStory } from './ande-ka-funda.mjs';
@@ -68,7 +69,7 @@ function readPublicEdition() {
     return page;
   });
 }
-export const publicEdition = readPublicEdition().map(residentialIdentity);
+export const publicEdition = readPublicEdition().map(residentialIdentity).map(counterEdition);
 export const validSlug = value => typeof value === 'string' && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value) && value.length <= 64;
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
@@ -476,7 +477,11 @@ function projectMetadata(html, project, templateSlug) {
       : ordered[1]?.chapter === ordered[0]?.chapter ? '(max-width:700px) 100vw, 52vw' : '(max-width:700px) 100vw, 76vw';
     const poster = { uxbridge: 'ux-room', jayHamilton: 'jh-room' }[project.storyLayout];
     const restaurant = forPhotos(project, ordered);
-    if (restaurant) html = preload(html,ordered[restaurant.start],restaurantHeroSizes);
+    if (project.folio) {
+      html = preload(html,ordered.find(p=>p.view==='wide'||p.id==='ux-seats'),restaurantHeroSizes);
+      if (project.folio==='jj') html=html.replace('<link rel="preload" as="image" ',()=>portraitSource(ordered,true)+'<link rel="preload" as="image" media="(orientation:landscape)" ');
+    }
+    else if (restaurant) html = preload(html,ordered[restaurant.start],restaurantHeroSizes);
     else if (poster) {
       html = html.replace(/<link rel="preload" as="image"[^>]+>/g,'')
         .replace(/<meta name="viewport"[^>]+>/, tag => tag + '<link rel="preload" as="image" href="assets/stories/' + poster + '.webp" fetchpriority="high">');
@@ -677,7 +682,8 @@ export function renderCatalog(projects, dir = siteRoot) {
         .replace(/<h1 id="project-title">([^<]*)<\/h1>/, '<h2 id="archive-title">$1</h2>')
         .replaceAll('id="scope-title"','id="archive-scope"').replaceAll('project-title','archive-title').replaceAll('gallery-title','archive-gallery-title')
         .replaceAll('fetchpriority="high"','loading="lazy"') : '';
-      body = restaurantExperience(project,ordered,{image,escape,scope,rooms,story:feature,archive});
+      body = project.folio ? journey(project,ordered,{projects,image,escape,scope,archive,photoList}) :
+        restaurantExperience(project,ordered,{image,escape,scope,rooms,story:feature,archive});
     }
     const page = section(section(template,'project-gallery',body),'related-projects',related(project,projects,services));
     let html = withStyles(projectMetadata(page,project,templateSlug))
@@ -718,7 +724,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       html = html.replace('<title>', '<style data-jv-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><title>');
     }
     if (feature || cityFor[project.storyLayout]) {
-      const entry = feature ? 'restaurant-story' : 'jv';
+      const entry = project.folio ? 'counter-journey' : feature ? 'restaurant-story' : 'jv';
       html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=1"><script type="module" src="${entry}.js?v=1"></script><!-- /jv-assets --></head>`);
     }
     if (project.storyLayout === 'brampton') {
@@ -728,7 +734,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       html = html.replace('</head>', '<!-- hamilton-assets --><link rel="stylesheet" href="jay-hamilton.css?v=1"><script type="module" src="jay-hamilton.js?v=1"></script><!-- /hamilton-assets --></head>');
     }
     if (project.storyLayout === 'uxbridge') {
-      html = html.replace('</head>', '<!-- uxbridge-assets --><link rel="stylesheet" href="uxbridge.css?v=2"><script type="module" src="uxbridge.js?v=2"></script><!-- /uxbridge-assets --></head>');
+      html = html.replace('</head>', '<!-- uxbridge-assets --><link rel="stylesheet" href="uxbridge.css?v=2"><script type="module" src="uxbridge.js?v=3"></script><!-- /uxbridge-assets --></head>');
     }
     if (project.storyLayout === 'jabbar') {
       html = html.replace('</head>', '<!-- jabbar-assets --><link rel="stylesheet" href="jabbar.css?v=1"><script type="module" src="jabbar.js?v=2"></script><!-- /jabbar-assets --></head>');
@@ -747,7 +753,7 @@ export function renderCatalog(projects, dir = siteRoot) {
       const assets = '<!-- atithi-assets --><link rel="stylesheet" href="light-panel.css?v=1"><link rel="stylesheet" href="atithi.css?v=2"><script type="module" src="light-panel.js?v=2"></script><script type="module" src="atithi.js?v=1"></script><!-- /atithi-assets -->';
       html = html.replace('</head>', assets + '</head>');
     }
-    if (project.storyLayout === 'jimmy') html = html.replace('</head>', '<!-- jimmy-assets --><link rel="stylesheet" href="jimmy.css?v=1"><script defer src="jimmy.js?v=1"></script><!-- /jimmy-assets --></head>');
+    if (project.storyLayout === 'jimmy') html = html.replace('</head>', '<!-- jimmy-assets --><link rel="stylesheet" href="jimmy.css?v=1"><script defer src="jimmy.js?v=2"></script><!-- /jimmy-assets --></head>');
     if (project.storyLayout === 'subway') {
       html = html.replace('</head>', '<!-- subway-assets --><link rel="stylesheet" href="subway.css?v=1"><script type="module" src="subway.js?v=1"></script><!-- /subway-assets --></head>');
     }

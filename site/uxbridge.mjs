@@ -25,7 +25,7 @@ function studio(){
       </div>
     </div>
     <div class="ux-stage">
-      <img class="ux-poster" src="assets/stories/ux-room.webp" width="1700" height="1266" alt="A cutaway of the Pita Pit dining room, looking across the tables towards the service line." fetchpriority="high">
+      <img class="ux-poster" src="assets/stories/folio-pp-room.webp" width="1700" height="1266" alt="A cutaway of the Pita Pit dining room, looking across the tables towards the service line." fetchpriority="high">
       <canvas tabindex="0" hidden aria-label="3D room. Drag to orbit, use arrow keys to turn and tilt, plus or minus to zoom, and Home to reset."></canvas>
       <div class="ux-plan-notes" role="group" aria-label="View site photos by location" hidden></div>
     </div>
@@ -139,11 +139,12 @@ export function uxbridgeStory(project,photos,{image,escape,glyph}) {
       <div class="ux-pair ux-mark">${photo('sign',32)}${photo('counter',54)}</div>
     </section>
     <section class="chapter ux-section ux-end" id="chapter-5" aria-labelledby="ux-heading-5">
-      ${heading(5,'23 April 2024','A seat by the <em>window.</em>','With the temporary window coverings gone, daylight falls across the green booths and the row of tables. Beside them, the steel frame from August is now a finished ledge just wide enough to rest an elbow.')}
-      <div class="ux-pair ux-seating">${photo('seats',54)}<div class="ux-copy"><p class="ux-label">From the dining room</p><h3>Look along <em>the edge.</em></h3><p>From here the timber runs along the right. Step back to the front door and it’s on your left, leading you straight to the counter.</p>
+      ${heading(5,'Furnishing study','A seat by the <em>window.</em>','With the temporary window coverings gone, daylight falls across the green booths and the row of tables. Beside them, the steel frame from August is now a finished ledge just wide enough to rest an elbow.')}
+      <div class="ux-pair ux-seating">${photo('seats',54)}<div class="ux-copy"><p class="ux-label">From the dining room</p><h3>Look along <em>the edge.</em></h3><p>From the corner the timber runs along the top of the black tile. Follow it past the white tables to the red stools.</p>
         <a href="#ux-top" class="ux-textlink" data-plan>${icon('plan')} See both sides in plan</a>
       </div></div>
       <div class="ux-finale">${photo('aisle',80)}</div>
+      ${byID.has('ux-galley')?`<div class="ux-pair ux-mark">${photo('galley',48)}${photo('checkout',48)}</div><div class="ux-finale">${photo('approach',80)}</div><div class="ux-pair ux-counter">${photo('communal',47)}${photo('tables',47)}</div>`:''}
     </section>
   </article>`;
 }
