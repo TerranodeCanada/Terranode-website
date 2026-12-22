@@ -9,7 +9,7 @@
     photo, frame: photo.parentElement, summary: photo.closest('summary'),
     light: '--'+photo.dataset.shot+'-light', delay: photo.dataset.shot==='dipesh' ? 55 : 70,
     velocityX: 0, velocityY: 0,
-    x: 0, y: 0, targetX: 0, targetY: 0, renderer: null
+    x: 0, y: 0, targetX: 0, targetY: 0, renderer: null, pending: null
   }));
   let enabled = true, visible = false, loading = false;
   let frame = 0, previous = 0, time = 0, lastDraw = 0;
@@ -22,10 +22,12 @@
     // Each still remains usable while its own renderer is loading or when
     // hardware acceleration is unavailable.
     for (const item of portraits) {
-      import('./about-portrait.js?v=3').then(module => module.createPortrait(item.photo))
+      import('./about-portrait.js?v=4').then(module => module.createPortrait(item.photo))
         .then(renderer => {
           if (renderer) item.renderer = renderer;
           else item.frame.classList.add('still-depth');
+          if (item.pending && canMove()) renderer?.approach(item.pending.x, item.pending.y, time);
+          item.pending = null;
           schedule();
         }).catch(() => item.frame.classList.add('still-depth'));
     }
@@ -91,7 +93,7 @@
     }
     const running = portraits.some(item => item.renderer?.available);
     if (running && (moving || now - lastDraw >= 15)) {
-      for (const item of portraits) item.renderer?.draw(time,item.x,item.y);
+      for (const item of portraits) item.renderer?.draw(time);
       lastDraw = now;
     }
     if (moving || running) schedule();
@@ -109,6 +111,7 @@
     cancelAnimationFrame(frame);
     for (const item of portraits) {
       item.renderer?.still();
+      item.pending = null;
       item.x = item.y = item.targetX = item.targetY = 0;
       item.velocityX = item.velocityY = 0;
       item.frame.style.removeProperty('--pan');
@@ -124,6 +127,13 @@
     if (!event.isPrimary || !canMove()) return;
     if (press && press.item !== item) return;
     if (press && Math.abs(event.clientX - press.start) > 9) dragged = true;
+    // Hit-test against the uncropped source. The frame itself includes
+    // empty space where only the spotlight responds to the pointer.
+    const image = item.photo.getBoundingClientRect();
+    const x = (event.clientX - image.left) / image.width;
+    const y = (event.clientY - image.top) / image.height;
+    if (item.renderer) item.renderer.approach(x, y, time);
+    else item.pending = {x, y};
     const rect = item.frame.getBoundingClientRect();
     const clamp = value => Math.max(-1, Math.min(1, value));
     item.targetX = clamp((event.clientX-rect.left)*2/rect.width-1);
@@ -144,6 +154,9 @@
       summary.addEventListener(type, event => {
         if (!event.isPrimary) return;
         if (press?.item === item) press = null;
+        if (type === 'pointerup' && event.pointerType !== 'touch') return;
+        item.pending = null;
+        item.renderer?.leave();
         item.targetX = item.targetY = 0;
         schedule();
       });
