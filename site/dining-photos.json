@@ -1,0 +1,5637 @@
+{
+ "e": [
+  {
+   "id": "jay-eto-room",
+   "view": "wide",
+   "chapter": "Dining room",
+   "medium": "Dining room",
+   "alt": "Blue and white tables between the faceted ceiling and the Jay Bhavani mural.",
+   "caption": "Blue and white tables between the faceted ceiling and the Jay Bhavani mural.",
+   "state": "cleared",
+   "desktop": [
+    55,
+    52
+   ],
+   "mobile": [
+    55,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-wide-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-wide-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-wide-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-wide-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-wide-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-wide-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-wide-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "room-976c1f3323a3",
+   "originalWidth": 3735,
+   "originalHeight": 2490,
+   "variants": [
+    {
+     "file": "assets/stories/room-976c1f3323a3-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/room-976c1f3323a3-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/room-976c1f3323a3-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/room-976c1f3323a3-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/room-976c1f3323a3-2000.webp",
+     "width": 2000,
+     "height": 1333
+    }
+   ],
+   "alt": "A glazed storefront turns the corner of the brick building in Etobicoke.",
+   "caption": "The glazed storefront wraps the corner in Etobicoke.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "Arrival",
+   "view": "street",
+   "medium": "Albion Road"
+  },
+  {
+   "id": "ceiling",
+   "view": "window",
+   "chapter": "Window seats",
+   "medium": "Window seats",
+   "alt": "Corner glazing and blue booths seen over the service counter.",
+   "caption": "Corner glazing and blue booths seen over the service counter.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-window-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-window-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-window-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-window-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-window-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-window-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-window-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-e-table",
+   "view": "table",
+   "chapter": "Shared table",
+   "medium": "Shared table",
+   "alt": "A long white table on brass feet sits parallel to the mural.",
+   "caption": "A long white table on brass feet sits parallel to the mural.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-table-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-table-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-table-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-table-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-table-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-table-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-table-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "jay-eto-windows",
+   "view": "vista",
+   "chapter": "Corner windows",
+   "medium": "Corner windows",
+   "alt": "The view along the mural wall toward the entrance.",
+   "caption": "The view along the mural wall toward the entrance.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-vista-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-vista-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-vista-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-vista-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-vista-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-vista-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-vista-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "jay-eto-wall",
+   "view": "mural",
+   "chapter": "Mural wall",
+   "medium": "Mural wall",
+   "alt": "A panorama of street food above the blue banquette.",
+   "caption": "A panorama of street food above the blue banquette.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-mural-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-mural-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-mural-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-mural-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-mural-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-mural-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-mural-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-e-edge",
+   "view": "edge",
+   "chapter": "Booths",
+   "medium": "Booths",
+   "alt": "Slatted timber and upholstered booth backs beside the order counter.",
+   "caption": "Slatted timber and upholstered booth backs beside the order counter.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-edge-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-edge-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-edge-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-edge-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-edge-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-edge-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-edge-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "room-adcf155d8ad9",
+   "view": "till",
+   "chapter": "Checkout",
+   "medium": "Checkout",
+   "alt": "A fluted charcoal counter below a white tiled wall and menus.",
+   "caption": "A fluted charcoal counter below a white tiled wall and menus.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-till-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-till-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-till-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-till-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-till-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-till-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-till-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-e-pass",
+   "view": "pass",
+   "chapter": "Behind the till",
+   "medium": "Behind the till",
+   "alt": "A white prep ledge leads toward the window behind the till.",
+   "caption": "A white prep ledge leads toward the window behind the till.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-pass-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-pass-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-pass-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-pass-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-pass-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-pass-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-pass-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "jay-eto-cookline",
+   "view": "kitchen",
+   "chapter": "Kitchen",
+   "medium": "Kitchen",
+   "alt": "A line of steel worktops opposite the wok station under a deep hood.",
+   "caption": "A line of steel worktops opposite the wok station under a deep hood.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-kitchen-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-kitchen-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-kitchen-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-kitchen-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-kitchen-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-kitchen-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-kitchen-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-e-prep",
+   "view": "prep",
+   "chapter": "Oven station",
+   "medium": "Oven station",
+   "alt": "The oven and worktop on the inner side of the diagonal kitchen wall.",
+   "caption": "The oven and worktop on the inner side of the diagonal kitchen wall.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-prep-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-prep-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-prep-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-prep-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-prep-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-prep-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-prep-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "kitchen",
+   "view": "hood",
+   "chapter": "Hot line",
+   "medium": "Hot line",
+   "alt": "Stainless cooking vessels and extraction hood at the end of the kitchen.",
+   "caption": "Stainless cooking vessels and extraction hood at the end of the kitchen.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-hood-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-hood-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-hood-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-hood-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-hood-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-hood-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-hood-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-e-booths",
+   "view": "booths",
+   "chapter": "Glazing",
+   "medium": "Glazing",
+   "alt": "Window posters above the backs of the blue booths.",
+   "caption": "Window posters above the backs of the blue booths.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-booths-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-booths-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-booths-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-booths-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-booths-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-booths-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-booths-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "blue",
+   "view": "light",
+   "chapter": "Ceiling",
+   "medium": "Ceiling",
+   "alt": "The centre table aligns with the blue recess in the ceiling.",
+   "caption": "The centre table aligns with the blue recess in the ceiling.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-light-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-light-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-light-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-light-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-light-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-light-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-light-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-e-wall",
+   "view": "wall",
+   "chapter": "Dining wall",
+   "medium": "Dining wall",
+   "alt": "Light blue chairs opposite the food mural and planted corner.",
+   "caption": "Light blue chairs opposite the food mural and planted corner.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-wall-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-wall-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-wall-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-wall-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-wall-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-wall-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-wall-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "jay-eto-counter",
+   "view": "final",
+   "chapter": "Etobicoke",
+   "medium": "Etobicoke",
+   "alt": "An octagonal ceiling frame ties the mural, central table and counter together.",
+   "caption": "An octagonal ceiling frame ties the mural, central table and counter together.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-e-final-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-e-final-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-e-final-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-e-final-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-e-final-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-e-final-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-e-final-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  }
+ ],
+ "s": [
+  {
+   "id": "web-55504de576f6b5be0aeac0eb",
+   "view": "wide",
+   "chapter": "Pani puri",
+   "medium": "Pani puri",
+   "alt": "A green cart with spoked wheels and a bright sign beside the painted street scene.",
+   "caption": "A green cart with spoked wheels and a bright sign beside the painted street scene.",
+   "state": "cleared",
+   "desktop": [
+    45,
+    52
+   ],
+   "mobile": [
+    45,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-wide-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-wide-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-wide-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-wide-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-wide-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-wide-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-wide-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "spice-street",
+   "view": "front",
+   "chapter": "Entrance",
+   "medium": "Entrance",
+   "alt": "Gold Spice Bar letters span the glazed storefront.",
+   "caption": "Gold Spice Bar letters span the glazed storefront.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-front-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-front-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-front-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-front-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-front-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-front-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-front-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "web-85117d85a7cfadf724b5eaf8",
+   "alt": "Timber partitions form an unfinished counter around an existing cabinet.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2400,
+   "originalHeight": 1800,
+   "caption": "The first section of the frame goes in.",
+   "state": "cleared",
+   "variants": [
+    {
+     "file": "assets/published/spice-bar-web-85117d85a7cfadf724b5eaf8-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/published/spice-bar-web-85117d85a7cfadf724b5eaf8-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/published/spice-bar-web-85117d85a7cfadf724b5eaf8-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/published/spice-bar-web-85117d85a7cfadf724b5eaf8-1800.jpg",
+     "width": 1800,
+     "height": 1350
+    }
+   ],
+   "chapter": "The build",
+   "view": "bones",
+   "medium": "Framing"
+  },
+  {
+   "id": "spice-level",
+   "state": "cleared",
+   "alt": "Two builders check the timber counter with a spirit level.",
+   "originalWidth": 1650,
+   "originalHeight": 2200,
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "variants": [
+    {
+     "file": "assets/stories/spice-level-480.webp",
+     "width": 480,
+     "height": 640
+    },
+    {
+     "file": "assets/stories/spice-level-860.webp",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/spice-level-1440.webp",
+     "width": 1440,
+     "height": 1920
+    }
+   ],
+   "chapter": "The build",
+   "caption": "The crew checks the top edge of the frame.",
+   "view": "level",
+   "medium": "Setting out"
+  },
+  {
+   "id": "web-b746dcd1865581877b37c6a0",
+   "alt": "An L-shaped timber counter frame encloses a dark cabinet and equipment opening.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2400,
+   "originalHeight": 1800,
+   "caption": "The timber returns around an opening for equipment.",
+   "state": "cleared",
+   "variants": [
+    {
+     "file": "assets/published/spice-bar-web-b746dcd1865581877b37c6a0-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/published/spice-bar-web-b746dcd1865581877b37c6a0-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/published/spice-bar-web-b746dcd1865581877b37c6a0-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/published/spice-bar-web-b746dcd1865581877b37c6a0-1800.jpg",
+     "width": 1800,
+     "height": 1350
+    }
+   ],
+   "chapter": "The build",
+   "view": "deck",
+   "medium": "Joinery"
+  },
+  {
+   "id": "spice-facing",
+   "state": "cleared",
+   "alt": "Black triangular tiles with brass-coloured accents wrap the angled bar below a dark stone top.",
+   "originalWidth": 1086,
+   "originalHeight": 1448,
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "variants": [
+    {
+     "file": "assets/stories/spice-facing-clean-480.webp",
+     "width": 480,
+     "height": 640
+    },
+    {
+     "file": "assets/stories/spice-facing-clean-860.webp",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/spice-facing-clean-1086.webp",
+     "width": 1086,
+     "height": 1448
+    }
+   ],
+   "chapter": "The build",
+   "caption": "By March, the triangular facing follows the turn beneath the stone top.",
+   "view": "face",
+   "medium": "Counter edge"
+  },
+  {
+   "id": "spice-painting",
+   "state": "cleared",
+   "alt": "A muralist paints the landscape between two green fields while the winding road is still bare.",
+   "originalWidth": 1448,
+   "originalHeight": 1086,
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "variants": [
+    {
+     "file": "assets/stories/spice-painting-480.webp",
+     "width": 480,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/spice-painting-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/spice-painting-1440.webp",
+     "width": 1440,
+     "height": 1080
+    }
+   ],
+   "chapter": "The mural",
+   "caption": "March 7, 2023. The artist works into the trees beside an open stretch of road.",
+   "view": "paint",
+   "medium": "Mural in progress"
+  },
+  {
+   "id": "web-8d22df76928aa27e4fe27d23",
+   "alt": "An artist works on an illustrated dining-room wall beside two ladders.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1448,
+   "originalHeight": 1086,
+   "caption": "The artist works on the figures at the second stall.",
+   "state": "cleared",
+   "variants": [
+    {
+     "file": "assets/published/spice-bar-web-8d22df76928aa27e4fe27d23-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/published/spice-bar-web-8d22df76928aa27e4fe27d23-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/published/spice-bar-web-8d22df76928aa27e4fe27d23-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/published/spice-bar-web-8d22df76928aa27e4fe27d23-1800.jpg",
+     "width": 1800,
+     "height": 1350
+    }
+   ],
+   "chapter": "The mural",
+   "view": "brush",
+   "medium": "Brushwork"
+  },
+  {
+   "id": "room-09454fe98612",
+   "view": "mural",
+   "chapter": "Mural tables",
+   "medium": "Mural tables",
+   "alt": "Dark tables and chairs against a painted Ferris wheel and green park.",
+   "caption": "Dark tables and chairs against a painted Ferris wheel and green park.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-mural-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-mural-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-mural-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-mural-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-mural-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-mural-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-mural-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "spice-cart",
+   "view": "cart",
+   "chapter": "Cart detail",
+   "medium": "Cart detail",
+   "alt": "A lit pani puri sign follows the arch above a glass cart and brass wheels.",
+   "caption": "A lit pani puri sign follows the arch above a glass cart and brass wheels.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-cart-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-cart-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-cart-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-cart-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-cart-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-cart-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-cart-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-s-staff",
+   "view": "staff",
+   "chapter": "From the bar",
+   "medium": "From the bar",
+   "alt": "Steel wells frame the view of the cart from behind the bar.",
+   "caption": "Steel wells frame the view of the cart from behind the bar.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-staff-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-staff-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-staff-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-staff-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-staff-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-staff-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-staff-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "web-d682cdcedc9da86613dd83bd",
+   "view": "shelf",
+   "chapter": "Back bar",
+   "medium": "Back bar",
+   "alt": "Green shelf lights reflect in the bottle display.",
+   "caption": "Green shelf lights reflect in the bottle display.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-shelf-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-shelf-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-shelf-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-shelf-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-shelf-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-shelf-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-shelf-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-s-galley",
+   "view": "galley",
+   "chapter": "Kitchen",
+   "medium": "Kitchen",
+   "alt": "A red quarry tile aisle between the pass and the extraction hood.",
+   "caption": "A red quarry tile aisle between the pass and the extraction hood.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-galley-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-galley-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-galley-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-galley-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-galley-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-galley-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-galley-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-s-wash",
+   "view": "wash",
+   "chapter": "Wash line",
+   "medium": "Wash line",
+   "alt": "A tall steel faucet over the sink opposite the cooking equipment.",
+   "caption": "A tall steel faucet over the sink opposite the cooking equipment.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-wash-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-wash-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-wash-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-wash-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-wash-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-wash-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-wash-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-s-range",
+   "view": "range",
+   "chapter": "Cookline",
+   "medium": "Cookline",
+   "alt": "The griddle and stove stand shoulder to shoulder under a stainless hood.",
+   "caption": "The griddle and stove stand shoulder to shoulder under a stainless hood.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-range-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-range-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-range-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-range-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-range-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-range-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-range-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-s-prep",
+   "view": "prep",
+   "chapter": "Prep aisle",
+   "medium": "Prep aisle",
+   "alt": "Long prep surfaces on opposite sides of the galley.",
+   "caption": "Long prep surfaces on opposite sides of the galley.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-prep-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-prep-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-prep-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-prep-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-prep-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-prep-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-prep-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-s-hatch",
+   "view": "hatch",
+   "chapter": "Entry window",
+   "medium": "Entry window",
+   "alt": "An inset opening in the vestibule looks between the shelves and bar.",
+   "caption": "An inset opening in the vestibule looks between the shelves and bar.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-hatch-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-hatch-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-hatch-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-hatch-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-hatch-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-hatch-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-hatch-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "web-9257c054c266715c1d518abb",
+   "view": "sight",
+   "chapter": "Dining aisle",
+   "medium": "Dining aisle",
+   "alt": "The cart faces a dark bar across a long dining aisle.",
+   "caption": "The cart faces a dark bar across a long dining aisle.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-sight-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-sight-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-sight-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-sight-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-sight-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-sight-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-sight-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-s-bar",
+   "view": "bar",
+   "chapter": "Bar stools",
+   "medium": "Bar stools",
+   "alt": "Three blue seats at the illuminated black and gold counter.",
+   "caption": "Three blue seats at the illuminated black and gold counter.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2943,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-bar-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-bar-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-bar-860.webp",
+     "width": 860,
+     "height": 574
+    },
+    {
+     "file": "assets/stories/dining-s-bar-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-bar-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-bar-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-bar-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "spice-return",
+   "view": "final",
+   "chapter": "Dining room",
+   "medium": "Dining room",
+   "alt": "The bar turns toward the green mural and feather artwork.",
+   "caption": "The bar turns toward the green mural and feather artwork.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-s-final-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-s-final-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-s-final-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-s-final-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-s-final-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-s-final-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-s-final-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  }
+ ],
+ "j": [
+  {
+   "id": "jabbar-9044",
+   "view": "wide",
+   "chapter": "Window tables",
+   "medium": "Window tables",
+   "alt": "Black chairs and dark tables along a sunlit banquette beneath vertical timber slats.",
+   "caption": "Black chairs and dark tables along a sunlit banquette beneath vertical timber slats.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1448,
+   "originalHeight": 1086,
+   "variants": [
+    {
+     "file": "assets/stories/dining-j-wide-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-j-wide-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-j-wide-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-j-wide-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-j-wide-1448.webp",
+     "width": 1448,
+     "height": 1086
+    }
+   ]
+  },
+  {
+   "id": "jabbar-3824",
+   "originalWidth": 1448,
+   "originalHeight": 1086,
+   "variants": [
+    {
+     "file": "assets/stories/jabbar-3824-edited-20261222-160.jpg",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/jabbar-3824-edited-20261222-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/jabbar-3824-edited-20261222-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/jabbar-3824-edited-20261222-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/jabbar-3824-edited-20261222-1448.jpg",
+     "width": 1448,
+     "height": 1086
+    }
+   ],
+   "alt": "The storefront before the restaurant fit-out, with its original dark fascia.",
+   "caption": "The deep black fascia and wraparound glazing before the fit-out.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "Before",
+   "view": "front",
+   "medium": "First visit"
+  },
+  {
+   "id": "jabbar-6304",
+   "originalWidth": 1448,
+   "originalHeight": 1086,
+   "variants": [
+    {
+     "file": "assets/stories/jabbar-6304-edited-20261222-160.jpg",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/jabbar-6304-edited-20261222-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/jabbar-6304-edited-20261222-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/jabbar-6304-edited-20261222-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/jabbar-6304-edited-20261222-1448.jpg",
+     "width": 1448,
+     "height": 1086
+    }
+   ],
+   "alt": "The former dining room counter, with its green textured front and hanging planters.",
+   "caption": "The original service counter faced the dining room.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "Before",
+   "view": "old",
+   "medium": "Original counter"
+  },
+  {
+   "id": "jabbar-6313",
+   "originalWidth": 1086,
+   "originalHeight": 1448,
+   "variants": [
+    {
+     "file": "assets/stories/jabbar-6313-edited-20261222-160.jpg",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/jabbar-6313-edited-20261222-540.jpg",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/jabbar-6313-edited-20261222-860.jpg",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/jabbar-6313-edited-20261222-1086.jpg",
+     "width": 1086,
+     "height": 1448
+    }
+   ],
+   "alt": "Exposed timber framing during the interior rebuild.",
+   "caption": "Exposed framing in the storage area.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "Back of house",
+   "view": "timber",
+   "medium": "Framing"
+  },
+  {
+   "id": "jabbar-7999",
+   "originalWidth": 1448,
+   "originalHeight": 1086,
+   "variants": [
+    {
+     "file": "assets/stories/jabbar-7999-edited-20261222-160.jpg",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/jabbar-7999-edited-20261222-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/jabbar-7999-edited-20261222-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/jabbar-7999-edited-20261222-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/jabbar-7999-edited-20261222-1448.jpg",
+     "width": 1448,
+     "height": 1086
+    }
+   ],
+   "alt": "Kitchen wall panels and services being fitted during construction.",
+   "caption": "Wall panels fitted around the kitchen doorway.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "Back of house",
+   "view": "door",
+   "medium": "Kitchen doorway"
+  },
+  {
+   "id": "jabbar-8952",
+   "originalWidth": 1448,
+   "originalHeight": 1086,
+   "variants": [
+    {
+     "file": "assets/stories/jabbar-8952-edited-20261222-160.jpg",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/jabbar-8952-edited-20261222-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/jabbar-8952-edited-20261222-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/jabbar-8952-edited-20261222-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/jabbar-8952-edited-20261222-1448.jpg",
+     "width": 1448,
+     "height": 1086
+    }
+   ],
+   "alt": "Vertical timber slats taking shape across the new counter.",
+   "caption": "The slatted face in place beneath a temporary plywood top.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "Millwork",
+   "view": "joinery",
+   "medium": "Counter slats"
+  },
+  {
+   "id": "dining-j-store",
+   "view": "store",
+   "chapter": "Dry storage",
+   "medium": "Dry storage",
+   "alt": "A clear narrow passage between open shelving and lidded containers.",
+   "caption": "A clear narrow passage between open shelving and lidded containers.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-j-store-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-j-store-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-j-store-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-j-store-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-j-store-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "dining-j-bench",
+   "view": "bench",
+   "chapter": "Preparation",
+   "medium": "Preparation",
+   "alt": "A stainless workbench and stand mixer at the end of the prep room.",
+   "caption": "A stainless workbench and stand mixer at the end of the prep room.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-j-bench-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-j-bench-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-j-bench-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-j-bench-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-j-bench-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "dining-j-wash",
+   "view": "wash",
+   "chapter": "Wash station",
+   "medium": "Wash station",
+   "alt": "Deep sinks with a clear aisle facing the door.",
+   "caption": "Deep sinks with a clear aisle facing the door.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-j-wash-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-j-wash-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-j-wash-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-j-wash-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-j-wash-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-j-wash-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-j-wash-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-j-prep",
+   "view": "prep",
+   "chapter": "Kitchen aisle",
+   "medium": "Kitchen aisle",
+   "alt": "Wall shelves and stainless worktops beside a long black floor mat.",
+   "caption": "Wall shelves and stainless worktops beside a long black floor mat.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-j-prep-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-j-prep-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-j-prep-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-j-prep-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-j-prep-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "jabbar-6319",
+   "view": "range",
+   "chapter": "Cookline",
+   "medium": "Cookline",
+   "alt": "A griddle and gas range sit side by side below the stainless hood.",
+   "caption": "A griddle and gas range sit side by side below the stainless hood.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-j-range-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-j-range-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-j-range-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-j-range-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-j-range-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-j-range-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-j-range-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "jabbar-9131",
+   "view": "room",
+   "chapter": "Dining room",
+   "medium": "Dining room",
+   "alt": "Dark tables, pale banquette seating and a slatted timber counter with vertical strips of light.",
+   "caption": "Dark tables, pale banquette seating and a slatted timber counter with vertical strips of light.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1448,
+   "originalHeight": 1086,
+   "variants": [
+    {
+     "file": "assets/stories/dining-j-room-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-j-room-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-j-room-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-j-room-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-j-room-1448.webp",
+     "width": 1448,
+     "height": 1086
+    }
+   ]
+  },
+  {
+   "id": "jabbar-9136",
+   "originalWidth": 1663,
+   "originalHeight": 945,
+   "variants": [
+    {
+     "file": "assets/stories/jabbar-9136-edited-20261222-160.jpg",
+     "width": 160,
+     "height": 91
+    },
+    {
+     "file": "assets/stories/jabbar-9136-edited-20261222-540.jpg",
+     "width": 540,
+     "height": 307
+    },
+    {
+     "file": "assets/stories/jabbar-9136-edited-20261222-860.jpg",
+     "width": 860,
+     "height": 488
+    },
+    {
+     "file": "assets/stories/jabbar-9136-edited-20261222-1280.jpg",
+     "width": 1280,
+     "height": 727
+    },
+    {
+     "file": "assets/stories/jabbar-9136-edited-20261222-1663.jpg",
+     "width": 1663,
+     "height": 945
+    }
+   ],
+   "alt": "Jabbarbhai Biriyani glowing through the snow on opening night.",
+   "caption": "Opening night on a snowy Toronto street.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "Storefront",
+   "view": "night",
+   "medium": "After dark"
+  }
+ ],
+ "w": [
+  {
+   "id": "jb-room",
+   "view": "wide",
+   "chapter": "Dining room",
+   "medium": "Dining room",
+   "alt": "Blue and yellow waves span a herringbone floor between the booths and the menu counter.",
+   "caption": "Blue and yellow waves span a herringbone floor between the booths and the menu counter.",
+   "state": "cleared",
+   "desktop": [
+    47,
+    52
+   ],
+   "mobile": [
+    47,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-wide-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-wide-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-wide-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-wide-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-wide-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-wide-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-wide-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "view": "shell",
+   "chapter": "Before · Retail shell",
+   "id": "jb-shell",
+   "originalWidth": 1200,
+   "originalHeight": 1600,
+   "variants": [
+    {
+     "file": "assets/stories/jb-shell-500.webp",
+     "width": 500,
+     "height": 667
+    },
+    {
+     "file": "assets/stories/jb-shell-860.webp",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/jb-shell-1200.webp",
+     "width": 1200,
+     "height": 1600
+    }
+   ],
+   "alt": "A green lift stands beside a bare slab. Ductwork leads towards the front glazing.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    48,
+    55
+   ],
+   "mobile": [
+    48,
+    55
+   ],
+   "state": "cleared",
+   "medium": "First visit"
+  },
+  {
+   "view": "cut",
+   "chapter": "Before · Open slab",
+   "id": "jb-cut",
+   "originalWidth": 768,
+   "originalHeight": 1024,
+   "variants": [
+    {
+     "file": "assets/stories/jb-cut-500.webp",
+     "width": 500,
+     "height": 667
+    },
+    {
+     "file": "assets/stories/jb-cut-768.webp",
+     "width": 768,
+     "height": 1024
+    }
+   ],
+   "alt": "Concrete rubble beside a narrow trench cut through the floor of the retail unit.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "medium": "Cut slab"
+  },
+  {
+   "view": "pipes",
+   "chapter": "Rough-in · 26 Oct 2023",
+   "id": "jb-pipes",
+   "originalWidth": 1800,
+   "originalHeight": 2400,
+   "variants": [
+    {
+     "file": "assets/stories/jb-pipes-500.webp",
+     "width": 500,
+     "height": 667
+    },
+    {
+     "file": "assets/stories/jb-pipes-860.webp",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/jb-pipes-1280.webp",
+     "width": 1280,
+     "height": 1707
+    },
+    {
+     "file": "assets/stories/jb-pipes-1470.webp",
+     "width": 1470,
+     "height": 1960
+    }
+   ],
+   "alt": "Capped pipes of different diameters rise from the trench before the concrete is closed.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "medium": "Drainage"
+  },
+  {
+   "id": "room-5b4116eda38a",
+   "originalWidth": 4032,
+   "originalHeight": 3024,
+   "variants": [
+    {
+     "file": "assets/stories/room-5b4116eda38a-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/room-5b4116eda38a-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/room-5b4116eda38a-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/room-5b4116eda38a-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/room-5b4116eda38a-2000.webp",
+     "width": 2000,
+     "height": 1500
+    }
+   ],
+   "alt": "Steel studs and new drywall divide the deep retail unit.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "Framing · 11 Dec 2023",
+   "view": "studs",
+   "medium": "Framing"
+  },
+  {
+   "view": "duct",
+   "chapter": "During · Mechanical rough-in",
+   "id": "jb-duct",
+   "originalWidth": 768,
+   "originalHeight": 1024,
+   "variants": [
+    {
+     "file": "assets/stories/jb-duct-500.webp",
+     "width": 500,
+     "height": 667
+    },
+    {
+     "file": "assets/stories/jb-duct-768.webp",
+     "width": 768,
+     "height": 1024
+    }
+   ],
+   "alt": "A rectangular metal duct crosses an open steel partition before the kitchen walls are closed.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "medium": "Ductwork"
+  },
+  {
+   "view": "hood",
+   "chapter": "During · 4 Mar 2024",
+   "id": "jb-hood",
+   "originalWidth": 720,
+   "originalHeight": 1280,
+   "variants": [
+    {
+     "file": "assets/stories/jb-hood-500.webp",
+     "width": 500,
+     "height": 889
+    },
+    {
+     "file": "assets/stories/jb-hood-720.webp",
+     "width": 720,
+     "height": 1280
+    }
+   ],
+   "alt": "The camera follows the filters under the kitchen hood and passes unpacked equipment on the floor.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    48,
+    49
+   ],
+   "mobile": [
+    48,
+    49
+   ],
+   "state": "cleared",
+   "video": {
+    "file": "assets/stories/jb-hood.mp4",
+    "seconds": 6
+   },
+   "medium": "Site film"
+  },
+  {
+   "view": "floor",
+   "chapter": "During · 4 Mar 2024",
+   "id": "jb-floor",
+   "originalWidth": 720,
+   "originalHeight": 1280,
+   "variants": [
+    {
+     "file": "assets/stories/jb-floor-500.webp",
+     "width": 500,
+     "height": 889
+    },
+    {
+     "file": "assets/stories/jb-floor-720.webp",
+     "width": 720,
+     "height": 1280
+    }
+   ],
+   "alt": "A close view follows the herringbone floor around the corner of a partition.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    45
+   ],
+   "mobile": [
+    50,
+    45
+   ],
+   "state": "cleared",
+   "video": {
+    "file": "assets/stories/jb-floor.mp4",
+    "seconds": 6
+   },
+   "medium": "Site film"
+  },
+  {
+   "view": "joinery",
+   "chapter": "During · 27 Mar 2024",
+   "id": "jb-joinery",
+   "originalWidth": 2400,
+   "originalHeight": 1350,
+   "variants": [
+    {
+     "file": "assets/stories/jb-joinery-500.webp",
+     "width": 500,
+     "height": 281
+    },
+    {
+     "file": "assets/stories/jb-joinery-860.webp",
+     "width": 860,
+     "height": 484
+    },
+    {
+     "file": "assets/stories/jb-joinery-1280.webp",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/jb-joinery-2100.webp",
+     "width": 2100,
+     "height": 1181
+    }
+   ],
+   "alt": "Tools rest on a black worktop above the new patterned white counter front.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    38
+   ],
+   "mobile": [
+    50,
+    38
+   ],
+   "state": "cleared",
+   "medium": "Millwork"
+  },
+  {
+   "view": "first",
+   "chapter": "During · 1 Apr 2024",
+   "id": "jb-first",
+   "originalWidth": 5712,
+   "originalHeight": 4284,
+   "variants": [
+    {
+     "file": "assets/stories/jb-first-500.webp",
+     "width": 500,
+     "height": 375
+    },
+    {
+     "file": "assets/stories/jb-first-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/jb-first-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/jb-first-2100.webp",
+     "width": 2100,
+     "height": 1575
+    }
+   ],
+   "alt": "A single yellow baffle hangs on slender wires below exposed ductwork and beside black track lighting.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "medium": "First baffle"
+  },
+  {
+   "view": "rig",
+   "chapter": "During · 6 May 2024",
+   "id": "jb-rig",
+   "originalWidth": 4284,
+   "originalHeight": 5712,
+   "variants": [
+    {
+     "file": "assets/stories/jb-rig-500.webp",
+     "width": 500,
+     "height": 667
+    },
+    {
+     "file": "assets/stories/jb-rig-860.webp",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/jb-rig-1280.webp",
+     "width": 1280,
+     "height": 1707
+    },
+    {
+     "file": "assets/stories/jb-rig-1470.webp",
+     "width": 1470,
+     "height": 1960
+    }
+   ],
+   "alt": "Curved blue and yellow baffles above a yellow scaffold at the back of the dining room.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    38
+   ],
+   "mobile": [
+    50,
+    38
+   ],
+   "state": "cleared",
+   "medium": "Scaffold"
+  },
+  {
+   "view": "crew",
+   "chapter": "During · 6 May 2024",
+   "id": "jb-crew",
+   "originalWidth": 4284,
+   "originalHeight": 5712,
+   "variants": [
+    {
+     "file": "assets/stories/jb-crew-500.webp",
+     "width": 500,
+     "height": 667
+    },
+    {
+     "file": "assets/stories/jb-crew-860.webp",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/jb-crew-1280.webp",
+     "width": 1280,
+     "height": 1707
+    },
+    {
+     "file": "assets/stories/jb-crew-1470.webp",
+     "width": 1470,
+     "height": 1960
+    }
+   ],
+   "alt": "A worker on the scaffold reaches up to the suspended panels. A second set is taking shape by the windows.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    35
+   ],
+   "mobile": [
+    50,
+    35
+   ],
+   "state": "cleared",
+   "medium": "Baffle installation"
+  },
+  {
+   "view": "pan",
+   "chapter": "During · 6 May 2024",
+   "id": "jb-pan",
+   "originalWidth": 1600,
+   "originalHeight": 900,
+   "variants": [
+    {
+     "file": "assets/stories/jb-pan-500.webp",
+     "width": 500,
+     "height": 281
+    },
+    {
+     "file": "assets/stories/jb-pan-860.webp",
+     "width": 860,
+     "height": 484
+    },
+    {
+     "file": "assets/stories/jb-pan-1280.webp",
+     "width": 1280,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/jb-pan-1600.webp",
+     "width": 1600,
+     "height": 900
+    }
+   ],
+   "alt": "The camera tilts up from the planted wall and moves across two separate groups of blue and yellow ceiling baffles.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    45
+   ],
+   "mobile": [
+    50,
+    45
+   ],
+   "state": "cleared",
+   "video": {
+    "file": "assets/stories/jb-pan.mp4",
+    "seconds": 8
+   },
+   "medium": "Site film"
+  },
+  {
+   "view": "walk",
+   "chapter": "During · 6 May 2024",
+   "id": "jb-walk",
+   "originalWidth": 720,
+   "originalHeight": 1280,
+   "variants": [
+    {
+     "file": "assets/stories/jb-walk-500.webp",
+     "width": 500,
+     "height": 889
+    },
+    {
+     "file": "assets/stories/jb-walk-720.webp",
+     "width": 720,
+     "height": 1280
+    }
+   ],
+   "alt": "A walk from the windows towards the counter under the newly hung baffles, before the blue seats arrive.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "video": {
+    "file": "assets/stories/jb-walk.mp4",
+    "seconds": 8
+   },
+   "medium": "Site film"
+  },
+  {
+   "id": "jb-counter",
+   "view": "counter",
+   "chapter": "Pickup",
+   "medium": "Pickup",
+   "alt": "The lit white counter turns beneath a line of menu boards.",
+   "caption": "The lit white counter turns beneath a line of menu boards.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-counter-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-counter-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-counter-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-counter-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-counter-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-counter-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-counter-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-w-prep",
+   "view": "prep",
+   "chapter": "Preparation",
+   "medium": "Preparation",
+   "alt": "A refrigerated counter and ingredient bins fill a compact white prep room.",
+   "caption": "A refrigerated counter and ingredient bins fill a compact white prep room.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-prep-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-prep-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-prep-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-prep-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-prep-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-prep-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-prep-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "jb-line",
+   "view": "line",
+   "chapter": "Griddle line",
+   "medium": "Griddle line",
+   "alt": "Two circular griddles under a stainless hood, with blue trays at the end.",
+   "caption": "Two circular griddles under a stainless hood, with blue trays at the end.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-line-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-line-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-line-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-line-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-line-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-line-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-line-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-w-wok",
+   "view": "wok",
+   "chapter": "Wok station",
+   "medium": "Wok station",
+   "alt": "Black pans on the range beside a bright steel backsplash.",
+   "caption": "Black pans on the range beside a bright steel backsplash.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-wok-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-wok-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-wok-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-wok-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-wok-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-wok-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-wok-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-w-hot",
+   "view": "hot",
+   "chapter": "Cookline",
+   "medium": "Cookline",
+   "alt": "From the end of the griddle, the steel backsplash continues toward the woks.",
+   "caption": "From the end of the griddle, the steel backsplash continues toward the woks.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-hot-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-hot-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-hot-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-hot-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-hot-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-hot-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-hot-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "stripes",
+   "view": "behind",
+   "chapter": "Service aisle",
+   "medium": "Service aisle",
+   "alt": "A black counter frames the view toward the window stools.",
+   "caption": "A black counter frames the view toward the window stools.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-behind-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-behind-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-behind-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-behind-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-behind-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-behind-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-behind-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "leaves",
+   "view": "green",
+   "chapter": "Green wall",
+   "medium": "Green wall",
+   "alt": "A row of three blue booths below the green wall and crest.",
+   "caption": "A row of three blue booths below the green wall and crest.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-green-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-green-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-green-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-green-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-green-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-green-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-green-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "jb-tables",
+   "view": "tables",
+   "chapter": "Window seats",
+   "medium": "Window seats",
+   "alt": "White tables and blue chairs lead down the room to the window bar.",
+   "caption": "White tables and blue chairs lead down the room to the window bar.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-tables-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-tables-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-tables-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-tables-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-tables-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-tables-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-tables-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-w-logo",
+   "view": "logo",
+   "chapter": "Dining wall",
+   "medium": "Dining wall",
+   "alt": "The foliage wall ends beside the menu and dark stone counter.",
+   "caption": "The foliage wall ends beside the menu and dark stone counter.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-logo-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-logo-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-logo-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-logo-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-logo-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-logo-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-logo-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  },
+  {
+   "id": "dining-w-final",
+   "view": "final",
+   "chapter": "Window bar",
+   "medium": "Window bar",
+   "alt": "Turquoise window stools and upholstered booths below suspended bands of colour.",
+   "caption": "Turquoise window stools and upholstered booths below suspended bands of colour.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2880,
+   "originalHeight": 1920,
+   "variants": [
+    {
+     "file": "assets/stories/dining-w-final-160.webp",
+     "width": 160,
+     "height": 107
+    },
+    {
+     "file": "assets/stories/dining-w-final-540.webp",
+     "width": 540,
+     "height": 360
+    },
+    {
+     "file": "assets/stories/dining-w-final-860.webp",
+     "width": 860,
+     "height": 573
+    },
+    {
+     "file": "assets/stories/dining-w-final-1280.webp",
+     "width": 1280,
+     "height": 853
+    },
+    {
+     "file": "assets/stories/dining-w-final-1720.webp",
+     "width": 1720,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/dining-w-final-2240.webp",
+     "width": 2240,
+     "height": 1493
+    },
+    {
+     "file": "assets/stories/dining-w-final-2560.webp",
+     "width": 2560,
+     "height": 1707
+    }
+   ]
+  }
+ ],
+ "k": [
+  {
+   "id": "rt-ka-3",
+   "view": "wide",
+   "chapter": "Dining room",
+   "medium": "Dining room",
+   "alt": "Two tables beneath a yellow mural opposite the red tile and spoked wheels of the service counter.",
+   "caption": "Two tables beneath a yellow mural opposite the red tile and spoked wheels of the service counter.",
+   "state": "cleared",
+   "desktop": [
+    42,
+    52
+   ],
+   "mobile": [
+    42,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-wide-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-k-wide-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-k-wide-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-k-wide-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-k-wide-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-k-wide-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-k-wide-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "web-02f04aa2c5cefccc518c8e8b",
+   "alt": "Exposed timber joists span a room with yellow walls, ladders and stacked boards.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2400,
+   "originalHeight": 1800,
+   "caption": "",
+   "state": "cleared",
+   "variants": [
+    {
+     "file": "assets/published/karnavati-web-02f04aa2c5cefccc518c8e8b-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/published/karnavati-web-02f04aa2c5cefccc518c8e8b-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/published/karnavati-web-02f04aa2c5cefccc518c8e8b-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/published/karnavati-web-02f04aa2c5cefccc518c8e8b-1800.jpg",
+     "width": 1800,
+     "height": 1350
+    }
+   ],
+   "chapter": "Ceiling",
+   "view": "shell",
+   "medium": "First visit"
+  },
+  {
+   "id": "web-56a1066804e3089746e1eec4",
+   "alt": "A dark-painted ceiling frame crosses above unfinished walls and temporary lighting.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2400,
+   "originalHeight": 1800,
+   "caption": "",
+   "state": "cleared",
+   "variants": [
+    {
+     "file": "assets/published/karnavati-web-56a1066804e3089746e1eec4-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/published/karnavati-web-56a1066804e3089746e1eec4-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/published/karnavati-web-56a1066804e3089746e1eec4-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/published/karnavati-web-56a1066804e3089746e1eec4-1800.jpg",
+     "width": 1800,
+     "height": 1350
+    }
+   ],
+   "chapter": "Ceiling",
+   "view": "paint",
+   "medium": "Ceiling"
+  },
+  {
+   "id": "web-e8044de057e2443a384bb371",
+   "alt": "A plywood service-counter carcass has an open end and temporary working surface.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2400,
+   "originalHeight": 1800,
+   "caption": "",
+   "state": "cleared",
+   "variants": [
+    {
+     "file": "assets/published/karnavati-web-e8044de057e2443a384bb371-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/published/karnavati-web-e8044de057e2443a384bb371-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/published/karnavati-web-e8044de057e2443a384bb371-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/published/karnavati-web-e8044de057e2443a384bb371-1800.jpg",
+     "width": 1800,
+     "height": 1350
+    }
+   ],
+   "chapter": "Joinery",
+   "view": "base",
+   "medium": "Counter frame"
+  },
+  {
+   "id": "web-c2cbf50f6d091ffcc5615187",
+   "alt": "The projecting plywood top and exposed edge reveal the counter build-up.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2400,
+   "originalHeight": 1800,
+   "caption": "",
+   "state": "cleared",
+   "variants": [
+    {
+     "file": "assets/published/karnavati-web-c2cbf50f6d091ffcc5615187-540.jpg",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/published/karnavati-web-c2cbf50f6d091ffcc5615187-860.jpg",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/published/karnavati-web-c2cbf50f6d091ffcc5615187-1280.jpg",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/published/karnavati-web-c2cbf50f6d091ffcc5615187-1800.jpg",
+     "width": 1800,
+     "height": 1350
+    }
+   ],
+   "chapter": "Joinery",
+   "view": "lip",
+   "medium": "Plywood edge"
+  },
+  {
+   "id": "room-1e0a92d4d8da",
+   "originalWidth": 3024,
+   "originalHeight": 4032,
+   "variants": [
+    {
+     "file": "assets/stories/room-1e0a92d4d8da-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/room-1e0a92d4d8da-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/room-1e0a92d4d8da-860.webp",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/room-1e0a92d4d8da-1280.webp",
+     "width": 1280,
+     "height": 1707
+    },
+    {
+     "file": "assets/stories/room-1e0a92d4d8da-1950.webp",
+     "width": 1950,
+     "height": 2600
+    }
+   ],
+   "alt": "Glossy red tiles cover the counter front below a pale ledge as work continues.",
+   "caption": "",
+   "desktop": [
+    50,
+    63
+   ],
+   "mobile": [
+    50,
+    63
+   ],
+   "state": "cleared",
+   "chapter": "Tile and trim",
+   "view": "tile",
+   "medium": "Tile installation"
+  },
+  {
+   "id": "web-11593ab8399fd2f8a92ea489",
+   "alt": "A long dark counter follows the dining room beneath a black ceiling.",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2400,
+   "originalHeight": 3200,
+   "caption": "",
+   "state": "cleared",
+   "variants": [
+    {
+     "file": "assets/published/karnavati-web-11593ab8399fd2f8a92ea489-540.jpg",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/published/karnavati-web-11593ab8399fd2f8a92ea489-860.jpg",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/published/karnavati-web-11593ab8399fd2f8a92ea489-1280.jpg",
+     "width": 1280,
+     "height": 1707
+    },
+    {
+     "file": "assets/published/karnavati-web-11593ab8399fd2f8a92ea489-1800.jpg",
+     "width": 1800,
+     "height": 2400
+    }
+   ],
+   "chapter": "Tile and trim",
+   "view": "under",
+   "medium": "Worktop"
+  },
+  {
+   "id": "rt-ka-2",
+   "view": "front",
+   "chapter": "Counter",
+   "medium": "Counter",
+   "alt": "The red tiled counter, glass case and twin wheels seen straight on.",
+   "caption": "The red tiled counter, glass case and twin wheels seen straight on.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-front-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-k-front-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-k-front-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-k-front-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-k-front-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-k-front-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-k-front-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "rt-ka-7",
+   "view": "wheel",
+   "chapter": "Cart wheels",
+   "medium": "Cart wheels",
+   "alt": "Spoked wooden wheels fixed against a run of bright red tile.",
+   "caption": "Spoked wooden wheels fixed against a run of bright red tile.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-wheel-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-k-wheel-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-k-wheel-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-k-wheel-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-k-wheel-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "dining-k-gate",
+   "view": "gate",
+   "chapter": "Service gate",
+   "medium": "Service gate",
+   "alt": "Timber gate beside the tiled counter and stainless return.",
+   "caption": "Timber gate beside the tiled counter and stainless return.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-gate-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-k-gate-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-k-gate-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-k-gate-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-k-gate-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "rt-ka-0",
+   "view": "staff",
+   "chapter": "Service side",
+   "medium": "Service side",
+   "alt": "A steel worktop facing the dining room and yellow wall.",
+   "caption": "A steel worktop facing the dining room and yellow wall.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-staff-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-k-staff-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-k-staff-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-k-staff-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-k-staff-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "dining-k-line",
+   "view": "line",
+   "chapter": "Hot line",
+   "medium": "Hot line",
+   "alt": "The cookline and central steel bench on red quarry tile.",
+   "caption": "The cookline and central steel bench on red quarry tile.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-line-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-k-line-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-k-line-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-k-line-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-k-line-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "rt-ka-6",
+   "view": "kitchen",
+   "chapter": "Kitchen",
+   "medium": "Kitchen",
+   "alt": "A long freestanding table opposite the range and sinks.",
+   "caption": "A long freestanding table opposite the range and sinks.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-kitchen-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-k-kitchen-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-k-kitchen-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-k-kitchen-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-k-kitchen-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-k-kitchen-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-k-kitchen-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-k-shelves",
+   "view": "shelves",
+   "chapter": "Pantry",
+   "medium": "Pantry",
+   "alt": "Open steel shelving and a freestanding table in the prep room.",
+   "caption": "Open steel shelving and a freestanding table in the prep room.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-shelves-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-k-shelves-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-k-shelves-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-k-shelves-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-k-shelves-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-k-shelves-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-k-shelves-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-k-aisle",
+   "view": "aisle",
+   "chapter": "Prep bench",
+   "medium": "Prep bench",
+   "alt": "Two clear aisles flank the stainless centre bench.",
+   "caption": "Two clear aisles flank the stainless centre bench.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-aisle-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-k-aisle-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-k-aisle-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-k-aisle-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-k-aisle-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "rt-ka-5",
+   "view": "mural",
+   "chapter": "Mural",
+   "medium": "Mural",
+   "alt": "A woman in red and a steaming pot above two round tables and bentwood chairs.",
+   "caption": "A woman in red and a steaming pot above two round tables and bentwood chairs.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-mural-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-k-mural-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-k-mural-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-k-mural-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-k-mural-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "dining-k-tables",
+   "view": "tables",
+   "chapter": "Window tables",
+   "medium": "Window tables",
+   "alt": "The yellow mural wall meets the front glazing beside two tables.",
+   "caption": "The yellow mural wall meets the front glazing beside two tables.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-tables-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-k-tables-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-k-tables-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-k-tables-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-k-tables-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "dining-k-evening",
+   "view": "evening",
+   "chapter": "Storefront",
+   "medium": "Storefront",
+   "alt": "The red counter glows through the glass door at dusk.",
+   "caption": "The red counter glows through the glass door at dusk.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1104,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-evening-160.webp",
+     "width": 160,
+     "height": 284
+    },
+    {
+     "file": "assets/stories/dining-k-evening-540.webp",
+     "width": 540,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-k-evening-860.webp",
+     "width": 860,
+     "height": 1528
+    },
+    {
+     "file": "assets/stories/dining-k-evening-1104.webp",
+     "width": 1104,
+     "height": 1962
+    }
+   ]
+  },
+  {
+   "id": "dining-k-final",
+   "view": "final",
+   "chapter": "Dining corner",
+   "medium": "Dining corner",
+   "alt": "The painted wall, black ceiling and red counter seen from the entrance.",
+   "caption": "The painted wall, black ceiling and red counter seen from the entrance.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 1472,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-k-final-160.webp",
+     "width": 160,
+     "height": 213
+    },
+    {
+     "file": "assets/stories/dining-k-final-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/dining-k-final-860.webp",
+     "width": 860,
+     "height": 1146
+    },
+    {
+     "file": "assets/stories/dining-k-final-1280.webp",
+     "width": 1280,
+     "height": 1706
+    },
+    {
+     "file": "assets/stories/dining-k-final-1472.webp",
+     "width": 1472,
+     "height": 1962
+    }
+   ]
+  }
+ ],
+ "c": [
+  {
+   "id": "cv-room",
+   "view": "wide",
+   "chapter": "Dining room",
+   "medium": "Dining room",
+   "alt": "A red duct over a communal table, Nashville street mural and orange counter.",
+   "caption": "A red duct over a communal table, Nashville street mural and orange counter.",
+   "state": "cleared",
+   "desktop": [
+    48,
+    52
+   ],
+   "mobile": [
+    48,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-wide-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-wide-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-wide-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-wide-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-wide-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-wide-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-wide-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "cv-facade",
+   "originalWidth": 5712,
+   "originalHeight": 4284,
+   "variants": [
+    {
+     "file": "assets/stories/cv-facade-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/cv-facade-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/cv-facade-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/cv-facade-1678.webp",
+     "width": 1678,
+     "height": 1259
+    }
+   ],
+   "alt": "The former boutique with a glazed door between two sections of storefront glass.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    51,
+    49
+   ],
+   "mobile": [
+    51,
+    49
+   ],
+   "state": "cleared",
+   "chapter": "Before · 17 Mar 2024",
+   "view": "before",
+   "medium": "Former shop"
+  },
+  {
+   "id": "room-ba6cd71599ea",
+   "originalWidth": 4032,
+   "originalHeight": 3024,
+   "variants": [
+    {
+     "file": "assets/stories/room-ba6cd71599ea-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/room-ba6cd71599ea-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/room-ba6cd71599ea-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/room-ba6cd71599ea-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/room-ba6cd71599ea-2000.webp",
+     "width": 2000,
+     "height": 1500
+    }
+   ],
+   "alt": "The empty shop facing the front windows, with wood-look flooring and a suspended tile ceiling.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    57,
+    49
+   ],
+   "mobile": [
+    57,
+    49
+   ],
+   "state": "cleared",
+   "chapter": "Before · 17 Mar 2024",
+   "view": "empty",
+   "medium": "First visit"
+  },
+  {
+   "id": "cv-survey",
+   "originalWidth": 810,
+   "originalHeight": 1440,
+   "variants": [
+    {
+     "file": "assets/stories/cv-survey-540.webp",
+     "width": 540,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/cv-survey-810.webp",
+     "width": 810,
+     "height": 1440
+    }
+   ],
+   "alt": "Walk from a rear room through a narrow doorway towards the shop windows.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "Before · 17 Mar 2024",
+   "view": "survey",
+   "video": {
+    "file": "assets/stories/cv-survey.mp4",
+    "seconds": 7
+   },
+   "medium": "Site film"
+  },
+  {
+   "id": "cv-strip",
+   "originalWidth": 478,
+   "originalHeight": 850,
+   "variants": [
+    {
+     "file": "assets/stories/cv-strip-478.webp",
+     "width": 478,
+     "height": 850
+    }
+   ],
+   "alt": "Workers scrape the bare floor below exposed ceiling supports.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    50
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "state": "cleared",
+   "chapter": "During · March 2024",
+   "view": "strip",
+   "video": {
+    "file": "assets/stories/cv-strip.mp4",
+    "seconds": 5
+   },
+   "medium": "Site film"
+  },
+  {
+   "id": "cv-deck",
+   "originalWidth": 1500,
+   "originalHeight": 2000,
+   "variants": [
+    {
+     "file": "assets/stories/cv-deck-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/cv-deck-860.webp",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/cv-deck-1280.webp",
+     "width": 1280,
+     "height": 1707
+    },
+    {
+     "file": "assets/stories/cv-deck-1500.webp",
+     "width": 1500,
+     "height": 2000
+    }
+   ],
+   "alt": "Light falls across the stripped floor. Ceiling panels have come down around the suspended lights.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    44
+   ],
+   "mobile": [
+    50,
+    44
+   ],
+   "state": "cleared",
+   "chapter": "During · Strip-out",
+   "view": "deck",
+   "medium": "Ceiling"
+  },
+  {
+   "id": "web-b063b99fc5a69cc91c5e40b8",
+   "originalWidth": 1131,
+   "originalHeight": 636,
+   "variants": [
+    {
+     "file": "assets/published/chicknville-windsor-web-b063b99fc5a69cc91c5e40b8-540.jpg",
+     "width": 540,
+     "height": 304
+    },
+    {
+     "file": "assets/published/chicknville-windsor-web-b063b99fc5a69cc91c5e40b8-860.jpg",
+     "width": 860,
+     "height": 484
+    },
+    {
+     "file": "assets/published/chicknville-windsor-web-b063b99fc5a69cc91c5e40b8-1131.jpg",
+     "width": 1131,
+     "height": 636
+    }
+   ],
+   "alt": "Red and green lines mark the slab in front of the original doors.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    49,
+    60
+   ],
+   "mobile": [
+    49,
+    60
+   ],
+   "state": "cleared",
+   "chapter": "During · Setting out",
+   "view": "layout",
+   "medium": "Floor markings"
+  },
+  {
+   "id": "cv-pass",
+   "originalWidth": 810,
+   "originalHeight": 1440,
+   "variants": [
+    {
+     "file": "assets/stories/cv-pass-540.webp",
+     "width": 540,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/cv-pass-810.webp",
+     "width": 810,
+     "height": 1440
+    }
+   ],
+   "alt": "Walk from the stainless kitchen worktop around the opening into the dining room, below the red duct.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    45,
+    49
+   ],
+   "mobile": [
+    45,
+    49
+   ],
+   "state": "cleared",
+   "chapter": "During · 14 Aug 2024",
+   "view": "pass",
+   "video": {
+    "file": "assets/stories/cv-pass.mp4",
+    "seconds": 7
+   },
+   "medium": "Site film"
+  },
+  {
+   "id": "cv-joinery",
+   "originalWidth": 1200,
+   "originalHeight": 1600,
+   "variants": [
+    {
+     "file": "assets/stories/cv-joinery-540.webp",
+     "width": 540,
+     "height": 720
+    },
+    {
+     "file": "assets/stories/cv-joinery-860.webp",
+     "width": 860,
+     "height": 1147
+    },
+    {
+     "file": "assets/stories/cv-joinery-1200.webp",
+     "width": 1200,
+     "height": 1600
+    }
+   ],
+   "alt": "A white counter surround and unfinished front below the red duct, with the pass behind.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    48,
+    51
+   ],
+   "mobile": [
+    48,
+    51
+   ],
+   "state": "cleared",
+   "chapter": "During · Counter installation",
+   "view": "joinery",
+   "medium": "Counter shell"
+  },
+  {
+   "id": "cv-lit",
+   "originalWidth": 5712,
+   "originalHeight": 4284,
+   "variants": [
+    {
+     "file": "assets/stories/cv-lit-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/cv-lit-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/cv-lit-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/cv-lit-2020.webp",
+     "width": 2020,
+     "height": 1515
+    }
+   ],
+   "alt": "A line of warm light across the orange front panel and down both ends of the counter.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    50,
+    55
+   ],
+   "mobile": [
+    50,
+    55
+   ],
+   "state": "cleared",
+   "chapter": "During · 27 Aug 2024",
+   "view": "lit",
+   "medium": "Lighting test"
+  },
+  {
+   "id": "cv-sign",
+   "originalWidth": 2048,
+   "originalHeight": 1536,
+   "variants": [
+    {
+     "file": "assets/stories/cv-sign-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/cv-sign-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/cv-sign-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/cv-sign-2020.webp",
+     "width": 2020,
+     "height": 1515
+    }
+   ],
+   "alt": "A lift reaches the red fascia as the new Chick’n Ville letters go up above the door.",
+   "caption": "Windsor, Ontario",
+   "desktop": [
+    52,
+    49
+   ],
+   "mobile": [
+    52,
+    49
+   ],
+   "state": "cleared",
+   "chapter": "During · Sign installation",
+   "view": "sign",
+   "medium": "Sign installation"
+  },
+  {
+   "id": "cv-street",
+   "view": "shop",
+   "chapter": "Windsor",
+   "medium": "Windsor",
+   "alt": "Red and white signage stretches above the glass doors.",
+   "caption": "Red and white signage stretches above the glass doors.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-shop-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-shop-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-shop-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-shop-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-shop-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-shop-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-shop-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "web-b10eef28e2b56ac12e7bf674",
+   "view": "order",
+   "chapter": "Order counter",
+   "medium": "Order counter",
+   "alt": "A bright orange counter below the menu boards and open kitchen pass.",
+   "caption": "A bright orange counter below the menu boards and open kitchen pass.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-order-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-order-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-order-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-order-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-order-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-order-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-order-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-c-racks",
+   "view": "racks",
+   "chapter": "Kitchen pass",
+   "medium": "Kitchen pass",
+   "alt": "A steel service rack and glass pass stand between prep and the order counter.",
+   "caption": "A steel service rack and glass pass stand between prep and the order counter.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-racks-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-racks-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-racks-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-racks-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-racks-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-racks-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-racks-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "cv-line",
+   "view": "line",
+   "chapter": "Range",
+   "medium": "Range",
+   "alt": "A six-burner range beside a bank of fryers and the walk-in cooler.",
+   "caption": "A six-burner range beside a bank of fryers and the walk-in cooler.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-line-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-line-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-line-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-line-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-line-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-line-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-line-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-c-aisle",
+   "view": "aisle",
+   "chapter": "Kitchen aisle",
+   "medium": "Kitchen aisle",
+   "alt": "The kitchen work aisle between the fryers and service rack.",
+   "caption": "The kitchen work aisle between the fryers and service rack.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-aisle-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-aisle-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-aisle-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-aisle-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-aisle-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-aisle-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-aisle-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-c-bench",
+   "view": "bench",
+   "chapter": "Prep station",
+   "medium": "Prep station",
+   "alt": "A stainless hand sink and prep bench near the storage rooms.",
+   "caption": "A stainless hand sink and prep bench near the storage rooms.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-bench-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-bench-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-bench-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-bench-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-bench-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-bench-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-bench-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "cv-mural",
+   "view": "mural",
+   "chapter": "Nashville",
+   "medium": "Nashville",
+   "alt": "Night lights of Nashville cover the wall behind red dining chairs.",
+   "caption": "Night lights of Nashville cover the wall behind red dining chairs.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-mural-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-mural-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-mural-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-mural-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-mural-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-mural-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-mural-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-c-tables",
+   "view": "tables",
+   "chapter": "Mural seats",
+   "medium": "Mural seats",
+   "alt": "Timber tables and red chairs against a continuous street mural.",
+   "caption": "Timber tables and red chairs against a continuous street mural.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-tables-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-tables-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-tables-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-tables-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-tables-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-tables-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-tables-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "cv-wall",
+   "view": "wall",
+   "chapter": "Oak wall",
+   "medium": "Oak wall",
+   "alt": "Red chairs at two tables beneath monochrome prints and an oak dado.",
+   "caption": "Red chairs at two tables beneath monochrome prints and an oak dado.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-wall-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-wall-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-wall-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-wall-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-wall-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-wall-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-wall-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "cv-windows",
+   "view": "windows",
+   "chapter": "Window bar",
+   "medium": "Window bar",
+   "alt": "Dark stools at the window ledge looking toward the Nashville mural.",
+   "caption": "Dark stools at the window ledge looking toward the Nashville mural.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-windows-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-windows-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-windows-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-windows-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-windows-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-windows-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-windows-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "dining-c-aisleview",
+   "view": "aisleview",
+   "chapter": "Shared table",
+   "medium": "Shared table",
+   "alt": "A central table between the pass and the red dining chairs.",
+   "caption": "A central table between the pass and the red dining chairs.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-aisleview-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-aisleview-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-aisleview-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-aisleview-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-aisleview-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-aisleview-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-aisleview-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  },
+  {
+   "id": "room-890195c36e87",
+   "view": "final",
+   "chapter": "Front tables",
+   "medium": "Front tables",
+   "alt": "The dining room opens to the window bar with the red duct above.",
+   "caption": "The dining room opens to the window bar with the red duct above.",
+   "state": "cleared",
+   "desktop": [
+    50,
+    52
+   ],
+   "mobile": [
+    50,
+    50
+   ],
+   "originalWidth": 2616,
+   "originalHeight": 1962,
+   "variants": [
+    {
+     "file": "assets/stories/dining-c-final-160.webp",
+     "width": 160,
+     "height": 120
+    },
+    {
+     "file": "assets/stories/dining-c-final-540.webp",
+     "width": 540,
+     "height": 405
+    },
+    {
+     "file": "assets/stories/dining-c-final-860.webp",
+     "width": 860,
+     "height": 645
+    },
+    {
+     "file": "assets/stories/dining-c-final-1280.webp",
+     "width": 1280,
+     "height": 960
+    },
+    {
+     "file": "assets/stories/dining-c-final-1720.webp",
+     "width": 1720,
+     "height": 1290
+    },
+    {
+     "file": "assets/stories/dining-c-final-2240.webp",
+     "width": 2240,
+     "height": 1680
+    },
+    {
+     "file": "assets/stories/dining-c-final-2560.webp",
+     "width": 2560,
+     "height": 1920
+    }
+   ]
+  }
+ ]
+}

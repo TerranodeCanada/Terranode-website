@@ -1,5 +1,6 @@
 // Native scrolling and playback use the same clock. Only one WebGL canvas is
 // active in the film and its dialog. Keep hi-res posters until the first draw.
+import {rooms} from './dining-views.js';
 const root=document.querySelector('.fj');
 const $=(q,node=root)=>node.querySelector(q), all=(q,node=root)=>Array.from(node.querySelectorAll(q));
 const id=root.dataset.folio,jj=id==='jj',track=$('.fj-track'),screen=$('.fj-screen'),studio=$('.fj-engine'),dialog=$('.fj-explorer');
@@ -27,7 +28,8 @@ markers.innerHTML='<span></span><span></span><span></span>';
 const tags=[...markers.children],paths=all('path:not(.fj-branch)',svg),dots=all('circle',svg);
 // Route overlays and measured segments use world positions, so they stay
 // aligned while the camera orbits or the user changes the viewport.
-const marks=jj?{
+const study=rooms[id];
+const marks=study?{...study.marks,plan:[study.route,...study.marks.plan.slice(1)]}:jj?{
  plan:[[[62.4,.3,23.8],[53,.3,23.8],[45.7,.3,17.6],[45.7,.3,6.85],[20,.3,6.85]],['Entry',55,24],['Order',45.7,15],['Pickup',20,6.8]],
  room:[null,['Dining',51.7,29,2.8,'loose'],['Cold rooms',34.5,25.6,6.3,'cold'],['Prep',29,13.5,6.8,'pass']],
  order:[[[41.52,2.94,9.72],[41.52,2.94,21.22]],['11′ 6″',41.58,15.45,3]],
@@ -66,8 +68,8 @@ function ink(holder,pose,t=1){
  const w=holder.clientWidth,h=holder.clientHeight;
  const project=(x,y,z)=>engine.project(x,y+dy,z).map((v,i)=>v*(i?h:w)/100);
  if(show){
-  branch.style.display=plan&&!jj?'':'none';
-  if(plan&&!jj){
+  branch.style.display=plan&&id==='pp'?'':'none';
+  if(plan&&id==='pp'){
    branch.setAttribute('d','M'+[[6,0,8],[9,0,5.79],[28.1,0,5.79]].map(q=>project(...q).join(' ')).join('L'));
    branch.setAttribute('stroke-dasharray','1');branch.setAttribute('stroke-dashoffset',1-t)
   }
@@ -170,9 +172,10 @@ const moving=f=>f?.lens;
 function poseAt(f,t){
  const a=lib.shot(id,f.lens,clamp(t));
  if(f.lens==='plan')a.reveal=reduced.matches?.5:ease((t-.04)/.56);
- if(!reduced.matches&&f.act==='build')a.spread=.74*(1-ease((t-.065)/.5));
+ if(!reduced.matches&&f.act==='build')a.spread=study ? .64*Math.sin(Math.PI*ease((t+.04)/.69)):.74*(1-ease((t-.065)/.5));
+ if(!reduced.matches&&f.lens==='light')a.detail=ease((t+.08)/.65);
  if(!reduced.matches&&f.act==='furnish')a.furnished=clamp((t+.05)/.62);
- if(!reduced.matches&&f.act==='lift')a.spread=.82*Math.sin(Math.PI*ease((t+.04)/.75));
+ if(!reduced.matches&&f.act==='lift')a.spread=(study ? .57:.82)*Math.sin(Math.PI*ease((t+.04)/.75));
  return a
 }
 function draw(p){
@@ -264,10 +267,11 @@ function enlarge(key){
  const viewer=document.querySelector('dialog.viewer[open]');
  viewer?.addEventListener('close',()=>opener?.focus({preventScroll:true}),{once:true});
 }
-for(const link of all('[data-enlarge]'))link.onclick=e=>{
+for(const link of all('[data-enlarge]'))link.addEventListener('click',e=>{
+ if(link.hasAttribute('data-large')&&!link.parentNode.querySelector('video'))return;
  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
- e.preventDefault();enlarge(link.dataset.enlarge)
-};
+ e.preventDefault();e.stopImmediatePropagation();enlarge(link.dataset.enlarge)
+},true);
 $('[data-more]').onclick=e=>{
  const el=e.currentTarget;el.setAttribute('aria-expanded','true');el.nextElementSibling.hidden=false;
  $('a',el.nextElementSibling).focus({preventScroll:true})
@@ -400,7 +404,11 @@ function hash(){
  const el=document.getElementById(decodeURIComponent(location.hash.slice(1)));
  if(!el)return;
  if(el.matches('.fj-cut'))jump(+el.dataset.index);
- if(el===file||file.contains(el)){file.open=true;el.scrollIntoView()}
+ if(file&&(el===file||file.contains(el))){file.open=true;el.scrollIntoView()}
+ if(study&&el.matches('.fj-tiles figure')){
+   if(el.parentNode.hidden)$('[data-more]').click();
+   el.scrollIntoView({block:'center'})
+ }
 }
 addEventListener('hashchange',hash);
 addEventListener('resize',()=>{measure();renderInspect()});

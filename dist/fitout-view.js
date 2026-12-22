@@ -1,4 +1,5 @@
 import * as T from './assets/vendor/three-170.js';
+import {rooms} from './dining-views.js';
 import {kit} from './fitout-kit.js';
 import {trace} from './fitout-draft.js';
 const half=Math.PI/2;
@@ -31,12 +32,17 @@ const brock={
 };
 export function shot(id,key='room',t=.5){
  const jj=id==='jj';
- const [x,y,z,a,h,w,d]=(jj?windsor:brock)[key];
+ const portrait=id==='windsor'&&innerHeight>innerWidth;
+ const [x,y,z,a,h,w,d]=portrait&&key==='plan'?[37.32,0,9.29,-half,half,24,80]:
+   portrait&&key==='room'?[37.32,2.9,9.29,-1.05,1.01,55,64]:(rooms[id]?.views??(jj?windsor:brock))[key];
  const s=t-.5,plan=key==='plan',whole=plan||key==='room';
  return {key,x,y,z,angle:a+(plan?0:s*(key==='front'?-.22:.37)),tilt:h+(plan?0:s*(key==='front'?-.12:.09)),w,d,whole,zoom:1+(plan?0:s*.108),spread:0,stage:3};
 }
 export function tween(from,to,p){
  let result={...to};
+ result.field=mix(from.field??Number(from.whole),Number(to.whole),p);
+ if(p<.5)result.key=from.key;
+ if(from.furnished!=null||to.furnished!=null)result.furnished=mix(from.furnished??1,to.furnished??1,p);
  for(const key of ['x','y','z','angle','tilt','w','d','zoom','stage','spread']){
    const a=from[key],b=to[key];
    result[key]=key==='angle'?a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*p:mix(a,b,p)
@@ -61,11 +67,17 @@ export async function build(canvas,id,bake=false){
  fill.position.set(-.5,.5,1);
  scene.add(new T.HemisphereLight(0xfff7e9,0xd5c2af,1.66),sun,sun.target,fill);
  const ground=new T.Mesh(new T.PlaneGeometry(180,180),new T.ShadowMaterial({opacity:.23,color:0x402611}));
- ground.rotation.x=-half;ground.position.set(22,-2.04,19);ground.receiveShadow=true;scene.add(ground);
- const k=kit(scene,jj);
- if(jj)(await import('./fitout-windsor.js')).windsor(k);
+ ground.rotation.x=-half;ground.position.set(22,-2.04,19);ground.receiveShadow=true;if(!rooms[id])scene.add(ground);
+ const room=rooms[id],k=kit(scene,jj,room?.size);
+ if(room){
+  const [w,d]=room.size;
+  sun.target.position.set(w*.5,0,d*.5);sun.position.set(w*.5-22,49,d*.5+23);
+  Object.assign(sm.camera,{left:-48,right:48,top:46,bottom:-46});sm.camera.updateProjectionMatrix();
+  (await import('./dining-rooms.js')).fitDining(k,id,w,d)
+ }
+ else if(jj)(await import('./fitout-windsor.js')).windsor(k);
  else (await import('./fitout-brock.js')).brock(k);
- const drawing=bake?'':trace(k.g,k.perimeter,jj);
+ const drawing=bake?'':trace(k.g,k.perimeter,jj,room);
  k.finish();await Promise.all(k.photos);
  const g=k.g;
  // Track heads and transparent panes should not cast bars across the plan.
@@ -75,6 +87,7 @@ export async function build(canvas,id,bake=false){
  function draw(p,width=canvas.clientWidth,height=canvas.clientHeight){
    if(!width||!height)return;
    const {key,stage,spread,angle:a,tilt:h}=p,ratio=width/height;
+   k.animate?.(p);
    const isPlan=(key==='plan'||key==='room')&&h>1.39;
    const dpr=bake?1:Math.min(devicePixelRatio,2,Math.sqrt(1890000/(width*height)));
    const iw=Math.round(width*dpr),ih=Math.round(height*dpr);
@@ -99,6 +112,22 @@ export async function build(canvas,id,bake=false){
     g.skin.scale.y*=.6
    }
    if(key==='kitchen')g.pass.scale.y*=.22;
+   if(room){
+     if(key==='order'||key==='cart'||key==='light'||key==='bar'){g.booths.visible=false;g.cold.visible=key==='bar';g.skin.visible=false;g.mill.visible=id==='cv'||id==='etobicoke'||key==='bar';g.walls.visible=id==='sb'||id==='ka'}
+     if(key==='dining'||key==='ceiling'){g.skin.visible=false}
+     if(key==='kitchen'){g.walls.scale.y*=.39;g.skin.scale.y*=.32;g.signs.visible=false;g.band.visible=false}
+     if(!p.whole&&key!=='kitchen')g.rig.visible=false;
+     if(key==='dining'&&id!=='cv')g.band.visible=false;
+     if(key==='order'&&id!=='sb'&&id!=='bir')g.band.visible=false;
+     if(id==='sb'&&key==='order')g.cap.visible=false;
+     if(id==='sb'&&key==='bar'){g.pass.visible=false;g.cold.position.y=0;g.cap.position.y=spread*4.1}
+     if(id==='sb'&&key==='kitchen')g.cap.visible=false;
+     if(id==='bir'&&key==='light')g.walls.visible=false;
+     if(id==='cv'&&key==='order')g.cold.visible=false;
+     if(key==='bar'||key==='light'||key==='cart'){g.band.visible=false;g.skin.visible=false;g.stools.visible=key==='bar'}
+     if(key==='ceiling')g.lights.visible=false;
+     if(key==='bar'||key==='light'||key==='cart')g.loose.visible=false;
+   }
    if(key==='dining'&&jj){g.signs.visible=false;g.pass.visible=false;g.band.visible=false;g.rig.visible=false;g.mill.visible=false}
    if(key==='dining'&&!jj)g.skin.scale.y*=.31;
    if((key==='prep'||key==='kitchen')&&jj)g.signs.visible=false;
@@ -113,7 +142,7 @@ export async function build(canvas,id,bake=false){
    const ao=g.slab.userData.seats;
    ao.visible=g.loose.visible;
    ao.material.opacity=seats?ease(.6,.93,amount):ease(2.32,2.85,stage)*(1-ease(.01,.65,spread));
-   const token=[key,isPlan,stage.toFixed(3),spread.toFixed(3),seats?amount.toFixed(3):''].join('/');
+   const token=[key,isPlan,p.detail?.toFixed(2),stage.toFixed(3),spread.toFixed(3),seats?amount.toFixed(3):''].join('/');
    if(token!==prev){renderer.shadowMap.needsUpdate=true;prev=token}
    // Keep the high table inside the frame through its full descent.
    const high=seats?g.stools.position.y:0;
@@ -122,11 +151,12 @@ export async function build(canvas,id,bake=false){
    camera.up.set(0,1,0);
    if(h>half-.0001)camera.up.set(-Math.sin(a),0,-Math.cos(a));
    camera.lookAt(aim);
-   const wide=jj?63:36.5,deep=jj?37.6:47.8;
+   const [wide,deep]=room?.size??(jj?[63,37.6]:[36.5,47.8]);
    const xspan=wide*Math.abs(Math.cos(a))+deep*Math.abs(Math.sin(a));
    const yspan=(wide*Math.abs(Math.sin(a))+deep*Math.abs(Math.cos(a)))*Math.sin(h)+(14+spread*10)*Math.cos(h);
-   const fw=p.whole?Math.max(p.w,xspan*1.066):p.w;
-   const fh=p.whole?Math.max(p.d,yspan*1.047):p.d+high*.71+spread*(seats?1.75:solo==='cap'?3.2:9);
+   const field=p.field??Number(p.whole);
+   const fw=mix(p.w,Math.max(p.w,xspan*1.066),field);
+   const fh=mix(p.d+high*.71+spread*(seats?1.75:solo==='cap'?3.2:9),Math.max(p.d,yspan*1.047),field);
    const size=Math.max(fw/ratio,fh)*.5/p.zoom;
    Object.assign(camera,{left:-size*ratio,right:size*ratio,top:size,bottom:-size});
    camera.updateProjectionMatrix();

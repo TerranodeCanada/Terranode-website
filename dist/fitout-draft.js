@@ -1,6 +1,6 @@
 // The same pre-merge geometry drives the paper plan and the lit cutaway.
 // Project the horizontal faces below the cutting plane. Do not ship the permit PDF.
-export function trace(g,perimeter,jj){
+export function trace(g,perimeter,jj,room){
  const items=[],num=n=>Math.round(n*1000)/1000,pair=(x,y)=>num(x)+','+num(y);
  for(const key of ['skin','walls','pass','cold','glass','loose','mill','signs','cap','booths','stools']){
   g[key].updateMatrixWorld(true);
@@ -26,13 +26,25 @@ export function trace(g,perimeter,jj){
   })
  }
  const footprint=perimeter.map(([x,z])=>pair(x,z)).join(' ');
+ const bits=items.sort(([a],[b])=>a-b).map(([,v])=>v).join('');
+ if(room){
+  const [w,d]=room.size;
+  return `<defs><pattern id="tile-drawing" patternUnits="userSpaceOnUse" width="2" height="2">
+   <rect width="2" height="2" fill="#fffaf1"/><path d="M0 2V0H2" stroke="#96948b" stroke-width=".045" fill="none"/>
+   </pattern></defs><g stroke="#263f39" stroke-width=".067" fill="#fffaf2" stroke-linejoin="round">
+    <polygon points="${footprint}" fill="url(#tile-drawing)" stroke-width=".18"/>${bits}
+    <g fill="none" stroke="${room.accent}">
+     <path d="M0 -1.05H${w}M-1.05 0V${d} M0 -1.64V-.5M${w} -1.64V-.5M-1.64 0H-.5M-1.64 ${d}H-.5"/>
+     <path stroke-dasharray=".94 .24 .1 .24" stroke-width=".055" d="${room.guides}"/>
+     <path d="${room.line}" stroke-width=".27"/>
+    </g></g>`
+ }
  const [a,b,y,dim]=jj?[20.84,41.17,9.58,'20′ 4″']:[9+8/12,31+7/12,14.54,'21′ 11″'];
  const dy=jj?y-1.42:y-1.13,accent=jj?'#a72b38':'#256b4b';
  const seats=jj?'M41.17 21.22V9.72H21':'M9.85 7.29V14.35H31.58';
  const bays=jj?'M0 -1.4H62.5M-1.2 0V37M0 -2.2V-.6M62.5 -2.2V-.6M-2 0H-.5M-2 37H-.5':
  'M5 -1.4H36.08M-1.2 5V32.39M5 -2.2V-.6M36.08 -2.2V-.6M-2 5H-.5M-2 32.39H-.5';
  const lines=jj?'M41.17 -2V38.6M-2 9.72H64.5M-2 21.22H64.5':'M9.67 -2V44M-2 14.54H37.5M-2 28.87H37.5';
- const bits=items.sort(([a],[b])=>a-b).map(([,v])=>v).join('');
  return `<defs><pattern id="deck-${jj?'jj':'pp'}" patternUnits="userSpaceOnUse" width="2" height="2">
     <rect width="2" height="2" fill="#fbf8ef"/><path d="M0 2V0H2" stroke="#8e9488" stroke-width=".049" fill="none"/>
    </pattern></defs>
