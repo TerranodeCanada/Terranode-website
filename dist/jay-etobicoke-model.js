@@ -1,55 +1,196 @@
-// Etobicoke cutaway: the blue faceted ceiling, window seating, planted wall,
-// mural and ribbed counter follow the relationships visible in the album.
-export async function makeRoom(T,canvas){
- const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setClearColor(0x000000,0);
- renderer.outputColorSpace=T.SRGBColorSpace;
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-6,6,5,-5,.1,100);
- const group=()=>{const g=new T.Group();scene.add(g);return g};
- const floor=group(),back=group(),roof=group();
- const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.75,...o});
- const white=mat(0xf2f2e9),ivory=mat(0xe7e5d8),dark=mat(0x223138),slat=mat(0x20282a),blue=mat(0x7299b7),deepBlue=mat(0x476d89),gold=mat(0xc7a163,{metalness:.42,roughness:.4}),green=mat(0x244b39),glass=mat(0xc7e1e7,{transparent:true,opacity:.28,roughness:.15,metalness:.1});
- const boxGeo=new T.BoxGeometry(1,1,1),cylGeo=new T.CylinderGeometry(1,1,1,16);
- function box(g,m,x,y,z,w,h,d){const q=new T.Mesh(boxGeo,m);q.position.set(x,y,z);q.scale.set(w,h,d);g.add(q);return q}
- function cyl(g,m,x,y,z,r,h){const q=new T.Mesh(cylGeo,m);q.position.set(x,y,z);q.scale.set(r,h,r);g.add(q);return q}
- function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
- const floorMap=tex(1024,1024,(c,w,h)=>{c.fillStyle='#d5d1c4';c.fillRect(0,0,w,h);c.strokeStyle='#bbb9ad';c.lineWidth=2;c.save();c.translate(512,512);c.rotate(-Math.PI/4);for(let y=-1100;y<1100;y+=54){c.beginPath();c.moveTo(-1200,y);c.lineTo(1200,y);c.stroke();for(let x=-1200+(Math.floor(y/54)%2)*130;x<1200;x+=260){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+54);c.stroke()}}c.restore()});
- const floorMat=mat(0xffffff,{map:floorMap});
- box(floor,ivory,0,-.13,0,9,.23,6.8);box(floor,dark,0,-.255,0,9.04,.04,6.84);
- const flooring=new T.Mesh(new T.PlaneGeometry(8.9,6.7),floorMat);flooring.rotation.x=-Math.PI/2;flooring.position.y=.002;floor.add(flooring);
- // Back wall: planted crest to the left, food mural in the middle, counter right.
- box(back,white,0,1.62,-3.28,9,3.24,.14);box(back,slat,-.78,2.12,-3.18,5.7,2.15,.08);
- for(let x=-3.6;x<2.05;x+=.095)box(back,gold,x,2.12,-3.125,.012,2.13,.018);
- box(back,green,-3.58,2.05,-3.07,1.45,2.1,.18);
- const plants=tex(512,512,(c,w,h)=>{c.fillStyle='#213d2c';c.fillRect(0,0,w,h);let seed=41;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);for(let i=0;i<2200;i++){const x=rnd()*w,y=rnd()*h;c.fillStyle=['#284a2d','#335b38','#4e6b3c','#67804b','#2e5032'][i%5];c.beginPath();c.ellipse(x,y,2+rnd()*7,3+rnd()*13,rnd()*3,0,7);c.fill()}c.fillStyle='#edc354';c.strokeStyle='#a33127';c.lineWidth=7;c.beginPath();c.moveTo(256,142);c.lineTo(324,160);c.lineTo(315,235);c.quadraticCurveTo(300,284,256,310);c.quadraticCurveTo(212,284,197,235);c.lineTo(188,160);c.closePath();c.fill();c.stroke();c.fillStyle='#a33127';c.font='bold 92px Georgia';c.textAlign='center';c.fillText('JB',256,252)});
- const plant=new T.Mesh(new T.PlaneGeometry(1.43,2.08),mat(0xffffff,{map:plants}));plant.position.set(-3.58,2.05,-2.97);back.add(plant);
- // Actual mural crop, projected directly from the project photograph.
- let muralMap;try{muralMap=await new T.TextureLoader().loadAsync('assets/stories/jay-eto-mural-source.webp')}catch(error){renderer.dispose();throw error}muralMap.colorSpace=T.SRGBColorSpace;muralMap.offset.set(.184,.487);muralMap.repeat.set(.296,.126);muralMap.needsUpdate=true;
- const mural=new T.Mesh(new T.PlaneGeometry(4.13,.9),new T.MeshBasicMaterial({map:muralMap}));mural.position.set(-.78,2.43,-3.115);back.add(mural);
- // Service counter is alongside the mural, as in the photographs.
- box(floor,slat,2.95,.51,-2.16,2.86,1.02,.84);box(floor,white,2.95,1.055,-2.16,2.98,.09,.95);
- for(let x=1.56;x<4.34;x+=.09)box(floor,gold,x,.51,-1.73,.014,1,.016);
- box(back,white,2.99,2.19,-3.16,2.77,2.06,.04);
- for(let i=0;i<3;i++){box(back,dark,2.06+i*.89,2.48,-3.11,.83,.52,.04);for(let j=0;j<4;j++)box(back,j%2?ivory:gold,2.06+i*.89,2.64-j*.083,-3.08,.65,.017,.012)}
- box(floor,dark,2.42,1.22,-2.12,.35,.27,.13).rotation.x=-.25;
- // Blue wall banquettes and brass-legged tables.
- function table(x,z){box(floor,white,x,.75,z,1.04,.07,.76);cyl(floor,gold,x,.4,z,.055,.68);box(floor,gold,x,.06,z,.42,.05,.42)}
- const backGeo=new T.CylinderGeometry(.29,.27,.42,18,1,true,-1.4,2.8);
- const inner=mat(0xf7f4e9,{side:T.DoubleSide}),outer=mat(0x6f98b9,{side:T.DoubleSide});
- function chair(x,z,angle){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;floor.add(g);cyl(g,white,0,.42,0,.28,.08);const shell=new T.Mesh(backGeo,outer);shell.position.y=.67;g.add(shell);const inside=new T.Mesh(backGeo,inner);inside.position.y=.67;inside.scale.set(.94,.97,.94);g.add(inside);for(const xx of [-.16,.16])for(const zz of [-.15,.15]){cyl(g,dark,xx,.2,zz,.018,.4);cyl(g,gold,xx,.04,zz,.02,.07)}}
- for(let i=0;i<3;i++){const x=-2.75+i*1.48;box(floor,ivory,x,.25,-2.73,1.32,.49,.7);box(floor,blue,x,.51,-2.72,1.28,.12,.68);box(floor,blue,x,.9,-3.0,1.28,.75,.12);for(let y=.65;y<1.1;y+=.2)box(floor,deepBlue,x,y,-2.92,1.25,.017,.012);table(x,-2.03);chair(x-.28,-1.4,Math.PI);chair(x+.28,-1.4,Math.PI)}
- for(let x of [-2.6,-.9,.8]){table(x,.35);chair(x-.26,-.29,0);chair(x+.26,-.29,0);chair(x-.26,.98,Math.PI);chair(x+.26,.98,Math.PI)}
- // Low window wall and booth seating, cut away for a clear interior view.
- box(floor,dark,0,.1,3.25,9,.2,.1);for(let x=-4.4;x<=4.4;x+=1.75){box(floor,dark,x,.86,3.25,.05,1.72,.08);box(floor,glass,x+.86,.82,3.25,1.65,1.55,.025)}
- for(let x of [-3.1,-1.25,.6]){box(floor,ivory,x,.22,2.82,1.3,.44,.6);box(floor,blue,x,.48,2.81,1.28,.12,.59);box(floor,blue,x,.82,3.05,1.28,.68,.12)}
- // The ceiling is an eight-sided blue border with light trim, lifted for inspection.
- const outline=[[-2.65,-1.15],[-2,-1.8],[1.48,-1.8],[2.18,-1.15],[2.18,1.1],[1.48,1.75],[-2,1.75],[-2.65,1.1]];
- function ring(scale,m,y,height){const shape=new T.Shape();outline.forEach(([x,z],i)=>shape[i?'lineTo':'moveTo'](x*scale,z*scale));shape.closePath();const hole=new T.Path();[...outline].reverse().forEach(([x,z],i)=>hole[i?'lineTo':'moveTo'](x*(scale-.09),z*(scale-.09)));hole.closePath();shape.holes.push(hole);const geo=new T.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});const mesh=new T.Mesh(geo,m);mesh.rotation.x=Math.PI/2;mesh.position.set(-.6,y,.05);roof.add(mesh)}
- ring(1,white,3.35,.12);ring(.97,deepBlue,3.48,.26);ring(.87,white,3.51,.05);
- const inset=new T.Shape();outline.forEach(([x,z],i)=>inset[i?'lineTo':'moveTo'](x*.76,z*.76));inset.closePath();const insetMesh=new T.Mesh(new T.ShapeGeometry(inset),mat(0xf2f2e9,{side:T.DoubleSide}));insetMesh.rotation.x=Math.PI/2;insetMesh.position.set(-.6,3.485,.05);roof.add(insetMesh);
- for(let x=-2;x<=1.5;x+=.55){box(roof,ivory,x-.6,3.49,.05,.018,.025,2.55)}
- for(let z=-1.15;z<=1.2;z+=.55)box(roof,ivory,-.6,3.49,z,3.55,.025,.018);
- scene.add(new T.HemisphereLight(0xeef8ff,0xb4a58b,2.2));const sun=new T.DirectionalLight(0xfff7e9,2.2);sun.position.set(2,9,5);scene.add(sun);const fill=new T.DirectionalLight(0xc9e2ff,1.25);fill.position.set(-6,4,-4);scene.add(fill);
- function render(state){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=Math.min(devicePixelRatio||1,1.7,2000/Math.max(w,h));renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);roof.position.y=state.lift*2.4;const angle=state.angle,tilt=state.tilt;const cx=state.cx,cy=state.cy,cz=state.cz;camera.position.set(cx+18*Math.sin(angle)*Math.cos(tilt),cy+18*Math.sin(tilt),cz+18*Math.cos(angle)*Math.cos(tilt));camera.lookAt(cx,cy,cz);let span=state.span/state.zoom,aspect=w/h;span*=Math.max(1,1.35/aspect);camera.left=-span*aspect;camera.right=span*aspect;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();renderer.render(scene,camera)}
- function dispose(){const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m){materials.add(m);if(m.map)textures.add(m.map)}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose()}
- return {render,dispose};
+// The Etobicoke room. +Z runs from the service line to the front windows.
+// The crest, food mural and menu are rectified crops from this location.
+import * as T from './assets/vendor/three-170.js';
+import {plate,resize,prints,shorten,shadow,ease,enclosure} from './restaurant-optics.js';
+import {group,block as b,tube as tube,surface,join,map,mat,half,pi,piece} from './counter-kit.js';
+import {basic,finish,place,seed,terminal} from './counter-fittings.js';
+
+export async function makeRoom(canvas){
+ const artwork=await prints(['street','print','trees','mural','screens']);
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(41,1,.04,90);
+ const [base,mural,back,front,side,lid,bar,seats,centre,till]=Array.from({length:10},()=>group(scene));
+ let seating=seats;
+ const m=finish(),rand=seed(92);
+ const ivory=mat(0xfffcf1),blue=mat(0x6993be),deep=mat(0x395a79),gold=mat(0xb19262,{metalness:.28}),
+     cream=mat(0xd5d1bd),dark=mat(0x242427),bronze=mat(0x716047),wood=mat(0xd2b181);
+ const floor=mat(0xfffaf1,{map:map(1536,2048,(ctx,w,h)=>{
+   ctx.fillStyle='#ada799';ctx.fillRect(0,0,w,h);
+   ctx.translate(w*.5,h*.5);ctx.rotate(-pi/4);
+   for(let i=-28;i<28;i++)for(let j=-7;j<=7;j++){
+     const lum=200+rand()*32,x=j*244+(i%2)*122,y=i*53;
+     ctx.fillStyle='rgb('+lum+','+(lum-4)+','+(lum-14)+')';
+     ctx.fillRect(x,y,242.9,51.6);
+     for(let k=0;k<105;k++){
+       ctx.fillStyle=k%2?'#84582212':'#fffaf92d';
+       ctx.fillRect(x+rand()*136,y+rand()*52,rand()*107,1);
+     }
+   }
+ })});
+ const tile=mat(0xe9e5d9,{map:map(192,192,(ctx,w,h)=>{
+   ctx.fillStyle='#f7f5ec';ctx.fillRect(0,0,w,h);ctx.fillStyle='#6d605a39';
+   for(let j=0;j<2000;j++)ctx.fillRect(rand()*w,rand()*h,1.1,2);
+ })});
+ const face=(p,n,x,y,z,w,h,angle=0)=>surface(p,n,x,y,z,w,h,angle);
+ b(base,wood,0,-.12,0,6.986,.23,8.52);
+ face(base,floor,0,0,0,6.984,8.517).rotation.x=-half;
+ b(mural,ivory,-3.486,1.61,0,.128,3.22,8.52);
+ b(mural,dark,-3.395,2.094,-.318,.094,2.26,5.49);
+ for(let j=0;j<94;j++){
+  const z=-3.019+.0582*j;
+  b(mural,bronze,-3.328,2.08,z,.048,2.232,.026);
+  b(mural,gold,-3.297,2.08,z,.014,2.232,.006);
+ }
+ face(mural,artwork.mural,-3.284,2.095,-.29,4.82,1.189,half);
+ b(mural,dark,-3.38,1.917,3.3,.137,2.42,1.82);
+ face(mural,artwork.trees,-3.287,1.97,3.298,1.833,2.319,half);
+ const bush=[0x335e2d,0x3b642a,0x213d22,0x24391c].map(c=>mat(c));
+ for(let i=0;i<165;i++){
+   const y=rand()*2.287+.808,z=rand()*1.83+2.378;
+   if(Math.abs(y-1.964)<.54&&Math.abs(z-3.29)<.43)continue;
+   const leaf=piece(mural,new T.IcosahedronGeometry(.048,0),bush[i%4],-3.301,y,z);
+   leaf.scale.set(1,1.6,.68);leaf.rotation.x=rand()*pi;
+ }
+ const windowWall=(p,depth)=>{
+   const len=depth?8.52:6.94;
+   const frame=place(p,depth?3.471:0,0,depth?0:4.245,depth?-half:pi);
+   if(!depth)face(frame,artwork.street,0,1.522,-.02,len,3.013);
+   else b(frame,basic(0xeaf4ff),0,1.527,0,len,3.056,.021);
+   for(const h of [.072,2.91])b(frame,dark,0,h,.054,len,.115,.073);
+   for(let i=0;i<7;i++)b(frame,dark,-len*.499+len*i/6,1.474,.069,.041,2.907,.086);
+   b(frame,ivory,0,3.053,.064,len,.292,.191);
+   const count=depth?2:1;
+   for(let i=0;i<count;i++){
+    const x=depth?-2.14+i*4.27:-.42;
+    b(frame,cream,x,1.518,.129,.609,3.047,.217);
+    for(let j=0;j<12;j++)b(frame,ivory,x-.291+j*.053,1.534,.25,.027,3.049,.038);
+   }
+   if(depth)for(const s of [-1,1])face(frame,artwork.print,1.55*s,1.725,.122,.672,1.044);
+ };
+ windowWall(side,true);windowWall(front,false);
+ b(back,ivory,0,1.608,-4.231,6.945,3.215,.127);
+ for(let j=0;j<7;j++)for(let i=0;i<7;i++){
+   b(back,j%2?m.stone:tile,-2.709+i*.922, .204+j*.426,-4.159,.919,.423,.041);
+ }
+ b(back,dark,-.16,2.18,-4.103,3.029,.575,.083);
+ face(back,artwork.screens,-.16,2.18,-4.058,3.004,.558);
+ b(back,cream,-.22,.48,-3.76,4.31,.925,.669);
+ b(back,m.stone,-.22,.961,-3.742,4.348,.049,.745);
+ b(back,m.steel,1.699,1.42,-3.785,.603,.903,.512);
+ b(back,dark,1.699,1.44,-3.521,.483,.622,.049);
+ b(back,m.ice,1.699,1.716,-3.461,.46,.042,.068);
+ b(bar,dark,-.48,.538,-2.322,3.911,1.044,.805);
+ for(let i=0;i<77;i++){
+   const x=-2.4+.05*i;
+   b(bar,bronze,x,.541,-1.896,.022,1.043,.053);
+   b(bar,gold,x+.004,.541,-1.87,.006,1.043,.008);
+ }
+ b(bar,m.stone,-.454,1.085,-2.298,4.045,.071,.933);
+ b(bar,m.stone,1.533,.545,-2.302,.069,1.088,.921);
+ b(bar,dark,-.454,.008,-1.247,3.409,.013,1.171);
+ terminal(till,m,-1.481,1.12,-2.21,pi);
+ for(let i=0;i<6;i++)tube(till,i%2?m.steel:dark,-.838+i*.14,1.218,-2.19,.041,.196);
+ const ao=(x,z,w,d)=>{surface(seating,m.shadow,x,.015,z,w,d).rotation.x=-half};
+ function table(x,z,w,d){
+   b(seating,m.stone,x,.753,z,w,.054,d);
+   for(const s of (w>1.23||d>1.24?[-1,1]:[0])){
+     const u=x+(w>d?s*.366:0),v=z+(w>d?0:s*.36);
+     tube(seating,gold,u,.381,v,.052,.728);
+     b(seating,gold,u,.033,v,.478,.037,.478);
+   }
+   ao(x,z,w*2.03,d*1.95);
+ }
+ function booth(x,z,angle,w){
+   const g=place(seating,x,0,z,angle);
+   b(g,wood,0,.216,0,w,.418,.61);
+   b(g,wood,0,.635,-.238,w,1.026,.149);
+   b(g,blue,0,.464,.01,w-.035,.089,.614);
+   for(let j=0;j<3;j++)b(g,blue,0,.615+.21*j,-.133,w-.031,.203,.104);
+   ao(x,z,w*1.48,1.411);
+ }
+ function chair(x,z,angle){
+  const g=place(seating,x,0,z,angle);
+  tube(g,ivory,0,.446,0,.261,.093,.281,26);
+  for(const [r,n] of [[.296,blue],[.284,ivory]]){
+    n.side=T.DoubleSide;
+    piece(g,new T.CylinderGeometry(r,r*.95,.391,24,1,true,-1.475,2.95),n,0,.632,0);
+  }
+  for(const side of [-1,1])for(const s of [-1,1]){
+    const leg=tube(g,dark,s*.164,.236,side*.15,.014,.392,.022,7);
+    leg.rotation.z=.17*s;leg.rotation.x=-side*.128;
+    tube(g,gold,s*.199,.042,side*.175,.017,.083,.016,7);
+  }
+  ao(x,z,.953,.84);
+ }
+ for(const z of [-1.039,.482,2.003]){
+   booth(-2.963,z,half,1.487);
+   table(-2.254,z,.785,1.249);
+   for(const s of [-1,1])chair(-1.556,z+s*.309,half);
+ }
+ for(const x of [-.75,1.22]){
+   booth(x-.757,3.492,half,1.184);booth(x+.757,3.492,-half,1.184);
+   table(x,3.494,.624,1.113);
+ }
+ seating=centre;
+ for(const z of [.082,1.706]){
+   table(.443,z,1.445,.759);
+   for(const s of [-1,1])for(const d of [-1,1])chair(.444+.359*s,z+.641*d,d>0?0:pi);
+ }
+ seating=seats;
+ table(2.78,-1.178,1.177,.673);
+ for(const x of [2.516,3.06])chair(x,-.562,0);
+ for(let i=0;i<12;i++)for(let j=0;j<14;j++){
+   const x=(i-5.5)*.586,z=(j-6.5)*.611;
+   b(lid,tile,x,3.201,z,.577,.067,.604);
+   if(i%3===1&&j%3===0)tube(lid,m.white,x,3.157,z,.093,.022);
+ }
+ // Cut the octagonal reveal from three concentric extruded outlines.
+ const layers=[group(scene),group(scene),group(scene)];
+ const outline=[[-2.15,-.786],[-1.198,-1.653],[1.198,-1.653],[2.15,-.786],[2.15,.786],[1.198,1.653],[-1.198,1.653],[-2.15,.786]];
+ function ring(g,n,h,base,width,depth){
+   const shape=new T.Shape(),hole=new T.Path();
+   outline.forEach(([x,z],i)=>shape[i?'lineTo':'moveTo'](x*base,z*base));
+   [...outline].reverse().forEach(([x,z],i)=>hole[i?'lineTo':'moveTo'](x*(base-width),z*(base-width)));
+   shape.closePath();hole.closePath();shape.holes.push(hole);
+   const rail=piece(g,new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false}),n,.427,h,.876);rail.rotation.x=half;
+ }
+ ring(layers[0],ivory,2.916,1.04,.124,.103);
+ ring(layers[0],m.white,2.886,1.05,.028,.025);
+ ring(layers[1],deep,3.204,1.015,.074,.287);
+ ring(layers[2],ivory,3.252,.965,.96,.049);
+ for(let j=-2;j<=2;j++)b(layers[2],cream,.43,3.191,.88+j*.516,3.13-Math.abs(j)*.27,.012,.011);
+ for(let j=-2;j<=2;j++)b(layers[2],cream,.43+j*.55,3.191,.88,.011,.012,2.68-Math.abs(j)*.228);
+ for(const root of [base,bar,back,side,front,seating,centre,till,lid,mural,...layers])join(root);
+ const illuminate=shadow(scene,renderer,-.242,7.4);
+ function draw(v){
+   if(!resize(canvas,renderer))return;
+   const {t=0,focus=1,lift=0,yaw,inspection,detail=false}=v;
+   const project=plate(canvas,camera,v);
+   const exterior=inspection?0:1-focus;
+   const opening=inspection?0:1-ease(.117,.188,t);
+   const facing=inspection?ease(1.64,.77,Math.abs(yaw)):ease(2.119,.992,yaw);
+   const wall=inspection?ease(-.58,.18,Math.sin(yaw)):1;
+   shorten(back,detail?0:facing);
+   shorten(side,detail?0:Math.max(exterior,inspection?ease(.025,-.561,Math.sin(yaw)):0));
+   shorten(front,detail?0:opening);
+   shorten(mural,detail?0:wall);
+   base.visible=bar.visible=seating.visible=centre.visible=!detail;
+   till.visible=!detail;
+   till.position.y=inspection?0:-.55*(1-ease(.124,.171,t));
+   centre.position.z=inspection?0:3.21*ease(.786,.923,t);
+   layers.forEach((g,i)=>{
+      g.visible=!v.service;
+      g.position.y=lift*(.658+.44*i);
+      g.position.x=lift*.029*i+.075;
+      g.scale.x=.834;g.scale.z=.835;g.position.z=.14;
+   });
+   enclosure(renderer,v,closed=>{
+     lid.visible=closed;
+     illuminate([opening,exterior,facing,wall,detail,lift,v.service,closed].join('/'),focus);
+     renderer.render(scene,camera);
+   });
+   return [project(-3.201,1.97,3.298),project(-3.266,2.165,-.273),
+    project(2.204,2.841+lift*.658,.851),project(-1.211,1.116,-1.863),project(.411,.769,.067)];
+ }
+ return {draw};
 }
