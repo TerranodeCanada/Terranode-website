@@ -73,9 +73,25 @@
   const cache=new Map();
   let on=false,context,voice,last=-Infinity,previous=-1;
   let linkNote, pendingNavigation, linkPulse, forwarded;
+  // Josh Comeau, Button Sounds, ASUS Keyboard (soft), down8. See assets/sounds/credits.txt.
+  // Keep the synthesized key available while the recording loads or if it fails.
+  let contactSound,loadingContact=false;
+  async function loadContactSound(){
+    if(loadingContact || contactSound || !document.querySelector('.contact-key'))return;
+    loadingContact=true;
+    try {
+      const response=await fetch('assets/sounds/contact-soft.wav');
+      if(!response.ok)return;
+      const data=await response.arrayBuffer();
+      const decoder=new OfflineAudioContext(1,1,48000);
+      contactSound=await decoder.decodeAudioData(data);
+    } catch { /* A missing recording must never interrupt a link. */ }
+    finally { loadingContact=false; }
+  }
   function reflect(enabled) {
     on=enabled;
     if(!on) voice?.stop();
+    else loadContactSound();
     for(const key of switches){
       key.setAttribute('aria-pressed',String(on));
       key.title=on?'Turn sound off':'Turn sound on';
@@ -102,7 +118,7 @@
     for(let i=0;i<strokes.length;i++) {
       sample('link',i);
       sample('wide',i);
-      sample('key',i);
+      if(!contactSound)sample('key',i);
     }
   }
   // Only open the device on a user gesture. A saved preference alone
@@ -123,12 +139,12 @@
     try {
       prepare();
       const first=!cache.size;
-      const buffer=sample(kind,variation);
+      const recording=kind==='key' && contactSound;
+      const buffer=recording || sample(kind,variation);
       voice?.stop();
       const note=context.createBufferSource();
       note.buffer=buffer;
-      // Lower the entire contact stroke, including its initial tap and decay.
-      note.playbackRate.value=(kind==='key' ? .8 : 1)*(.986+Math.random()*.028);
+      if(!recording)note.playbackRate.value=(kind==='key' ? .8 : 1)*(.986+Math.random()*.028);
       note.connect(context.destination);
       voice=note;
       // Queue on the input event itself, even as a cold device wakes up.

@@ -71,9 +71,9 @@ async function check(touch) {
     await activate(keys.nth(i).locator('.key-label'));
     const {sounds,taps} = await result();
     assert.equal(sounds.length,1, 'One contact stroke per activation of key '+i);
-    assert.equal(sounds[0].length,.064);
-    assert(sounds[0].peak>.032 && sounds[0].peak<.044,'Soft contact click');
-    assert(sounds[0].rate>.788 && sounds[0].rate<.812,'Lower pitch on each contact key');
+    assert.equal(sounds[0].length,.190);
+    assert(Math.abs(sounds[0].peak-.03787)<.0002,'Soft contact click');
+    assert.equal(sounds[0].rate,1,'Original recording pitch on each contact key');
     assert.equal(sounds[0].phase,touch?'pointerup':'pointerdown');
     assert.deepEqual(taps,touch?[[7,32,4]]:[]);
   }
