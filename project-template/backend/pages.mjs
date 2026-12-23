@@ -65,6 +65,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       #folders a[hidden],a[hidden]{display:none}#actions{display:flex;gap:10px;align-items:baseline;margin:16px 0 10px}
       #actions>*{margin:0;text-align:center;line-height:1.3}#signin{width:100%;background:#26352f;color:white;padding:14px;border-radius:10px;text-decoration:none;font-weight:bold}
       #disconnect{width:auto;white-space:nowrap}#back{margin:12px auto 0;width:fit-content;font-weight:600}
+      #actions{flex-wrap:wrap}#actions button{flex:1 1 auto;width:auto;min-height:46px}
       @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
     </style></head><body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
       <section><span>Private administration · Staging</span><h1>Google Drive</h1>
@@ -78,13 +79,14 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <p role="alert"></p>
       <div id="actions">
         <a id="signin" href="/login?next=/admin" target="_blank" rel="noopener" hidden>Confirm sign-in ↗</a>
-        <button id="connect" hidden>Connect Google Drive</button>
+        <button id="connect" hidden>Enable automatic filing</button>
         <button id="sync" hidden>Sync now</button>
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
-      <small>info@terranode.ca · Access lasts up to an hour in this session. Reconnect to catch up on saved changes.</small>
+      <small>info@terranode.ca · Filing continues after sign-out. Disconnect to stop it. Existing files stay in Drive.</small>
       <details><summary>What gets saved?</summary><p>The Hub updates private text records and an index of linked files. Each profile’s 02 - Projects folder has shortcuts to its own records. Only the owner has Drive access. Link Google Photos separately from the project in the Hub.</p>
-      <p>On first connection, move the new staging folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p></details>
+      <p>On first connection, move the new staging folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p>
+      <p>Google access is limited to files created by or opened with this app. The Hub encrypts the renewal credential and removes it when you disconnect. Google account permissions are managed separately.</p></details>
       <a id="back" href="/admin#operating-hub">Back to Operating Hub</a></section></main><script src="/admin/drive.js"></script></body></html>`,
     mail:`${head}<title>Invitation email · Terranode</title><style>${read('backend/owner-login.css')}
       #sender{display:block;margin:18px 0 6px;font-size:17px;overflow-wrap:anywhere}

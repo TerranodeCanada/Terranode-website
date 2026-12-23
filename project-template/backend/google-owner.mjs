@@ -148,6 +148,8 @@ export function googleOwner(db,origin,env){
         await tx.query(`UPDATE owner_passkey SET credential_id=$1,public_key=$2,user_handle=$3,
           counter=$4,enrolled_at=now() WHERE id=1`,[key.credential_id,key.public_key,key.user_handle,counter]);
         await tx.query("DELETE FROM sessions WHERE audience='owner'");
+        if(await one(tx,'DELETE FROM drive_grant WHERE id=1 RETURNING id'))
+          await audit(tx,actor(principal),'drive.reauthorize','drive',0);
         await tx.query("DELETE FROM logins WHERE flow->>'clientId'=$1",[clientId]);
         await audit(tx,actor(principal),'owner.recovered','owner',0);
       }else if(candidate){

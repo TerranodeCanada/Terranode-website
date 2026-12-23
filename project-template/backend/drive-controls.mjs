@@ -26,12 +26,12 @@ export function refreshDrive(){
     const data=await fetch('/admin/drive/status',{signal:AbortSignal.timeout(5000)})
       .then(r=>r.ok?r.json():null).catch(()=>null);
     if(request!==version||!link.isConnected)return;
-    const label=!data?'Check Drive':!data.connected?'Connect Drive':data.problem?'Check Drive':
-      data.busy?'Filing…':data.roots.some(f=>f.state!=='ready')?'Set up Drive':data.pending?'Drive pending':'Drive synced';
+    const label=!data||!data.configured?'Check Drive':!data.connected?'Connect Drive':data.problem?'Check Drive':
+      data.busy?'Filing…':data.roots.some(f=>f.state!=='ready')?'Set up Drive':data.pending||!data.renewed?'Drive pending':'Drive synced';
     link.title=label;
     link.setAttribute('aria-label',label);
     link.querySelector('span').textContent=label;
     link.dataset.ready=String(label==='Drive synced');
-    if(data?.connected)timer=setTimeout(refreshDrive,data.busy?1800:30000);
+    if(data)timer=setTimeout(refreshDrive,data.busy?1800:30000);
   },250);
 }

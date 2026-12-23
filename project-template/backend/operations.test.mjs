@@ -41,7 +41,7 @@ after(async()=>{
   await db.close();
 });
 beforeEach(async()=>{
-  await db.exec('TRUNCATE drive_items; UPDATE drive_sync SET revision=NULL,synced_at=NULL,worker=NULL,lease_until=NULL');
+  await db.exec('TRUNCATE drive_items,drive_grant; UPDATE drive_sync SET revision=NULL,synced_at=NULL,worker=NULL,lease_until=NULL');
   await db.exec('TRUNCATE contacts,projects,entries,accounts,grants,invitations,quotes,audit,sessions,logins,owner_passkey CASCADE; UPDATE workspace SET revision=0');
   await seed(db);
   owner=(await call('/auth/start',{next:'/admin'},'')).cookie;
@@ -363,15 +363,17 @@ test('migration and startup reject unrelated databases, insecure endpoints and a
   assert.throws(()=>service({origin,db,auth:localAuth,adminOnly:true}));
 });
 
-async function hosted(t,auth,portals=false){
+async function hosted(t,auth,portals=false,driveEnv={}){
   const content=await pages(false,true,auth?.google,portals);
   assert.equal(!!content.scripts.portal,portals);
-  const target=service({db,origin:hostedOrigin,auth,pages:content,adminOnly:true,portals});
+  const target=service({db,origin:hostedOrigin,auth,pages:content,adminOnly:true,portals,driveEnv});
   target.listen(0,'127.0.0.1');
   await once(target,'listening');
   t.after(()=>target.close());
-  return (path,body,cookie,headers={})=>http(path,body,cookie,
+  const visit=(path,body,cookie,headers={})=>http(path,body,cookie,
     {origin:hostedOrigin,host:new URL(hostedOrigin).host,...headers},target);
+  visit.close=()=>new Promise(resolve=>target.close(resolve));
+  return visit;
 }
 
 test('unconfigured hosting exposes only database readiness and a locked entry page',async t=>{
@@ -504,7 +506,8 @@ async function googleFixture(t,portals=false,mail){
   const visit=(...args)=>target(...args);
   const configure=async settings=>{
     Object.assign(env,settings);
-    target=await hosted(t,await authentication(db,hostedOrigin,env,true),portals);
+    await target?.close();
+    target=await hosted(t,await authentication(db,hostedOrigin,env,true),portals,env);
   };
   await configure({});
   const signedGoogle=async(change={})=>{
@@ -610,7 +613,7 @@ async function recoveryFixture(t,portals=false,mail){
   };
   const approve=request=>configure({OWNER_RECOVERY:request.body.fingerprint});
   const replace=(r,request,device,changes)=>respond(r,request.cookie,device,changes);
-  return {visit,session,options,key,answer,requestRecovery,approve,replace,security};
+  return {visit,session,options,key,answer,requestRecovery,approve,replace,security,configure};
 }
 
 test('requests expire, require separate approval and cannot authenticate on their own',async t=>{
@@ -657,6 +660,7 @@ test('signing in with the current passkey cancels pending replacements',async t=
 
 test('only verified replacements rotate the key and revoke all previous owner sessions',async t=>{
   const {visit,session,options,key,answer,requestRecovery,approve,replace,security}=await recoveryFixture(t);
+  await db.query("INSERT INTO drive_grant(id,version,sealed) VALUES(1,'fixture','opaque-fixture')");
   const otherSession=getOwner(await answer(await options(),{},''));
   const request=await requestRecovery();
   await approve(request);
@@ -679,7 +683,10 @@ test('only verified replacements rotate the key and revoke all previous owner se
   assert.equal(stale.body.step,'verify');
   assert.equal((await visit('/draft',undefined,session)).status,200);
   assert.equal((await visit('/draft',undefined,verified.cookie)).status,401);
+  assert.ok(await one(db,'SELECT id FROM drive_grant'));
   const recovered=await replace(verified,request,newKey);
+  assert.equal(await one(db,'SELECT id FROM drive_grant'),undefined);
+  assert.ok(await one(db,"SELECT id FROM audit WHERE action='drive.reauthorize'"));
   assert.equal(recovered.body.url,'/admin');
   assert.equal((await visit('/draft',undefined,session)).status,401);
   assert.equal((await visit('/draft',undefined,otherSession)).status,401);
@@ -1530,96 +1537,206 @@ test('Drive verifies three destinations, resumes lost responses, reuses IDs and 
   await assert.rejects(sync(),{status:412});
 });
 
-test('Drive endpoints require the current owner, reject mismatches, isolate OAuth and stop on disconnect',async t=>{
+async function driveFixture(t){
   const remote=mockDrive();
-  const connection={accessToken:'synthetic-owner-drive-token',expiresIn:3600};
-  let sub='other';
-  const {visit,session}=await recoveryFixture(t,true,async(url,init)=>{
-    assert.equal(init.redirect,'error');
-    assert.equal(init.headers.Authorization,'Bearer '+connection.accessToken);
-    if(url==='https://openidconnect.googleapis.com/v1/userinfo')
-      return Response.json({sub,email:'info@terranode.ca',hd:'terranode.ca',email_verified:true});
-    assert.match(url,/^https:\/\/www\.googleapis\.com\/drive\/v3\/files/);
-    return Response.json(await remote.request(url.split('/v3/')[1],init));
-  });
-  const signed=(part,body)=>visit('/admin/drive'+part,body,session);
-  for(const suffix of ['/status','.js','/connect','/sync','/disconnect','/folder']){
-    assert.equal((await visit('/admin/drive'+suffix,/connect|sync/.test(suffix)?{}:undefined)).status,suffix==='/folder'?303:401);
-  }
-  assert.equal((await visit('/admin/drive/connect',connection,session,{origin:'https://other.example'})).status,403);
-  assert.match((await signed('')).headers['content-security-policy'],/accounts\.google\.com/);
-  const js=(await signed('.js')).body;
-  assert.match(js,/auth\/drive\.file/);
-  assert.doesNotMatch(js,/localStorage|sessionStorage|gmail\.send|drive\.readonly/);
-  assert.equal((await signed('/sync',{})).status,412);
-  assert.equal((await signed('/connect',connection)).status,403);
-  sub='owner-001';
-  const result=await signed('/connect',connection);
-  assert.equal(result.body.connected,true);
-  assert.doesNotMatch(JSON.stringify(result.body),/synthetic-owner-drive-token/);
-  let state;
-  for(let i=0;i<60;i++){
-    state=(await signed('/status')).body;
-    if(!state.busy)break;
-    await new Promise(resolve=>setTimeout(resolve,25));
-  }
-  assert.equal(state.problem,'');
-  assert.equal(state.pending,true);
-  assert.deepEqual(state.roots.map(f=>f.state),['move','move','move']);
-  assert.deepEqual(remote.writes,roots.map(r=>r.name));
-  assert.equal((await signed('/disconnect',{})).body.connected,false);
-  assert.equal((await signed('/sync',{})).status,412);
-});
-
-test('Drive automatically files a committed Hub edit, catches up after reconnect and stops at logout',{timeout:12000},async t=>{
   const original={...parents};
   t.after(()=>Object.assign(parents,original));
-  const remote=mockDrive();
-  const connection={accessToken:'synthetic-staging-drive-grant',expiresIn:3600};
-  const {visit,session}=await recoveryFixture(t,true,async(url,init)=>{
+  const env={GOOGLE_DRIVE_CLIENT_ID:'123-files.apps.googleusercontent.com',
+    GOOGLE_DRIVE_CLIENT_SECRET:randomBytes(32).toString('hex'),DRIVE_ENCRYPTION_KEY:randomBytes(32).toString('hex')};
+  const fake={subject:'owner-001',scope:'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive.file',
+    refresh:'synthetic-refresh-'+randomBytes(20).toString('hex'),exchanges:0,renewals:0,requests:0};
+  let params;
+  const {visit,session,configure,options,answer}=await recoveryFixture(t,true,async(url,init)=>{
+    if(url==='https://oauth2.googleapis.com/token'){
+      const form=new URLSearchParams(init.body);
+      assert.equal(form.get('client_id'),env.GOOGLE_DRIVE_CLIENT_ID);
+      assert.equal(form.get('client_secret'),env.GOOGLE_DRIVE_CLIENT_SECRET);
+      const tokens={access_token:'synthetic-access-token-'+fake.renewals,scope:fake.scope,token_type:'Bearer',expires_in:3600};
+      if(form.get('grant_type')==='authorization_code'){
+        fake.exchanges++;
+        assert.equal(form.get('redirect_uri'),hostedOrigin+'/admin/drive/callback');
+        assert.equal(await calculatePKCECodeChallenge(form.get('code_verifier')),params.get('code_challenge'));
+        if(!fake.missing)tokens.refresh_token=fake.refresh;
+        const claims={sub:fake.subject,email:'info@terranode.ca',email_verified:true,hd:'terranode.ca',
+          iss:'https://accounts.google.com',aud:env.GOOGLE_DRIVE_CLIENT_ID,iat:now(),exp:now()+300,nonce:params.get('nonce')};
+        tokens.id_token=await new SignJWT(claims).setProtectedHeader({alg:'RS256',kid:'test'}).sign(testIssuer.privateKey);
+      }else{
+        assert.equal(form.get('grant_type'),'refresh_token');
+        assert.equal(form.get('refresh_token'),fake.refresh);
+        fake.renewals++;
+        if(fake.invalid)return Response.json({error:'invalid_grant',error_description:fake.refresh},{status:400});
+        if(fake.outage){fake.outage=false;return new Response('',{status:503})}
+        if(fake.rotate){tokens.refresh_token=fake.refresh='rotated-'+randomBytes(24).toString('hex');fake.rotate=false}
+      }
+      return Response.json(tokens);
+    }
     if(url==='https://openidconnect.googleapis.com/v1/userinfo')
-      return Response.json({sub:'owner-001',email:'info@terranode.ca',hd:'terranode.ca',email_verified:true});
+      return Response.json({sub:fake.subject,email:'info@terranode.ca',hd:'terranode.ca',email_verified:true});
+    assert.equal(init.redirect,'error');
+    assert.match(init.headers.Authorization,/^Bearer synthetic-access-token-/);
     assert.match(url,/^https:\/\/www\.googleapis\.com\/(upload\/)?drive\/v3\/files/);
+    fake.requests++;
+    if(fake.expire){fake.expire=false;return new Response('',{status:401})}
     return Response.json(await remote.request(url.split('/v3/')[1],init,url.includes('/upload/')));
   });
   const signed=(path,body)=>visit(path,body,session);
+  const begin=async()=>{
+    const start=await signed('/admin/drive/connect',{});
+    assert.equal(start.status,200);
+    const url=new URL(start.body.url);
+    assert.equal(url.origin,'https://accounts.google.com');
+    params=url.searchParams;
+    for(const [key,value] of Object.entries({access_type:'offline',include_granted_scopes:'false',prompt:'consent',
+      login_hint:'info@terranode.ca',scope:'openid email https://www.googleapis.com/auth/drive.file',
+      code_challenge_method:'S256',client_id:env.GOOGLE_DRIVE_CLIENT_ID}))
+      assert.equal(params.get(key),value);
+    return '/admin/drive/callback?code=synthetic-code&state='+params.get('state');
+  };
   const settle=async()=>{
-    for(let i=0;i<120;i++){
-      const state=(await signed('/admin/drive/status')).body;
-      if(!state.busy){assert.equal(state.problem,'');return state}
+    for(let i=0;i<240;i++){
+      const result=await signed('/admin/drive/status');
+      assert.equal(result.status,200);
+      if(!result.body.busy)return result.body;
       await new Promise(resolve=>setTimeout(resolve,25));
     }
     assert.fail('Filing did not finish');
   };
-  await signed('/admin/drive/connect',connection);
-  const state=await settle();
-  for(const [i,f] of state.roots.entries()){
-    const parent='synthetic-parent-'+i;
-    parents[roots[i].role]=hash(parent);
-    remote.files.get(f.id).parents=[parent];
+  const connect=async()=>{
+    assert.equal((await signed(await begin())).headers.location,'/admin/drive');
+    const state=await settle();
+    assert.equal(state.problem,'');
+    assert.ok(state.renewed);
+    return state;
+  };
+  const ready=async()=>{
+    const state=await connect();
+    for(const [i,f] of state.roots.entries()){
+      const parent='synthetic-parent-'+i;
+      parents[roots[i].role]=hash(parent);
+      remote.files.get(f.id).parents=[parent];
+    }
+    await signed('/admin/drive/sync',{});
+    assert.equal((await settle()).pending,false);
+    remote.writes.length=0;
+  };
+  await configure(env);
+  return {remote,visit,signed,session,begin,connect,settle,ready,fake,env,configure,options,answer};
+}
+
+test('Drive uses a single-use owner code with PKCE, narrow offline consent and no browser tokens',async t=>{
+  const {visit,signed,session,begin,fake,remote,connect,env}=await driveFixture(t);
+  for(const suffix of ['/status','.js','/connect','/sync','/disconnect','/folder']){
+    assert.equal((await visit('/admin/drive'+suffix,/connect|sync/.test(suffix)?{}:undefined)).status,suffix==='/folder'?303:401);
   }
-  await signed('/admin/drive/sync',{});
-  assert.equal((await settle()).pending,false);
+  assert.equal((await visit('/admin/drive/connect',{},session,{origin:'https://other.example'})).status,403);
+  assert.equal((await signed('/admin/drive/connect',{accessToken:'synthetic-owner-drive-token'})).status,400);
+  assert.doesNotMatch((await signed('/admin/drive')).headers['content-security-policy'],/accounts\.google\.com/);
+  const js=(await signed('/admin/drive.js')).body;
+  assert.doesNotMatch(js,/initTokenClient|access_token|refresh_token|localStorage|sessionStorage|gmail\.send|drive\.readonly/);
+  assert.equal((await signed('/admin/drive/sync',{})).status,412);
+  const callback=await begin();
+  const failed='/admin/drive?authorization=failed';
+  assert.equal((await visit(callback)).headers.location,failed);
+  assert.equal((await signed(callback+'X')).headers.location,failed);
+  assert.equal(fake.exchanges,0);
+  fake.subject='someone-else';
+  assert.equal((await signed(callback)).headers.location,failed);
+  fake.subject='owner-001';
+  assert.equal((await signed(callback)).headers.location,failed);
+  assert.equal(fake.exchanges,1);
+  fake.scope+=' https://www.googleapis.com/auth/gmail.send';
+  assert.equal((await signed(await begin())).headers.location,failed);
+  fake.scope=fake.scope.split(' ').slice(0,-1).join(' ');
+  fake.missing=true;
+  assert.equal((await signed(await begin())).headers.location,failed);
+  fake.missing=false;
+  assert.equal((await signed('/admin/drive/status')).body.connected,false);
+  const state=await connect();
+  assert.deepEqual(state.roots.map(f=>f.state),['move','move','move']);
+  assert.deepEqual(remote.writes,roots.map(r=>r.name));
+  const row=await one(db,'SELECT * FROM drive_grant');
+  assert.equal(row.sealed.split('.').length,5);
+  for(const secret of [env.DRIVE_ENCRYPTION_KEY,env.GOOGLE_DRIVE_CLIENT_SECRET,fake.refresh,'synthetic-access-token-']){
+    const data=JSON.stringify([state,row,js,(await signed('/draft')).body,(await db.query('SELECT * FROM audit')).rows]);
+    assert.equal(data.includes(secret),false);
+  }
+  assert.equal(fake.renewals,1);
+  await db.query('UPDATE sessions SET principal=jsonb_set(principal,\'{authTime}\',to_jsonb($1::int))',[now()-601]);
+  assert.equal((await signed('/admin/drive/connect',{})).status,428);
+  assert.equal((await signed('/admin/drive/disconnect',{})).body.connected,false);
+  assert.equal((await signed('/admin/drive/sync',{})).status,412);
+  assert.equal(await one(db,'SELECT id FROM drive_grant'),undefined);
+});
+
+test('Drive resumes saved edits after logout and restart with no remaining owner sessions',{timeout:16000},async t=>{
+  // beforeEach also starts the separate loopback owner's session.
+  await call('/auth/logout',{audience:'owner'},owner);
+  const {signed,ready,fake,remote,env,settle,configure}=await driveFixture(t);
+  await ready();
   const link=await signed('/admin/drive/folder?project='+p.id+'&person='+vendor.id);
   assert.match(link.headers.location,/^https:\/\/drive\.google\.com\/drive\/folders\/synthetic-id-/);
-  remote.writes.length=0;
   const before=await signed('/draft');
   before.body.projects[0].tasks[0].name='Revised oak cabinetry';
   assert.equal((await signed('/draft',before.body)).status,200);
   assert.equal((await settle()).pending,false);
   assert.deepEqual(remote.writes,['Project overview.txt','Scope and schedule.txt']);
-  await signed('/admin/drive/disconnect',{});
   remote.writes.length=0;
   const next=(await signed('/draft')).body;
   next.projects[0].vendors[0].scope='New assigned work';
   assert.equal((await signed('/draft',next)).status,200);
-  assert.equal((await signed('/admin/drive/status')).body.pending,true);
-  assert.deepEqual(remote.writes,[]);
-  await signed('/admin/drive/connect',connection);
-  assert.equal((await settle()).pending,false);
-  assert.deepEqual(remote.writes,['Scope and schedule.txt']);
   await signed('/auth/logout',{audience:'owner'});
   assert.equal((await signed('/admin/drive/status')).status,401);
+  assert.ok(await one(db,'SELECT id FROM drive_grant'));
+  await configure(env);
+  for(let i=0;i<120;i++){
+    if(await one(db,'SELECT 1 FROM drive_sync s JOIN workspace w USING(id) WHERE s.revision=w.revision AND s.worker IS NULL')&&fake.renewals>=2)break;
+    await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  assert.ok(fake.renewals>=2);
+  assert.deepEqual(remote.writes,['Scope and schedule.txt']);
+  assert.equal(await one(db,'SELECT 1 FROM sessions WHERE audience=\'owner\''),undefined);
+});
+
+test('Drive rotates renewal credentials, retries a transient error and fails closed on revocation',{timeout:15000},async t=>{
+  const {signed,ready,fake,remote,env,settle,configure}=await driveFixture(t);
+  await ready();
+  const old=(await one(db,'SELECT sealed FROM drive_grant')).sealed;
+  fake.expire=fake.rotate=fake.outage=true;
+  await signed('/admin/drive/sync',{});
+  const state=await settle();
+  assert.equal(state.problem,'');
+  assert.ok(fake.renewals>=3);
+  assert.notEqual((await one(db,'SELECT sealed FROM drive_grant')).sealed,old);
+  assert.deepEqual(remote.writes,[]);
+  fake.invalid=true;
+  await configure(env);
+  const revoked=await settle();
+  assert.equal(revoked.connected,false);
+  assert.doesNotMatch(JSON.stringify(revoked),/rotated-|synthetic-refresh-/);
+  assert.equal(await one(db,'SELECT id FROM drive_grant'),undefined);
+  assert.ok(await one(db,"SELECT id FROM audit WHERE action='drive.reauthorize'"));
+});
+
+test('Drive stops when disconnected, rejects old consent and cannot use a different encryption key',async t=>{
+  const {signed,ready,begin,settle,configure,fake,env,remote}=await driveFixture(t);
+  await ready();
+  const n=fake.renewals;
+  await configure({DRIVE_ENCRYPTION_KEY:randomBytes(32).toString('hex')});
+  const state=await settle();
+  assert.match(state.problem,/locked/);
+  assert.equal(fake.renewals,n);
+  assert.deepEqual(remote.writes,[]);
+  await configure(env);
+  await settle();
+  const callback=await begin();
+  await signed('/admin/drive/disconnect',{});
+  assert.equal((await signed(callback)).headers.location,'/admin/drive?authorization=failed');
+  const next=(await signed('/draft')).body;
+  next.projects[0].vendors[0].scope='Should stay in Hub';
+  assert.equal((await signed('/draft',next)).status,200);
+  assert.equal((await settle()).pending,true);
+  assert.deepEqual(remote.writes,[]);
+  assert.equal((await signed('/admin/drive/status')).body.connected,false);
 });
 
 async function mailFixture(t){
