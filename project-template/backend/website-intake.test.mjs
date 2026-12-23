@@ -271,6 +271,7 @@ test('controlled production blocks outside enquiries and keeps Drive owner-only'
   });
   try{
     assert.equal((await visit('/admin/drive',undefined,cookie)).status,200);
+    assert.equal((await visit('/admin/drive')).location,'/login?next=%2Fadmin%2Fdrive');
     assert.equal((await visit('/admin/drive/status')).status,401);
     assert.equal((await visit('/admin/mail/status',undefined,cookie)).status,200);
     assert.equal((await visit('/admin/drive/callback?state=gmail.fixture',undefined,cookie)).location,'/admin/mail?authorization=failed');
