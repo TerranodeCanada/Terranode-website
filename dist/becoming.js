@@ -491,7 +491,7 @@ import { studies } from './counter-studies.js?v=2';
     copy.querySelector('h2 + p').textContent = info.copy;
     const path = document.querySelector('.location a:not([hidden])').getAttribute('href');
     copy.querySelector('.project-story').href = path;
-    copy.querySelector('.project-call').href = 'start.html?call=1&project='+path;
+    copy.querySelector('.project-call').href = 'https://portal.terranode.ca/connect?call=1&project='+encodeURIComponent(path);
     still.getAnimations?.().forEach(animation=>animation.cancel());
     still.alt = info.name+' '+info.city+' in 3D. '+info.alt;
     still.hidden = true;

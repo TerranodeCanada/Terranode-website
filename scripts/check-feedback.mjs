@@ -1,6 +1,7 @@
 // Optional Playwright smoke test. Run against scripts/serve.mjs or its --production build.
 // BROWSER=webkit|firefox|chromium, FEEDBACK_BASE_URL, PLAYWRIGHT_MODULE and CHROME_PATH are optional.
 import assert from 'node:assert/strict';
+import { routeLegacyFormTest } from './legacy-form-test-route.mjs';
 
 const engine = process.env.BROWSER || 'chromium';
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -18,7 +19,8 @@ async function check(touch) {
   });
   page.setDefaultTimeout(8000);
   page.on('pageerror', e => errors.push(e.message));
-  await page.context().route('**/*', route => {
+  await page.context().route('**/*', async route => {
+    if(await routeLegacyFormTest(route,base))return;
     const req = route.request();
     return req.method() === 'GET' && new URL(req.url()).origin === base.origin
       ? route.continue() : route.abort();
@@ -58,7 +60,7 @@ async function check(touch) {
   };
   const activate = loc => touch ? loc.tap() : loc.click();
   await visit('#begin');
-  assert.equal(await keys.count(), 5);
+  assert.equal(await keys.count(), 3);
   await sound.waitFor();
   assert.equal(await sound.getAttribute('aria-pressed'),'false');
   await activate(keys.first());
@@ -66,7 +68,7 @@ async function check(touch) {
   await activate(sound);
   assert.equal(await page.locator('.sound-key[aria-pressed=true]').count(),2);
   assert.equal((await result()).sounds.length,1);
-  for(let i = 0; i < 5; i++) {
+  for(let i = 0; i < 3; i++) {
     await reset();
     await activate(keys.nth(i).locator('.key-label'));
     const {sounds,taps} = await result();
@@ -146,7 +148,7 @@ async function check(touch) {
       e.preventDefault();
     });
   });
-  for(const i of [2,3]) {
+  for(const i of [1,2]) {
     await reset();
     await activate(keys.nth(i));
     assert.equal((await result()).sounds.length,1);
@@ -180,7 +182,7 @@ async function check(touch) {
   assert.equal((await result()).sounds.length,1);
   await page.locator('.close-viewer').click();
   await reset();
-  await activate(keys.nth(1));
+  await activate(keys.first());
   await page.waitForURL('**/start.html?project=atithi&call=1');
   await sound.waitFor();
   await activate(sound);

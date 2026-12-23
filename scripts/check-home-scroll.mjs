@@ -20,7 +20,7 @@ async function checkSlide(page,[key,name,city,poster],still=false) {
   assert.equal(await page.locator('.slide.active').getAttribute('data-counter'),key);
   assert.equal(await page.locator('.location a:visible').getAttribute('href'),projectPath(key));
   assert.equal(await page.locator('.project-story').getAttribute('href'),projectPath(key));
-  assert.equal(await page.locator('.study-copy .project-call').getAttribute('href'),'start.html?call=1&project='+projectPath(key));
+  assert.equal(await page.locator('.study-copy .project-call').getAttribute('href'),'https://portal.terranode.ca/connect?call=1&project='+encodeURIComponent(projectPath(key)));
   assert.ok((await page.locator('.study-copy .label').innerText()).toLowerCase().includes(city.toLowerCase()));
   assert.equal(await page.locator('.model-still').getAttribute('src'),'assets/atelier/'+poster+'.webp');
   await page.locator('.model-still').evaluate(image=>image.decode());

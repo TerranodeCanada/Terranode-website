@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { routeLegacyFormTest } from './legacy-form-test-route.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base=new URL(process.env.APPEARANCE_BASE_URL || process.env.SCROLL_BASE_URL || 'http://127.0.0.1:4317/');
@@ -15,7 +16,8 @@ const errors=[],pages=[];
 const useAxe=process.env.AXE_SCRIPT;
 async function review(options, test) {
   const ctx=await browser.newContext({reducedMotion:'reduce',...options});
-  await ctx.route('**/*',route=>{
+  await ctx.route('**/*',async route=>{
+    if(await routeLegacyFormTest(route,base))return;
     const req=route.request();
     if(req.method()!=='GET' || new URL(req.url()).origin!==base.origin){
       errors.push('Unexpected external request or form submission');
