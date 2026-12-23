@@ -10,6 +10,7 @@ import {portalPasskeys} from './portal-auth.mjs';
 import {invitationMail} from './invitation-mail.mjs';
 import {driveFiling} from './drive.mjs';
 import {folderLink} from './drive-files.mjs';
+import {enquiryDestination} from './owner-return.mjs';
 import {websiteAction,ownerWebsite} from './website-intake.mjs';
 
 const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes','/admin/billing']);
@@ -82,7 +83,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
-    res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+    res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
     if(secure)res.setHeader('Strict-Transport-Security','max-age=31536000');
     const reply=(code,body,type='application/json')=>{
       res.writeHead(code,{'Content-Type':type+'; charset=utf-8'});
@@ -113,6 +114,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       requireThat(url.origin===origin,403);
       const path=url.pathname;
       const get=method==='GET',post=method==='POST';
+      // Only the fingerprinted, data-free brand sheet may be cached.
+      if(get&&path===pages.brand?.path){
+        res.setHeader('Cache-Control','public, max-age=31536000, immutable');
+        return reply(200,pages.brand.css,'text/css');
+      }
       const member=path.match(/^\/api\/(client|vendor)(?:\/([a-zA-Z0-9_-]{1,100}))?$/);
       const navigation=get&&destination.test(path);
       const portalPage=navigation&&path!=='/admin';
@@ -157,6 +163,21 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         }
       }
       if(adminOnly){
+        // Resume only plain sign-in links. Explicit re-verification, invitation
+        // and recovery flows must still reach their intended authentication step.
+        const entryAudience=auth?.google&&path==='/login'?'owner':portals&&path==='/portal/login'?'portal':null;
+        if(get&&entryAudience&&!url.search&&digest(entryAudience)!==hash('')){
+          try{
+            const target=await db.transaction(async tx=>{
+              const p=await session(tx,digest(entryAudience),entryAudience,false);
+              if(entryAudience==='owner')return await auth.accepts(tx,p)?'/admin':null;
+              return portalAuth.accepts(p)?'/'+p.kind:null;
+            });
+            if(target)return redirect(target);
+          }catch(err){
+            if(!(err instanceof Problem&&err.status===401))throw err;
+          }
+        }
         if(portals){
           if(get&&['/invite','/portal/login'].includes(path))return reply(200,pages.portalLogin,'text/html');
           if(get&&path==='/portal-login.js')return reply(200,pages.scripts.portalLogin,'text/javascript');
@@ -171,7 +192,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(auth?.google&&get&&path==='/login'){
           res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
           res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
-          res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+          res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
         }
         if(auth?.google&&get&&googlePages.has(path)){
           return reply(200,pages.google[path],'text/html');
@@ -354,8 +375,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         return redirect(mailCallback?'/admin/mail?authorization=failed':'/admin/drive?authorization=failed');
       if(err instanceof Problem){
         if(err.status===401&&method==='GET'){
-          const path=new URL(req.url,origin).pathname;
-          if(intake&&path==='/admin/enquiries')return redirect('/login?next=%2Fadmin');
+          const {pathname:path,searchParams}=new URL(req.url,origin);
+          if(intake&&path==='/admin/enquiries')return redirect('/login?next='+encodeURIComponent(enquiryDestination(searchParams.get('request'))));
           if(portals&&path==='/admin/mail')return redirect('/login?next=%2Fadmin%2Fmail');
           if(portals&&path==='/admin/drive')return redirect('/login?next=%2Fadmin%2Fdrive');
           if(portals&&path==='/admin/drive/folder')return redirect('/login?next=%2Fadmin');

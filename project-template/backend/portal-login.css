@@ -1,6 +1,11 @@
+.member-brand,.member-back{justify-self:center;margin:0;display:flex;align-items:center;min-height:44px}
+.member-back{text-decoration:none}
+.member-back:hover{text-decoration:underline}
+.member-login section{width:100%}
+.member-login section a{display:inline-flex;min-height:40px;align-items:center;margin-top:6px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 label{display:block;font-size:14px;font-weight:600;margin-top:16px}
-input:not([type=checkbox]){margin-top:6px;padding:11px 12px;display:block;width:100%;box-sizing:border-box;font:400 16px/1.4 system-ui;color:#26352f;border:1px solid #a5afa8;border-radius:9px;background:white}
+input:not([type=checkbox]){margin-top:6px;padding:11px 12px;display:block;width:100%;box-sizing:border-box;font:400 16px/1.4 Text,Arial,sans-serif;color:#26352f;border:1px solid #a5afa8;border-radius:4px;background:white}
 input:focus-visible{outline:2px solid #914727;outline-offset:2px}
 #code{font-family:ui-monospace,monospace;text-transform:uppercase}
 .remember{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:32px}

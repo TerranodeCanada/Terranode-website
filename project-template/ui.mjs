@@ -1,3 +1,4 @@
+import {e} from './escape.mjs';
 import cover from '../dist/assets/welcome-1600.jpg';
 import restaurant from '../dist/assets/raju-albion-daylight-1600.jpg';
 import booth from '../dist/assets/atithi-1-1600.jpg';
@@ -5,7 +6,7 @@ import { iso } from './model.mjs';
 
 export const covers = [cover,restaurant,booth];
 export const $ = (sel,root=document) => root.querySelector(sel);
-export const e = (v='') => String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export {e};
 export const money = (n,full=false) => n==null?'—':(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-CA',{minimumFractionDigits:full||n%100?2:0,maximumFractionDigits:2});
 export const date = (s,year=false) => s ? new Date(s+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined}) : '—';
 export const icon = (name,size=18) => `<svg width="${size}" height="${size}" aria-hidden="true" class="icon"><use href="#i${name}"></use></svg>`;

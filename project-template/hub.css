@@ -2,33 +2,33 @@
 .hub{
   --bar:clamp(68px,8.5vh,88px);--gutter:clamp(22px,3.4vw,64px);--unit:clamp(16px,1.65vw,30px);
   --space:clamp(16px,2vh,24px);--max:1640px;--row:clamp(78px,10.5vh,112px);
-  height:100vh;height:100dvh;min-height:460px;display:grid;grid-template-rows:var(--bar) minmax(0,1fr);
+  background:var(--light-stone);height:100vh;height:100dvh;min-height:460px;display:grid;grid-template-rows:var(--bar) minmax(0,1fr);
 }
 .hub :is(.hub-index,.hub-detail,.hub-grid,main){min-height:0}
 .hub :is(.hub-nav,.hub-bar>div,.hub-nav nav,.hub-tools,.hub-segments,.hub-foot,.hub-sub,.hub-person,.hub-bottom,.hub-profile,.hub-jump){display:flex;align-items:center}
 .hub :is(.hub-nav,.hub-foot,.hub-sub,.hub-bottom){justify-content:space-between}
 .hub .hub-bar>div,.hub main{max-width:var(--max);width:100%;margin:0 auto;padding-inline:var(--gutter)}
-.hub-bar{background:#21382f;color:var(--paper)}
+.hub-bar{background:var(--dark-stone);color:#faf3e4}
 .hub-bar>div{height:100%;gap:24px}
 .hub-bar img{width:162px;display:block}
-.hub-bar h1{border-left:1px solid #ffffff42;padding-left:24px;font-size:32px;letter-spacing:-.025em}
+.hub-bar h1{border-left:1px solid #ffffff42;padding-left:24px;font-size:32px;letter-spacing:-.04em}
 .hub-sample{font-size:12px;color:#dce5dd;border:1px solid #ffffff47;border-radius:6px;padding:4px 8px}
 .hub .hub-bar #saved{margin-left:auto;color:#dce5dd;font-size:13px}
 .hub-bar #saved .icon{color:#bcd7c2}
 .hub-bar #saved.accent{color:#ffcfb7}
 .hub-user{background:#eadfcd;color:#2d473a;border-radius:50%;width:37px;height:37px;font-weight:700;font-size:13px}
 .hub main{padding-block:0 var(--space);grid-template-rows:auto minmax(0,1fr);gap:var(--space)}
-.hub-nav{min-height:clamp(68px,9.5vh,94px);border-bottom:1px solid #d8ddd3;gap:12px}
+.hub-nav{min-height:clamp(68px,9.5vh,94px);border-bottom:1px solid #35453740;gap:12px}
 .hub-nav nav{align-self:stretch;gap:clamp(20px,3vw,52px)}
-.hub-tab{position:relative;height:100%;font-weight:700;font-size:17px;color:#606c63;gap:9px}
+.hub-tab{position:relative;height:100%;font-weight:700;font-size:17px;color:#46584d;gap:9px}
 .hub-tab span{font-size:13px;background:#e7e9e2;padding:1px 8px;border-radius:7px;color:#55645a}
 .hub-tab:hover,.hub-tab[aria-pressed=true]{color:var(--pine)}
-.hub-tab[aria-pressed=true]:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:#a45133;border-radius:4px}
+.hub-tab[aria-pressed=true]:after{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;background:#a45133;border-radius:4px}
 .hub-tab[aria-pressed=true] span{background:#2d4c3e;color:#fff}
 .hub-tab[aria-pressed=true] svg{color:#a45133}
 .hub .btn.primary{min-height:42px;padding:0 18px;font-size:14px;gap:9px}
 .hub-grid{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(400px,1fr);gap:var(--space)}
-.hub-grid .card{overflow:hidden;border-radius:16px;display:flex;flex-direction:column}
+.hub-grid .card{overflow:hidden;border-radius:6px;display:flex;flex-direction:column}
 .hub-index{--row-pad:var(--unit)}
 /* The empty workspace offers the actual project form, with no extra launch step. */
 .hub .hub-grid.is-first{display:flex;overflow:auto}
@@ -38,7 +38,7 @@
 .first-cover .eyebrow{text-transform:uppercase;font-size:11px}
 .first-cover h2{font:400 clamp(44px,4.5vw,68px)/.98 Desk,Georgia,serif;letter-spacing:-.04em;max-width:12ch}
 .first-cover p{color:#f1f3ec;font-size:16px;max-width:36ch;margin:0;text-wrap:pretty}
-.first-project form{padding:clamp(24px,4vh,48px) clamp(28px,3.6vw,58px);min-width:0}
+.first-project form{background:var(--light-stone);padding:clamp(24px,4vh,48px) clamp(28px,3.6vw,58px);min-width:0}
 .first-project h3{font:400 36px/1 Desk,Georgia,serif}
 .first-project .first-note{margin:8px 0 0;font-size:13px}
 .first-project form>.fields{margin-block:21px;gap:14px}

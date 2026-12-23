@@ -1,4 +1,4 @@
-body:is([data-audience=login],[data-audience=proposal]){background:var(--chalk)}
+body:is([data-audience=login],[data-audience=proposal]){background:var(--light-stone)}
 body[data-audience=proposal]{height:auto;overflow:auto}
 [data-audience=proposal] #app{display:block;height:auto;overflow:visible}
 [data-audience=proposal] .entry .btn+.btn,[data-audience=proposal] .entry form+.btn{margin-top:10px}
@@ -51,7 +51,7 @@ body[data-audience=proposal]{height:auto;overflow:auto}
 .hub-grid.portal-empty{grid-template-columns:1fr;overflow:auto}
 .hub-grid .portal-start{display:grid;grid-template-columns:1fr 1fr;align-self:center;width:min(1100px,100%);margin:auto;flex:none}
 .portal-start>div,.portal-start ol{display:grid;align-content:center;padding:clamp(25px,4.4vw,74px);gap:15px;margin:0}
-.portal-start>div{background:linear-gradient(120deg,#e2ecdf,#f1f3e9)}
+.portal-start>div{background:var(--light-stone)}
 .portal-start span{display:flex;gap:8px;align-items:center;color:#446451;font-size:13px;letter-spacing:.09em;text-transform:uppercase;font-weight:700}
 .portal-start h2{font:400 clamp(38px,4.3vw,64px)/1.04 Desk,Georgia,serif;letter-spacing:-.045em}
 .portal-start p{font-size:17px;line-height:1.5}

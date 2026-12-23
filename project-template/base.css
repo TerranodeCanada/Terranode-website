@@ -1,0 +1,33 @@
+:root{
+  --pine:#26352f;--lichen:#738273;--stone:#d8c8b5;--chalk:#f5f2e9;--clay:#ac5839;
+  --line:#e0ded4;--quiet:#55615a;--wash:#f6f6f1;--paper:#fffefa;
+  --edge:clamp(20px,2.4vw,48px);--gap:clamp(14px,1.35vw,22px);--side:224px;
+  --pad:clamp(18px,1.65vw,28px);
+  font:14px/1.45 Text,Arial,sans-serif;color:var(--pine);background:var(--wash);
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,fieldset,legend{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:0;padding:0;cursor:pointer;background:transparent;transition:background-color .15s,color .15s}
+button:active{opacity:.85}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #c16d47;outline-offset:2px}
+:focus:not(:focus-visible),h1:focus{outline:none}
+button,section,main,.grow,aside,.card-head>*{min-width:0}
+h1,h2,h3{line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
+h1{font:400 42px/1.05 Desk,Georgia,serif}
+h2{font-size:19px}
+h3{font-size:16px}
+p{color:var(--quiet);margin:6px 0}
+small{display:block;font-size:12.5px;line-height:1.45;font-weight:400;color:var(--quiet)}
+.icon{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.sr{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+.spacer,.grow{flex:1}
+.ib,.link{color:var(--quiet);border-radius:7px}
+.ib{width:34px;height:34px;flex:none}
+.ib:hover,.btn:hover{background:#ebeee7;color:var(--pine)}
+.btn{background:var(--paper);color:var(--pine);border-radius:5px;border:1px solid #d9dcd5;padding:0 15px;min-height:39px;font-size:13px;font-weight:700;white-space:nowrap}
+.btn.primary{color:white;background:#a95132;border-color:#a95132}
+.btn.primary:hover{background:#894028}
+.link{color:#75402d;font-weight:700;font-size:13px;gap:5px;min-height:30px;white-space:nowrap}
+.link:hover{text-decoration:underline;text-underline-offset:4px}

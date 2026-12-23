@@ -1,15 +1,15 @@
 # Terranode · Private launch checklist
 
-**Current stage — private staging.** The next review is one complete fictional job on a phone and laptop. Keep the public website, DNS, live spreadsheets and existing company folders unchanged during this review.
+**Live now.** Native website enquiries, [Node login](https://portal.terranode.ca/login) and the private portals run on the production service. The public marketing site deploys separately. Use staging for changes and fictional work. See [the contact release notes](CONTACT-RELEASE.md) for intake controls and rollback.
 
 ## What works today
 
-| Workspace | Available in staging | Keep in mind |
+| Workspace | Available to authorized users | Keep in mind |
 | --- | --- | --- |
 | Owner | Operating Hub, Master Project Template, six operations forms, portfolios, portal access and activity | Google Workspace and the owner passkey protect administration. Forwarding aliases are not separate owners. |
 | Client | Assigned projects, shared progress, schedule, issued quotes and invoices | Quote viewing by email code is separate from approval. Approval requires the invited account, a passkey and decision permission. |
 | Vendor | Assigned scope, selected tasks and permitted invoices and payments | Administration records bills and payments. No money moves through the Hub. Vendor uploads are separate future work. |
-| Storage | PostgreSQL records, private Drive filing under TN - PEOPLE, owner-only Google Photos album links | The staging folders are separate from company originals. A link to an album does not upload photos or share them with a portal. |
+| Storage | PostgreSQL records, project files in 02 — Projects, client and vendor shortcuts in TN - PEOPLE, owner-only Google Photos links | The staging folders are separate from company originals. A link to an album does not upload photos or share them with a portal. |
 
 ## Walk one job through staging
 
@@ -23,9 +23,9 @@ Use [Projects](https://terranode-admin-staging-rgsi.onrender.com/admin#operating
 
 ## Before the first real project
 
-1. **Reconcile the source records.** Dry-run the approved Drive and Sheets import in isolation. Match project IDs, clients, vendor assignments, open balances and document references. Resolve duplicates. Decide which source receives new form submissions at cutover.
-2. **Prepare production independently.** The current [hosting check](hosting.mjs) and [Blueprint](render.staging.yaml) deliberately target staging. Configure a dedicated private production service, database, domain, credentials, passkeys and storage destinations. Keep staging locked to its own resources. Review the final sender, billing entity, HST details, quote wording and payment terms with the owner.
+1. **Reconcile records.** The initial Forms review found two unsolicited submissions and no client work to import. Monitor the old workbook for late submissions. Reconcile any other source spreadsheets and Drive records by project, assignments, open balances and document references before bringing real work into the Hub.
+2. **Check production.** Confirm [automatic filing](https://portal.terranode.ca/admin/drive), [send-only Gmail](https://portal.terranode.ca/admin/mail), and client and vendor access for the pilot. Confirm the invoice payee and HST registration details with the owner. Payment instructions and any unverified account suffix remain blank.
 3. **Prove recovery and privacy.** Follow the [restore drill](README.md#verify-a-staging-backup) on a separate copy. Record the restore time and verify account recovery, session expiry, logs, notification limits and cross-project access. Make sure a restored copy cannot send email or write to live Drive.
-4. **Pilot and release.** Run one owner-approved project with a controlled client and vendor. Confirm the documents and balances, identify who handles issues and document how to stop invitations, reconcile new writes and revert the application. Change public links only after a separate release decision.
+4. **Pilot and release.** Run one owner-approved project with a controlled client and vendor. Confirm the documents and balances, identify who handles issues and document how to stop invitations, reconcile new writes and revert the application. Keep the public site available during the pilot.
 
 The original community area, additional social sign-ins and published project stories are separate decisions. Keep private project pages and files out of the public Projects page. Publish only approved content through the website's publishing process.

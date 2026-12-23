@@ -2,11 +2,11 @@
 .portal{
   --gutter:clamp(22px,3.2vw,52px);--max:1440px;--space:clamp(16px,2.2vh,26px);
   --unit:clamp(18px,1.8vw,28px);--head:clamp(58px,7.6vh,76px);
-  color:var(--pine);overflow-wrap:anywhere;
+  min-height:100svh;background:var(--light-stone);color:var(--pine);overflow-wrap:anywhere;
 }
 .portal a,.sample-bar a{color:inherit;text-decoration:none}
 .portal a:focus-visible,.sample-bar a:focus-visible,.portal summary:focus-visible{outline:3px solid var(--clay);outline-offset:-3px}
-.portal-nav{background:var(--paper);border-bottom:1px solid var(--line)}
+.portal-nav{background:var(--light-stone);border-bottom:1px solid #26352f33}
 .portal-nav>div,.portal main{max-width:var(--max);padding-inline:var(--gutter);margin-inline:auto}
 .portal-nav>div{display:flex;align-items:center;gap:20px;min-height:var(--head)}
 .portal-nav img{width:153px;display:block}
@@ -19,14 +19,14 @@
 .portal main{padding-block:var(--space);gap:var(--space)}
 .project-cover{
   display:flex;align-items:center;justify-content:space-between;gap:20px;isolation:isolate;position:relative;
-  background:#263b30;color:white;border-radius:17px;overflow:hidden;
+  background:#263b30;color:white;border-radius:6px;overflow:hidden;
   padding:clamp(19px,3.3vh,42px) clamp(22px,3vw,48px);min-height:clamp(164px,23.5vh,248px);
 }
 .project-cover img,.project-cover:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:center 53%}
 .project-cover:before{content:"";z-index:-1;background:linear-gradient(90deg,#15281ff0,#14251c83 43%,#13241a20 72%,#13241a42)}
 .portal-title{min-width:0;text-shadow:0 1px 10px #14231660}
 .portal-title .eyebrow{flex-wrap:wrap;row-gap:5px}
-.portal-title h1{font-size:clamp(40px,4.2vw,65px);margin:9px 0 14px}
+.portal-title h1{letter-spacing:-.05em;font-size:clamp(40px,4.2vw,65px);margin:9px 0 14px}
 .portal-meta,.portal-meta span{display:flex;align-items:center;gap:8px}
 .portal-meta{flex-wrap:wrap;row-gap:6px}
 .portal-meta span{min-width:0;max-width:100%}
@@ -172,7 +172,7 @@
   .portal-nav>div>span{display:none}
   .portal-nav .portal-exit{min-height:40px;font-size:12px;gap:5px}
   .portal-nav img{width:126px}
-  .project-cover{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;padding:18px;border-radius:13px;min-height:clamp(155px,22vh,195px)}
+  .project-cover{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;padding:18px;border-radius:6px;min-height:clamp(155px,22vh,195px)}
   .project-cover:before{background:linear-gradient(105deg,#14271dd9,#14271d60),linear-gradient(transparent 40%,#0f2019cd)}
   .portal-title .eyebrow{font-size:11px;gap:10px}
   .portal-title .phase{font-size:11px;padding:3px 9px}

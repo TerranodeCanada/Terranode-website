@@ -43,7 +43,7 @@ export function driveFiling(db,auth,origin,env,production=false){
         WHERE id=1 AND (worker IS NULL OR lease_until<now()) RETURNING id`,[worker]);
       if(lease)return {g,data:await loadWorkspace(tx,false)};
     });
-    if(snapshot===null)return;
+    if(snapshot===null)return 'off';
     if(!snapshot)return 'busy';
     const {g,data}=snapshot;
     // The lease and grant version protect overlapping deploys. A disconnect
@@ -80,7 +80,7 @@ export function driveFiling(db,auth,origin,env,production=false){
     try{
       if(!current(g))await renew();
       done=await syncFiles(db,data,request,check,parents,production);
-      if(!done)return 'move';
+      return done?'ready':'move';
     }catch(err){
       if(err.status===401){
         access=null;
@@ -95,6 +95,13 @@ export function driveFiling(db,auth,origin,env,production=false){
         revision=CASE WHEN $2 THEN $3 ELSE revision END,synced_at=CASE WHEN $2 THEN now() ELSE synced_at END
         WHERE worker=$1`,[worker,done,data.revision]));
     }
+  }
+  // A fixed status at startup and on change lets operators verify renewal
+  // after a deploy without logging any Google response or workspace data.
+  let lastState;
+  function report(state){
+    if(production&&state!==lastState)console.info('Drive filing: '+state);
+    lastState=state;
   }
   function schedule(check=false,delay=450){
     if(!grant||closed)return;
@@ -112,8 +119,10 @@ export function driveFiling(db,auth,origin,env,production=false){
         const result=await reconcile(active.signal,requested);
         attempt=0;
         if(result==='busy'){queued=true;full||=requested;delay=3000}
+        else report(result);
       }catch(err){
         if(active.signal.aborted)return;
+        report('paused');
         problem=err instanceof Problem?err.message:retry;
         if(!err.status||err.status===429||err.status>=500){
           delay=Math.min(300000,3000*2**Math.min(7,attempt++));

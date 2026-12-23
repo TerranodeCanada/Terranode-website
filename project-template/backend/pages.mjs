@@ -1,3 +1,4 @@
+import {hash} from './rules.mjs';
 import {bundle,read} from '../bundle.mjs';
 import {readFileSync} from 'node:fs';
 
@@ -12,9 +13,13 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const [style,login,admin,portal,portalLogin,mail,drive]=await Promise.all(files.map(file=>bundle(file,{minify:true})));
   const licenses=['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt']
     .map(read).join('\n').replaceAll('--','- -');
+  const [css,base]=await Promise.all(['brand.css','base.css'].map(file=>bundle(file,{minify:true})));
+  const brand={css,path:'/assets/terranode-'+hash(css).slice(0,16)+'.css'};
+  const icon=Buffer.from(read('../dist/terranode-symbol.svg')).toString('base64');
   const head=`<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,">`;
+    <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:image/svg+xml;base64,${icon}">
+    <link rel="stylesheet" href="${brand.path}">`;
   function html(page){
     const security=googleOwner&&page==='admin'?read('backend/security.css'):'';
     return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}</style></head>
@@ -27,35 +32,54 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const logo=Buffer.from(read('../dist/terranode-logo-horizontal.svg')).toString('base64');
   const [website,websiteAdmin]=await Promise.all(['website-entry','website-admin'].map(name=>bundle('backend/'+name+'.mjs',{minify:true})));
   function websitePage(owner=false){
-    return `${head}<title>${owner?'Website inbox':'Your enquiry'} · Terranode</title><style>${style}${read('backend/website.css')}</style></head>
+    return `${head}<title>${owner?'Website inbox':'Your enquiry'} · Terranode</title><style>${base}${read('backend/website.css')}</style></head>
       <body ${production?'data-production':''} ${production&&controlled?'data-controlled':''} data-audience="${owner?'websiteAdmin':'website'}"><main class="web-shell"><header class="web-top">
       <a href="${owner?'/admin#forms':'https://terranode.ca/'}"><img src="data:image/svg+xml;base64,${logo}" alt="Terranode"></a>
       <nav aria-label="Enquiries">${owner?'<a href="/admin#forms">Back to Operating Hub</a>':'<a href="/connect" id="website-new">New enquiry</a><a href="/connect?inbox=1" id="website-inbox">My enquiries</a><a href="/portal/login">Project portal</a>'}</nav></header>
       ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional enquiries only':production?'Private setup · Controlled enquiries for info@terranode.ca only':'Private staging · Controlled enquiries for info@terranode.ca only'}</div>`}
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
-  const websitePages={website:websitePage(),websiteAdmin:websitePage(true)};
+  const websitePages={brand,website:websitePage(),websiteAdmin:websitePage(true)};
   if(!adminOnly)return {...websitePages,login:html('login'),admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,proposal,website,websiteAdmin}};
 
   const nodeStyle=await bundle('backend/node-login.css',{minify:true});
+  const reverse=Buffer.from(read('../dist/terranode-logo-reverse.svg')).toString('base64');
   const welcome=readFileSync(new URL('./node-welcome.webp',import.meta.url)).toString('base64');
   function entry(step,content){
     return `${head}<title>Node login · Terranode</title><style>${read('backend/owner-login.css')}${nodeStyle}</style></head>
-      <body class="node-login" ${production?'data-production':''} data-step="${step}">
-      <header class="node-top"><a class="node-brand" href="https://terranode.ca/" aria-label="Terranode home"><img src="data:image/svg+xml;base64,${logo}" alt="Terranode"></a>
-        <a class="node-back" href="https://terranode.ca/">← Back to Terranode.ca</a></header>
-      <main class="node-layout"><section class="node-visual" aria-label="Terranode founders">
-        <img src="data:image/webp;base64,${welcome}" alt="Dipesh and Manjil in their Terranode work jackets.">
-        <div class="node-caption">Dipesh &amp; Manjil · Founders, Terranode</div></section>
-        <section class="node-content"><div class="node-heading"><span>${production?'For the team':phase+' · For the team'} · Owner only</span><h1>Node login.</h1></div>
-        ${content}<p role="alert"></p><nav class="node-links" aria-label="Other destinations">
-          ${portals?'<a href="/portal/login">Client &amp; vendor portal →</a>':''}
-        </nav></section></main>${step==='locked'?'':'<script src="/login.js"></script>'}</body></html>`;
+      <body class="node-login" data-theme="dark" ${production?'data-production':''} data-step="${step}">
+      <header class="node-top">
+        <a class="node-brand" href="https://terranode.ca/" aria-label="Terranode home">
+          <img class="day" src="data:image/svg+xml;base64,${logo}" alt="Terranode">
+          <img class="night" src="data:image/svg+xml;base64,${reverse}" alt="Terranode">
+        </a>
+        ${portals?'<nav aria-label="Workspaces"><a href="/login" aria-current="page">Operating Hub</a><a href="/client">Client portal</a><a href="/vendor">Vendor portal</a></nav>':''}
+        <button class="wall-switch" type="button" hidden role="switch" aria-checked="true" aria-label="Night mode"><span class="switch-dial" aria-hidden="true">
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>
+  <span class="toggle-seat"><span class="lever"></span></span>
+  <svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+</span></button>
+        <a class="node-back" href="https://terranode.ca/">← Back to Terranode.ca</a>
+      </header>
+      <main class="node-layout">
+        <div class="founder-stage" aria-hidden="true">
+          <div class="founder-architecture"><div class="founder-light"></div><div class="founder-floor"></div></div>
+          <div class="founder-portrait"><img src="data:image/webp;base64,${welcome}" alt=""></div>
+          <div class="team-word">team.</div>
+        </div>
+        <div class="node-title"><span>${production?'':phase+' · '}Private team access</span><div aria-hidden="true">For the</div></div>
+        <section class="node-content" aria-labelledby="node-heading">
+          <h1 id="node-heading">Node login.</h1>
+          ${content}<p role="alert"></p>
+        ${step==='locked'?'':'<noscript>Enable JavaScript to sign in.</noscript>'}
+        </section>
+        <footer class="node-caption"><span>Dipesh Patel &amp; Manjil Sathavara</span> Founders, Terranode</footer>
+      </main>${step==='locked'?'':'<script src="/login.js"></script>'}</body></html>`;
   }
   const google={
-    '/login':entry('google',`<p>Use your company Google account, then confirm your passkey to open the Operating Hub.</p>
+    '/login':entry('google',`<p>Sign in with your company Google account, then confirm your passkey.</p>
       <div id="google" role="group" aria-label="Sign in with Google">Loading Google sign-in…</div>
-      <small>Terranode uses your Google identity only to verify owner access.</small>`),
+      <small>Your Google identity is used only to verify owner access.</small>`),
     '/login/passkey':entry('passkey',`<p id="guide" role="status">Checking your sign-in…</p>
       <button hidden></button>
       <button id="current" class="secondary" hidden>Use my current passkey instead</button>
@@ -94,9 +118,9 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <p>Keep project files in <strong>02 — Projects</strong> and connect them to profiles in <strong>TN - PEOPLE</strong>.</p>
       <div id="summary" role="status"><b id="status">Checking Drive…</b><small id="detail"></small></div>
       <div id="folders">
-        <div><div><b>TN - Clients</b><small>Shortcuts to each client’s project records</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging client folder">Open ↗</a></div>
-        <div><div><b>TN - Vendors</b><small>Shortcuts to each vendor’s assigned work</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging vendor folder">Open ↗</a></div>
-        <div><div><b>02 — Projects</b><small>Project files, schedules, quotes and billing</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging projects folder">Open ↗</a></div>
+        <div><div><b>TN - Clients</b><small>Shortcuts to each client’s project records</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open ${environment} client folder">Open ↗</a></div>
+        <div><div><b>TN - Vendors</b><small>Shortcuts to each vendor’s assigned work</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open ${environment} vendor folder">Open ↗</a></div>
+        <div><div><b>02 — Projects</b><small>Project files, schedules, quotes and billing</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open ${environment} projects folder">Open ↗</a></div>
       </div>
       <p role="alert"></p>
       <div id="actions">
@@ -142,8 +166,9 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <p role="alert"></p><a id="back" href="/admin#private-administration">Back to portal access</a>
       </section></main><script src="/admin/mail.js"></script></body></html>`,
     portalLogin:`${head}<title>Project portal · Terranode</title><style>${read('backend/owner-login.css')}${read('backend/portal-login.css')}</style></head>
-      <body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
-      <section><span>${production?'Project portal':'Staging'} · By invitation</span><div id="entry"></div><p role="alert"></p></section>
+      <body class="member-login"><main><a class="member-brand" href="https://terranode.ca/"><img src="data:image/svg+xml;base64,${logo}" alt="Terranode"></a>
+      <section><span>${production?'Project portal':'Staging'} · By invitation</span><div id="entry"><noscript>Enable JavaScript to sign in.</noscript></div><p role="alert"></p></section>
+      <a class="member-back" href="https://terranode.ca/">← Back to Terranode.ca</a>
       </main><script src="/portal-login.js"></script></body></html>`};
-  return {login:ownerLogin,google,locked,admin:html('admin'),scripts:{login,admin}};
+  return {brand,login:ownerLogin,google,locked,admin:html('admin'),scripts:{login,admin}};
 }

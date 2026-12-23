@@ -32,7 +32,7 @@ function ownerSummary(data,expanded){
     <div><b>Account recovery</b><small>${note}</small></div>${btn('recoveryHelp','Guide'+icon('ChevronRight',15),'','link','','aria-label="Open account recovery guide"')}
   </div>
   </div>
-  ${pending?`<p role="alert">Unexpected recovery request? <a target="_blank" rel="noopener" href="/login">Verify your current passkey</a> to cancel all requests.</p>`:''}`;
+  ${pending?`<p role="alert">Unexpected recovery request? <a target="_blank" rel="noopener" href="/login?next=/admin">Verify your current passkey</a> to cancel all requests.</p>`:''}`;
 }
 
 function sessionList({sessions,asOf},expanded){

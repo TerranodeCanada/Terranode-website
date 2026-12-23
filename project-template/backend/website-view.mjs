@@ -1,4 +1,17 @@
-import {e} from '../ui.mjs';
+import {e} from '../escape.mjs';
+// Reuse only editable contact details from the visitor's own verified
+// submission of this type. Never carry forward project text or consent.
+export function contactDefaults(profile,kind){
+  const fields=profile?.requests.find(r=>r.kind===kind)?.fields;
+  const defaults={email:profile?.email||'',name:fields?.name||profile?.requests[0]?.fields.name||''};
+  if(fields&&kind!=='change'){
+    defaults.phone=fields.phone;
+    defaults.company=fields.company;
+    if(kind==='vendor')defaults.trade=fields.trade;
+    else defaults.reply=fields.reply;
+  }
+  return defaults;
+}
 export const titles={enquiry:'Project enquiry',vendor:'Trade introduction',change:'Change request'};
 export const when=value=>new Date(value).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'});
 export const messageList=messages=>messages.map(m=>`<div class="web-message" ${m.author==='owner'?'data-owner':''}><small>${m.author==='owner'?'Terranode':'You'} · ${e(when(m.created))}</small>${e(m.body)}</div>`).join('');
