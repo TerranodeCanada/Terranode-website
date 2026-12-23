@@ -1,6 +1,7 @@
 // Optional WebKit interaction test. A browser can verify a trusted switch
 // change, but only an iPhone can confirm physical feedback. No form submits.
 import assert from 'node:assert/strict';
+import { routeLegacyFormTest } from './legacy-form-test-route.mjs';
 const {webkit,devices}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base=new URL(process.env.FEEDBACK_BASE_URL || 'http://127.0.0.1:4317/');
 assert.ok(['localhost','127.0.0.1'].includes(base.hostname) || base.href==='https://terranode.ca/');
@@ -10,7 +11,8 @@ try {
   const errors=[];
   page.setDefaultTimeout(12000);
   page.on('pageerror',e=>errors.push(e.message));
-  await page.context().route('**/*',route=>{
+  await page.context().route('**/*',async route=>{
+    if(await routeLegacyFormTest(route,base))return;
     const req=route.request();
     if(req.method()==='GET' && new URL(req.url()).origin===base.origin)return route.continue();
     return route.abort();

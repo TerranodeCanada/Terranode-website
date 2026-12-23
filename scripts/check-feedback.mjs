@@ -1,6 +1,7 @@
 // Optional Playwright smoke test. Run against scripts/serve.mjs or its --production build.
 // BROWSER=webkit|firefox|chromium, FEEDBACK_BASE_URL, PLAYWRIGHT_MODULE and CHROME_PATH are optional.
 import assert from 'node:assert/strict';
+import { routeLegacyFormTest } from './legacy-form-test-route.mjs';
 
 const engine = process.env.BROWSER || 'chromium';
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -18,7 +19,8 @@ async function check(touch) {
   });
   page.setDefaultTimeout(8000);
   page.on('pageerror', e => errors.push(e.message));
-  await page.context().route('**/*', route => {
+  await page.context().route('**/*', async route => {
+    if(await routeLegacyFormTest(route,base))return;
     const req = route.request();
     return req.method() === 'GET' && new URL(req.url()).origin === base.origin
       ? route.continue() : route.abort();

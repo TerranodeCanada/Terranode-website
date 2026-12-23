@@ -43,9 +43,11 @@ const signature = `<div class="maker">
   </div>`;
 
 function callLink(href) {
-  const url=new URL(href.replaceAll('&amp;','&'),'https://terranode.ca/');
+  const source=new URL(href.replaceAll('&amp;','&'),'https://terranode.ca/');
+  const url=new URL('https://portal.terranode.ca/connect');
   url.searchParams.set('call','1');
-  return url.pathname.slice(1)+url.search.replaceAll('&','&amp;');
+  for(const key of ['project','service'])if(source.searchParams.has(key))url.searchParams.set(key,source.searchParams.get(key));
+  return url.href.replaceAll('&','&amp;');
 }
 function invitation(_, heading, href) {
   const callback = callLink(href);
@@ -97,6 +99,11 @@ function deferPhotos(block) {
 
 export function applyInterface(page) {
   if (!page.includes('<header class="mast">')) return page;
+  const portal='https://portal.terranode.ca';
+  if(!page.includes('href="'+portal+'/connect?inbox=1"'))
+    page=page.replace('<a href="team.html">Team login</a>',`<a href="${portal}/connect?inbox=1">Client &amp; vendor portal</a><a href="team.html">Team login</a>`);
+  if(/<body data-page="(?:start|trade-partner|change-request|team)"/.test(page)&&!page.includes('src="portal-redirect.js"'))
+    page=page.replace('</head>','<script src="portal-redirect.js"></script></head>');
   if (page.includes('data-page="index"')) {
     page=page.replace(/<section id="(?:approach|selected|residential)"[\s\S]*?<\/section>/g,deferPhotos);
   }
@@ -116,6 +123,9 @@ export function applyInterface(page) {
     .replace(/<a\b([^>]*href=")(start\.html(?:\?[^"]*)?)("[^>]*>)([\s\S]*?)<\/a>/g,
       (_,before,href,after,content)=>'<a'+before+callLink(href)+after+
         ((before+after).includes('contact-key')||content.replace(/<[^>]*>/g,'').trim()==='Request a call'?content:'Request a call')+'</a>')
+    .replace(/href="team\.html"/g,`href="${portal}/login"`)
+    .replace(/href="trade-partner\.html"/g,`href="${portal}/connect?type=vendor"`)
+    .replace(/href="change-request\.html"/g,`href="${portal}/connect?type=change"`)
     .replace(/(aria-label="Zoom in">)\+/g, (_, tag) => tag + icon('plus'))
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>|<[^>]+>|[↗↙↘↑↓←→↶↷×−‹›]/g,
       token => marks[token] ? icon(marks[token]) : token));

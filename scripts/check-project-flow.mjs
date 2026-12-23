@@ -2,6 +2,7 @@
 // No contact data leaves the test browser, even on a validation regression.
 import assert from 'node:assert/strict';
 import { publicEdition } from '../site/render.mjs';
+import { routeLegacyFormTest } from './legacy-form-test-route.mjs';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.SCROLL_BASE_URL || 'http://127.0.0.1:4317/';
 assert(['127.0.0.1','localhost'].includes(new URL(base).hostname));
@@ -12,7 +13,8 @@ const businesses = publicEdition.filter(p=>p.category!=='residential');
 const errors=[];
 async function check(viewport) {
   const context = await browser.newContext({viewport,hasTouch:viewport.width<700,reducedMotion:'reduce'});
-  await context.route('**/*', route => {
+  await context.route('**/*', async route => {
+    if(await routeLegacyFormTest(route,base))return;
     const req=route.request();
     if(req.method()!=='GET')errors.push('Unexpected submission');
     return req.method()==='GET' && req.url().startsWith(base) ? route.continue() : route.abort();

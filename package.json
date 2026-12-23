@@ -8,7 +8,7 @@
     "start": "node scripts/serve.mjs",
     "build": "node site/render.mjs --check && node scripts/build.mjs",
     "start:production": "node scripts/serve.mjs --production",
-    "check": "node scripts/check-site.mjs && node scripts/check-measurement.mjs && node scripts/check-workspace.mjs && node scripts/check-business-card-ocr.mjs && node scripts/check-workspace-performance.mjs && node scripts/check-media.mjs && node site/render.mjs --check && node studio/build.mjs",
+    "check": "node scripts/check-site.mjs && node scripts/check-portal-routes.mjs && node scripts/check-measurement.mjs && node scripts/check-workspace.mjs && node scripts/check-business-card-ocr.mjs && node scripts/check-workspace-performance.mjs && node scripts/check-media.mjs && node site/render.mjs --check && node studio/build.mjs",
     "check:media": "node scripts/check-media.mjs",
     "preview": "node preview/server.mjs",
     "check:catalog": "node site/render.mjs --check"

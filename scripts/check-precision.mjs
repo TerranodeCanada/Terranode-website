@@ -2,6 +2,7 @@
 // Example usage and executable paths are documented in docs/PRECISION-REVIEW.md.
 import assert from 'node:assert/strict';
 import { publicEdition } from '../site/render.mjs';
+import { routeLegacyFormTest } from './legacy-form-test-route.mjs';
 
 const base = process.env.SCROLL_BASE_URL || 'http://127.0.0.1:4668/';
 assert(['127.0.0.1','localhost'].includes(new URL(base).hostname));
@@ -25,6 +26,7 @@ for (const name of names.length ? names : ['chrome']) {
       });
       const posts=[], errors=[];
       await ctx.route('**/*', async route=>{
+        if(await routeLegacyFormTest(route,base))return;
         const request=route.request();
         if (request.url().startsWith(base)) return route.continue();
         if (request.method()==='POST') posts.push({url:request.url(),data:new URLSearchParams(request.postData())});
