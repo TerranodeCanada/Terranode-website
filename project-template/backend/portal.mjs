@@ -4,14 +4,32 @@ import {clientView,scheduleList} from '../documents.mjs';
 import {vendorView,vendorPhotos,projectList,scopeDetail,vendorBill} from '../vendor.mjs';
 import {proposalView} from '../quotes.mjs';
 import {invoiceView} from '../invoices.mjs';
-import {post,signOut} from './request.mjs';
+import {post,signOut,portalEvents} from './request.mjs';
 
 const app=$('#app'),dialog=$('dialog');
 const vendor=location.pathname.startsWith('/vendor');
 const kind=vendor?'vendor':'client';
 const done=btn('close','Done');
 let rows=[],index=-1,busy=false;
+let generation=0,ended=false;
+function clearProject(){
+  generation++;
+  rows=[];
+  index=-1;
+  dialog.close();
+  dialog.replaceChildren();
+  app.replaceChildren();
+  document.title='Project portal · Terranode';
+}
+function requireLogin(path){
+  if(ended)return;
+  ended=true;
+  clearProject();
+  const entry=document.body.hasAttribute('data-staging-portals')?'/portal/login':'/login';
+  location.replace(entry+'?next='+encodeURIComponent(path));
+}
 function show(title,html,actions=done,wide=false){
+  if(ended||document.hidden)return;
   dialog.innerHTML=panel(title,html,actions,wide);
   if(!dialog.open)dialog.showModal();
   $('.scroll',dialog).scrollTop=0;
@@ -19,17 +37,25 @@ function show(title,html,actions=done,wide=false){
   $('h2',dialog).focus({preventScroll:true});
 }
 function unavailable(message){
-  dialog.close();
-  dialog.replaceChildren();
-  rows=[];
+  clearProject();
   app.innerHTML=`<main class="entry"><section class="card"><h1>Project access</h1>
     <p>${e(message)}</p><a href="/${kind}" class="btn">My projects</a>
     ${btn('signOut','Switch account','','btn primary')}</section></main>`;
 }
 async function openProject(path=location.pathname){
-  const response=await fetch('/api'+path);
-  if(response.status===401)return location.replace((document.body.hasAttribute('data-staging-portals')?'/portal':'')+'/login?next='+encodeURIComponent(path));
-  const result=await response.json();
+  if(ended||document.hidden)return;
+  const request=++generation;
+  let response,result;
+  try{
+    response=await fetch('/api'+path);
+    if(request!==generation)return;
+    if(response.status===401)return requireLogin(path);
+    result=await response.json();
+  }catch{
+    if(request===generation)unavailable('Check your connection and try again.');
+    return;
+  }
+  if(request!==generation)return;
   if(!response.ok)return unavailable(result.error);
   rows=result.rows;
   const id=path.split('/')[2];
@@ -47,7 +73,10 @@ async function openProject(path=location.pathname){
   window.scrollTo(0,0);
 }
 async function perform({action,id}){
-  if(action==='signOut')return signOut('portal');
+  if(action==='signOut'){
+    clearProject();
+    return signOut('portal');
+  }
   if(action==='close')return dialog.close();
   if(action==='refresh')return openProject();
   const current=rows[index];
@@ -94,21 +123,22 @@ async function perform({action,id}){
 
 document.addEventListener('click',async event=>{
   const button=event.target.closest('[data-action]');
-  if(!button||busy)return;
+  if(!button||busy||ended)return;
   busy=true;
   try{await perform(button.dataset)}
-  catch(error){show('Unable to continue',`<p>${e(error.message)}</p>`,btn('refresh','Refresh project','RotateCcw','btn primary'))}
+  catch(error){
+    if(error.status===401)return requireLogin(location.pathname);
+    if(error.status===403)return unavailable(error.message);
+    show('Unable to continue',`<p>${e(error.message)}</p>`,btn('refresh','Refresh project','RotateCcw','btn primary'));
+  }
   finally{busy=false}
 });
-// Recheck access on return before redisplaying previously viewed documents.
-document.addEventListener('visibilitychange',async()=>{
-  if(document.hidden){
-    if(!busy){dialog.close();app.hidden=true}
-    return;
-  }
-  if(!app.hidden)return;
-  try{await openProject()}catch{unavailable('Check your connection and try again.')}
-  finally{app.hidden=false}
-});
+// Other windows can stay visible while a different tab signs out or switches accounts.
+const events=portalEvents();
+if(events)events.onmessage=({data})=>{if(data==='changed')requireLogin('/'+kind)};
+else addEventListener('focus',()=>{if(!busy){clearProject();openProject()}});
+// Clear documents before a page is parked and ignore late responses on return.
+document.addEventListener('visibilitychange',()=>document.hidden?clearProject():openProject());
+addEventListener('pagehide',clearProject);
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
-openProject().catch(()=>unavailable('Check your connection and try again.'));
+openProject();

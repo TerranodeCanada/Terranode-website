@@ -1,6 +1,6 @@
 import wordmark from '../../dist/terranode-logo-horizontal.svg';
 import {e} from '../ui.mjs';
-import {post} from './request.mjs';
+import {post,portalChanged} from './request.mjs';
 
 const local=document.body.hasAttribute('data-local');
 const params=new URLSearchParams(location.search);
@@ -40,6 +40,7 @@ app.querySelector('form')?.addEventListener('submit',async event=>{
   try{
     const result=await post('/auth/start',{next:invite?'/client':next,invite,
       remember:form.elements.remember?.checked,email:form.elements.email?.value.trim()});
+    if(local&&portal)portalChanged();
     location.replace(result.url);
   }catch(err){
     error.textContent=err.message;

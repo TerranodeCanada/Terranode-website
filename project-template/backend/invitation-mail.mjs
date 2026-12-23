@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
-import {directory,ownerEmail,portalName} from '../access-data.mjs';
+import {accessRecord,directory,ownerEmail,portalName} from '../access-data.mjs';
 import {one,audit} from './database.mjs';
-import {actor,invitationDigest,now,ownerFresh,requireThat} from './rules.mjs';
+import {actor,invitationDigest,now,ownerFresh,requireThat,today} from './rules.mjs';
 
 const userInfo='https://openidconnect.googleapis.com/v1/userinfo';
 const sendURL='https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
@@ -88,15 +88,16 @@ export function invitationMail(db,origin){
     let account,proof;
     if(!test){
       const person=directory(result.contacts).find(u=>u.id===request.id);
-      account=person?.person.portalAccount;
-      requireThat(result.invite&&result.setupCode&&account?.state==='pending'&&
+      const access=person&&accessRecord(result.projects,person,today());
+      account=access?.account;
+      requireThat(result.invite&&result.setupCode&&access?.state==='pending'&&
         request.recipient===account.email&&mailbox.test(account.email)&&account.email.length<=160,400,
         'Check the invited email or choose Create link only.');
       proof=invitationDigest(result.invite,result.setupCode);
       const row=await one(tx,`UPDATE invitations SET delivery='requested'
         WHERE account=$1 AND digest=$2 AND delivery='manual' RETURNING account`,[account.id,proof]);
       requireThat(row,409,'Reopen this contact to review the current invitation.');
-      Object.assign(details,{to:account.email,kind:account.kind,link:origin+'/invite#'+result.invite,until:account.until});
+      Object.assign(details,{to:account.email,kind:account.kind,link:origin+'/invite#'+result.invite,until:access.inviteUntil});
     }
     const ref=account?.id||'owner';
     const who=actor(p),revision=result?.revision||0;

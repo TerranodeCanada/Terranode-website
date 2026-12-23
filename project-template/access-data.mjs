@@ -61,11 +61,15 @@ export function accessRecord(projects,user,day=iso()) {
   const pending=account?.state==='pending';
   const stale=pending&&(!validDate(account.until)||account.until<day||!shared.length);
   const state=stale?'expired':account?.state||'none';
+  // A pending link works only while at least one shared project is available.
+  // Keep the original seven-day limit independent of changes to project grants.
+  const lastProject=state==='pending'?shared.map(j=>j.grant.end||account.until).sort().at(-1):'';
+  const inviteUntil=lastProject&&lastProject>account.until?account.until:lastProject;
   const allowed=state==='active'?shared:[];
   // An accepted account can have zero visible projects. The directory
   // reports actual access, even when the sign-in identity is still valid.
   const status=state==='active'&&!allowed.length?(jobs.some(j=>j.expired)?'expired':'none'):state;
-  return {user,account,jobs,shared,allowed,state,status};
+  return {user,account,jobs,shared,allowed,state,status,inviteUntil};
 }
 
 export function permissions(kind,g) {

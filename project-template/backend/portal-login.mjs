@@ -1,5 +1,5 @@
 import {startRegistration,startAuthentication} from '@simplewebauthn/browser';
-import {post} from './request.mjs';
+import {post,portalChanged} from './request.mjs';
 
 const setup=location.pathname==='/invite';
 const invite=setup?location.hash.slice(1):'';
@@ -50,7 +50,10 @@ if(setup&&!/^[\w-]{43}$/.test(invite)){
       const action=flow.step==='register'?startRegistration:startAuthentication;
       const response=await action({optionsJSON:flow.options});
       const result=await post('/auth/portal/passkey',{response});
-      if(result.url)return location.replace(result.url);
+      if(result.url){
+        portalChanged();
+        return location.replace(result.url);
+      }
       // A new gesture also works on mobile browsers that require it for WebAuthn.
       verify=result;
       fields.hidden=fields.disabled=true;

@@ -14,6 +14,9 @@ const primary=(action,label,ico)=>btn(action,label,ico,'btn primary');
 const done=btn('close','Done');
 const print=ib('print','Print or save as PDF','Printer');
 const jobTitle=p=>`<small class="full">${e(p.code)} · ${e(p.name)}</small>`;
+const staging=typeof document!=='undefined'&&document.body.hasAttribute('data-staging-portals');
+const assignmentHint=staging?'Grant portal access separately. Saving this assignment sends no invitation.':
+  'For this preview only. No invitation will be sent.';
 
 function manage(p,v) {
   const list=activeVendors(p);
@@ -28,7 +31,7 @@ function manage(p,v) {
       <small>${money(bill.total,true)} · ${balance(bill)?money(balance(bill),true)+' outstanding':'Paid'}</small></span>
       ${balance(bill)?btn('payVendor','Record payment','','btn',i):icon('CircleCheck')}</div>`).join('')||
       '<p>No invoices recorded for this vendor.</p>'}
-    <small>Local preview only. No invitations or payments are sent.</small></div>`,done);
+    <small>${staging?'Changes are saved in staging.':'Local preview only.'} No invitations or payments are sent.</small></div>`,done);
 }
 
 function assignmentForm(directory,p,v,fixed) {
@@ -46,7 +49,7 @@ function assignmentForm(directory,p,v,fixed) {
     <label class="full">Site instructions (optional)<textarea name="notes" rows="2" maxlength="1000" placeholder="Access, parking or delivery instructions">${e(v?.notes)}</textarea></label>
     <fieldset class="full vendor-tasks"><legend>Schedule tasks visible to this vendor</legend>
       ${tasks||'<p>Add tasks on the Schedule page to share dates.</p>'}</fieldset>
-    <p class="full hint">For this preview only. No invitation will be sent.</p>
+    <p class="full hint">${staging&&v?'Vendors with access will see the updated scope, instructions and selected tasks.':assignmentHint}</p>
     ${v?btn('unassignVendor','Remove assignment','Trash2','link danger full'):''}`,v?'Save assignment':'Assign vendor');
 }
 
@@ -58,7 +61,7 @@ export function invoiceForm(p,v,choices) {
     <label class="full">Description<input name="label" maxlength="85" required></label>
     <label>Invoice date<input name="date" type="date" max="${iso()}" value="${iso()}" required></label>
     <label>Due date<input name="due" type="date" value="${shift(iso(),30)}" required></label>
-    <p class="full hint">Only this vendor’s preview will show the invoice. Client billing and actual costs stay unchanged.</p>`,'Record invoice');
+    <p class="full hint">${staging?'Only contacts with invoice access for this vendor can see it in their portal.':'Only this vendor’s preview will show the invoice.'} Client billing and actual costs stay unchanged.</p>`,'Record invoice');
 }
 
 // Stay on the administrator's original project when leaving a multi-project preview.
@@ -117,7 +120,7 @@ export function vendorPreview(projects,origin,{dialog,show,refresh,commit,contac
         const previous=job.vendors?.find(x=>x.id===select.value);
         dialog.querySelector('.hint').textContent=previous?
           'Reassigning restores this vendor’s previous invoices for this project. No invitation will be sent.':
-          'For this preview only. No invitation will be sent.';
+          assignmentHint;
       };
       if(select&&id){select.value=id;select.onchange();dialog.querySelector('[name=scope]').focus()}
       return;

@@ -14,6 +14,7 @@ const badge=state=>`<span class="hub-badge ${{active:'running',pending:'planning
 const backend=typeof document!=='undefined'&&document.body.hasAttribute('data-backend');
 const adminOnly=backend&&document.body.hasAttribute('data-admin-only');
 const passkeys=backend&&document.body.hasAttribute('data-staging-portals');
+const accessDay=()=>passkeys?new Date().toLocaleDateString('sv-SE',{timeZone:'America/Toronto'}):iso();
 const disclaimer=adminOnly?'Owner-only staging. Client and vendor sign-in and invitations are disabled.':
   passkeys?'This change applies in staging only. No email will be sent.':
   backend?'Staging only. Share the link manually. No email is sent.':'Local preview only. No emails are sent or live accounts changed.';
@@ -34,12 +35,12 @@ function actionBar({state,shared}) {
   return '';
 }
 
-function notice({state,account,user,shared,jobs}) {
+function notice({state,account,user,shared,jobs,inviteUntil}) {
   if(adminOnly)return `<div class="access-note">${disclaimer}</div>`;
   if(!user.email)return `<div class="access-note">Add an email to invite this contact.${link('accessContact','Add email','Plus')}</div>`;
   const description={
     suspended:'All projects are blocked. Restore access to reopen unexpired projects.',
-    pending:(passkeys&&deliveryNotes[account?.delivery]?deliveryNotes[account.delivery]+' ':'')+'Waiting for acceptance. Valid through '+date(account?.until,true)+'.',
+    pending:(passkeys&&deliveryNotes[account?.delivery]?deliveryNotes[account.delivery]+' ':'')+'Waiting for acceptance. Valid through '+date(inviteUntil,true)+(passkeys?' (Toronto time).':'.'),
     expired:shared.length?'The invitation expired. Create a new link to renew it.':'Choose a current project to renew the invitation.',
     revoked:'All access was revoked. A new invitation is required.',
     active:shared.length?'':'This contact has accepted their invitation. Choose a project to restore access.',
@@ -69,8 +70,8 @@ function grantForm(row,{p,target,grant,expired}) {
       ${backend&&!vendor?check('decide','Allow accepting and declining quotes',grant?.decide):''}
       ${check('invoices',vendor?'Their invoices & payments':'Issued invoices & payments',grant?.invoices)}
     </fieldset>
-    <label class="full">Last day of access (optional)<input name="end" type="date" min="${iso()}" value="${expired?'':e(grant?.end)}"></label>
-    ${passkeys&&invite?deliveryOptions():`<p class="hint full">${invite?'Invitations last 7 days. ':state==='active'?'Changes apply immediately. ':''}${passkeys?'Only selected projects are shared.':disclaimer}</p>`}
+    <label class="full">Last day of access (optional)<input name="end" type="date" min="${accessDay()}" value="${expired?'':e(grant?.end)}"></label>
+    ${passkeys&&invite?deliveryOptions():`<p class="hint full">${invite?'Invitations last up to 7 days. ':state==='active'?'Changes apply immediately. ':''}${passkeys?'Only selected projects are shared.':disclaimer}</p>`}
     ${grant?link('accessAction','Remove project access','X','remove'):''}`,save);
 }
 
@@ -200,7 +201,8 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
     document.title='Private administration · Operating Hub | Terranode';
     document.body.classList.remove('client');
     const order=Object.keys(states);
-    records=directory(contacts).map(u=>accessRecord(projects,u))
+    const day=accessDay();
+    records=directory(contacts).map(u=>accessRecord(projects,u,day))
       .sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)||b.allowed.length-a.allowed.length||a.user.name.localeCompare(b.user.name));
     const grid=$('.hub-grid');
     if(passkeys&&!records.length){
@@ -414,7 +416,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
             const state=result.delivery||'manual';
             const title={sent:'Invitation sent',manual:'Invitation ready',unknown:'Check your Sent folder',failed:'Email not sent'}[state];
             show(panel(title,
-              `<div class="invite-share"><p>For <b>${e(email)}</b> · ${portalName(current.user.kind)}<br>Valid through ${date(current.account.until,true)} · Shown once</p>
+              `<div class="invite-share"><p>For <b>${e(email)}</b> · ${portalName(current.user.kind)}<br>Valid through ${date(current.inviteUntil,true)} (Toronto time) · Shown once</p>
               <div class="mail-outcome ${state}">${deliveryNotes[state]}</div>
               ${link?copy('link','Invitation link for manual sharing',link):''}
               ${copy('code','Give this code separately by phone or text',result.setupCode)}

@@ -2,6 +2,7 @@ import {test,before,after,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {request} from 'node:http';
 import {once} from 'node:events';
+import {runInNewContext} from 'node:vm';
 import {generateKeyPairSync,sign,randomBytes,createHash} from 'node:crypto';
 import {isoCBOR} from '@simplewebauthn/server/helpers';
 import {SignJWT} from 'jose';
@@ -817,6 +818,10 @@ async function portalFixture(t){
     const {invite,setupCode:code}=r.body;
     return {invite,code,email:user.email};
   };
+  return {visit,session,ownerKey,signed,change,...portalRecipient(visit)};
+}
+
+function portalRecipient(visit){
   const start=body=>visit('/auth/portal/options',body);
   const answer=(r,key,options)=>visit('/auth/portal/passkey',{response:key(r.body.options,options)},r.cookie);
   const enroll=async(invitation,key=fixturePasskey())=>{
@@ -835,7 +840,7 @@ async function portalFixture(t){
     const cookie=result.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-portal='));
     return {key,result,cookie,session:cookie.split(';')[0]};
   };
-  return {visit,session,ownerKey,signed,change,start,answer,enroll,enter};
+  return {start,answer,enroll,enter};
 }
 
 test('staging invitation requires both secrets, the right address and a verified passkey',async t=>{
@@ -882,6 +887,40 @@ test('staging invitation requires both secrets, the right address and a verified
   const history=(await signed('/admin/security/activity')).body.items;
   assert.ok(history.some(x=>x.title==='Invitation renewed'));
   assert.ok(history.some(x=>x.title==='Portal invitation created'));
+});
+
+test('a portal session change clears a second window, including open documents and late responses',{timeout:10000},async t=>{
+  const {scripts}=await pages(false,true,true,true);
+  const {portalChanged,portalEvents}=await import('./request.mjs');
+  t.after(()=>portalEvents()?.close());
+  for(const kind of ['client','vendor']){
+    // Only the bundled portal script runs here. Hold the project response until after sign-out.
+    const app={innerHTML:'Project',replaceChildren(){this.innerHTML=''}};
+    const dialog={...app,innerHTML:'Private document',open:true,close(){this.open=false}};
+    const document={title:'Private project',body:{hasAttribute:key=>key==='data-staging-portals'},
+      querySelector:selector=>selector==='#app'?app:dialog,addEventListener(){}};
+    let replace,finish;
+    const redirected=new Promise(resolve=>{replace=resolve});
+    const loading=new Promise(resolve=>{finish=resolve});
+    let otherTab;
+    runInNewContext(scripts.portal,{
+      document,location:{pathname:'/'+kind,replace},addEventListener(){},fetch:()=>loading,
+      BroadcastChannel:class extends BroadcastChannel{constructor(name){super(name);otherTab=this}}
+    });
+    assert.ok(otherTab);
+    t.after(()=>otherTab.close());
+    portalChanged();
+    assert.equal(await redirected,'/portal/login?next='+encodeURIComponent('/'+kind));
+    assert.equal(dialog.open,false);
+    assert.equal(dialog.innerHTML,'');
+    assert.equal(app.innerHTML,'');
+    assert.doesNotMatch(document.title,/Private project/);
+    let read=false;
+    finish({status:200,ok:true,json(){read=true;return {rows:[]}}});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(read,false);
+    assert.equal(app.innerHTML,'');
+  }
 });
 
 test('staging portals isolate assignments, admin routes, role sign-ins and remembered sessions',async t=>{
@@ -1098,6 +1137,85 @@ test('an owner can email a client or vendor once, replace the invitation and kee
   }
   const history=(await signed('/admin/security/activity')).body.items;
   assert.ok(history.some(x=>x.title==='Invitation email sent'));
+});
+
+test('both emailed invitations open only their assigned views, support return visits and revoke independently',async t=>{
+  const {visit,signed,connect,invite,accepted}=await mailFixture(t);
+  const {start,answer,enter}=portalRecipient(visit);
+  const bill={ref:'QA-V-001',label:'Sample work',total:1234,date:iso(),due:shift(iso(),30),payments:[],status:'Unpaid'};
+  p.vendors[0].invoices.push(bill);
+  const save=await signed('/draft',draft);
+  assert.equal(save.status,200);
+  const reviewed=proposal(p);
+  assert.equal((await signed('/admin/quotes',{revision:save.body.revision,project:p.id,reviewed})).status,200);
+  assert.equal((await connect()).status,200);
+  const send=async(user,rights)=>{
+    const r=await invite(user,'grant',{values:{project:p.id,end:iso(),...rights}});
+    assert.equal(r.body.delivery,'sent');
+    const link=accepted.at(-1).html.match(/href="([^"]+)"/)[1];
+    assert.ok(link.startsWith(hostedOrigin+'/invite#'));
+    return {email:user.email,invite:new URL(link).hash.slice(1),code:r.body.setupCode};
+  };
+  const first=await send(client,{quotes:true});
+  const second=await send(vendor,{invoices:true});
+  assert.equal((await start({...first,code:second.code})).status,403);
+  assert.equal((await start({...second,email:first.email})).status,403);
+  const c=await enter(first),v=await enter(second);
+  const see=(person,kind)=>visit('/api/'+kind+'/'+p.id,undefined,person.session);
+  for(const [person,link,kind,otherKind] of [[c,first,'client','vendor'],[v,second,'vendor','client']]){
+    assert.equal(person.result.body.url,'/'+kind);
+    assert.equal((await start(link)).status,403);
+    assert.equal((await see(person,otherKind)).status,403);
+    assert.equal((await visit('/draft',undefined,person.session)).status,401);
+    const next='/'+kind+'/'+p.id;
+    assert.equal((await answer(await start({next}),person.key)).body.url,next);
+  }
+  const clientView=(await see(c,'client')).body.rows[0].view;
+  assert.equal(clientView.tasks.length,2);
+  assert.equal(clientView.quotes[0].total,reviewed.total);
+  assert.equal(clientView.quotes[0].canDecide,false);
+  assert.equal(clientView.invoices,undefined);
+  assert.doesNotMatch(JSON.stringify(clientView),/QA-V-001|site lead|markup|rates/);
+  const vendorView=(await see(v,'vendor')).body.rows[0].view;
+  assert.deepEqual(vendorView.tasks.map(task=>task.name),[p.tasks[0].name]);
+  assert.equal(vendorView.notes,p.vendors[0].notes);
+  assert.equal(vendorView.scope,p.vendors[0].scope);
+  assert.equal(vendorView.invoices[0].ref,bill.ref);
+  assert.equal(vendorView.due,bill.total);
+  assert.equal(vendorView.quotes,undefined);
+  for(const [user,person] of [[client,c],[vendor,v]]){
+    assert.equal((await invite(user,'revoke',{delivery:'manual'})).status,200);
+    assert.equal((await see(person,user.kind)).status,401);
+    assert.equal((await answer(await start({next:'/'+user.kind}),person.key)).status,403);
+    if(user===client)assert.equal((await see(v,'vendor')).status,200);
+  }
+  assert.equal(accepted.length,2);
+  assert.equal((await one(db,"SELECT count(*)::int AS n FROM sessions WHERE audience='portal'")).n,0);
+  assert.equal((await one(db,"SELECT count(*)::int AS n FROM audit WHERE action='invitation.accept'")).n,2);
+});
+
+test('email shows the last usable project day, capped at the seven-day link deadline',async t=>{
+  const {connect,invite,accepted,signed}=await mailFixture(t);
+  await connect();
+  const expectDay=day=>{
+    const display=new Date(day+'T12:00Z').toLocaleDateString('en-CA',{dateStyle:'long',timeZone:'America/Toronto'});
+    for(const part of ['plain','html'])assert.ok(accepted.at(-1)[part].includes(display+' (Toronto time)'),part+' deadline');
+  };
+  const grant=(project,end)=>({values:{project,end}});
+  const {item}=saveProject(draft.projects,draft.contacts,{name:'Other job',code:'QA-02',site:'Toronto',clientId:client.id});
+  assert.equal((await signed('/draft',draft)).status,200);
+  await invite(client,'grant',grant(p.id,iso()));
+  expectDay(iso());
+  await invite(client,'grant',{...grant(item.id,shift(iso(),2)),delivery:'manual'});
+  await invite(client,'resend');
+  expectDay(shift(iso(),2));
+  await invite(client,'grant',{...grant(item.id,shift(iso(),15)),delivery:'manual'});
+  await invite(client,'resend');
+  expectDay(shift(iso(),6));
+  await invite(client,'grant',{...grant(item.id,''),delivery:'manual'});
+  await invite(client,'resend');
+  expectDay(shift(iso(),6));
+  assert.equal(accepted.length,4);
 });
 
 test('mail guardrails prevent mismatched recipients, duplicates and sending without a new invitation',async t=>{
