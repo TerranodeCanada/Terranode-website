@@ -32,13 +32,13 @@ export function stagingDrive(db,auth){
       const state=await one(tx,`SELECT w.revision AS current,s.revision,s.synced_at,
         (SELECT count(*)::int FROM drive_items WHERE content_hash IS NOT NULL) AS documents
         FROM workspace w JOIN drive_sync s USING(id) WHERE w.id=1`);
-      const items=await rows(tx,'SELECT * FROM drive_items WHERE item_key IN ($1,$2)',roots.map(r=>r.key));
+      const items=await rows(tx,'SELECT * FROM drive_items WHERE item_key=ANY($1::text[])',[roots.map(r=>r.key)]);
       return {email:ownerEmail,clientId:p.googleClient,connected:!!c,expires:c?.expires,
         fresh:p.authTime>=now()-600,pending:state.current!==state.revision,documents:state.documents,
         synced:state.synced_at,busy:!!(c?.running||c?.wake),problem:c?.problem,
-        roots:roots.map(({name,key})=>{
+        roots:roots.map(({name,key,destination})=>{
           const row=items.find(r=>r.item_key===key);
-          return {name,id:row?.fingerprint?row.file_id:null,state:row?.fingerprint};
+          return {name,destination,id:row?.fingerprint?row.file_id:null,state:row?.fingerprint};
         })};
     });
   }

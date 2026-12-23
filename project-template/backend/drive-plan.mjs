@@ -18,11 +18,11 @@ const totals=d=>['Subtotal   '+money(d.sales),'HST ('+d.taxRate+'%)   '+money(d.
 export function filingPlan({contacts,projects,entries}){
   const people=new Map(contacts.map(c=>[c.id,c]));
   const files=new Map();
-  function add(parent,parts,name,text){
+  function add(parent,parts,name,text,target){
     const key=itemKey(...parts);
     const content=text===undefined?undefined:text.join('\n').replace(/\r\n?/g,'\n').trim()+'\n';
-    files.set(key,{key,parent,name:title(name)+(content?'.txt':''),content,
-      fingerprint:hash(JSON.stringify([name,content])),checksum:content?hash(content):null});
+    files.set(key,{key,parent,name:title(name)+(content?'.txt':''),content,target,
+      fingerprint:hash(JSON.stringify([name,content,target])),checksum:content?hash(content):null});
     return key;
   }
   function indexLinks(parent,parts,person,project){
@@ -39,7 +39,14 @@ export function filingPlan({contacts,projects,entries}){
     const parts=[role,id,p.id];
     const profile=add(itemKey(role),[role,id],person.name+' · '+itemKey(role,id).slice(0,6).toUpperCase());
     if(!assignment)indexLinks(profile,[role,id],person,'');
-    const project=add(profile,parts,p.code+' - '+p.name+(p.archivedOn?' (archived)':''));
+    // File each document once in 02 — Projects. TN - PEOPLE contains a
+    // folder per profile with shortcuts to that party's own assignment.
+    const label=p.code+' - '+p.name+(p.archivedOn?' (archived)':'');
+    const master=add(itemKey('project'),['project',p.id],label);
+    const parent=assignment?add(master,['project',p.id,'vendors'],'02 - Vendors'):master;
+    const project=add(parent,parts,(assignment?'':'01 - Client - ')+person.name+' · '+itemKey(role,id).slice(0,6).toUpperCase());
+    const links=add(profile,['project-list',role,id],'02 - Projects');
+    add(links,[...parts,'shortcut'],label,undefined,project);
     const view=assignment?assignmentView(p,assignment):clientProject(p);
     const state=assignment?assignmentState(p,assignment).status:p.archivedOn?'Archived':p.phase;
     const tasks=assignment&&!assignment.active&&assignment.closedTasks||view.tasks;

@@ -5,6 +5,7 @@ import {templates} from '../intake-data.mjs';
 import {billing,invoiceDraft,recordPayment,signed} from '../billing.mjs';
 import {vendorInvoice} from '../vendor-data.mjs';
 import {directory,changeAddress} from '../access-data.mjs';
+import {photoAlbum} from '../hub-data.mjs';
 
 export class Problem extends Error {
   constructor(status,message){super(message);this.status=status}
@@ -111,7 +112,13 @@ export function editorChanges(before,{contacts,projects,entries}) {
     if(prior?.accessHistory)person.accessHistory=structuredClone(prior.accessHistory);
     changeAddress(person,email);
   }
+  const albums=new Set();
   for(const p of projects){
+    if(p.photoAlbum!==undefined){
+      requireThat(p.photoAlbum&&p.photoAlbum===photoAlbum(p.photoAlbum)&&!albums.has(p.photoAlbum),
+        400,'Check the project album address. Each project needs its own Google Photos album.');
+      albums.add(p.photoAlbum);
+    }
     const prev=oldJobs.get(p.id);
     requireThat(profiles.get(p.clientId)?.kind==='client'&&Array.isArray(p.lines)&&
       Array.isArray(p.activity)&&Array.isArray(p.invoices)&&Array.isArray(p.tasks));

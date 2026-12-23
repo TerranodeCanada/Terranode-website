@@ -1,10 +1,20 @@
-import {e,icon} from '../ui.mjs';
+import {e,icon,ib,btn} from '../ui.mjs';
+import {photoAlbum} from '../hub-data.mjs';
 
 const enabled=()=>document.body.hasAttribute('data-staging-portals')&&document.body.hasAttribute('data-google-owner');
 export const driveControl=()=>enabled()?`<a id="drive-control" href="/admin/drive" target="_blank" rel="noopener" title="Google Drive">
   ${icon('FolderKanban',17)}<span>Drive</span></a>`:'';
 export const projectFolder=(project,person)=>enabled()?`<a class="hub-folder" target="_blank" rel="noopener"
-  href="/admin/drive/folder?project=${e(project)}&amp;person=${e(person)}">${icon('FolderKanban',16)}Project files${icon('ArrowUpRight',14)}</a>`:'';
+  href="/admin/drive/folder?project=${e(project)}${person?'&amp;person='+e(person):''}">${icon('FolderKanban',16)}Project files${icon('ArrowUpRight',14)}</a>`:'';
+
+export function projectStorage(p){
+  if(!enabled())return '';
+  const album=photoAlbum(p.photoAlbum);
+  const manage=p.archivedOn?'':album?ib('hubAlbum','Edit album link','Pencil'):btn('hubAlbum','Link photo album','Image','link');
+  return `<div class="project-storage">${projectFolder(p.id)}
+    <div>${album?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="${e(album)}">${icon('Image',16)}Google Photos${icon('ArrowUpRight',14)}</a>`:''}${manage}</div>
+  </div>`;
+}
 
 let timer,version=0;
 export function refreshDrive(){

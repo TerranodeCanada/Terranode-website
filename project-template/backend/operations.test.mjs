@@ -18,7 +18,7 @@ import {verifiedPrincipal,cookie} from './auth.mjs';
 import {now,hash} from './rules.mjs';
 import {proposal,shift,iso} from '../model.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,recordPayment} from '../billing.mjs';
-import {saveProject} from '../hub-data.mjs';
+import {saveProject,photoAlbum,albumError} from '../hub-data.mjs';
 import {draftEntry} from '../intake-data.mjs';
 import {mergeDecisions} from './owner-updates.mjs';
 import {recordVendorEntry,vendorPortfolio,vendorTotals} from '../vendor-portfolio-data.mjs';
@@ -131,6 +131,7 @@ test('invites are private, single-use, bound to a verified contact, and replacea
 
 test('one client and two vendors receive different projections and cannot open another project',async()=>{
   p.folder='private-drive-id';
+  p.photoAlbum='https://photos.google.com/album/private-album-0123456789';
   p.internal='secret-internal';
   p.lines[0].actual[0]='922';
   p.tasks[0].owner='staff-only';
@@ -1381,6 +1382,10 @@ function mockDrive(){
     const url=new URL(path,'https://example.com/');
     if(url.pathname==='/files/generateIds')return {ids:Array.from({length:+url.searchParams.get('count')},()=> 'synthetic-id-'+ ++serial)};
     const id=url.pathname.split('/')[2];
+    if(!init.method&&url.searchParams.has('q')){
+      const key=/value='([a-f0-9]{64})'/.exec(url.searchParams.get('q'))[1];
+      return {files:[...files.values()].filter(f=>f.appProperties.tn===key)};
+    }
     if(!init.method)return files.get(id);
     let info,content;
     if(upload){
@@ -1390,11 +1395,17 @@ function mockDrive(){
       info=JSON.parse(parts[1].split('\r\n\r\n')[1]);
       content=parts[2].slice(parts[2].indexOf('\r\n\r\n')+4,-2);
     }else info=JSON.parse(init.body);
+    if(info.shortcutDetails){
+      assert.equal(info.id,undefined);
+      info.id='synthetic-shortcut-'+ ++serial;
+      info.shortcutDetails.targetMimeType=files.get(info.shortcutDetails.targetId).mimeType;
+    }
     if(init.method==='POST'&&files.has(info.id))throw Object.assign(Error('Already created'),{status:409});
     const file={shared:false,trashed:false,ownedByMe:true,parents:['MyDrive'],capabilities:{canAddChildren:true},
       ...files.get(id),...info,...(content?{content,sha256Checksum:hash(content)}:{})};
     writes.push(file.name);
     files.set(file.id,file);
+    if(provider.dropShortcut&&file.shortcutDetails){provider.dropShortcut=false;throw Error('Dropped shortcut response')}
     if(provider.drop&&content){provider.drop=false;throw Error('Dropped upload response')}
     return file;
   }};
@@ -1429,22 +1440,69 @@ test('Drive plan separates clients, trades and issued records and omits drafts, 
   assert.doesNotMatch(b,/AB-10|cabinetry|Accepted|valid-id-of-document/);
 });
 
-test('Drive verifies both destinations, resumes a lost response, reuses IDs, and protects edits and shared paths',async()=>{
+test('Owner photo links are project-specific, canonical, separate from Drive and excluded from portal records',async()=>{
+  const url='https://photos.google.com/album/project-photos-012345';
+  assert.equal(photoAlbum(url.replace('/album/','/u/0/album/')),url);
+  for(const invalid of [url+'?key=shared',url.replace('album','share'),url.replace('.com/','.com.invalid/'),
+    'https://photos.app.goo.gl/12345','https://photos.google.com/albums','javascript:alert(1)']){
+    assert.ok(albumError(draft.projects,p,invalid));
+    p.photoAlbum=invalid;
+    await call('/draft',draft,owner,400);
+  }
+  p.photoAlbum=url;
+  await call('/draft',draft);
+  await reload();
+  assert.equal(p.photoAlbum,url);
+  assert.doesNotMatch(JSON.stringify([...filingPlan(draft).values()]),/photos.google|project-photos-012345/);
+  assert.ok(albumError(draft.projects,draft.projects[1],url));
+  draft.projects[1].photoAlbum=url;
+  await call('/draft',draft,owner,400);
+  delete draft.projects[1].photoAlbum;
+  delete p.photoAlbum;
+  await call('/draft',draft);
+  await reload();
+  assert.equal(p.photoAlbum,undefined);
+});
+
+test('Drive verifies three destinations, resumes lost responses, reuses IDs and protects edits and shared paths',async()=>{
   const remote=mockDrive();
-  const targets={client:hash('client-parent'),vendor:hash('vendor-parent')};
+  const targets={client:hash('client-parent'),vendor:hash('vendor-parent'),project:hash('project-parent')};
   const sync=(full=true)=>syncFiles(db,draft,remote.request,full,targets);
   const get=(...args)=>[...remote.files.values()].find(f=>f.appProperties.tn===itemKey(...args));
   assert.equal(await sync(),false);
-  assert.equal(remote.files.size,2);
+  assert.equal(remote.files.size,3);
   get('client').parents=['client-parent'];
   assert.equal(await sync(),false);
-  assert.equal(remote.files.size,2);
   get('vendor').parents=['vendor-parent'];
+  assert.equal(await sync(),false);
+  assert.equal(remote.files.size,3);
+  get('project').parents=['project-parent'];
   remote.drop=true;
   await assert.rejects(sync(),/Dropped upload/);
+  remote.dropShortcut=true;
+  await assert.rejects(sync(),/Dropped shortcut/);
   assert.equal(await sync(),true);
   const size=remote.files.size;
-  assert.equal(size,filingPlan(draft).size+2);
+  assert.equal(size,filingPlan(draft).size+3);
+  const master=get('project',p.id);
+  assert.equal(master.parents[0],get('project').id);
+  assert.equal(await db.transaction(tx=>folderLink(tx,p.id,null)),'https://drive.google.com/drive/folders/'+master.id);
+  for(const person of [client,vendor,other]){
+    const role=person.kind,pack=get(role,person.id,p.id);
+    const shortcut=get(role,person.id,p.id,'shortcut');
+    const list=get('project-list',role,person.id);
+    assert.equal(list.name,'02 - Projects');
+    assert.equal(list.parents[0],get(role,person.id).id);
+    assert.equal(shortcut.parents[0],list.id);
+    assert.equal(shortcut.shortcutDetails.targetId,pack.id);
+    assert.equal(pack.parents[0],person===client?master.id:get('project',p.id,'vendors').id);
+    assert.equal(get(role,person.id,p.id,'work').parents[0],pack.id);
+  }
+  const wrong=get('vendor',vendor.id,p.id,'shortcut');
+  const original=wrong.shortcutDetails.targetId;
+  wrong.shortcutDetails.targetId=get('client',client.id,p.id).id;
+  await assert.rejects(sync(),{status:412});
+  wrong.shortcutDetails.targetId=original;
   remote.writes.length=0;
   await sync();
   assert.equal(remote.writes.length,0);
@@ -1465,7 +1523,8 @@ test('Drive verifies both destinations, resumes a lost response, reuses IDs, and
   await sync(false);
   assert.equal(await route(),link);
   assert.equal(remote.files.size,size);
-  assert.match(get('client',client.id,p.id).name,/Revised name \(archived\)/);
+  assert.match(get('project',p.id).name,/Revised name \(archived\)/);
+  assert.match(get('client',client.id,p.id,'shortcut').name,/Revised name \(archived\)/);
   get('client',client.id,p.id,'summary','').sha256Checksum=hash('outside edit');
   p.phase='Complete';
   await assert.rejects(sync(),{status:412});
@@ -1506,7 +1565,7 @@ test('Drive endpoints require the current owner, reject mismatches, isolate OAut
   }
   assert.equal(state.problem,'');
   assert.equal(state.pending,true);
-  assert.deepEqual(state.roots.map(f=>f.state),['move','move']);
+  assert.deepEqual(state.roots.map(f=>f.state),['move','move','move']);
   assert.deepEqual(remote.writes,roots.map(r=>r.name));
   assert.equal((await signed('/disconnect',{})).body.connected,false);
   assert.equal((await signed('/sync',{})).status,412);

@@ -71,7 +71,7 @@ async function refresh(action='status',body={}){
     detail.textContent=!connected?(!fresh?'Confirm with Google and your passkey, then return to this tab.':
       'Connect to create private staging folders and file saved changes.'):
       busy?'You can return to the Hub while filing continues.':move.length?
-        move.map(f=>'Move “'+f.name+'” into “'+f.name.replace('Staging ','')+'” under TN - PEOPLE.').join(' '):
+        move.map(f=>'Move “'+f.name+'” into “'+f.destination+'”.').join(' '):
         missing&&pending?'This project is waiting to be filed.':
         (synced?'Last sync '+new Date(synced).toLocaleDateString()+' at '+time(synced)+' · '+documents+' records. ':'')+
         'Connected until '+time(expires*1000)+'.';

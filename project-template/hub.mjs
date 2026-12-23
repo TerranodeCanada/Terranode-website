@@ -9,7 +9,8 @@ import {intakeDesk} from './intake.mjs';
 import {portfolioArchive} from './portfolio.mjs';
 import {privateAdmin} from './access.mjs';
 import {securityDesk} from './backend/activity.mjs';
-import {driveControl,projectFolder,refreshDrive} from './backend/drive-controls.mjs';
+import {driveControl,projectStorage,refreshDrive} from './backend/drive-controls.mjs';
+import {photoAlbum,albumError} from './hub-data.mjs';
 import {inScope,needsReview} from './intake-data.mjs';
 import {editor,panel,newProjectForm,profileForm,mountClientPicker} from './forms.mjs';
 import {clients,vendorContacts,nextCode,saveContact,saveProject,projectSummary,contactSummary,archiveProject,hubMatches,reconcileContacts} from './hub-data.mjs';
@@ -147,7 +148,7 @@ function projectDetail(row,contacts) {
         return person(c,c.trade||v.scope.split('\n')[0],p.archivedOn?'':ib('hubAssignment','Edit assignment for '+c.name,'Pencil',v.id)+preview('Preview '+c.name,v.id));
       }).join('')||'<p class="hub-muted">No vendors assigned.</p>'}
       ${owing?`<p class="hub-muted">Owed to vendors · ${money(owing,true)}</p>`:''}
-      ${projectFolder(p.id,p.clientId)}
+      ${projectStorage(p)}
       ${p.folder?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/folders/${encodeURIComponent(p.folder)}">${icon('FolderKanban',17)}Linked folder${icon('ArrowUpRight',14)}</a>`:''}
     </div>
     <div class="hub-bottom hub-record-actions">${formsLink(row)}
@@ -338,6 +339,15 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
         const person=contacts.find(c=>c.id===id);
         return select(person.kind,person);
       }
+      case 'hubAlbum':{
+        if(kind!=='project'||!x||x.archivedOn||!document.body.hasAttribute('data-google-owner'))return;
+        mode='album';
+        return show(editor('Project photos',`<p class="full"><b>${e(x.code)} · ${e(x.name)}</b></p>
+          <p class="full hint">Open or create this project’s album in the company account. Copy the album address from the browser. Keep sharing off.</p>
+          <a class="full hub-folder" href="https://photos.google.com/albums" target="_blank" rel="noopener noreferrer">Open Google Photos ${icon('ArrowUpRight',14)}</a>
+          <label class="full">Google Photos album<input type="url" name="album" value="${e(photoAlbum(x.photoAlbum))}" maxlength="260" placeholder="https://photos.google.com/album/…" ${x.photoAlbum?'':'required'}></label>
+          <p class="full hint">Only the owner sees this link.${x.photoAlbum?' Clear the field and save to unlink the album. Photos stay in Google Photos.':''}</p>`,'Save album'));
+      }
       case 'hubEdit':case 'hubNew':
         editing=action==='hubEdit'?x:null;
         if(kind==='project')return projectForm(editing);
@@ -381,6 +391,15 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     }
   }
   function submit(form,fields,warn) {
+    if(mode==='album'){
+      const p=current.item;
+      const value=fields.album.trim();
+      const error=albumError(projects,p,value);
+      if(error)return warn(error);
+      if(value)p.photoAlbum=photoAlbum(value);
+      else delete p.photoAlbum;
+      return finish('project',p,value?'Photo album linked':'Photo album unlinked');
+    }
     if(mode==='portfolio')return portfolios[kind].submit(fields,warn);
     if(kind==='form')return desk.submit(fields,warn);
     if(assignment)return assignment.submit(form,fields,warn);

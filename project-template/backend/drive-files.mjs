@@ -4,19 +4,23 @@ import {one,rows} from './database.mjs';
 import {filingPlan,itemKey} from './drive-plan.mjs';
 
 const folder='application/vnd.google-apps.folder';
+const shortcut='application/vnd.google-apps.shortcut';
 const fields='id,name,mimeType,parents,ownedByMe,shared,trashed,appProperties,sha256Checksum,capabilities(canAddChildren)';
 const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{10,180}$/.test(id);
 const blocked='A managed item was moved, shared or changed outside the Hub. Restore the original private item and check again.';
 
-// Pin the two existing TN - PEOPLE destinations without publishing Drive IDs.
+// Pin the existing TN - PEOPLE and 02 — Projects destinations without publishing Drive IDs.
 // The initial empty folders can be moved into place by the owner with drive.file.
 export const parents={
   client:'ec6143a94f3ea41bfa94f806499473aba4de10e4f4dccc9c8821363af8249c82',
-  vendor:'555148321fbffe8ba017d297b32614b9b2e4c2391904bc560326f11e70873ecb'
+  vendor:'555148321fbffe8ba017d297b32614b9b2e4c2391904bc560326f11e70873ecb',
+  project:'1eebc7fc82aa007c7f98ae83ae2a32edc569babcecafb1f26640650040e17141'
 };
-export const roots=['client','vendor'].map(role=>({
-  role,key:itemKey(role),name:role==='client'?'TN - Staging Clients':'TN - Staging Vendors'
-}));
+export const roots=[
+  ['client','TN - Staging Clients','TN - PEOPLE → TN - Clients'],
+  ['vendor','TN - Staging Vendors','TN - PEOPLE → TN - Vendors'],
+  ['project','TN - Staging Projects','02 — Projects']
+].map(([role,name,destination])=>({role,key:itemKey(role),name,destination}));
 
 function upload(meta,content){
   if(content===undefined)return {body:JSON.stringify(meta),type:'application/json'};
@@ -30,7 +34,7 @@ function upload(meta,content){
 export async function syncFiles(db,workspace,request,full,targets=parents){
   const plan=filingPlan(workspace);
   const saved=new Map((await db.transaction(tx=>rows(tx,'SELECT * FROM drive_items'))).map(r=>[r.item_key,r]));
-  const pending=[...roots,...plan.values()].filter(f=>!saved.has(f.key));
+  const pending=[...roots,...plan.values()].filter(f=>!f.target&&!saved.has(f.key));
   // IDs outlive the network request, so a lost response is safe to replay.
   while(pending.length){
     const batch=pending.splice(0,100);
@@ -45,6 +49,38 @@ export async function syncFiles(db,workspace,request,full,targets=parents){
     });
   }
 
+  async function ensureShortcut(f){
+    // Drive cannot reserve IDs for native shortcuts. Look up the opaque
+    // app key first so a lost creation response can be reconciled.
+    const parent=saved.get(f.parent).file_id,targetId=saved.get(f.target).file_id;
+    const row=saved.get(f.key);
+    const select=fields+',shortcutDetails(targetId,targetMimeType)';
+    let file;
+    if(row)file=await request('files/'+row.file_id+'?fields='+select);
+    else{
+      const query="appProperties has { key='tn' and value='"+f.key+"' }";
+      const result=await request('files?spaces=drive&pageSize=2&q='+encodeURIComponent(query)+
+        '&fields=nextPageToken,incompleteSearch,files('+select+')');
+      requireThat(!result.incompleteSearch&&!result.nextPageToken&&result.files?.length<=1,412,blocked);
+      file=result.files[0]||await request('files?fields='+select,{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name,mimeType:shortcut,
+          parents:[parent],appProperties:{tn:f.key},shortcutDetails:{targetId}})});
+    }
+    const check=()=>requireThat(validId(file?.id)&&(!row||row.file_id===file.id)&&file.mimeType===shortcut&&
+      file.ownedByMe===true&&file.shared===false&&file.trashed===false&&file.appProperties?.tn===f.key&&
+      file.parents?.length===1&&file.parents[0]===parent&&file.shortcutDetails?.targetId===targetId&&
+      file.shortcutDetails?.targetMimeType===folder,412,blocked);
+    check();
+    if(file.name!==f.name){
+      file=await request('files/'+file.id+'?fields='+select,{method:'PATCH',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name:f.name})});
+      check();
+      requireThat(file.name===f.name,412,blocked);
+    }
+    if(!row||row.fingerprint!==f.fingerprint)await db.transaction(tx=>tx.query(
+      `INSERT INTO drive_items(item_key,file_id,fingerprint) VALUES($1,$2,$3)
+      ON CONFLICT(item_key) DO UPDATE SET fingerprint=$3 WHERE drive_items.file_id=$2`,[f.key,file.id,f.fingerprint]));
+  }
   async function ensure(f){
     const row=saved.get(f.key);
     const id=row.file_id,dir=f.content===undefined;
@@ -94,19 +130,24 @@ export async function syncFiles(db,workspace,request,full,targets=parents){
   // A routine save only checks affected branches. Always verify every
   // ancestor of a write. The manual check verifies every managed item.
   const dirty=new Set();
-  for(const f of plan.values())if(full||saved.get(f.key).fingerprint!==f.fingerprint){
-    for(let file=f;file&&!dirty.has(file.key);file=plan.get(file.parent))dirty.add(file.key);
+  function include(file){
+    if(!file||dirty.has(file.key))return;
+    dirty.add(file.key);
+    include(plan.get(file.parent));
+    if(file.target)include(plan.get(file.target));
   }
-  for(const f of plan.values())if(dirty.has(f.key))await ensure(f);
+  for(const f of plan.values())if(full||saved.get(f.key)?.fingerprint!==f.fingerprint)include(f);
+  for(const f of plan.values())if(dirty.has(f.key)&&!f.target)await ensure(f);
+  for(const f of plan.values())if(dirty.has(f.key)&&f.target)await ensureShortcut(f);
   return true;
 }
 
 export async function folderLink(tx,project,person){
   const {body:p}=await one(tx,'SELECT body FROM projects WHERE id=$1',[project])||{};
-  const role=p&&p.clientId===person?'client':p?.vendors?.some(v=>v.id===person)?'vendor':null;
+  const role=p&&person===null?'project':p&&p.clientId===person?'client':p?.vendors?.some(v=>v.id===person)?'vendor':null;
   if(!role)return;
   const row=await one(tx,`SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL
     AND EXISTS (SELECT 1 FROM drive_items WHERE item_key=$2 AND fingerprint='ready')`,
-    [itemKey(role,person,project),itemKey(role)]);
+    [role==='project'?itemKey('project',project):itemKey(role,person,project),itemKey('project')]);
   if(validId(row?.file_id))return 'https://drive.google.com/drive/folders/'+row.file_id;
 }

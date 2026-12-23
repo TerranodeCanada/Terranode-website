@@ -7,6 +7,21 @@ export const normalize=value=>String(value||'').trim().toLowerCase().normalize('
 export const clients=contacts=>contacts.filter(c=>c.kind==='client');
 export const vendorContacts=contacts=>contacts.filter(c=>c.kind==='vendor');
 
+// Keep only the private album path. Never retain account indexes, sharing
+// keys, shortened URLs, searches or links to the owner's entire library.
+export function photoAlbum(raw){
+  if(typeof raw!=='string')return '';
+  const match=/^https:\/\/photos\.google\.com\/(?:u\/\d+\/)?album\/([a-zA-Z0-9_-]{12,200})\/?$/.exec(raw.trim());
+  return match?'https://photos.google.com/album/'+match[1]:'';
+}
+export function albumError(projects,project,value){
+  if(!value)return '';
+  const url=photoAlbum(value);
+  if(!url)return 'Paste the address of an open album from photos.google.com. Shared links are not supported.';
+  if(projects.some(p=>p.id!==project.id&&photoAlbum(p.photoAlbum)===url))return 'This album is already linked to another project.';
+  return '';
+}
+
 // Legacy projects have a client label but no identity. Keep namesakes separate
 // until an administrator explicitly chooses the same profile on both jobs.
 export function reconcileContacts(projects,contacts) {

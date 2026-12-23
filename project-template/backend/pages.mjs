@@ -68,11 +68,12 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
     </style></head><body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
       <section><span>Private administration · Staging</span><h1>Google Drive</h1>
-      <p>File saved projects automatically in <strong>TN - PEOPLE</strong>. Only the owner can open these folders.</p>
+      <p>Keep project files in <strong>02 — Projects</strong> and connect them to profiles in <strong>TN - PEOPLE</strong>.</p>
       <div id="summary" role="status"><b id="status">Checking Drive…</b><small id="detail"></small></div>
       <div id="folders">
-        <div><div><b>TN - Clients</b><small>Schedules, documents, quotes and billing</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging client folder">Open ↗</a></div>
-        <div><div><b>TN - Vendors</b><small>Assigned work, invoices and payments</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging vendor folder">Open ↗</a></div>
+        <div><div><b>TN - Clients</b><small>Shortcuts to each client’s project records</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging client folder">Open ↗</a></div>
+        <div><div><b>TN - Vendors</b><small>Shortcuts to each vendor’s assigned work</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging vendor folder">Open ↗</a></div>
+        <div><div><b>02 — Projects</b><small>Project files, schedules, quotes and billing</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging projects folder">Open ↗</a></div>
       </div>
       <p role="alert"></p>
       <div id="actions">
@@ -82,8 +83,8 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
       <small>info@terranode.ca · Access lasts up to an hour in this session. Reconnect to catch up on saved changes.</small>
-      <details><summary>What gets saved?</summary><p>Each profile has a folder for every assigned project. The Hub updates private text copies and a list of linked files. Existing originals, sharing and photos stay as they are.</p>
-      <p>On first connection, Drive creates two empty folders in My Drive. Move each to the matching folder under TN - PEOPLE, then check the folders here. The Hub checks both locations before filing records.</p></details>
+      <details><summary>What gets saved?</summary><p>The Hub updates private text records and an index of linked files. Each profile’s 02 - Projects folder has shortcuts to its own records. Only the owner has Drive access. Link Google Photos separately from the project in the Hub.</p>
+      <p>On first connection, move the new staging folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p></details>
       <a id="back" href="/admin#operating-hub">Back to Operating Hub</a></section></main><script src="/admin/drive.js"></script></body></html>`,
     mail:`${head}<title>Invitation email · Terranode</title><style>${read('backend/owner-login.css')}
       #sender{display:block;margin:18px 0 6px;font-size:17px;overflow-wrap:anywhere}
