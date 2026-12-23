@@ -15,7 +15,7 @@ const denied='Please verify your email again.';
 export function websiteSubmission(body) {
   const {kind,id,fields}=body;
   requireThat(['enquiry','vendor','change'].includes(kind)&&uuid.test(id)&&fields&&typeof fields==='object'&&!Array.isArray(fields));
-  const allowed=new Set([...allFields(kind).map(f=>f.key),'reference','callTime','service']);
+  const allowed=new Set([...allFields(kind).map(f=>f.key),'reference','callTime','service','consent']);
   // A website visitor cannot select an internal project or an author.
   allowed.delete('projectId');
   const result={};
@@ -28,6 +28,7 @@ export function websiteSubmission(body) {
   requireThat(result.name&&result.name.length<=70,400,'Enter your name, up to 70 characters.');
   if(kind==='change'){
     requireThat(result.reference&&result.reference.length<=160&&result.detail,400,'Add the project reference and describe the change.');
+    requireThat(result.consent==='on',400,'Confirm permission to contact before continuing.');
     result.contact=email;
   }else{
     result.email=email;
@@ -73,7 +74,12 @@ async function publicProfile(tx,draft) {
   const details=[fields.idea,fields.reference&&'Reference — '+fields.reference,fields.service&&'Service — '+fields.service,
     fields.callTime&&'Preferred call time — '+fields.callTime].filter(Boolean).join('\n\n');
   if(draft.kind==='enquiry')fields.idea=details;
-  if(draft.kind==='change')fields.detail='Project reference — '+fields.reference+'\n\n'+fields.detail;
+  if(draft.kind==='change'){
+    fields.detail='Project reference — '+fields.reference+'\n\n'+fields.detail;
+    // Consent stays on the verified website request; internal change forms
+    // have their own schema and are not treated as a project assignment.
+    delete fields.consent;
+  }
   for(const key of ['reference','service','callTime'])delete fields[key];
   const entry=draftEntry(draft.kind,fields);
   entry.id=draft.id;
@@ -161,7 +167,7 @@ export async function websiteAction(tx,body,ctx) {
     const email=draft?.email||(typeof body.email==='string'?body.email.trim().toLowerCase():'');
     requireThat(text(email)&&mailbox.test(email),400,'Enter a complete email address.');
     // Hosted staging is deliberately limited to the owner mailbox.
-    requireThat(!ctx.staging||email===ownerEmail,403,'Staging accepts controlled enquiries for info@terranode.ca only.');
+    requireThat(!ctx.staging||email===ownerEmail,403,'Controlled enquiries are available for info@terranode.ca only.');
     await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
     await emailLimit(tx,email);
     const sender=await ctx.mail?.sender(tx);
@@ -209,7 +215,23 @@ export async function websiteAction(tx,body,ctx) {
   requireThat(!prior||prior.request===r.id&&prior.author==='visitor'&&prior.body===body.text.trim(),409,'Start a new message for different details.');
   await tx.query(`INSERT INTO website_messages(id,request,author,body) VALUES($1,$2,'visitor',$3) ON CONFLICT(id) DO NOTHING`,
     [body.message,r.id,body.text.trim()]);
-  await audit(tx,'website#'+hash(email),'website.message',r.id,0);
+  if(!prior){
+    await audit(tx,'website#'+hash(email),'website.message',r.id,0);
+    ctx.changed=true;
+    const sender=await ctx.mail?.sender(tx);
+    const budget=await one(tx,"SELECT count(*)::int AS n FROM audit WHERE action LIKE 'mail.%.request' AND at>now()-interval '1 hour'");
+    if(sender&&budget.n<30){
+      await audit(tx,'website#'+hash(email),'mail.website-message.request',r.id,0);
+      await tx.query("UPDATE website_messages SET delivery='requested' WHERE id=$1",[body.message]);
+      const deliver=ctx.mail.website(sender,ownerEmail,{received:ctx.origin+'/admin/enquiries?request='+r.id,followup:true});
+      ctx.deliver=async()=>{
+        const delivery=await deliver();
+        try{await ctx.db.transaction(log=>log.query('UPDATE website_messages SET delivery=$2 WHERE id=$1',[body.message,delivery]))}
+        catch{console.error('Website message notification status unavailable')}
+        return delivery;
+      };
+    }
+  }
   return visible(tx,email);
 }
 

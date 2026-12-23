@@ -38,15 +38,20 @@ async function bodyOf(req){
   }catch{throw new Problem(400,'Invalid request.')}
 }
 
-export function service({origin,db,auth,pages,adminOnly=false,portals=false,driveEnv={},intake=null}){
+export function service({origin,db,auth,pages,adminOnly=false,portals=false,driveEnv={},intake=null,
+  production=false,controlled=false,healthHosts=[]}){
   const secure=origin.startsWith('https://');
   const host=new URL(origin).host;
+  if(production&&(!adminOnly||origin!=='https://portal.terranode.ca'||auth&&!auth.google))
+    throw Error('Invalid production administration configuration.');
   if(adminOnly&&(!secure||auth!==null&&!auth?.owner))throw Error('Invalid owner sign-in configuration.');
   if(!adminOnly&&(!auth||auth.google))throw Error('Invalid sign-in configuration.');
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
-  const portalAuth=portals?portalPasskeys(db,origin):null;
-  const mail=portals?invitationMail(db,auth,origin,driveEnv):null;
-  const drive=portals?stagingDrive(db,auth,origin,driveEnv):null;
+  const portalAuth=portals?portalPasskeys(db,origin,production):null;
+  const mail=portals?invitationMail(db,auth,origin,driveEnv,production):null;
+  // Production filing is kept disabled until its own Drive roots and access
+  // have been reviewed. Never point production at the staging filing tree.
+  const drive=portals&&!production?stagingDrive(db,auth,origin,driveEnv):null;
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
   // A pending check holds no database connection. A short timeout also covers
@@ -97,6 +102,13 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
     };
     let mailCallback=false;
     try{
+      // Render changes the health probe Host once a custom domain is verified.
+      // Alternate hosts are accepted for this side-effect-free path only.
+      if(method==='GET'&&req.url==='/health'&&(headers.host===host||healthHosts.includes(headers.host))){
+        const ready=await db.transaction(tx=>one(tx,'SELECT revision FROM workspace WHERE id=1'));
+        requireThat(ready,503,'Workspace unavailable.');
+        return reply(200,{ready:true});
+      }
       requireThat(headers.host===host&&req.url.startsWith('/')&&!req.url.startsWith('//'),403);
       const url=new URL(req.url,origin);
       requireThat(url.origin===origin,403);
@@ -107,23 +119,18 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const portalPage=navigation&&path!=='/admin';
       const mailRoute=portals&&(get&&mailReads.has(path)||post&&mailWrites.has(path));
       mailCallback=portals&&get&&path==='/admin/drive/callback'&&url.searchParams.get('state')?.startsWith('gmail.');
-      const driveRoute=portals&&(get&&driveReads.has(path)||post&&driveWrites.has(path));
+      const driveRoute=!!drive&&(get&&driveReads.has(path)||post&&driveWrites.has(path));
       const security=adminOnly&&auth?.google&&(
         get&&['/admin/security','/admin/security/activity'].includes(path)||
         post&&path==='/admin/security/end-others');
       if(!get)requireThat((post||method==='PUT')&&headers.origin===origin&&
         headers['content-type']==='application/json'&&(!headers['sec-fetch-site']||headers['sec-fetch-site']==='same-origin'),403);
-      if(get&&path==='/health'){
-        const ready=await db.transaction(tx=>one(tx,'SELECT revision FROM workspace WHERE id=1'));
-        requireThat(ready,503,'Workspace unavailable.');
-        return reply(200,{ready:true});
-      }
       const websiteOwner=!!intake&&['/admin/enquiries','/admin/enquiries.js'].includes(path);
       if(intake){
         if(get&&path==='/connect')return reply(200,pages.website,'text/html');
         if(get&&path==='/connect.js')return reply(200,pages.scripts.website,'text/javascript');
         if(post&&path==='/api/enquiry'){
-          const ctx={mail:intake.mail||mail,digest,setCookie,staging:adminOnly,origin,db,portalAuth,local:!!auth?.local};
+          const ctx={mail:intake.mail||mail,digest,setCookie,staging:adminOnly&&(!production||controlled),origin,db,portalAuth,local:!!auth?.local};
           const input=await bodyOf(req);
           const data=await db.transaction(tx=>websiteAction(tx,input,ctx));
           if(data.invalid)return reply(403,{error:'Check your code and try again.'});
@@ -179,7 +186,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
         const portalRoute=portals&&(managing||viewing||portalPage||get&&(path==='/portal.js'||member)||
           post&&(path==='/admin/access'||path==='/api/decision'));
-        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute||driveRoute||websiteOwner,404,'Page unavailable.');
+        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute||driveRoute||mailCallback||websiteOwner,404,'Page unavailable.');
         if(!auth){
           if(get&&['/','/admin','/login'].includes(path))return reply(403,pages.locked,'text/html');
           throw new Problem(403,'Administration is locked.');
@@ -218,7 +225,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(proposals&&audience==='portal')setCookie('proposal','',0);
         return reply(200,{ok:true});
       }
-      const owner=managing||editorPaths.has(path)||path==='/admin/access'||security||mailRoute||driveRoute||websiteOwner;
+      const owner=managing||editorPaths.has(path)||path==='/admin/access'||security||mailRoute||driveRoute||mailCallback||websiteOwner;
       const audience=owner?'owner':'portal';
       const page=owner?'admin':'portal';
       const script=get&&path==='/'+page+'.js';
@@ -247,6 +254,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         }
         if(viewing)return viewed(tx,principal,body);
         if(owner){
+          if(mailCallback)return principal;
           if(websiteOwner){
             if(get)return;
             requireThat(post&&path==='/admin/enquiries',405);
@@ -355,9 +363,9 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       return reply(500,{error:'Unable to complete this request.'});
     }
   });
+  if(mail)server.once('listening',mail.start);
   if(drive){
     server.once('listening',drive.start);
-    server.once('listening',mail.start);
     server.once('close',drive.close);
   }
   server.requestTimeout=15000;

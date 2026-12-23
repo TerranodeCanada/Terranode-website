@@ -1,7 +1,8 @@
 import {e,icon,ib,btn} from '../ui.mjs';
 import {photoAlbum} from '../hub-data.mjs';
 
-const enabled=()=>document.body.hasAttribute('data-staging-portals')&&document.body.hasAttribute('data-google-owner');
+const enabled=()=>document.body.hasAttribute('data-staging-portals')&&document.body.hasAttribute('data-google-owner')&&
+  !document.body.hasAttribute('data-production');
 export const driveControl=()=>enabled()?`<a id="drive-control" href="/admin/drive" target="_blank" rel="noopener" title="Google Drive">
   ${icon('FolderKanban',17)}<span>Drive</span></a>`:'';
 export const projectFolder=(project,person)=>enabled()?`<a class="hub-folder" target="_blank" rel="noopener"

@@ -12,6 +12,7 @@ import {localAuth} from './test-data.mjs';
 import {request} from 'node:http';
 import {once} from 'node:events';
 import {hosting} from './hosting.mjs';
+import {mailMessage} from './invitation-mail.mjs';
 
 const db=new PGlite(),sent=[],owner={issuer:'test',subject:'owner',email:'info@terranode.ca',authTime:now()};
 const origin='http://127.0.0.1:4475';
@@ -109,16 +110,21 @@ test('visitor messages and owner replies appear in the same enquiry; email notif
   const {result,ctx}=await verify(draft());
   const id=result.requests[0].id,message=randomUUID();
   await action({step:'reply',id,message,text:'Is next month possible?'},ctx);
+  assert.equal(sent.length,3);
+  assert.equal(sent.at(-1).to,'info@terranode.ca');
+  assert.equal(sent.at(-1).followup,true);
+  assert.ok(sent.at(-1).received.endsWith('/admin/enquiries?request='+id));
   await action({step:'reply',id,message,text:'Is next month possible?'},ctx);
+  assert.equal(sent.length,3,'retrying a message must not send a second email');
   assert.equal((await action({step:'read'},ctx)).requests[0].messages.length,1);
   const ownerCtx=context(),reply={step:'reply',id,message:randomUUID(),text:'We can discuss the programme.'};
   await db.transaction(tx=>ownerWebsite(tx,owner,reply,ownerCtx));
-  assert.equal(sent.length,2);
+  assert.equal(sent.length,3);
   assert.equal((await action({step:'read'},ctx)).requests[0].messages.at(-1).author,'owner');
   await db.exec("UPDATE audit SET at=now()-interval '2 minutes'");
   const notify={...reply,message:randomUUID(),text:'An update',email:true};
   await db.transaction(tx=>ownerWebsite(tx,owner,notify,ownerCtx));
-  assert.equal(sent.length,2);
+  assert.equal(sent.length,3);
   await ownerCtx.deliver();
   assert.equal(sent.at(-1).link,origin+'/connect?inbox=1');
   const again=await db.transaction(tx=>ownerWebsite(tx,owner,notify,context()));
@@ -133,7 +139,8 @@ test('vendor introductions are linked to vendor profiles and stay under review',
   assert.equal(w.entries[0].status,'Review');
 });
 test('a public change reference never grants access or attaches to an arbitrary project',async()=>{
-  const input={step:'start',id:randomUUID(),kind:'change',fields:{name:'Fictional client',contact:'client@example.invalid',reference:'Unverified address',detail:'Adjust a door'}};
+  const input={step:'start',id:randomUUID(),kind:'change',fields:{name:'Fictional client',contact:'client@example.invalid',reference:'Unverified address',detail:'Adjust a door',consent:'on'}};
+  assert.throws(()=>websiteSubmission({...input,fields:{...input.fields,consent:''}}),{status:400});
   await verify(input);
   const w=await workspace();
   assert.equal(w.entries[0].status,'Draft');assert.equal(w.entries[0].projectId,undefined);
@@ -199,6 +206,80 @@ test('production provisioning is explicit and cannot open the staging database',
   assert.throws(()=>hosting({...env,DATABASE_URL:env.DATABASE_URL.replace('production','staging')}));
   assert.throws(()=>hosting({...env,OPERATIONS_MODE:'admin-staging'}));
   assert.throws(()=>hosting({...env,OPERATIONS_MODE:'admin-production'}));
+});
+test('production activation pins its host and database and starts in controlled mode',()=>{
+  const env={RENDER:'true',RENDER_SERVICE_TYPE:'web',OPERATIONS_MODE:'admin-production',
+    RENDER_EXTERNAL_URL:'https://terranode-admin-production-vw6k.onrender.com',APP_ORIGIN:'https://portal.terranode.ca',
+    DATABASE_URL:'postgresql://fixture:fake@dpg-fixture-a/terranode_ops_production'};
+  const active=hosting(env);
+  assert.equal(active.origin,'https://portal.terranode.ca');
+  assert.equal(active.production,true);assert.equal(active.controlled,true);
+  assert.equal(hosting({...env,PRODUCTION_INTAKE:'open'}).controlled,false);
+  for(const change of [{APP_ORIGIN:'https://terranode.ca'},{APP_ORIGIN:'https://other.example'},
+    {RENDER_EXTERNAL_URL:'https://staging.onrender.com'},{PRODUCTION_INTAKE:'typo'},
+    {DATABASE_URL:env.DATABASE_URL.replace('production','staging')}])
+    assert.throws(()=>hosting({...env,...change}));
+});
+test('production health probes accept only the designated hosts and expose no other routes',async()=>{
+  const prod='https://portal.terranode.ca',alias='terranode-admin-production-vw6k.onrender.com';
+  const content=await pages(false,true,false,false,'Production');
+  const target=service({origin:prod,db,auth:null,pages:content,adminOnly:true,production:true,healthHosts:[alias]});
+  target.listen(0,'127.0.0.1');await once(target,'listening');
+  const visit=(path,host)=>new Promise((resolve,reject)=>{
+    const req=request({hostname:'127.0.0.1',port:target.address().port,path,headers:{host}},res=>{
+      res.resume();res.on('end',()=>resolve(res.statusCode));
+    });req.on('error',reject);req.end();
+  });
+  try{
+    assert.equal(await visit('/health','portal.terranode.ca'),200);
+    assert.equal(await visit('/health',alias),200);
+    assert.equal(await visit('/health','unrelated.example'),403);
+    assert.equal(await visit('/admin',alias),403);
+    assert.equal(await visit('/admin','portal.terranode.ca'),403);
+    assert.equal(await visit('/connect','portal.terranode.ca'),404);
+  }finally{await new Promise(resolve=>target.close(resolve))}
+});
+test('production enquiry pages distinguish controlled setup from the client-facing release',async()=>{
+  const controlled=await pages(false,true,true,true,'Production',true);
+  const open=await pages(false,true,true,true,'Production',false);
+  assert.match(controlled.website,/Controlled enquiries/);
+  assert.doesNotMatch(open.website,/Private staging|Controlled enquiries/);
+  assert.match(open.admin,/data-production/);
+  assert.match(open.portalLogin,/Project portal · By invitation/);
+});
+test('controlled production blocks outside enquiries and keeps staging Drive routes closed',async()=>{
+  const prod='https://portal.terranode.ca',host=new URL(prod).host;
+  const content=await pages(false,true,true,true,'Production',true);
+  const auth={google:true,owner:{},accepts:async()=>true};
+  const target=service({origin:prod,db,auth,pages:content,adminOnly:true,portals:true,production:true,controlled:true,intake:{mail}});
+  const cookie='__Host-tn-owner=fictional-owner';
+  await db.query('INSERT INTO sessions(digest,audience,principal,expires,last_seen) VALUES($1,$2,$3,$4,$5)',
+    [hash('fictional-owner'),'owner',JSON.stringify({...owner,audience:'owner'}),now()+3600,now()]);
+  target.listen(0,'127.0.0.1');await once(target,'listening');
+  const visit=(path,body,session='')=>new Promise((resolve,reject)=>{
+    const req=request({hostname:'127.0.0.1',port:target.address().port,path,method:body?'POST':'GET',
+      headers:{host,origin:prod,cookie:session,'content-type':'application/json'}},res=>{
+      res.resume();res.on('end',()=>resolve({status:res.statusCode,location:res.headers.location}));
+    });req.on('error',reject);req.end(body?JSON.stringify(body):undefined);
+  });
+  try{
+    assert.equal((await visit('/admin/drive',undefined,cookie)).status,404);
+    assert.equal((await visit('/admin/mail/status',undefined,cookie)).status,200);
+    assert.equal((await visit('/admin/drive/callback?state=gmail.fixture',undefined,cookie)).location,'/admin/mail?authorization=failed');
+    assert.equal((await visit('/api/enquiry',draft())).status,403);
+    assert.equal((await visit('/api/enquiry',draft('info@terranode.ca'))).status,200);
+  }finally{await new Promise(resolve=>target.close(resolve))}
+});
+test('production enquiry notices use production branding without exposing private message text',()=>{
+  const received='https://portal.terranode.ca/admin/enquiries?request=12345678-1234-1234-1234-123456789012';
+  const raw=Buffer.from(mailMessage({to:'info@terranode.ca',website:true,received,followup:true,production:true}),'base64url').toString();
+  const body=Buffer.from(raw.split('\r\n\r\n')[1].replace(/\s/g,''),'base64').toString();
+  assert.match(raw,/Subject: Terranode \| New message on a website enquiry/);
+  assert.doesNotMatch(raw,/staging/i);assert.doesNotMatch(body,/staging/i);
+  assert.ok(body.includes(received));
+  assert.doesNotMatch(body,/client name|project detail/i);
+  const staged=Buffer.from(mailMessage({to:'info@terranode.ca',website:true,code:'123456'}),'base64url').toString();
+  assert.match(staged,/staging/i);
 });
 test('an existing additional contact reuses the company profile without receiving another person’s enquiries',async()=>{
   await verify(draft());

@@ -45,7 +45,7 @@ function shell(kind,projects,contacts,state,entries,review,security) {
   return `<div class="hub" style="${covers.map((url,i)=>`--hub-cover-${i}:url('${url}')`).join(';')}">
     <header class="hub-bar"><div>
       <img src="${e(logo)}" alt="Terranode"><h1 tabindex="-1">Operating Hub</h1>
-      ${document.body.hasAttribute('data-backend')?'<span class="hub-sample">Staging</span>':document.body.dataset.start==='operating-hub'?'<span class="hub-sample">Sample data</span>':''}
+      ${document.body.hasAttribute('data-backend')?(document.body.hasAttribute('data-production')?'':'<span class="hub-sample">Staging</span>'):document.body.dataset.start==='operating-hub'?'<span class="hub-sample">Sample data</span>':''}
       ${btn('saved','','','link','','id="saved"')}
       ${driveControl()}
       ${btn('about','TN','','hub-user','',document.body.hasAttribute('data-backend')?'aria-label="Account and sign out" title="Account and sign out"':'aria-label="About this preview" title="Administrator · Local preview"')}
@@ -93,7 +93,7 @@ function firstProject(people) {
   </div>
   <form aria-label="Create project">
     <h3>Project details</h3>
-    ${document.body.hasAttribute('data-backend')?'<p class="first-note">Staging · Use fictional details for this project.</p>':''}
+    ${document.body.hasAttribute('data-backend')&&!document.body.hasAttribute('data-production')?'<p class="first-note">Staging · Use fictional details for this project.</p>':''}
     <div class="fields">${projectFields({...blankProject(),code:nextCode([])},people)}</div>
     <p role="alert"></p>
     <button class="btn primary" type="submit">Create project${icon('ArrowRight')}</button>

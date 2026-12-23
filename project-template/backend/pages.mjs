@@ -2,8 +2,9 @@ import {bundle,read} from '../bundle.mjs';
 
 // No admin or project code is sent to the sign-in page. Each script is served
 // through its own audience check and never copied into the public site.
-export async function pages(local,adminOnly=false,googleOwner=false,portals=false,phase='Staging'){
+export async function pages(local,adminOnly=false,googleOwner=false,portals=false,phase='Staging',controlled=false){
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
+  const production=phase==='Production',environment=production?'production':'staging';
   const files=['project.css',adminOnly?'backend/owner-login.mjs':'backend/login.mjs','app.mjs'];
   if(!adminOnly||portals)files.push('backend/portal.mjs');
   if(portals)files.push('backend/portal-login.mjs','backend/mail-connect.mjs','backend/drive-connect.mjs');
@@ -16,7 +17,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   function html(page){
     const security=googleOwner&&page==='admin'?read('backend/security.css'):'';
     return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}</style></head>
-      <body data-backend data-start="operating-hub" ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
+      <body data-backend data-start="operating-hub" ${production?'data-production':''} ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
       <!-- ${licenses} -->${read('icons.svg')}
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
       <div id="toast" role="status"></div><script src="/${page}.js"></script></body></html>`;
@@ -26,10 +27,10 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const [website,websiteAdmin]=await Promise.all(['website-entry','website-admin'].map(name=>bundle('backend/'+name+'.mjs',{minify:true})));
   function websitePage(owner=false){
     return `${head}<title>${owner?'Website inbox':'Your enquiry'} · Terranode</title><style>${style}${read('backend/website.css')}</style></head>
-      <body data-audience="${owner?'websiteAdmin':'website'}"><main class="web-shell"><header class="web-top">
+      <body ${production?'data-production':''} data-audience="${owner?'websiteAdmin':'website'}"><main class="web-shell"><header class="web-top">
       <a href="${owner?'/admin#forms':'https://terranode.ca/'}"><img src="data:image/svg+xml;base64,${logo}" alt="Terranode"></a>
       <nav aria-label="Enquiries">${owner?'<a href="/admin#forms">Back to Operating Hub</a>':'<a href="/connect" id="website-new">New enquiry</a><a href="/connect?inbox=1" id="website-inbox">My enquiries</a><a href="/portal/login">Project portal</a>'}</nav></header>
-      <div class="web-stage">${local?'Local preview · Fictional enquiries only':'Private staging · Controlled enquiries for info@terranode.ca only'}</div>
+      ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional enquiries only':production?'Private setup · Controlled enquiries for info@terranode.ca only':'Private staging · Controlled enquiries for info@terranode.ca only'}</div>`}
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
   const websitePages={website:websitePage(),websiteAdmin:websitePage(true)};
@@ -37,7 +38,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
 
   function entry(step,content){
     return `${head}<title>Private administration · Terranode</title><style>${read('backend/owner-login.css')}</style></head>
-      <body data-step="${step}"><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
+      <body ${production?'data-production':''} data-step="${step}"><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
         <section><span>${phase} · Owner only</span><h1>Private administration</h1>
         ${content}<p role="alert"></p></section></main>${step==='locked'?'':'<script src="/login.js"></script>'}</body></html>`;
   }
@@ -49,7 +50,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <button hidden></button>
       <button id="current" class="secondary" hidden>Use my current passkey instead</button>
       <details id="recovery" hidden><summary>Lost your passkey?</summary>
-        <p>First try a synced copy or another device. If you need a new passkey, request approval for this browser. You’ll need access to the staging service in Render.</p>
+        <p>First try a synced copy or another device. If you need a new passkey, request approval for this browser. You’ll need access to the ${environment} service in Render.</p>
         <button id="recover" class="secondary">Request recovery</button>
       </details>
       <div id="approval" hidden>
@@ -57,11 +58,11 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <p id="expiry"></p>
         <output hidden aria-label="Recovery request fingerprint"></output>
         <button id="copy" class="secondary">Copy fingerprint</button>
-        <p>On the staging web service in Render, set <code>OWNER_RECOVERY</code> to the fingerprint above and deploy. Only approve a request you made on this device.</p>
+        <p>On the ${environment} web service in Render, set <code>OWNER_RECOVERY</code> to the fingerprint above and deploy. Only approve a request you made on this device.</p>
         <p>After deployment, sign in again here. Remove the setting after recovery.</p>
       </div>
       <a href="/login">Start over</a>`),
-    '/login/setup':entry('setup',`<p id="guide">Prepare this browser for first-time passkey setup. Approval by the staging administrator is required.</p>
+    '/login/setup':entry('setup',`<p id="guide">Prepare this browser for first-time passkey setup. Approval by the ${environment} administrator is required.</p>
       <button>Prepare this browser</button><output hidden></output><a href="/login">Continue to sign in</a>`)
   };
   const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
@@ -113,11 +114,11 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       #test{margin-top:10px}button+small{margin-top:8px}
       [hidden]{display:none}
     </style></head><body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
-      <section><span>Private administration · Staging</span><h1>Project email</h1>
+      <section><span>Private administration · ${phase}</span><h1>Project email</h1>
       <p>Send client and vendor invitations and let clients request a quote verification code, even when you’re signed out.</p>
       <div id="summary" role="status"><b id="status">Checking Gmail…</b>
         <strong id="sender">info@terranode.ca</strong><small id="detail"></small></div>
-      <small>Send-only access. Staging can’t read your inbox. The renewal credential is encrypted.</small>
+      <small>Send-only access. The Hub can’t read your inbox. The renewal credential is encrypted.</small>
       <button id="connect" hidden>Connect Gmail</button>
       <a id="signin" href="/login?next=%2Fadmin%2Fmail" hidden>Confirm sign-in</a>
       <button id="check" hidden>Check connection</button>
@@ -126,13 +127,13 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <button id="test" class="secondary">Send test to myself</button>
         <small>Only info@terranode.ca receives this test. It contains no invitation or project information.</small>
         <button id="disconnect" class="secondary">Disconnect Gmail</button>
-        <small>Stops email in staging. Client passkeys and Drive filing stay active.</small>
+        <small>Stops email in ${environment}. Client passkeys stay active.</small>
       </details>
       <p role="alert"></p><a id="back" href="/admin#private-administration">Back to portal access</a>
       </section></main><script src="/admin/mail.js"></script></body></html>`,
     portalLogin:`${head}<title>Project portal · Terranode</title><style>${read('backend/owner-login.css')}${read('backend/portal-login.css')}</style></head>
       <body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
-      <section><span>Staging · By invitation</span><div id="entry"></div><p role="alert"></p></section>
+      <section><span>${production?'Project portal':'Staging'} · By invitation</span><div id="entry"></div><p role="alert"></p></section>
       </main><script src="/portal-login.js"></script></body></html>`};
   return {login:ownerLogin,google,locked,admin:html('admin'),scripts:{login,admin}};
 }

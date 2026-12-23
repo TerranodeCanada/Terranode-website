@@ -40,7 +40,6 @@ function requestForm(){
   if(method){const update=()=>{phone.required=method.value==='Phone';phone.closest('label').firstChild.textContent=phone.required?'Phone number':'Phone number · Optional'};method.onchange=update;update()}
   bind(form,async values=>{
     const website=values.website;delete values.website;
-    if(kind==='change')delete values.consent;
     draft={id,kind,fields:values};
     if(kind==='enquiry'&&params.get('service'))draft.fields.service=params.get('service').slice(0,100);
     if(data?.email===(values.email||values.contact)?.trim().toLowerCase()){

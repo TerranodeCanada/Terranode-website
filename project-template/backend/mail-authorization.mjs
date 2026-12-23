@@ -83,7 +83,7 @@ export function mailAuthorization(db,auth,origin,env){
     }catch{/* Status reports the failure. A later request can retry renewal. */}
   }
   async function begin(id){
-    requireThat(grant,503,'The staging Google client is unavailable.');
+    requireThat(grant,503,'The Google client is unavailable.');
     return grant.start(id);
   }
   async function finish(id,url){

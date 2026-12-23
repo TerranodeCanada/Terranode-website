@@ -14,7 +14,7 @@ The public site and operations app are in the same GitHub repository. Public pag
 1. Submit a short form, then verify the email with a single-use code. A returning visitor with a current verified session can send another request immediately. Names and email are prefilled from their previous submitted details.
 2. Create or reuse the client or vendor profile by verified email. Preserve existing profile details. No project, quote, invoice, Drive or portal access is granted by submitting a form.
 3. File client enquiries and vendor introductions in Forms for review. Changes remain drafts until administration confirms the project. The original submission and conversation remain linked to the profile.
-4. Notify info@terranode.ca after the request commits. The authoritative record is in PostgreSQL even if notification fails. Administration uses Forms → Website inbox to review, reply in the profile, optionally send an email notification, or open a normal email reply.
+4. Notify info@terranode.ca after a request or new visitor message commits. The authoritative record is in PostgreSQL even if notification fails. Administration uses Forms → Website inbox to review, reply in the profile, optionally send an email notification, or open a normal email reply.
 5. A verified enquiry profile displays only that email's submitted information and explicitly published replies. Invited project members can open My enquiries from their existing portal session. Suspension or revocation closes enquiry access as well.
 
 Email replies to info@terranode.ca remain in Gmail. This integration does not read or automatically import Gmail conversations. Copy an appropriate reply into the website conversation when it should also appear there. Send-only Gmail permission is sufficient.
@@ -23,13 +23,15 @@ Email replies to info@terranode.ca remain in Gmail. This integration does not re
 
 render.production.yaml provisions a new paid web service and a separate PostgreSQL 18 database in Ohio. Database access is private, storage is 1 GB, automatic storage increases and automatic deployments are off. It does not adopt existing services, alter public DNS, copy staging data or modify current sites.
 
-The production-setup mode intentionally serves only a locked page and health check. It ignores authentication credentials until a reviewed activation release is prepared. It refuses the staging database. Creating these resources requires approval of Render's planned sync and adds recurring hosting cost.
+The provisioned production service starts in production-setup mode and intentionally serves only a locked page and health check. It ignores authentication credentials and refuses the staging database. Render's health probe can use either the assigned onrender.com host or portal.terranode.ca; alternate hosts cannot access application routes.
+
+The prepared admin-production mode requires the specific production Render service, the production database and `APP_ORIGIN=https://portal.terranode.ca`. It defaults to `PRODUCTION_INTAKE=owner`, accepting enquiries only from info@terranode.ca while setup is checked. `PRODUCTION_INTAKE=open` is the separate switch for real clients and vendors. `PRODUCTION_PORTALS=off` can close portal and enquiry routes without changing staging. Missing owner authentication leaves administration locked. Production Drive filing is disabled until production-specific roots and permissions are configured; it cannot use the staging folders.
 
 Before directing public forms there:
 
-- Configure the production domain, proposed portal.terranode.ca, with HTTPS. Keep the public marketing site in its current static service.
+- Deploy and verify the health-host update while production is locked. Add portal.terranode.ca to this service and configure its DNS without changing the public marketing site. Verify the certificate and health check before activating production mode.
 - Establish production owner Google Workspace sign-in and MFA, dedicated sender authorization and application secrets. Do not copy sessions, passkeys, renewal grants or test profiles from staging.
-- Complete the production activation configuration, canonical-host validation and production branding in the portal and email templates. Set production Drive roots independently of staging. Reconcile existing profiles from the approved source records before adding project assignments.
+- Configure owner Google sign-in and the separate Gmail sender with production credentials and a new encryption key. Enroll the owner passkey on the final domain. Deploy in controlled mode. Never copy staging sessions, passkeys, refresh grants or test profiles. Reconcile existing profiles from the approved source records before adding project assignments. Production Drive filing stays off until its independent roots are ready.
 - Run a controlled enquiry through verified profile creation, owner notification, both reply paths and project conversion. Verify backup/restore against the production configuration on a separate copy.
 - Switch start.html, trade-partner.html, change-request.html and team.html together. Retain legacy addresses as redirects, preserve project/service context, and provide a single native enquiry/profile destination. Never put verification codes, emails or private profile IDs in public URLs or analytics.
 - After cutover, check Google Forms for late responses and reconcile them once, by source submission ID. Do not leave two active intake systems or delete old records without reconciliation.

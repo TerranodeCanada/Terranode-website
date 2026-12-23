@@ -58,7 +58,7 @@ async function prepare(){
   const output=document.querySelector('output');
   output.hidden=false;
   output.textContent=fingerprint;
-  guide.textContent='Browser fingerprint for staging approval. Setup expires in one hour. Continue here after approval.';
+  guide.textContent='Browser fingerprint for '+(document.body.hasAttribute('data-production')?'production':'staging')+' approval. Setup expires in one hour. Continue here after approval.';
 }
 function showRequest({fingerprint,expires}){
   recovery.hidden=true;
@@ -95,7 +95,7 @@ function showKey({step,options,canRecover,replacing,pending}){
       guide.textContent='Verify your existing passkey to cancel recovery and open the Operating Hub.';
     }catch(err){failed(err)}
   };
-  guide.textContent=create?'Create a passkey for this staging site. Use your device screen lock or a security key.':
+  guide.textContent=create?'Create a passkey for this site. Use your device screen lock or a security key.':
     'Use your passkey to verify your identity and open the Operating Hub.';
   button.textContent=create?'Create a passkey':'Verify and open';
   if(replacing){

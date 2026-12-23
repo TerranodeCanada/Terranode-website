@@ -165,6 +165,6 @@ export function reviewQuote(p,q,alternative) {
       <span>Also publish ${e(alternative.option)} · ${money(alternative.total,true)}</span></label>
       <small>Clients can compare both options and accept one. This replaces any open ${e(alternative.option)} version.</small>
       <details><summary>Review ${e(alternative.option)} scope</summary>${proposalView(alternative)}</details></div>`:''}
-    <p>${document.body.hasAttribute('data-backend')?'Clients with quote access will see this revision in staging.':'This copy will appear in the sample client view.'} No email will be sent.</p>
+    <p>${document.body.hasAttribute('data-backend')?'Clients with quote access will see this revision'+(document.body.hasAttribute('data-production')?'.':' in staging.'):'This copy will appear in the sample client view.'} No email will be sent.</p>
   </div>`;
 }

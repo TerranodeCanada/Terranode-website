@@ -12,11 +12,12 @@ const link=(key,label,ico='',id='')=>btn(key,label,ico,'link',id);
 const primary=(key,label,ico='',id='')=>btn(key,label,ico,'btn primary',id);
 const badge=state=>`<span class="hub-badge ${{active:'running',pending:'planning',suspended:'hold',expired:'hold'}[state]||''}">${states[state]}</span>`;
 const backend=typeof document!=='undefined'&&document.body.hasAttribute('data-backend');
+const production=backend&&document.body.hasAttribute('data-production');
 const adminOnly=backend&&document.body.hasAttribute('data-admin-only');
 const passkeys=backend&&document.body.hasAttribute('data-staging-portals');
 const accessDay=()=>passkeys?new Date().toLocaleDateString('sv-SE',{timeZone:'America/Toronto'}):iso();
 const disclaimer=adminOnly?'Owner-only staging. Client and vendor sign-in and invitations are disabled.':
-  passkeys?'This change applies in staging only. No email will be sent.':
+  passkeys?(production?'This change updates access. No email will be sent.':'This change applies in staging only. No email will be sent.'):
   backend?'Staging only. Share the link manually. No email is sent.':'Local preview only. No emails are sent or live accounts changed.';
 const fresh=()=>({query:'',kind:'',state:'',project:null,id:'',expanded:false,top:0});
 const narrow=()=>matchMedia('(max-width:900px)').matches;
@@ -153,7 +154,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
       <div><span>${icon('ShieldCheck',20)} Portal access</span><h2 tabindex="-1">Share a project</h2>
       <p>Give each person a private view of their work.</p>
       <div>${primary('accessNew','Add client','Plus','client')}${btn('accessNew','Add vendor','Plus','btn','vendor')}</div>
-      <small>Staging only · Use fictional project details.</small></div>
+      ${production?'':'<small>Staging only · Use fictional project details.</small>'}</div>
       <ol><li><b>Choose a contact</b>Add a client or vendor and their email address.</li>
       <li><b>Select a project</b>Choose a client’s project or assign a vendor’s scope and tasks.</li>
       <li><b>Send an invitation</b>Choose permissions, email a one-time link and share the setup code separately.${mailLink()}</li></ol></section>`;
@@ -318,12 +319,12 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
       `<div class="access-info"><p><b>Invite once per person.</b> Select Invite beside a project and choose what to share. Additional projects can use the same sign-in.</p>
       <p>Connect Gmail to send from ${ownerEmail}. Select <b>Send invitation</b> to email the link or clear <b>Email invitation</b> to share it manually. Verify the recipient before giving them the code separately.</p>
       <p><b>New link</b> replaces both invitation details. <b>Suspend</b> blocks every project until you restore access. If a passkey is lost, verify the person, revoke all access and invite them again.</p>
-      <p>Use fictional project details. Staging sends real email when you select Send invitation or Replace &amp; send.</p>${mailLink()}</div>`,btn('close','Done')));
+      <p>${production?'An invitation is emailed when you select Send invitation or Replace &amp; send.':'Use fictional project details. Staging sends real email when you select Send invitation or Replace &amp; send.'}</p>${mailLink()}</div>`,btn('close','Done')));
     if(action==='accessInfo')return show(panel('Private administration',
       `<div class="access-info"><b>${ownerEmail} · Company owner</b>
         <p>dp@terranode.ca and ms@terranode.ca forward to the owner mailbox. They do not have separate administrator accounts or individual activity records.</p>
         ${adminOnly?'':'<p>Invite each person to a specific project. Suspend blocks every project temporarily. Revoke all clears this person’s grants.</p>'}
-        <p>${disclaimer} Use fictional data only.</p></div>`,btn('close','Done')));
+        <p>${disclaimer}${production?'':' Use fictional data only.'}</p></div>`,btn('close','Done')));
     if(action==='accessKind'){
       filter.kind=id;filter.top=0;filter.expanded=false;
       return display();

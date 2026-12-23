@@ -13,7 +13,7 @@ function display(data){
   byId('summary').classList.toggle('ready',!!ready);
   status.textContent=!configured?'Setup required':problem?'Gmail needs attention':ready?'Gmail connected':
     saved?'Checking authorization':'Gmail disconnected';
-  detail.textContent=!configured?'Check the staging Google client settings.':problem||
+  detail.textContent=!configured?'Check the Google client settings.':problem||
     (ready?'Automatic renewal verified · '+new Date(renewed).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}):
       !fresh?'Confirm your sign-in to manage Gmail.':saved?'Check the saved connection.':'Approve Gmail once to enable automatic sending.');
   connect.hidden=!configured||!!ready||!fresh||saved&&connected;
@@ -52,7 +52,7 @@ async function run(action='status'){
     const auth=err.status===401||err.status===428;
     status.textContent=auth?'Confirm sign-in':'Connection unavailable';
     detail.textContent=auth?'Sign in to continue managing Gmail.':'Check your connection and try again.';
-    error.textContent=err.status?err.message:'Unable to reach staging.';
+    error.textContent=err.status?err.message:'Unable to reach the workspace.';
     if(auth){
       connect.hidden=manage.hidden=check.hidden=byId('check-note').hidden=true;
       signin.hidden=false;

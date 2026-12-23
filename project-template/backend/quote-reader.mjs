@@ -13,7 +13,7 @@ const send=(step,code)=>post('/api/proposal',{step,secret,selected,code});
 const passkey=()=>btn('passkey','Use my passkey','','btn primary');
 const landing=(title,text,actions='')=>{
   app.innerHTML=`<main class="entry"><img src="${e(logo)}" alt="Terranode">
-    <section class="card"><span class="role-label">Private proposal · Staging</span>
+    <section class="card"><span class="role-label">Private proposal${document.body.hasAttribute('data-production')?'':' · Staging'}</span>
       <h1>${e(title)}</h1><p>${e(text)}</p>${actions}<small role="alert"></small></section></main>`;
 };
 function clear(){

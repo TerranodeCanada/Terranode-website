@@ -31,7 +31,7 @@ function manage(p,v) {
       <small>${money(bill.total,true)} · ${balance(bill)?money(balance(bill),true)+' outstanding':'Paid'}</small></span>
       ${balance(bill)?btn('payVendor','Record payment','','btn',i):icon('CircleCheck')}</div>`).join('')||
       '<p>No invoices recorded for this vendor.</p>'}
-    <small>${staging?'Changes are saved in staging.':'Local preview only.'} No invitations or payments are sent.</small></div>`,done);
+    <small>${staging?(document.body.hasAttribute('data-production')?'Changes are saved in your workspace.':'Changes are saved in staging.'):'Local preview only.'} No invitations or payments are sent.</small></div>`,done);
 }
 
 function assignmentForm(directory,p,v,fixed) {

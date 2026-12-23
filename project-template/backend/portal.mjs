@@ -165,7 +165,7 @@ async function perform({action,id}){
     const accept=action==='accept';
     return show(accept?'Accept this quote?':'Decline this quote?',
       `<p>${e(q.ref)} · ${e(q.option)} scope</p><h3>${money(q.total,true)} CAD including HST</h3>
-      <p>${accept?'This closes other open options for this project.':'This closes this revision only.'} Your decision will be recorded. This is a staging test.</p>`,
+      <p>${accept?'This closes other open options for this project.':'This closes this revision only.'} Your decision will be recorded.${document.body.hasAttribute('data-production')?'':' This is a staging test.'}</p>`,
       button('returnQuote','Back to quote')+button(accept?'Accepted':'Declined','Confirm '+(accept?'acceptance':'decline'),'btn primary'));
   }
   if(['Accepted','Declined'].includes(action)){

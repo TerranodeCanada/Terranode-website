@@ -19,7 +19,7 @@ async function invited(tx,invite,email){
   return account;
 }
 
-export function portalPasskeys(db,origin){
+export function portalPasskeys(db,origin,production=false){
   const issuer=origin+'/portal';
   const rpID=new URL(origin).hostname;
   const base={rpID,timeout:90000};
@@ -45,7 +45,7 @@ export function portalPasskeys(db,origin){
         /^[a-f0-9]{16}$/i.test(code.replace(/[\s-]/g,''))&&typeof email==='string'&&email.length<=160);
       const proof=invitationDigest(invite,code);
       const a=await db.transaction(tx=>invited(tx,proof,email.trim().toLowerCase()));
-      const options=await generateRegistrationOptions({...base,rpName:'Terranode Portals · Staging',
+      const options=await generateRegistrationOptions({...base,rpName:production?'Terranode Portals':'Terranode Portals · Staging',
         userName:a.email+' · '+a.kind,userDisplayName:'Terranode '+a.kind,attestationType:'none',
         authenticatorSelection:{residentKey:'required',userVerification:'required'}});
       return challenge({step:'register',invite:proof,account:a.id,email:a.email,subject:options.user.id,remember},

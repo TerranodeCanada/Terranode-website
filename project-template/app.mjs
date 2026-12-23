@@ -101,6 +101,7 @@ function reauthenticate(){
 }
 async function accountPanel(recoveryHelp=false){
   const google=document.body.hasAttribute('data-google-owner');
+  const production=document.body.hasAttribute('data-production');
   const security=google?`<section class="owner-security">
     <strong>Google Workspace + passkey</strong>
     <p role="status">Checking recovery status…</p>
@@ -109,11 +110,11 @@ async function accountPanel(recoveryHelp=false){
       <li>Approve this browser in Render within one hour. Only approve a fingerprint you see on your own device.</li>
       <li>Sign in again in that browser. Create and verify your new passkey to sign out other sessions.</li></ol>
     </details>${$('.security-grid')?'':btn('openSecurity','Security & activity','ShieldCheck','link')}</section>`:'';
-  const owner=google?`<p><b>${e(ownerEmail)}</b> · Staging owner</p>${security}
+  const owner=google?`<p><b>${e(ownerEmail)}</b> · ${production?'Owner':'Staging owner'}</p>${security}
     <p>The dp and ms aliases forward to the owner mailbox. They have no separate sign-in. ${document.body.hasAttribute('data-staging-portals')?'Clients and vendors use separate, invitation-only portals.':'Client and vendor access is disabled.'}</p>`:
     '<p>Owner workspace · Staging</p>';
   show(panel('Terranode · Administration',owner+
-    `<p>Use fictional project details. Changes are stored in staging. ${document.body.hasAttribute('data-staging-portals')?'Invitations, quote links, viewing codes and self-tests send real mail. <a href="/admin/mail" target="_blank" rel="noopener">Manage project email</a> · <a href="/admin/drive" target="_blank" rel="noopener">Manage Google Drive</a>':'No emails are sent.'}</p>`,
+    `<p>${production?'Changes are stored in your private workspace.':'Use fictional project details. Changes are stored in staging.'} ${document.body.hasAttribute('data-staging-portals')?'Invitations, quote links, viewing codes and self-tests send real mail. <a href="/admin/mail" target="_blank" rel="noopener">Manage project email</a>':''}${document.body.hasAttribute('data-staging-portals')&&!production?' · <a href="/admin/drive" target="_blank" rel="noopener">Manage Google Drive</a>':''}${document.body.hasAttribute('data-staging-portals')?'':'No emails are sent.'}</p>`,
     btn('close','Back')+btn('signOut','Sign out','ArrowLeft','btn primary')));
   if(!google)return;
   const status=dialog.querySelector('.owner-security [role=status]');
@@ -969,7 +970,7 @@ async function perform(b) {
       dirty=true;
       save();
       go('Invoices',id);
-      return notify(backend?'Invoice added to the staging workspace.':'Invoice saved to sample client view');
+      return notify(backend?(document.body.hasAttribute('data-production')?'Invoice added to the workspace.':'Invoice added to the staging workspace.'):'Invoice saved to sample client view');
     case 'invoice':return go('Invoices');
     case 'selectBill':{
       const list=b.closest('.bill-records');

@@ -98,7 +98,7 @@ export function googleOwner(db,origin,env){
     const base={rpID,timeout:90000};
     const opts=credential?await generateAuthenticationOptions({...base,
       allowCredentials:[{id:credential.credential_id}],userVerification:'required'}):
-      await generateRegistrationOptions({...base,rpName:'Terranode Admin Staging',
+      await generateRegistrationOptions({...base,rpName:env.OPERATIONS_MODE==='admin-production'?'Terranode Admin':'Terranode Admin Staging',
         userName:ownerEmail,userDisplayName:'Terranode owner',attestationType:'none',
         excludeCredentials:replacement?[{id:replacement.keyId}]:[],
         authenticatorSelection:{residentKey:'required',userVerification:'required'}});

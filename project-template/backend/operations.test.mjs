@@ -2558,12 +2558,22 @@ test('native enquiries use the saved Gmail sender for codes, owner receipts and 
   assert.ok(accepted[1].plain.includes('/admin/enquiries?request='+id));
   assert.doesNotMatch(accepted[1].plain,/private detail|Your code is/);
   assert.match(received.headers['set-cookie'].join(';'),/__Host-tn-website=.*HttpOnly.*Secure/);
+  const visitor=received.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-website=')).split(';')[0];
+  const followup={step:'reply',id,message:'12345678-1234-1234-1234-123456789014',text:'A private follow-up'};
+  const noted=await visit('/api/enquiry',followup,visitor);
+  assert.equal(noted.status,200);assert.equal(noted.body.delivery,'sent');
+  assert.equal(accepted.length,3);
+  assert.match(accepted[2].raw,/New message on a website enquiry/);
+  assert.ok(accepted[2].plain.includes('/admin/enquiries?request='+id));
+  assert.doesNotMatch(accepted[2].plain,/private follow-up|private detail/);
+  assert.equal((await visit('/api/enquiry',followup,visitor)).status,200);
+  assert.equal(accepted.length,3);
   await db.exec("UPDATE audit SET at=now()-interval '2 minutes'");
   const response=await signed('/admin/enquiries',{step:'reply',id,message:'12345678-1234-1234-1234-123456789013',
     text:'A private published reply',email:true});
   assert.equal(response.status,200);assert.equal(response.body.delivery,'sent');
-  assert.equal(accepted.length,3);
-  assert.ok(accepted[2].plain.includes('/connect?inbox=1'));
-  assert.doesNotMatch(accepted[2].plain,/private published reply|private detail/);
+  assert.equal(accepted.length,4);
+  assert.ok(accepted[3].plain.includes('/connect?inbox=1'));
+  assert.doesNotMatch(accepted[3].plain,/private published reply|private detail/);
 });
 
