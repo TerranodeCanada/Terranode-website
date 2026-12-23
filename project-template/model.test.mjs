@@ -5,7 +5,8 @@ import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,read
 import {sample,invoiceSample,vendorSample} from './sample.mjs';
 import {vendorDirectory,vendorProjects,vendorInvoice} from './vendor-data.mjs';
 import {clientProject,clientProgress} from './client-data.mjs';
-import {hubSample} from './hub-sample.mjs';
+import {hubSample,sampleEntries} from './hub-sample.mjs';
+import {draftEntry,linkDraft,prefill,possibleMatches,submitEntry,reviewEntry,validateEntry,recordExpense,setSiteSummary,inScope} from './intake-data.mjs';
 import {reconcileContacts,saveContact,saveProject,archiveProject,linkedJobs,nextCode,projectSummary,contactSummary,hubMatches} from './hub-data.mjs';
 import assert from 'node:assert/strict';
 import { blankLine, blankProject, compareCosts, decideRevision, editActual, editItem, iso, moveLine, price, projectEdits, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
@@ -679,4 +680,156 @@ test('directory search handles accents and multiple words across linked jobs and
   assert.equal(contactSummary(projects,person,shift(iso(),-1)).alerts.length,0);
   assert.match(saveContact(projects,contacts,'client',person.id,{...fields,next:''}).error,/follow-up/);
   assert.equal(person.next,fields.next);
+});
+
+function formWorkspace() {
+  const {projects,contacts}=hubSample();
+  const records=sampleEntries(projects,contacts);
+  const find=type=>records.find(r=>r.type===type);
+  const approve=(type,details)=>reviewEntry(find(type),'approve',details,projects,contacts);
+  return {projects,contacts,find,approve};
+}
+
+test('form setup requires explicit consent, valid contact details and review before conversion',()=>{
+  const {projects,contacts,find}=formWorkspace();
+  const r=draftEntry('enquiry',{...find('enquiry').fields,consent:''});
+  assert.equal(submitEntry(r,projects,contacts).key,'consent');
+  Object.assign(r.fields,{consent:'on',reply:'Phone'});
+  assert.equal(validateEntry(r,projects).key,'phone');
+  r.fields.phone='416-555-0199';
+  assert.equal(submitEntry(r,projects,contacts).entry.status,'Review');
+  assert.ok(submitEntry(r,projects,contacts).error);
+  assert.equal(projects.length,6);
+  assert.equal(contacts.length,11);
+  const before={...r.fields};
+  const convert=name=>reviewEntry(r,'approve',{person:'new',name},projects,contacts);
+  assert.ok(convert('').error);
+  assert.equal(contacts.length,11);
+  const {project,person}=convert('Willow House');
+  assert.equal(project.clientId,person.id);
+  assert.equal(project.site,r.fields.location);
+  assert.deepEqual(r.fields,before);
+  assert.ok(convert('Another job').error);
+  assert.equal(projects.length,7);
+  assert.equal(contacts.length,12);
+});
+
+test('same contact details prompt review and allow explicit reuse without overwriting a profile',()=>{
+  const {contacts,find,approve}=formWorkspace();
+  const r=find('enquiry'),person=contacts[0];
+  const before=structuredClone(person);
+  r.fields.email=person.email.toUpperCase();
+  assert.deepEqual(possibleMatches(r,contacts),[person]);
+  assert.ok(approve('enquiry',{person:'new',name:'Another home'}).error);
+  const result=approve('enquiry',{person:person.id,name:'Another home'});
+  assert.equal(result.project.clientId,person.id);
+  assert.deepEqual(person,before);
+  assert.ok(inScope(r,person)&&inScope(r,result.project));
+  assert.equal(contacts.length,11);
+});
+
+test('registration creates a reviewed vendor profile without an assignment or invitation',()=>{
+  const {projects,contacts,find,approve}=formWorkspace();
+  assert.ok(approve('vendor',{person:'new'}).error);
+  const {person}=approve('vendor',{person:'new',reviewed:'on'});
+  assert.equal(person.name,'Elmwood Glass');
+  assert.equal(find('vendor').vendorId,person.id);
+  assert.deepEqual(vendorProjects(projects,person.id),[]);
+  assert.equal(contacts.length,12);
+  assert.ok(approve('vendor',{person:'new',reviewed:'on'}).error);
+});
+
+test('contact logs retain who spoke, follow-up dates and the original client without replacing previous actions',()=>{
+  const {projects,contacts}=hubSample(),p=projects[0],person=contacts[0];
+  const old=person.next;
+  const r=draftEntry('contact',{...prefill('contact',p,person),method:'Meeting',summary:'Reviewed tile samples',due:iso()});
+  linkDraft(r,projects,contacts);
+  assert.equal(r.fields.name,person.contact);
+  assert.equal(r.fields.author,p.lead);
+  assert.equal(validateEntry(r,projects).key,'next');
+  r.fields.next='Call tomorrow';
+  r.fields.due=shift(iso(),-1);
+  assert.equal(validateEntry(r,projects).key,'due');
+  r.fields.due=iso();
+  assert.equal(submitEntry(r,projects,contacts).entry.status,'Logged');
+  assert.ok(inScope(r,p)&&inScope(r,person)&&!inScope(r,projects[1]));
+  assert.equal(person.next,old);
+  assert.doesNotMatch(JSON.stringify(clientProject(p)),/Reviewed tile|Call tomorrow/);
+});
+
+test('site reports are private until a separate summary is shown for that client and can be withdrawn',()=>{
+  const {projects,contacts,find}=formWorkspace();
+  const p=projects[0],r=find('site');
+  assert.equal(clientProject(p).updates.length,0);
+  assert.ok(setSiteSummary(r,projects[1],'Progress').error);
+  setSiteSummary(r,p,'Progress');
+  setSiteSummary(r,p,'Updated progress');
+  assert.deepEqual(clientProject(p).updates,[{date:r.fields.date,summary:'Updated progress'}]);
+  assert.doesNotMatch(JSON.stringify(clientProject(p)),/in daylight|millworker on site/);
+  assert.doesNotMatch(JSON.stringify(vendorProjects(projects,p.vendors[0].id)),/Updated progress/);
+  assert.deepEqual(clientProject({...p,clientId:contacts[2].id}).updates,[]);
+  setSiteSummary(r,p,'');
+  assert.deepEqual(clientProject(p).updates,[]);
+  const draft=draftEntry('site',{...r.fields,date:shift(iso(),1)});
+  assert.equal(validateEntry(draft,projects).key,'date');
+  archiveProject(p,contacts,'');
+  assert.equal(validateEntry(draft,projects).key,'projectId');
+});
+
+test('purchase approval adds one sourcing record and only an evidenced expense changes actuals',()=>{
+  const {projects,find,approve}=formWorkspace(),p=projects[1],r=find('purchase');
+  const before=totals(p),n=p.lines.length;
+  const expense={amount:'1524.33',receipt:'R-875',bucket:'Subtrade'};
+  assert.ok(recordExpense(r,p,expense).error);
+  assert.ok(approve('purchase',{}).error);
+  assert.equal(p.lines.length,n);
+  assert.ok(approve('purchase',{evidence:'Decision reference'}).project);
+  assert.ok(approve('purchase',{evidence:'Again'}).error);
+  assert.equal(p.lines.length,n+1);
+  const order=materials(p.lines,p.tasks).find(l=>l.id===r.lineId);
+  assert.equal(order.supplier,r.fields.supplier);
+  assert.equal(order.requested,164000);
+  assert.equal(totals(p).sales,before.sales);
+  assert.equal(totals(p).cost,before.cost);
+  assert.equal(totals(p).actual,before.actual);
+  assert.ok(recordExpense(r,p,{amount:'11'}).error);
+  assert.ok(!recordExpense(r,p,expense).error);
+  assert.equal(p.lines.at(-1).actual[3],'1524.33');
+  assert.equal(totals(p).actual,before.actual+152433);
+  assert.ok(recordExpense(r,p,expense).error);
+  assert.equal(totals(p).actual,before.actual+152433);
+});
+
+test('changes capture the baseline and adjust just the selected task and active estimate once',()=>{
+  const {projects,contacts,find,approve}=formWorkspace(),p=projects[0],r=find('change');
+  const snapshot=structuredClone(p),before=totals(p);
+  const task=p.tasks.find(t=>t.status==='In progress');
+  const decision={label:'Island extension',amount:'1600',cost:'1020.10',bucket:'Material',days:'2',task:task.id,evidence:'Revision one'};
+  assert.ok(approve('change',decision).error);
+  assert.equal(submitEntry(r,projects,contacts).entry.status,'Review');
+  assert.ok(approve('change',{...decision,days:'-365'}).error);
+  assert.deepEqual(p.tasks,snapshot.tasks);
+  assert.deepEqual(p.lines,snapshot.lines);
+  assert.ok(approve('change',decision).project);
+  assert.equal(r.baseline.sales,before.sales);
+  assert.equal(totals(p).sales,before.sales+160000);
+  assert.equal(totals(p).cost,before.cost+102010);
+  assert.equal(task.end,shift(r.baseline.finish,2));
+  assert.deepEqual(p.tasks.filter(t=>t!==task),snapshot.tasks.filter(t=>t.id!==task.id));
+  assert.deepEqual(p.quotes,snapshot.quotes);
+  assert.deepEqual(p.invoices,snapshot.invoices);
+  assert.ok(approve('change',decision).error);
+  assert.equal(p.lines.length,snapshot.lines.length+1);
+});
+
+test('closed and declined requests cannot create orders',()=>{
+  const {projects,contacts,find,approve}=formWorkspace(),p=projects[1],r=find('purchase');
+  const before=structuredClone(p.lines);
+  archiveProject(p,contacts,'Closed');
+  assert.ok(approve('purchase',{evidence:'Decision'}).error);
+  archiveProject(p,contacts);
+  reviewEntry(r,'decline',{reason:'Already supplied'},projects,contacts);
+  assert.equal(r.status,'Declined');
+  assert.ok(approve('purchase',{evidence:'Decision'}).error);
+  assert.deepEqual(p.lines,before);
 });

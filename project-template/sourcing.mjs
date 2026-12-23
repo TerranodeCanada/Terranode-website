@@ -1,4 +1,4 @@
-import {$,e,icon,btn,empty,options,orderStatuses,sortTasks,date} from './ui.mjs';
+import {$,e,icon,btn,empty,options,orderStatuses,sortTasks,date,money} from './ui.mjs';
 import {scope} from './estimate.mjs';
 import {iso} from './model.mjs';
 import {materialOrder,materials} from './orders.mjs';
@@ -16,7 +16,7 @@ function orderDate(l) {
 function orderRow(l,tasks) {
   const name=e(l.name);
   return `<div class="supply-row" data-material="${l.id}" data-status="${e(l.order)}" data-due="${l.due}">
-    ${btn('order',`<span>${name}<small>${planned(l)} · ${l.supply==='Client'?'Client supply':e(l.trade||'Contractor')}${l.reference?' · '+e(l.reference):''}</small></span>`,'','material-name',l.id,`title="Order details for ${name}"`)}
+    ${btn('order',`<span>${name}<small>${planned(l)} · ${l.supply==='Client'?'Client supply':e(l.trade||'Contractor')}${l.reference?' · '+e(l.reference):''}${l.requested?' · '+money(l.requested,true):''}</small></span>`,'','material-name',l.id,`title="Order details for ${name}"`)}
     <label class="supplier"><small>Supplier</small><input type="text" data-order="supplier" list="suppliers" maxlength="100" value="${e(l.supplier)}" placeholder="${l.supply==='Client'?'Client':'Add supplier'}" aria-label="Supplier for ${name}"></label>
     <label class="delivery-task"><small>Schedule task</small><select data-order="taskId" aria-label="Schedule task for ${name}">${options(tasks,l.taskId||'')}</select></label>
     <div class="need"><small>Needed by</small><div>${eta(l)}</div></div>

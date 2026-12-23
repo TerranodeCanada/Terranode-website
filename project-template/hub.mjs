@@ -5,10 +5,12 @@ import {proposalView} from './quotes.mjs';
 import {scheduleList} from './documents.mjs';
 import {phases,iso,blankProject} from './model.mjs';
 import {vendorPreview} from './vendor-admin.mjs';
+import {intakeDesk} from './intake.mjs';
+import {inScope,needsReview} from './intake-data.mjs';
 import {editor,panel,newProjectForm,profileForm,mountClientPicker} from './forms.mjs';
 import {clients,vendorContacts,nextCode,saveContact,saveProject,projectSummary,contactSummary,archiveProject,hubMatches,reconcileContacts} from './hub-data.mjs';
 
-const tabs={project:['Projects','FolderKanban'],client:['Clients','UsersRound'],vendor:['Vendors','Building2']};
+const tabs={project:['Projects','FolderKanban'],client:['Clients','UsersRound'],vendor:['Vendors','Building2'],form:['Forms','FileText']};
 const initial=()=>({query:'',group:'current',filter:'',id:'',top:0,expanded:false});
 const avatar=c=>`<span class="hub-avatar">${e(c.name.split(/\s+/).filter(x=>x!=='&').slice(0,2).map(x=>x[0]).join('').toUpperCase())}</span>`;
 const text=(title,hint)=>`<span class="hub-label"><b>${e(title)}</b>${hint?`<small>${e(hint)}</small>`:''}</span>`;
@@ -29,8 +31,8 @@ function searchHint() {
 }
 shortSearch.addEventListener('change',searchHint);
 
-function shell(kind,projects,contacts,state) {
-  const counts={project:projects.filter(p=>!p.archivedOn).length,client:clients(contacts).length,vendor:vendorContacts(contacts).length};
+function shell(kind,projects,contacts,state,entries,review) {
+  const counts={project:projects.filter(p=>!p.archivedOn).length,client:clients(contacts).length,vendor:vendorContacts(contacts).length,form:entries.length};
   const title=tabs[kind][0];
   const filters=kind==='project'?phases:kind==='vendor'?[...new Set(vendorContacts(contacts).map(c=>c.trade).filter(Boolean))].sort():[];
   return `<div class="hub" style="${covers.map((url,i)=>`--hub-cover-${i}:url('${url}')`).join(';')}">
@@ -44,7 +46,7 @@ function shell(kind,projects,contacts,state) {
       <div class="hub-nav">
         <nav aria-label="Operating Hub">${Object.entries(tabs).map(([key,[name,ico]])=>
           btn('hubTab',`${name}<span>${counts[key]}</span>`,ico,'hub-tab',key,`aria-pressed="${kind===key}"`)).join('')}</nav>
-        ${primary('hubNew','New '+kind)}
+        ${kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
       </div>
       <div class="hub-grid">
         <section class="card hub-index" aria-label="${title}">
@@ -88,6 +90,7 @@ function archiveRecords({item:p,done,due}) {
     (due?`<p class="hub-muted">Client balance · ${money(due,true)}</p>`:'');
 }
 
+const formsLink=row=>link('hubForms','Forms'+(row.entries.length?' · '+row.entries.length:''),'','FileText');
 function projectDetail(row,contacts) {
   const {item:p,progress,done,quote,due,owing,vendors,alerts}=row;
   const client=contacts.find(c=>c.id===p.clientId);
@@ -124,8 +127,8 @@ function projectDetail(row,contacts) {
       ${owing?`<p class="hub-muted">Owed to vendors · ${money(owing,true)}</p>`:''}
       ${p.folder?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/folders/${encodeURIComponent(p.folder)}">${icon('FolderKanban',17)}Drive folder${icon('ArrowUpRight',14)}</a>`:''}
     </div>
-    ${!p.archivedOn?`<div class="hub-bottom">${link('hubArchive','Archive','','History')}
-      ${primary('hubOpen','Open project'+icon('ArrowUpRight',16),'','Overview')}</div>`:''}`;
+    <div class="hub-bottom hub-record-actions">${formsLink(row)}
+      ${!p.archivedOn?link('hubArchive','Archive','','History')+primary('hubOpen','Open project'+icon('ArrowUpRight',16),'','Overview'):''}</div>`;
 }
 
 function personDetail(row) {
@@ -147,19 +150,21 @@ function personDetail(row) {
       </div>
       ${c.region?`<p class="hub-muted">${e(c.region)}</p>`:''}
       ${c.next?btn('hubEdit',text(c.next,c.followUp?'Follow up '+date(c.followUp,true):'Next action')+arrow,'Clock3','hub-action'):''}
+      ${row.followUps.map(r=>btn('hubForms',text(r.fields.next,r.fields.due?'Follow up '+date(r.fields.due,true):'Contact log')+arrow,'Clock3','hub-action',r.id)).join('')}
       ${heading('Projects · '+live.length)}
       ${live.map(item).join('')||'<p class="hub-muted">No current projects.</p>'}
       ${past.length?heading('Archive · '+past.length)+past.map(item).join(''):''}
       ${c.notes?heading('Internal notes')+`<p class="hub-notes">${e(c.notes)}</p>`:''}
-    </div><div class="hub-bottom">${link('hubEdit','Edit profile','','Pencil')}
+    </div><div class="hub-bottom">${formsLink(row)}
       ${vendor?primary('hubChooseJob','Assign project'):primary('hubCreateFor','New project')}</div>`;
 }
 
 
 // One controller survives trips into the template. Only the list and selection
 // are replaced while typing, so the search box keeps its focus and caret.
-export function operatingHub(projects,contacts,{dialog,show,commit,open,preview,status}) {
-  const state={project:initial(),client:initial(),vendor:initial()};
+export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,startForms}) {
+  const state={project:initial(),client:initial(),vendor:initial(),form:initial()};
+  const desk=intakeDesk(projects,contacts,entries,{dialog,show,commit,autosave,open,refresh:render,select});
   let kind='project',current,rows,assignment,editing,mode;
   const session=location.protocol==='file:'?null:sessionStorage;
   const lastId=session?.getItem('tn-hub-selection');
@@ -169,6 +174,7 @@ export function operatingHub(projects,contacts,{dialog,show,commit,open,preview,
     state[kind].id=last.id;
     if(last.archivedOn)state[kind].group='archive';
   }
+  if(startForms)kind='form';
   const narrow=()=>matchMedia('(max-width:900px)').matches;
   const selection=()=>state[kind];
   const filtered=(row,group)=>{
@@ -216,10 +222,26 @@ export function operatingHub(projects,contacts,{dialog,show,commit,open,preview,
   function render() {
     mode=assignment=null;
     const s=selection();
+    $('#app').innerHTML=shell(kind,projects,contacts,s,entries,desk.reviewCount());
+    if(session)history.replaceState(history.state,'',kind==='form'?'#forms':'#operating-hub');
+    if(kind==='form'){
+      document.title='Forms · Operating Hub | Terranode';
+      desk.render();
+      return status();
+    }
+    document.title='Operating Hub | Terranode';
     const list=kind==='project'?projects:kind==='client'?clients(contacts):vendorContacts(contacts);
     if(kind!=='project')list.sort((a,b)=>a.name.localeCompare(b.name));
-    rows=list.map(item=>kind==='project'?projectSummary(item):contactSummary(projects,item));
-    $('#app').innerHTML=shell(kind,projects,contacts,s);
+    rows=list.map(item=>{
+      const row=kind==='project'?projectSummary(item):contactSummary(projects,item);
+      row.entries=entries.filter(r=>inScope(r,item));
+      row.followUps=row.entries.filter(r=>r.type==='contact'&&r.status==='Logged'&&r.fields.next&&!r.completed);
+      if(kind==='project'){
+        const request=row.entries.find(needsReview);
+        if(request)row.alerts.push({title:'Review form',page:'Forms',ref:request.id});
+      }else if(row.followUps.some(r=>r.fields.due&&r.fields.due<=iso()))row.alerts.push({title:'Follow up'});
+      return row;
+    });
     searchHint();
     const search=$('#hub-search'),filter=$('#hub-filter');
     s.filter=filter?.value||'';
@@ -261,7 +283,12 @@ export function operatingHub(projects,contacts,{dialog,show,commit,open,preview,
     const s=selection(),x=current?.item;
     const job=()=>projects.find(p=>p.id===id);
     switch(action){
-      case 'hubTab':kind=id;selection().expanded=false;return render();
+      case 'hubTab':
+        if(id==='form')desk.start();
+        kind=id;selection().expanded=false;return render();
+      case 'hubForms':
+        desk.start(x,entries.find(r=>r.id===id));
+        kind='form';return render();
       case 'hubGroup':s.group=id;s.top=0;s.expanded=false;return display();
       case 'hubReset':state[kind]=initial();return render();
       case 'hubSelect':{
@@ -293,6 +320,7 @@ export function operatingHub(projects,contacts,{dialog,show,commit,open,preview,
       case 'hubPersonPreview':return preview(job(),kind==='vendor'?x.id:'');
       case 'hubAttention':{
         const {page,ref}=current.alerts[0];
+        if(page==='Forms')return perform('hubForms',ref);
         return page==='Vendor'?preview(x,ref):open(x,page,ref);
       }
       case 'hubAssign':return assign(x);
@@ -314,9 +342,11 @@ export function operatingHub(projects,contacts,{dialog,show,commit,open,preview,
         const title=archived?'Reopen project':'Archive project';
         return show(editor(title,`<strong class="full">${e(x.name)}</strong><p class="full hint">${notice}</p>${summary}`,title));
       }
+      default:if(kind==='form')return desk.perform(action,id);
     }
   }
   function submit(form,fields,warn) {
+    if(kind==='form')return desk.submit(fields,warn);
     if(assignment)return assignment.submit(form,fields,warn);
     if(mode==='archive'){
       const p=current.item;
@@ -336,5 +366,5 @@ export function operatingHub(projects,contacts,{dialog,show,commit,open,preview,
       return finish('project',item,label);
     }
   }
-  return {render,perform,submit};
+  return {render,perform,submit,projectForms(p){desk.start(p);kind='form'}};
 }

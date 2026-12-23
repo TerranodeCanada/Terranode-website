@@ -120,6 +120,10 @@ function documents(p,plan,sample) {
   const {quotes,invoices}=p;
   const count=quotes.filter(q=>q.status==='Pending').length||1;
   return `<div class="portal-documents">
+    ${p.updates?.length?`<section class="card portal-updates">
+      ${heading('CalendarDays','Site updates',`<small>${p.updates.length}</small>`)}
+      ${p.updates.map((x,i)=>`<details ${i?'':'open'}><summary>${date(x.date,true)}</summary><p>${e(x.summary)}</p></details>`).join('')}
+    </section>`:''}
     ${!invoices.length&&!quotes.length&&plan.focus.some(t=>t.status!=='Complete')?
       `<section class="card portal-focus">${heading('Clock3','Current &amp; upcoming')}${taskList(plan.focus)}</section>`:''}
     <section class="card portal-quotes">

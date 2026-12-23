@@ -21,16 +21,17 @@ async function example() {
   return vendorOnly?renderer.vendorWalkthrough():renderer.clientSample();
 }
 const vendorOnly=process.argv.includes('--vendor-view');
-const hub=process.argv.includes('--operating-hub');
+const forms=process.argv.includes('--forms');
+const hub=forms||process.argv.includes('--operating-hub');
 const readOnly=vendorOnly||process.argv.includes('--client-view');
 async function page() {
   const [css,content] = await Promise.all([bundle('project.css'),readOnly?example():bundle('app.mjs')]);
-  const start=['estimate','quotes','schedule','sourcing','invoices','actual-costs','project-settings','operating-hub'].find(key=>process.argv.includes('--'+key))||'overview';
+  const start=hub?'operating-hub':['estimate','quotes','schedule','sourcing','invoices','actual-costs','project-settings'].find(key=>process.argv.includes('--'+key))||'overview';
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="icon" href="data:,"><title>Terranode · ${vendorOnly?'Vendor portal sample':readOnly?'Client portal sample':'Master Project Template'}</title>
     <style>${css}</style></head>
-    <body data-start="${start}"><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
+    <body data-start="${start}"${forms?' data-forms':''}><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
     ${readOnly?content:`<div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status"></div>
     <script>${content.replaceAll('</script','<\\/script')}</script>`}</body></html>`;
@@ -74,10 +75,10 @@ if (process.argv[2]==='--export') {
         if(raw.length>2000000) return reply(413);
       }
       const saved=load();
-      const {revision,projects,contacts=saved.contacts||[]} = JSON.parse(raw);
-      if (!Array.isArray(projects) || !projects.length || !Array.isArray(contacts)) return reply(400);
+      const {revision,projects,contacts=saved.contacts||[],entries=saved.entries||[]} = JSON.parse(raw);
+      if (!Array.isArray(projects) || !projects.length || !Array.isArray(contacts)||!Array.isArray(entries)) return reply(400);
       if (revision!==saved.revision) return reply(409);
-      writeFileSync(state+'.tmp',JSON.stringify({revision:revision+1,projects,contacts}),{mode:0o600});
+      writeFileSync(state+'.tmp',JSON.stringify({revision:revision+1,projects,contacts,entries}),{mode:0o600});
       renameSync(state+'.tmp',state);
       return reply(200,{revision:revision+1});
     } catch(err) {

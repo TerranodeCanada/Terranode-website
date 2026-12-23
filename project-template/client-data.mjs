@@ -25,6 +25,7 @@ export function clientProject(p) {
   const invoices=issuedInvoices(p.invoices,invoiceCopy);
   return {
     ...pick(p,'name code client site phase cover'),
+    updates:(p.updates||[]).filter(x=>x.clientId&&x.clientId===p.clientId).map(x=>pick(x,'date summary')),
     tasks:p.tasks.map(task=>pick(task,'name start end status')).sort((a,b)=>a.start.localeCompare(b.start)),
     quotes,invoices,paid:sum(invoices,paidAmount),due:sum(invoices,balance)
   };

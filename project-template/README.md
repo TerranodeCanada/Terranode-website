@@ -17,6 +17,25 @@ Choose **Operating Hub** in the sidebar or project switcher, or open http://127.
 
 Existing projects without a client ID receive separate profiles even when their client names match. Client name corrections in Project settings retain the profile. Use Clients to rename a shared profile. For projects with saved client documents, changing the assigned client is disabled. Saved documents retain their original details.
 
+## Forms in the Operating Hub
+
+Open **Forms** in the Hub, or visit http://127.0.0.1:4474/#forms for the sample portfolio. Use http://127.0.0.1:4471/#forms for the regular project preview. A self-contained session copy can be built with `node project-template/preview.mjs --export /tmp/Terranode-Forms.html --forms`.
+
+Choose a form on the left or select a saved entry under **Form activity**. On a phone use **Activity** to switch lists. Search by project, contact or response text and filter by form or status. From a project use **Forms** in its Hub details or **Quick add → Project forms** in the template. Client and vendor profiles also open a filtered list with the relevant details filled in. Clearing the record filter returns to all forms.
+
+Typing saves a draft in the local preview. **Save draft** returns to the drafts list. Check the save indicator before closing. Reopen a draft to continue or confirm its removal with the bin button. The single-file version holds drafts only until reload. **Autofill** copies directory details into enquiries and registrations. Permission must be confirmed for the selected contact.
+
+| Operations System form | Hub result |
+| --- | --- |
+| New Client & Project Enquiry | Check possible duplicates and choose a client profile during review. Conversion creates one new blank project linked to that client. |
+| Vendor & Trade Partner Registration | Review qualifications and create or link a vendor. Project assignment is a separate action. |
+| Client Contact Log | Store a dated interaction and optional next action on the project and client. Complete follow-ups without replacing existing profile reminders. |
+| Site Log | Save work, issues and next actions privately. Write and confirm a separate summary to show in the client preview. Remove it without deleting the log. |
+| Purchase Request | Approve with a reference to add a non-quoted sourcing item in the active scope. The requested amount is informational. Recording an expense requires a separate cost and receipt or invoice reference. |
+| Project Change Request | Record approval evidence, an estimate description, optional internal cost, nonnegative price addition and a signed shift to one unfinished task’s finish. Preserve the original amounts, task finish and issued documents. |
+
+The field lists and choices follow the Operations System intake setup and the six response headers. The preview uses local sample entries and the existing revision-checked draft store. It does not read live responses, write to Google Sheets, issue approvals externally, send notifications or change the existing Google Forms or website bindings. Keep it internal and use fictional data. Production intake still requires authenticated routing, source response IDs, server-side permissions and deduplication before switching destinations.
+
 ## Walkthrough
 
 1. Use the project switcher to start from a blank project, or open Estimate in the sample.

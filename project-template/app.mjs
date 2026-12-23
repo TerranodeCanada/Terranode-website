@@ -14,7 +14,7 @@ import { clientView, scheduleList } from './documents.mjs';
 import { vendorPreview } from './vendor-admin.mjs';
 import { operatingHub } from './hub.mjs';
 import { clients,nextCode,reconcileContacts,renameProfile,saveProject } from './hub-data.mjs';
-import { hubSample } from './hub-sample.mjs';
+import { hubSample,sampleEntries } from './hub-sample.mjs';
 import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
 import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
@@ -29,8 +29,8 @@ const sections = [
 const hubName='Operating Hub';
 const dialog=$('dialog');
 const offline=location.protocol==='file:';
-let projects, contacts, hub, p, revision=0, view='Overview', client=false, clientData, vendor, filter, undo, timer;
-let saving=false, dirty=false, conflict=false, error=false;
+let projects, contacts, entries, hub, p, revision=0, view='Overview', client=false, clientData, vendor, filter, undo, timer, draftTimer;
+let saving=false, dirty=false, conflict=false, error=false, pendingNotice='';
 let edit=null, draftInvoice, reviewedQuote, estimatePosition, settingsEditor;
 const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false}};
 const saveStatus=()=>conflict?'Reload changes':error?'Retry save':settingsEditor?.pending?'Unsaved changes':offline?'Session preview':dirty||saving?'Saving…':'Saved locally';
@@ -50,10 +50,12 @@ async function save() {
   try {
     while(dirty) {
       dirty=false;
-      const r=await fetch('/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,projects,contacts})});
+      const r=await fetch('/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,projects,contacts,entries})});
       if(!r.ok){conflict=r.status===409;throw Error();}
       revision=(await r.json()).revision;
     }
+    if(pendingNotice&&view===hubName&&!client&&!vendor)notify(pendingNotice);
+    pendingNotice='';
   } catch {
     dirty=true;
     error=true;
@@ -86,13 +88,31 @@ function selectProject(id,initialView='Overview',ref) {
   vendor=location.hash==='#vendor-view'&&!offline?previewVendor(saved?.project===p.id?saved.vendor:undefined):null;
   if((client||vendor)&&(saved?.returnTo===hubName||sections.some(([page])=>page===saved?.returnTo)))initialView=saved.returnTo;
   go(initialView,ref??(saved?.project===p.id?saved.ref:''));
+  if(ref&&initialView==='Schedule')focusTask(ref,'move');
+  if(ref&&['Estimate','Sourcing','Actual costs'].includes(initialView)){
+    const line=p.lines.find(l=>l.id===ref);
+    if(line&&line.scope!=='Both'&&line.scope!==p.option)return notify('Switch to '+line.scope+' scope to view this item.');
+    if(initialView==='Estimate')return revealItem(ref);
+    const id=CSS.escape(ref);
+    const row=$(`[data-material="${id}"],[data-cost-id="${id}"]`);
+    row?.scrollIntoView({block:'center'});
+    row?.querySelector('button')?.focus({preventScroll:true});
+  }
+}
+function autosave() {
+  dirty=true;
+  status();
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(save,300);
 }
 function hubCommit(label) {
   undo=null;
   reconcileContacts(projects,contacts);
   dirty=true;
+  if(offline)return notify(label);
+  pendingNotice=label;
+  clearTimeout(draftTimer);
   save();
-  notify(label);
 }
 function hubPreview(job,id) {
   if(job.archivedOn)return;
@@ -571,7 +591,7 @@ function openRevision(q) {
 
 document.addEventListener('click',ev=>{
   const button=ev.target.closest('[data-action]');
-  if(settingsEditor?.pending&&!dialog.open&&['go','client','vendor','selectProject','new','line','task'].includes(button?.dataset.action)){
+  if(settingsEditor?.pending&&!dialog.open&&['go','client','vendor','selectProject','new','line','task','projectForms'].includes(button?.dataset.action)){
     if(button.dataset.action==='go'&&button.dataset.id===view){
       document.body.classList.remove('nav-open');
       return;
@@ -601,7 +621,9 @@ function perform(b) {
     case 'vendor':vendor=vendor?null:previewVendor();return go(view,filter.ref);
     case 'projects':return popup(b,btn('go',hubName,'PanelsTopLeft','menu-item',hubName)+projects.filter(x=>!x.archivedOn).map(x=>btn('selectProject',e(x.name),x===p?'Check':'FolderKanban','menu-item',x.id)).join('')+btn('new','New project','FolderPlus','menu-item'));
     case 'selectProject':return selectProject(id);
-    case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+btn('new','New project','FolderPlus','menu-item'));
+    case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+
+      btn('projectForms','Project forms','FileText','menu-item')+btn('new','New project','FolderPlus','menu-item'));
+    case 'projectForms':hub.projectForms(p);return go(hubName);
     case 'scheduleTask':go('Schedule');return focusTask(id,'move');
     case 'toggle':filter.closed.has(+id)?filter.closed.delete(+id):filter.closed.add(+id);refreshRows();return $('.group[data-id="'+id+'"]')?.focus();
     case 'clear':resetFilter();return render();
@@ -718,7 +740,7 @@ function perform(b) {
 }
 
 const pageKey=name=>name.toLowerCase().replace(' ','-');
-const linkedPage=()=>[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
+const linkedPage=()=>location.hash==='#forms'?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 window.addEventListener('hashchange',()=>{
   const target=linkedPage();
   if(!p||dialog.open)return;
@@ -728,13 +750,17 @@ window.addEventListener('hashchange',()=>{
     return leaveSettings(()=>{client=!toVendor;vendor=toVendor?previewVendor():null;go(view,filter.ref)});
   }
   if(target){
+    const tab=location.hash==='#forms'?'form':'project';
     client=false;
     vendor=null;
     if(settingsEditor?.pending){
       if(target===view)return;
       history.replaceState(history.state,'','#'+pageKey(view));
     }
-    leaveSettings(()=>go(target));
+    leaveSettings(()=>{
+      go(target);
+      if(target===hubName)hub.perform('hubTab',tab);
+    });
   }
 });
 async function start(){
@@ -745,7 +771,10 @@ async function start(){
     projects=seed.projects||[offline&&document.body.dataset.start==='invoices'?invoiceSample():sample()];
     contacts=seed.contacts||[];
     reconcileContacts(projects,contacts);
-    hub=operatingHub(projects,contacts,{dialog,show,status,commit:hubCommit,open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
+    entries=seed.entries||(document.body.dataset.start==='operating-hub'&&revision<=1?sampleEntries(projects,contacts):[]);
+    hub=operatingHub(projects,contacts,entries,{dialog,show,status,commit:hubCommit,autosave,
+      startForms:location.hash==='#forms'||(!location.hash&&document.body.hasAttribute('data-forms')),
+      open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
     if(!offline&&!data.projects){dirty=true;save()}
   }catch(error){

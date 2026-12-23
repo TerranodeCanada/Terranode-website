@@ -2,6 +2,7 @@
 import {blankProject,blankLine,iso,shift,uid,saveRevision,proposal} from './model.mjs';
 import {invoiceSample,vendorSample} from './sample.mjs';
 import {archiveProject} from './hub-data.mjs';
+import {draftEntry,linkDraft} from './intake-data.mjs';
 
 export function hubSample() {
   const contacts=[];
@@ -50,4 +51,30 @@ export function hubSample() {
   const old=job({...blankProject(),name:'Maple Lane Cottage',code:'PRJ-0192',site:'Orillia, ON',phase:'Complete'},parker,'DP');
   archiveProject(old,contacts,'Final walkthrough complete. Handover documents delivered.');
   return {projects:[cedar,bistro,house,kitchen,cafe,old],contacts};
+}
+
+// Keep sample entries out of the saved Master Project Template. Only attach
+// them to the original, unchanged fictional portfolio on the walkthrough port.
+export function sampleEntries(projects,contacts) {
+  const [cedar,bistro]=projects;
+  if(cedar?.name!=='Cedar Ridge Residence'||bistro?.name!=='Harbour Bistro'||projects.length!==6)return [];
+  const entry=(type,fields,status='Review',days=0)=>{
+    const r=draftEntry(type,fields);
+    linkDraft(r,projects,contacts);
+    const p=projects.find(x=>x.id===r.projectId);
+    r.updated=r.created=shift(iso(),days);
+    if(status!=='Draft')r.submitted=r.updated;
+    return {...r,status,projectName:p?.name,code:p?.code};
+  };
+  return [
+    entry('enquiry',{company:'Willow House',name:'Emma Patel',email:'emma@example.com',space:'Residential renovation or improvement',
+      location:'Oakville, ON',idea:'Open up the kitchen and connect the dining room to the garden.',stage:'Early planning',consent:'on'}),
+    entry('purchase',{projectId:bistro.id,author:'MS',item:'White oak veneer panels',supplier:'Northline Millwork',amount:'1640',
+      needed:shift(iso(),12),reason:'Finish the curved bar front to match the approved sample.'}),
+    entry('site',{projectId:cedar.id,author:'DP',date:iso(),work:'Interior finishes underway',issues:'Confirm paint sample in daylight.',next:'Meet the millworker on site.'},'Logged'),
+    entry('change',{projectId:cedar.id,name:'Jamie Parker',contact:'jamie1@example.com',detail:'Extend the kitchen island',timing:'Before cabinet installation.'},'Draft',-1),
+    entry('vendor',{company:'Elmwood Glass',name:'Morgan Hall',email:'morgan@example.com',trade:'Architectural glass',region:'Greater Toronto Area',
+      credentials:'Coverage information available on request.',consent:'on'},'Review',-1),
+    entry('contact',{projectId:cedar.id,author:'DP',name:'Jamie Parker',date:shift(iso(),-2),method:'Meeting',summary:'Reviewed oak finish samples'},'Logged',-2)
+  ];
 }
