@@ -74,3 +74,25 @@ body[data-audience=login]{background:var(--chalk)}
   .portal-start>div>div{gap:6px}
   .portal-start .btn{padding-inline:10px}
 }
+
+.mail-link{display:inline-flex;align-items:center;gap:4px;width:fit-content;min-height:28px;font-weight:700;font-size:13px;text-underline-offset:3px;color:#93411f}
+.mail-link.ready{color:#355b40}
+.mail-link.ready:before{content:"";background:#42704d;width:7px;height:7px;border-radius:50%}
+.portal-start .mail-link{grid-column:2;font-size:14px;min-height:34px}
+.portal-start .mail-link span{font:inherit;color:inherit;letter-spacing:0;text-transform:none}
+.mail-choice{background:#eef2eb;padding:10px 14px;border-radius:9px}
+.mail-choice>div{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.mail-choice label.check{font-size:14px;font-weight:700;cursor:pointer;min-height:32px;gap:9px}
+.mail-choice label:has(:disabled){color:var(--quiet)}
+.mail-choice small{display:block;font-size:13px;line-height:1.4;margin-top:4px;color:#4c5d50}
+.mail-outcome{padding:12px 14px;border-radius:10px;background:var(--chalk);font-size:14px}
+.mail-outcome.sent{background:#e5efe2;color:#2e543b}
+.mail-outcome.unknown,.mail-outcome.failed{background:#fcf0e5;color:#8e4028}
+.invite-share [role=status]:empty{display:none}
+@media(max-width:480px){
+  .mail-choice{padding:8px 10px}
+  .mail-choice .mail-link,.mail-choice label.check{font-size:13px}
+  .mail-choice small{font-size:12px}
+  .invite-share{gap:12px}
+  .invite-share .invite-copy{gap:6px}
+}

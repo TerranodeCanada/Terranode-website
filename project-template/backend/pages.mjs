@@ -6,8 +6,8 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
   const files=['project.css',adminOnly?'backend/owner-login.mjs':'backend/login.mjs','app.mjs'];
   if(!adminOnly||portals)files.push('backend/portal.mjs');
-  if(portals)files.push('backend/portal-login.mjs');
-  const [style,login,admin,portal,portalLogin]=await Promise.all(files.map(file=>bundle(file,{minify:true})));
+  if(portals)files.push('backend/portal-login.mjs','backend/mail-connect.mjs');
+  const [style,login,admin,portal,portalLogin,mail]=await Promise.all(files.map(file=>bundle(file,{minify:true})));
   const licenses=['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt']
     .map(read).join('\n').replaceAll('--','- -');
   const head=`<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
@@ -55,7 +55,24 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   };
   const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
   const ownerLogin=entry('broker','<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button>');
-  if(portals)return {google,admin:html('admin'),portal:html('portal'),scripts:{login,admin,portal,portalLogin},
+  if(portals)return {google,admin:html('admin'),portal:html('portal'),scripts:{login,admin,portal,portalLogin,mail},
+    mail:`${head}<title>Invitation email · Terranode</title><style>${read('backend/owner-login.css')}
+      #sender{display:block;margin:18px 0 6px;font-size:17px;overflow-wrap:anywhere}
+      #status{color:#3d6044;margin:12px 0 4px;font-size:14px}
+      #back{font-weight:600}#disconnect{font-size:14px;margin-top:12px;padding:10px}
+      button+small{margin-top:10px}
+    </style></head><body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
+      <section><span>Staging · Owner only</span><h1>Invitation email</h1>
+      <p>Send a private link when you invite a client or vendor. Give them the setup code separately.</p>
+      <strong id="sender">info@terranode.ca</strong>
+      <small>Gmail send-only permission. Staging can’t read your inbox. The connection lasts up to an hour in this session.</small>
+      <p id="status" role="status">Checking connection…</p>
+      <button id="connect" hidden>Connect with Google</button>
+      <button id="test" hidden>Send test to myself</button>
+      <small id="test-note" hidden>Only info@terranode.ca will receive a test. No invite link or setup code is included.</small>
+      <button id="disconnect" class="secondary" hidden>Disconnect this session</button>
+      <p role="alert"></p><a id="back" href="/admin#private-administration">Back to portal access</a>
+      </section></main><script src="/admin/mail.js"></script></body></html>`,
     portalLogin:`${head}<title>Project portal · Terranode</title><style>${read('backend/owner-login.css')}${read('backend/portal-login.css')}</style></head>
       <body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
       <section><span>Staging · By invitation</span><div id="entry"></div><p role="alert"></p></section>

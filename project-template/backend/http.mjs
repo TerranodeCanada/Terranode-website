@@ -6,12 +6,15 @@ import {ownerChange,portal,decision} from './operations.mjs';
 import {ownerEmail} from '../access-data.mjs';
 import {activity,browserFamily,endOtherSessions} from './security.mjs';
 import {portalPasskeys} from './portal-auth.mjs';
+import {invitationMail} from './invitation-mail.mjs';
 
 const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes']);
 const signInPaths=new Set(['/','/login','/login.js','/auth/start','/auth/logout','/auth/callback/owner']);
 const googleSteps=new Set(['/auth/start','/auth/google','/auth/options','/auth/passkey','/auth/prepare','/auth/recover']);
 const googlePages=new Set(['/login','/login/passkey','/login/setup']);
 const portalSteps=new Set(['/auth/portal/options','/auth/portal/passkey']);
+const mailReads=new Set(['/admin/mail','/admin/mail.js','/admin/mail/status']);
+const mailWrites=new Set(['/admin/mail/connect','/admin/mail/disconnect','/admin/mail/test']);
 
 async function bodyOf(req){
   const chunks=[];
@@ -36,6 +39,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
   if(!adminOnly&&(!auth||auth.google))throw Error('Invalid sign-in configuration.');
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
   const portalAuth=portals?portalPasskeys(db,origin):null;
+  const mail=portals?invitationMail(db,origin):null;
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
   let minute=-1,starts=0,portalMinute=-1,portalStarts=0;
@@ -74,6 +78,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
       const member=path.match(/^\/api\/(client|vendor)(?:\/([a-zA-Z0-9_-]{1,100}))?$/);
       const navigation=get&&destination.test(path);
       const portalPage=navigation&&path!=='/admin';
+      const mailRoute=portals&&(get&&mailReads.has(path)||post&&mailWrites.has(path));
       const security=adminOnly&&auth?.google&&(
         get&&['/admin/security','/admin/security/activity'].includes(path)||
         post&&path==='/admin/security/end-others');
@@ -95,14 +100,14 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
             return reply(200,await portalAuth.step(path,await bodyOf(req),digest,setCookie));
           }
         }
+        // Only these isolated pages load Google. Keep the workspace, passkey
+        // and invitation pages first-party only.
+        if(auth?.google&&get&&(path==='/login'||mailRoute&&path==='/admin/mail')){
+          res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
+          res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+          res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+        }
         if(auth?.google&&get&&googlePages.has(path)){
-          if(path==='/login'){
-            // Google runs only on the identity page. The passkey, setup and
-            // workspace documents keep the default first-party-only policy.
-            res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
-            res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
-            res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
-          }
           return reply(200,pages.google[path],'text/html');
         }
         if(auth?.google&&post&&googleSteps.has(path)){
@@ -114,7 +119,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
         const portalRoute=portals&&(portalPage||get&&(path==='/portal.js'||member)||
           post&&(path==='/admin/access'||path==='/api/decision'));
-        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute,404,'Page unavailable.');
+        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute,404,'Page unavailable.');
         if(!auth){
           if(get&&['/','/admin','/login'].includes(path))return reply(403,pages.locked,'text/html');
           throw new Problem(403,'Administration is locked.');
@@ -149,15 +154,17 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
         requireThat(['owner','portal'].includes(audience));
         requireThat(!adminOnly||portals||audience==='owner',403);
         await db.transaction(tx=>logout(tx,digest(audience),audience));
+        if(audience==='owner')mail?.disconnect(digest(audience));
         setCookie(audience,'',0);
         return reply(200,{ok:true});
       }
-      const owner=editorPaths.has(path)||path==='/admin/access'||security;
+      const owner=editorPaths.has(path)||path==='/admin/access'||security||mailRoute;
       const audience=owner?'owner':'portal';
       const page=owner?'admin':'portal';
       const script=get&&path==='/'+page+'.js';
       requireThat(owner||navigation||script||member||path==='/api/decision',404,'Page unavailable.');
       const body=get?null:await bodyOf(req);
+      let deliver;
       const result=await db.transaction(async tx=>{
         const principal=await session(tx,digest(audience),audience);
         if(adminOnly&&!owner){
@@ -169,6 +176,13 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
           principal.subject===auth.owner.subject,401,'Please sign in again.');
         if(navigation||script)return;
         if(owner){
+          if(mailRoute){
+            const id=digest('owner');
+            if(path==='/admin/mail/connect')return mail.connect(id,principal,body);
+            if(path==='/admin/mail/disconnect')mail.disconnect(id);
+            if(path==='/admin/mail/test')deliver=await mail.prepare(tx,id,principal);
+            return mail.status(id,principal);
+          }
           if(security){
             if(post)return endOtherSessions(tx,principal,digest('owner'));
             if(path==='/admin/security/activity')return activity(tx,principal,digest('owner'),url.searchParams);
@@ -177,12 +191,20 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
           if(get&&path==='/admin/revision')return one(tx,'SELECT revision FROM workspace');
           if(get&&path==='/draft')return loadWorkspace(tx,false);
           requireThat(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes'].includes(path),405);
-          return ownerChange(tx,principal,path.split('/').at(-1),body);
+          const changed=await ownerChange(tx,principal,path.split('/').at(-1),body);
+          if(path==='/admin/access'&&body.delivery==='email'){
+            requireThat(mail,403,'Invitation email is unavailable.');
+            deliver=await mail.prepare(tx,digest('owner'),principal,changed,body);
+          }
+          return changed;
         }
         if(get&&member)return portal(tx,principal,member[1],member[2]);
         if(post&&path==='/api/decision')return decision(tx,principal,body);
         throw new Problem(405,'Action unavailable.');
       });
+      if(deliver)result.delivery=await deliver();
+      if(path==='/admin/mail')return reply(200,pages.mail,'text/html');
+      if(path==='/admin/mail.js')return reply(200,pages.scripts.mail,'text/javascript');
       if(navigation)return reply(200,pages[page],'text/html');
       if(script)return reply(200,pages.scripts[page],'text/javascript');
       return reply(200,result);
@@ -190,6 +212,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
       if(err instanceof Problem){
         if(err.status===401&&method==='GET'){
           const path=new URL(req.url,origin).pathname;
+          if(portals&&path==='/admin/mail')return redirect('/login?next=%2Fadmin');
           if(destination.test(path))return redirect((portals&&path!=='/admin'?'/portal':'')+'/login?next='+encodeURIComponent(path));
         }
         return reply(err.status,{error:err.message});

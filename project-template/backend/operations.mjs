@@ -50,7 +50,8 @@ async function access(tx,data,{id,action,values={}},passkeys){
   if(a.state==='pending'&&(old!==a||action==='resend'||renew&&action==='grant')){
     const invite=token(),code=passkeys?setupCode():undefined;
     await tx.query(`INSERT INTO invitations(account,digest) VALUES($1,$2)
-      ON CONFLICT(account) DO UPDATE SET digest=$2,created_at=now()`,[a.id,code?invitationDigest(invite,code):hash(invite)]);
+      ON CONFLICT(account) DO UPDATE SET digest=$2,created_at=now(),delivery='manual'`,[a.id,code?invitationDigest(invite,code):hash(invite)]);
+    a.delivery='manual';
     return {...result,invite,setupCode:code};
   }
   return result;

@@ -485,10 +485,11 @@ function fixturePasskey(){
 const testIssuer=generateKeyPairSync('rsa',{modulusLength:2048});
 const getOwner=res=>res.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-owner=')).split(';')[0];
 
-async function googleFixture(t,portals=false){
+async function googleFixture(t,portals=false,mail){
   const env={GOOGLE_OWNER_CLIENT_ID:'123-example.apps.googleusercontent.com'};
   const {publicKey,privateKey}=testIssuer;
-  t.mock.method(globalThis,'fetch',async url=>{
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    if(mail&&url!=='https://www.googleapis.com/oauth2/v3/certs')return mail(url,init);
     assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');
     return Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'test',alg:'RS256'}]});
   });
@@ -587,8 +588,8 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   assert.equal((await options(prepare.cookie)).status,403);
 });
 
-async function recoveryFixture(t,portals=false){
-  const {visit,configure,options,key,prepare,respond,answer,enroll}=await googleFixture(t,portals);
+async function recoveryFixture(t,portals=false,mail){
+  const {visit,configure,options,key,prepare,respond,answer,enroll}=await googleFixture(t,portals,mail);
   await enroll();
   const verify=await answer(await options(prepare.cookie));
   const session=getOwner(await answer(verify));
@@ -987,4 +988,175 @@ test('staging requires a fresh owner session and rechecks access before finishin
   const waiting=await start({next:'/client'});
   await db.query("UPDATE logins SET expires=0 WHERE flow->>'audience'='portal'");
   assert.equal((await answer(waiting,replacement.key)).status,403);
+});
+
+async function mailFixture(t){
+  const sender='info@terranode.ca';
+  const connection={accessToken:'synthetic-access-token-for-unit-tests',expiresIn:3600};
+  const accepted=[],calls=[];
+  const settings={identity:{email:sender,sub:'owner-001',email_verified:true,hd:'terranode.ca'},outcome:200};
+  const mock=async(url,init)=>{
+    calls.push({url,auth:init.headers.Authorization,redirect:init.redirect});
+    if(url==='https://openidconnect.googleapis.com/v1/userinfo')return Response.json(settings.identity);
+    if(url!=='https://gmail.googleapis.com/gmail/v1/users/me/messages/send')throw Error('Unexpected request');
+    const raw=Buffer.from(JSON.parse(init.body).raw,'base64url').toString();
+    const [plain,html]=[...raw.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([a-zA-Z0-9+/=\r\n]+)/g)]
+      .map(m=>Buffer.from(m[1],'base64').toString());
+    accepted.push({raw,plain,html,method:init.method});
+    if(settings.outcome==='timeout')throw Error(connection.accessToken);
+    return Response.json(settings.outcome===200?{id:'mock-gmail-id'}:{error:connection.accessToken},{status:settings.outcome});
+  };
+  const {visit,session,options,answer}=await recoveryFixture(t,true,mock);
+  const signed=(path,body)=>visit(path,body,session);
+  const connect=()=>signed('/admin/mail/connect',connection);
+  const invite=async(user,action='grant',extra={})=>{
+    const {revision}=(await signed('/draft')).body;
+    return signed('/admin/access',{id:user.id,action,values:{project:p.id},revision,delivery:'email',recipient:user.email,...extra});
+  };
+  return {visit,signed,sender,session,settings,accepted,calls,connection,connect,invite,options,answer};
+}
+
+test('Gmail setup is bound to the verified owner session and self-test destination is fixed',async t=>{
+  const {visit,signed,sender,session,settings,accepted,calls,connection,connect,options,answer}=await mailFixture(t);
+  for(const path of ['/admin/mail/status','/admin/mail.js','/admin/mail/connect','/admin/mail/disconnect','/admin/mail/test']){
+    const body=/connect|test/.test(path)?{}:undefined;
+    assert.equal((await visit(path,body)).status,401);
+  }
+  assert.equal((await visit('/admin/mail')).status,303);
+  assert.match((await signed('/admin/mail')).headers['content-security-policy'],/accounts\.google\.com/);
+  assert.doesNotMatch((await signed('/admin')).headers['content-security-policy'],/accounts\.google\.com/);
+  const clientScript=(await signed('/admin/mail.js')).body;
+  assert.match(clientScript,/auth\/gmail\.send/);
+  assert.doesNotMatch(clientScript,/gmail\.read|gmail\.modify|localStorage|sessionStorage|gmail\.compose/);
+  assert.equal((await signed('/admin/mail/status')).body.connected,false);
+  assert.equal((await signed('/admin/mail/test',{})).status,412);
+  assert.equal((await visit('/admin/mail/connect',connection,session,{origin:'https://other.example'})).status,403);
+  const ownerIdentity=settings.identity;
+  for(const change of [{sub:'other'},{email:'dp@terranode.ca'},{hd:'other.example'},{email_verified:false}]){
+    settings.identity={...ownerIdentity,...change};
+    assert.equal((await connect()).status,403);
+  }
+  settings.identity=ownerIdentity;
+  const active=await connect();
+  assert.equal(active.body.connected,true);
+  assert.ok(active.body.expires<=now()+3600);
+  assert.ok(!JSON.stringify(active).includes(connection.accessToken));
+  const second=getOwner(await answer(await options()));
+  assert.equal((await visit('/admin/mail/status',undefined,second)).body.connected,false);
+  const sent=await signed('/admin/mail/test',{recipient:'other@example.com',body:'attacker text'});
+  assert.equal(sent.body.delivery,'sent');
+  assert.equal(accepted.length,1);
+  assert.match(accepted[0].raw,/To: info@terranode\.ca\r\n/);
+  assert.equal(accepted[0].method,'POST');
+  assert.doesNotMatch(JSON.stringify(accepted),/attacker text|other@example.com|invite#|staging-rgsi|private-administration/);
+  assert.ok(accepted[0].plain.includes(sender)&&accepted[0].html.includes(sender));
+  for(const c of calls){
+    assert.equal(c.auth,'Bearer '+connection.accessToken);
+    assert.equal(c.redirect,'error');
+    assert.ok(!c.url.includes(connection.accessToken));
+  }
+  await signed('/admin/mail/disconnect',{});
+  assert.equal((await signed('/admin/mail/test',{})).status,412);
+  assert.equal(accepted.length,1);
+});
+
+test('an owner can email a client or vendor once, replace the invitation and keep codes and project data separate',async t=>{
+  const {signed,connect,invite,accepted,connection}=await mailFixture(t);
+  await connect();
+  for(const user of [client,vendor]){
+    const sent=await invite(user);
+    assert.equal(sent.status,200);
+    assert.equal(sent.body.delivery,'sent');
+    assert.equal(sent.body.invite,undefined);
+    const part=accepted.at(-1);
+    assert.ok(part.raw.includes('From: Terranode <info@terranode.ca>\r\nTo: '+user.email+'\r\n'));
+    const link=part.plain.match(/https:\/\/[^ ]+?\/invite#[\w-]{43}/)?.[0];
+    assert.ok(link?.startsWith(hostedOrigin+'/invite#'));
+    assert.ok(part.html.includes('href="'+link+'"'));
+    assert.ok(part.plain.includes(user.kind+' portal'));
+    const code=sent.body.setupCode;
+    assert.ok(code&&!JSON.stringify(part).includes(code));
+    assert.doesNotMatch(JSON.stringify(part),/Cedar House|PRJ-000|Parker Family|Toronto, ON|cabinetry|site lead|Northline/i);
+    const token=link.split('#')[1],body={email:user.email,invite:token,code};
+    assert.equal((await signed('/auth/portal/options',body)).body.step,'register');
+    const saved=(await signed('/draft')).body;
+    assert.equal(saved.contacts.find(c=>c.id===user.id).portalAccount.delivery,'sent');
+    const audit=JSON.stringify((await db.query('SELECT * FROM audit')).rows);
+    for(const secret of [connection.accessToken,token,code]){
+      assert.ok(!audit.includes(secret)&&!JSON.stringify(saved).includes(secret));
+    }
+    const count=accepted.length;
+    assert.equal((await invite(user,'grant',{delivery:'manual'})).status,200);
+    assert.equal(accepted.length,count);
+    const renewed=await invite(user,'resend');
+    assert.equal(renewed.body.delivery,'sent');
+    assert.equal(accepted.length,count+1);
+    assert.equal((await signed('/auth/portal/options',body)).status,403);
+    const manual=await invite(user,'resend',{delivery:'manual'});
+    assert.ok(manual.body.invite&&manual.body.setupCode);
+    assert.equal(accepted.length,count+1);
+  }
+  const history=(await signed('/admin/security/activity')).body.items;
+  assert.ok(history.some(x=>x.title==='Invitation email sent'));
+});
+
+test('mail guardrails prevent mismatched recipients, duplicates and sending without a new invitation',async t=>{
+  const {signed,connect,invite,accepted,session,visit}=await mailFixture(t);
+  const before=(await signed('/draft')).body;
+  assert.equal((await invite(client)).status,412);
+  await connect();
+  assert.equal((await invite(client,'grant',{recipient:vendor.email})).status,400);
+  assert.equal((await invite(client,'grant',{recipient:client.email+'\r\nBcc: anyone@example.com'})).status,400);
+  assert.equal((await signed('/draft')).body.revision,before.revision);
+  assert.equal(accepted.length,0);
+  const attempts=await Promise.all([invite(client,'grant',{revision:before.revision}),invite(client,'grant',{revision:before.revision})]);
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
+  assert.equal((await invite(client)).status,400);
+  assert.equal((await invite(client,'remove')).status,400);
+  assert.equal((await invite(vendor,'grant',{values:{project:draft.projects[1].id}})).status,400);
+  assert.equal(accepted.length,1);
+  await db.query("UPDATE sessions SET principal=jsonb_set(principal,'{authTime}','0') WHERE digest=$1",[hash(session.split('=')[1])]);
+  assert.equal((await invite(vendor)).status,428);
+  assert.equal((await signed('/admin/mail/test',{})).status,428);
+  assert.equal((await visit('/auth/logout',{audience:'owner'},session)).status,200);
+  assert.equal((await signed('/admin/mail/status')).status,401);
+  assert.equal(accepted.length,1);
+});
+
+test('Gmail failures retain the manual option, preserve committed links and never trigger automatic retries',async t=>{
+  const {signed,connect,invite,accepted,settings,connection}=await mailFixture(t);
+  await connect();
+  for(const [error,expected] of [['timeout','unknown'],[503,'unknown'],[400,'failed'],[401,'failed']]){
+    settings.outcome=error;
+    const count=accepted.length;
+    const result=await invite(client,count?'resend':'grant');
+    assert.equal(result.status,200);
+    assert.equal(result.body.delivery,expected);
+    assert.ok(result.body.invite&&result.body.setupCode);
+    assert.ok(!JSON.stringify(result).includes(connection.accessToken));
+    const stored=(await signed('/draft')).body.contacts.find(c=>c.id===client.id);
+    assert.equal(stored.portalAccount.delivery,expected);
+    assert.equal(accepted.length,count+1);
+  }
+  assert.equal((await signed('/admin/mail/status')).body.connected,false);
+  assert.equal((await invite(client,'resend')).status,412);
+  assert.equal(accepted.length,4);
+});
+
+test('staging email limits leave manual sharing available and external sessions cannot manage Gmail',async t=>{
+  const {visit,signed,connect,invite,accepted}=await mailFixture(t);
+  await connect();
+  const external=await enroll(vendor);
+  const stranger=external.replace('tn-portal=','__Host-tn-portal=');
+  for(const path of ['/admin/mail.js','/admin/mail/status','/admin/mail/test','/admin/mail/disconnect']){
+    assert.equal((await visit(path,/status|js/.test(path)?undefined:{},stranger)).status,401);
+  }
+  await db.query(`INSERT INTO audit(actor,action,resource,revision)
+    SELECT 'owner','mail.test.request','owner',0 FROM generate_series(1,30)`);
+  assert.equal((await signed('/admin/mail/test',{})).status,429);
+  assert.equal((await invite(client)).status,429);
+  const manual=await invite(client,'grant',{delivery:'manual'});
+  assert.equal(manual.status,200);
+  assert.ok(manual.body.invite&&manual.body.setupCode);
+  assert.equal(accepted.length,0);
 });

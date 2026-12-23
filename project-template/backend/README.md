@@ -1,6 +1,6 @@
 # Terranode operations staging
 
-This service runs separately from the public site, the standalone design previews and the live Google Workspace scripts. It is for fictional records and non-binding financial tests. No mail is delivered.
+This service runs separately from the public site, the standalone design previews and the live Google Workspace scripts. It is for fictional records and non-binding financial tests. Only the Google owner on Render can send real invitations and mailbox self-tests. Local previews never send email.
 
 ## Try it on one computer
 
@@ -49,17 +49,25 @@ The settings below are service environment variables in Render. Preserve the dat
 
 ### Invite a client or vendor on Render
 
-Use **Private administration → Portal access** at `/admin#private-administration`. Use fictional project details. No mail service, Google API permissions or additional identity provider are needed. Only the owner can create or change invitations.
+Use **Private administration → Portal access** at `/admin#private-administration`. Use fictional project details. Use a controlled test address. Connect Gmail for email delivery or use the manual option. Only the owner can create or change invitations.
 
 1. Add a client or vendor with their email. For an existing job, pick the corresponding profile. Multiple contacts can share one profile. Each must be invited individually.
 2. Choose an existing project under that client, or use **New project**. A project belongs to one client profile. For vendors choose **Assign project**, set the scope and select visible tasks. Assignment alone shares nothing.
-3. Choose **Invite** beside the project. Enable only the necessary documents or client quote decisions. The optional last day of access is inclusive in Toronto time. Select **Create invitation**. Use **Add to invite** for more projects while pending and **Grant access** after acceptance.
-4. Send the one-time link to the invited email. Verify the person using an independently known phone number and deliver the code separately. Both details appear once. The form checks the entered address but cannot independently verify mailbox ownership. Anyone with all three details could claim the invitation. Never put both secrets in one message, a ticket, logs or the repository.
+3. Choose **Invite** beside the project. Enable only the necessary documents or client quote decisions. The optional last day of access is inclusive in Toronto time. Check the address. **Send invitation** emails the one-time link from `info@terranode.ca` to this one contact. Clear **Email invitation** to **Create link only**. **Add to invite** and **Grant access** update projects without emailing.
+4. Copy the setup code before closing the receipt. If sharing manually, send the link to the invited email. Verify the person using an independently known phone number and deliver the code separately. The form checks the entered address but cannot independently verify mailbox ownership. Anyone with all three details could claim the invitation. Never put both secrets in one message, a ticket, logs or the repository.
 5. The recipient opens the full link, enters the invited email and code, and creates and confirms a passkey. A link is good through the seventh calendar day including issue day, provided a project remains available. **New link** replaces both secrets immediately. **Cancel invite** withdraws all pending grants for the person.
 6. Returning users open `/client` or `/vendor`, or bookmark a project. Use the passkey for the correct role. There is one portal session per browser profile, separate from the owner. Regular sessions last up to 12 hours. **Remember me** allows up to 30 days with a seven-day idle limit. Use only on private devices.
 7. **Edit → Remove project access** affects just one job. **Suspend** ends sessions and pauses all projects. Restoring requires a new sign-in. To replace a lost passkey, independently verify identity, use **Revoke all** to clear the old credential and permissions, then invite again and reselect projects. Reopening archived work requires new grants.
 
 In Google owner mode on Render, `STAGING_PORTALS` defaults to `on`. Set it to `off` and deploy to close portal and invitation routes while keeping owner access. This switch preserves grants, invitations, passkeys and unexpired sessions. Revoke access before reopening if a credential is compromised. Locked and broker-only staging modes always keep portals closed. The additive `003.sql` migration stores portal public keys separately from the owner's key. When restoring a backup, keep portals off until restored grants and credentials have been checked against later revocations.
+
+### Invitation email in staging
+
+Open **Connect Gmail** in Portal access or go to `/admin/mail`. Choose **Connect with Google** as the owner. **Send test to myself** sends one email to `info@terranode.ca` without a link, code or project. Check the inbox or Sent folder. Return to the original Hub tab to keep any form open.
+
+The staging Cloud project needs the [Gmail API](https://developers.google.com/workspace/gmail/api/guides/sending) and [send-only permission](https://developers.google.com/workspace/gmail/api/auth/scopes) `gmail.send`. A separate authorization page uses the existing web client with `openid` and `email` to verify the same Google account. It requests no inbox, Drive or Photos access. The [Google token client](https://developers.google.com/identity/oauth2/web/guides/use-token-model) grants temporary permission. A session-bound token stays in server memory for less than an hour. Reconnect after sign-out, reauthentication, a restart or expiry. **Disconnect this session** discards the local grant. To withdraw consent, remove the app in Google Account connections. Never set a Gmail password in Render.
+
+Sign in within ten minutes of sending. Staging allows 30 email attempts per rolling hour, including tests. One attempt follows a committed new invitation or **New link → Replace & send**. It uses fixed text, role, expiry and the canonical link. Gmail acceptance does not confirm inbox delivery. A failure leaves the link and code available for separate manual sharing. If the outcome is unknown, check Sent before sending again. The app never retries automatically. Review pending status on the contact and outcomes in **Security & activity**. Migration `004.sql` stores only the current invitation’s delivery state.
 
 ### Security & activity
 
@@ -112,6 +120,6 @@ Run `npm run migrate:operations` once against the isolated database, then `npm r
 4. **On the isolated copy only** clear `sessions`, `logins` and `invitations` before use. Confirm the owner binding and history remain intact. An older export may contain a retired passkey. Compare the last enrollment or replacement to the incident timeline and keep access locked until the current credential has been independently verified. Remove any stale recovery or enrollment approvals before reopening.
 5. For a drill, record the results, stop the disposable instance and remove its data and local archive. For an actual rollback, stop writes, reconcile later changes, verify the selected service revision and private database binding, and reissue necessary invitations after access checks. Never change public services, DNS or the external database allow list as part of this drill.
 
-Before real use, verify the hosted identity claims and recovery process, provider configuration, database permissions, backups, request limits and logging. Complete workbook parity for scope options and rounding, then dry-run the register migration and reconcile IDs, amounts and duplicates. Live intake, Drive files, Photos, public project links, vendor uploads, community content and automatic invitation delivery remain disconnected.
+Before real use, verify the hosted identity claims and recovery process, provider configuration, database permissions, backups, request limits and logging. Complete workbook parity for scope options and rounding, then dry-run the register migration and reconcile IDs, amounts and duplicates. Live intake, Drive files, Photos, public project links, vendor uploads and community content remain disconnected.
 
 Implementation references include [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html), the [Google identity claims guide](https://developers.google.com/identity/openid-connect/openid-connect), [openid-client](https://github.com/panva/openid-client/blob/main/examples/oidc.ts) and [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).

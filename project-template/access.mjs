@@ -4,6 +4,7 @@ import {iso,uid} from './model.mjs';
 import {normalize,saveContact} from './hub-data.mjs';
 import {directory,accessRecord,updateAccess,permissions,ownerEmail,portalName,changeAddress} from './access-data.mjs';
 import {previewAccess} from './access-preview.mjs';
+import {deliveryOptions,deliveryNotes,mailLink,refreshMail} from './backend/mail-controls.mjs';
 
 const states={active:'Active',pending:'Invited',suspended:'Suspended',expired:'Expired',revoked:'Revoked',none:'No access'};
 const kindName=kind=>kind==='vendor'?'Vendor':'Client';
@@ -14,7 +15,7 @@ const backend=typeof document!=='undefined'&&document.body.hasAttribute('data-ba
 const adminOnly=backend&&document.body.hasAttribute('data-admin-only');
 const passkeys=backend&&document.body.hasAttribute('data-staging-portals');
 const disclaimer=adminOnly?'Owner-only staging. Client and vendor sign-in and invitations are disabled.':
-  passkeys?'Staging only. Share the link and code separately. No email is sent.':
+  passkeys?'This change applies in staging only. No email will be sent.':
   backend?'Staging only. Share the link manually. No email is sent.':'Local preview only. No emails are sent or live accounts changed.';
 const fresh=()=>({query:'',kind:'',state:'',project:null,id:'',expanded:false,top:0});
 const narrow=()=>matchMedia('(max-width:900px)').matches;
@@ -38,7 +39,7 @@ function notice({state,account,user,shared,jobs}) {
   if(!user.email)return `<div class="access-note">Add an email to invite this contact.${link('accessContact','Add email','Plus')}</div>`;
   const description={
     suspended:'All projects are blocked. Restore access to reopen unexpired projects.',
-    pending:'Waiting for acceptance. Invitation valid through '+date(account?.until,true)+'.',
+    pending:(passkeys&&deliveryNotes[account?.delivery]?deliveryNotes[account.delivery]+' ':'')+'Waiting for acceptance. Valid through '+date(account?.until,true)+'.',
     expired:shared.length?'The invitation expired. Create a new link to renew it.':'Choose a current project to renew the invitation.',
     revoked:'All access was revoked. A new invitation is required.',
     active:shared.length?'':'This contact has accepted their invitation. Choose a project to restore access.',
@@ -56,7 +57,7 @@ function grantForm(row,{p,target,grant,expired}) {
   const context=vendor?`<details class="access-scope full"><summary>Scope &amp; assigned tasks · ${p.tasks.filter(t=>target.taskIds.includes(t.id)).length}</summary>
     <p>${e(target.scope)}</p>${target.notes?`<p>${e(target.notes)}</p>`:''}
     ${p.tasks.filter(t=>target.taskIds.includes(t.id)).map(t=>`<p>• ${e(t.name)}</p>`).join('')}</details>`:'';
-  const save=invite?'Create invitation':grant?'Save changes':state==='pending'?'Add to invite':'Grant access';
+  const save=invite?(passkeys?'Create link only':'Create invitation'):grant?'Save changes':state==='pending'?'Add to invite':'Grant access';
   return editor(invite?'Invite to '+portalName(user.kind).toLowerCase():grant?'Edit project access':'Grant project access',
     `<div class="access-to full"><small>${portalName(user.kind)} · ${e(user.profile.name)}</small>
       <b>${e(user.name)}</b><span>${e(user.email)}</span></div>
@@ -69,7 +70,7 @@ function grantForm(row,{p,target,grant,expired}) {
       ${check('invoices',vendor?'Their invoices & payments':'Issued invoices & payments',grant?.invoices)}
     </fieldset>
     <label class="full">Last day of access (optional)<input name="end" type="date" min="${iso()}" value="${expired?'':e(grant?.end)}"></label>
-    <p class="hint full">${invite?'Invitations last 7 days. ':state==='active'?'Changes apply immediately. ':''}${passkeys&&!invite?'Only selected projects are shared.':disclaimer}</p>
+    ${passkeys&&invite?deliveryOptions():`<p class="hint full">${invite?'Invitations last 7 days. ':state==='active'?'Changes apply immediately. ':''}${passkeys?'Only selected projects are shared.':disclaimer}</p>`}
     ${grant?link('accessAction','Remove project access','X','remove'):''}`,save);
 }
 
@@ -86,6 +87,7 @@ function confirmation(row,action,job) {
     cancel:['Cancel invitation?',`Cancel the invitation to ${e(user.email)} and clear all pending projects for this contact.`,'Cancel invitation'],
     remove:['Remove project access?',`Remove ${e(job?.p.name)} from ${name}’s portal. Other projects and the underlying assignment stay unchanged.`,'Remove access']
   }[action];
+  if(passkeys&&action==='resend')return editor(title,`<p class="full">${body}</p>${deliveryOptions(true)}`,'Replace link only');
   return editor(title,`<p class="full">${body}</p><p class="hint full">${disclaimer}</p>`,save);
 }
 
@@ -153,7 +155,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
       <small>Staging only · Use fictional project details.</small></div>
       <ol><li><b>Choose a contact</b>Add a client or vendor and their email address.</li>
       <li><b>Select a project</b>Choose a client’s project or assign a vendor’s scope and tasks.</li>
-      <li><b>Create an invitation</b>Choose permissions, then share a one-time link and a separate code. No email is sent automatically.</li></ol></section>`;
+      <li><b>Send an invitation</b>Choose permissions, email a one-time link and share the setup code separately.${mailLink()}</li></ol></section>`;
   }
   function detail(focus=false) {
     const area=$('.access-detail');
@@ -205,11 +207,12 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
       current=null;
       grid.className='hub-grid portal-empty';
       grid.innerHTML=welcome();
+      refreshMail();
       return status();
     }
     grid.className='hub-grid access-grid';
     grid.innerHTML=`<section class="card hub-index" aria-label="Portal access">
-      <div class="access-heading"><div><h2>Portal access</h2>${link('accessInfo','Owner · '+ownerEmail,'ShieldCheck')}</div>
+      <div class="access-heading"><div><h2>Portal access</h2>${passkeys?mailLink():link('accessInfo','Owner · '+ownerEmail,'ShieldCheck')}</div>
         <select aria-label="Filter by access status" id="access-status">${options([['','All statuses'],...Object.entries(states)],filter.state)}</select>
       </div>
       ${filter.project?btn('accessReset','<span>'+e(filter.project.name)+'</span>'+icon('X',16),'FolderKanban','access-filter'):''}
@@ -228,6 +231,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
     };
     $('#access-search').oninput=ev=>update('query',ev.target.value);
     $('#access-status').onchange=ev=>update('state',ev.target.value);
+    if(passkeys)refreshMail();
     display();
     activeRow()?.scrollIntoView({block:'nearest'});
     status();
@@ -310,9 +314,9 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
     if(action==='accessNew')return contactForm(null,id);
     if(action==='accessHelp')return show(panel('Portal access',
       `<div class="access-info"><p><b>Invite once per person.</b> Select Invite beside a project and choose what to share. Additional projects can use the same sign-in.</p>
-      <p>Send the link to the invited email. Verify the recipient separately before giving them the setup code. They’ll create and confirm a passkey.</p>
+      <p>Connect Gmail to send from ${ownerEmail}. Select <b>Send invitation</b> to email the link or clear <b>Email invitation</b> to share it manually. Verify the recipient before giving them the code separately.</p>
       <p><b>New link</b> replaces both invitation details. <b>Suspend</b> blocks every project until you restore access. If a passkey is lost, verify the person, revoke all access and invite them again.</p>
-      <p>Use fictional project details in staging. No emails are sent automatically.</p></div>`,btn('close','Done')));
+      <p>Use fictional project details. Staging sends real email when you select Send invitation or Replace &amp; send.</p>${mailLink()}</div>`,btn('close','Done')));
     if(action==='accessInfo')return show(panel('Private administration',
       `<div class="access-info"><b>${ownerEmail} · Company owner</b>
         <p>dp@terranode.ca and ms@terranode.ca forward to the owner mailbox. They do not have separate administrator accounts or individual activity records.</p>
@@ -353,6 +357,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         if(!job)return;
         edit={action:'grant',job};
         show(grantForm(current,job));
+        if(passkeys)refreshMail();
         if(backend&&user.kind==='client'){
           const quotes=$('[name=quotes]',dialog),decide=$('[name=decide]',dialog);
           quotes.onchange=()=>{if(!quotes.checked)decide.checked=false};
@@ -364,7 +369,9 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         return show(confirmation(current,'remove',job));
       case 'accessAction':
         edit={action:id,job:id==='remove'?edit.job:null};
-        return show(confirmation(current,id,edit.job));
+        show(confirmation(current,id,edit.job));
+        if(passkeys&&id==='resend')refreshMail();
+        return;
       case 'accessHistory':
         return show(panel('Access history',`<p class="access-history-title">${e(user.name)} · ${portalName(user.kind)}</p>`+
           user.person.accessHistory.map(event=>historyLine(event,true)).join(''),btn('close','Done')));
@@ -382,23 +389,37 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
       if(submit.disabled)return;
       submit.disabled=true;
       const id=current.user.id,action=edit.action,email=current.user.email;
+      const sending=passkeys&&values.sendEmail==='on';
+      const original=submit.textContent;
+      const form=submit.form;
+      const block=event=>event.preventDefault();
+      if(sending){
+        submit.textContent='Sending…';
+        form.setAttribute('aria-busy','true');
+        form.inert=true;
+        dialog.addEventListener('cancel',block);
+      }
       try{
-        const result=await command('access',{id,action,values:{...fields,decide:values.decide==='on'}});
+        const result=await command('access',{id,action,values:{...fields,decide:values.decide==='on'},
+          ...sending?{delivery:'email',recipient:email}:{}});
         dialog.close();
         filter={...filter,id,expanded:true,project:projects.find(p=>p.id===filter.project?.id)||null};
         refresh();
         if(current?.user.id!==id){start(id);render()}
-        if(result.invite){
-          const link=location.origin+'/invite#'+result.invite;
+        if(result.invite||result.setupCode){
+          const link=result.invite?location.origin+'/invite#'+result.invite:'';
           if(result.setupCode){
             const copy=(name,label,value)=>`<div class="invite-copy"><label>${label}<input aria-label="${label}" class="invitation-${name}" readonly value="${e(value)}"></label>
               ${btn('copyInvite','Copy '+name,'','btn',name)}</div>`;
-            show(panel('Invitation ready',
+            const state=result.delivery||'manual';
+            const title={sent:'Invitation sent',manual:'Invitation ready',unknown:'Check your Sent folder',failed:'Email not sent'}[state];
+            show(panel(title,
               `<div class="invite-share"><p>For <b>${e(email)}</b> · ${portalName(current.user.kind)}<br>Valid through ${date(current.account.until,true)} · Shown once</p>
-              ${copy('link','1. Send to the invited email',link)}
-              ${copy('code','2. Give separately by phone or text',result.setupCode)}
+              <div class="mail-outcome ${state}">${deliveryNotes[state]}</div>
+              ${link?copy('link','Invitation link for manual sharing',link):''}
+              ${copy('code','Give this code separately by phone or text',result.setupCode)}
               <small>Verify the recipient before giving them the code. If you close this window, use New link to replace both details.</small>
-              <p role="status">No email has been sent.</p></div>`,btn('close','Done','','btn primary')));
+              <p role="status"></p></div>`,btn('close','Done','','btn primary')));
             const details=$('.invite-share',dialog);
             function clear(){
               if(dialog.open&&details.isConnected)return;
@@ -423,9 +444,18 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
           dialog.addEventListener('close',clearLink);
         }
       }catch(error){
-        if(error.status===400&&$('#message',dialog))warn(error.message);
+        if([400,412,429].includes(error.status)&&$('#message',dialog)){
+          warn(error.message);
+          if(error.status===412)queueMicrotask(refreshMail);
+        }
         else commandError(error);
-      }finally{submit.disabled=false}
+      }finally{
+        dialog.removeEventListener('cancel',block);
+        form.inert=false;
+        form.removeAttribute('aria-busy');
+        submit.disabled=false;
+        submit.textContent=original;
+      }
       return;
     }
     const result=updateAccess(projects,contacts,current.user.id,edit.action,fields);

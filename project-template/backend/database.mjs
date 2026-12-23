@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {directory} from '../access-data.mjs';
 
 export async function migrate(db) {
-  const scripts=await Promise.all(['001.sql','002.sql','003.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
+  const scripts=await Promise.all(['001.sql','002.sql','003.sql','004.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
   await db.transaction(async tx=>{
     for(const sql of scripts)await tx.exec(sql);
   });
@@ -53,7 +53,8 @@ export async function loadWorkspace(tx,write,accountId) {
   }
   const projects=new Map(data.projects.map(p=>[p.id,p]));
   const people=new Map(directory(data.contacts).map(u=>[u.id,u]));
-  const accounts=await rows(tx,`SELECT id,person,profile,kind,email,state,until_day AS until FROM accounts
+  const accounts=await rows(tx,`SELECT id,person,profile,kind,email,state,until_day AS until,
+    (SELECT delivery FROM invitations WHERE account=accounts.id) AS delivery FROM accounts
     ${accountId?'WHERE id=$1':''} ORDER BY (state='revoked') DESC,id`,args);
   for(const {person,...account} of accounts){
     const u=people.get(person);

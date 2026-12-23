@@ -96,7 +96,7 @@ async function accountPanel(recoveryHelp=false){
     <p>The dp and ms aliases forward to the owner mailbox. They have no separate sign-in. ${document.body.hasAttribute('data-staging-portals')?'Clients and vendors use separate, invitation-only portals.':'Client and vendor access is disabled.'}</p>`:
     '<p>Owner workspace · Staging</p>';
   show(panel('Terranode · Administration',owner+
-    '<p>Use fictional records only. Changes are stored in the staging database. No emails are sent and no Google files are changed.</p>',
+    `<p>Use fictional project details. Changes are stored in staging. ${document.body.hasAttribute('data-staging-portals')?'Invitation emails and self-tests send real mail. <a href="/admin/mail" target="_blank" rel="noopener">Manage invitation email</a>':'No emails are sent.'}</p>`,
     btn('close','Back')+btn('signOut','Sign out','ArrowLeft','btn primary')));
   if(!google)return;
   const status=dialog.querySelector('.owner-security [role=status]');
