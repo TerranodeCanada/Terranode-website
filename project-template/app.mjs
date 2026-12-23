@@ -103,12 +103,14 @@ async function accountPanel(recoveryHelp=false){
   const google=document.body.hasAttribute('data-google-owner');
   const production=document.body.hasAttribute('data-production');
   const security=google?`<section class="owner-security">
-    <strong>Google Workspace + passkey</strong>
+    <strong>Google Workspace</strong>
+    <p>This browser stays signed in for up to 8 hours. Sign in again after 30 minutes idle. Sensitive changes require a Google sign-in within the past 10 minutes.</p>
     <p role="status">Checking recovery status…</p>
-    <details ${recoveryHelp?'open':''}><summary>How to recover a lost passkey</summary>
-      <ol><li>Sign in with the same Google account. Choose <b>Lost your passkey?</b> and request recovery.</li>
+    <details ${recoveryHelp?'open':''}><summary>Manage the recovery passkey</summary>
+      <p>Regular sign-in only needs Google. To check or replace your recovery passkey, open <a href="/login?security=passkey" target="_blank" rel="noopener">passkey settings</a>.</p>
+      <ol><li>To replace a lost key, sign in with the same Google account. Choose <b>Lost your passkey?</b> and request recovery.</li>
       <li>Approve this browser in Render within one hour. Only approve a fingerprint you see on your own device.</li>
-      <li>Sign in again in that browser. Create and verify your new passkey to sign out other sessions.</li></ol>
+      <li>Return to passkey settings in that browser. Replacing the key signs out other sessions and requires reconnecting Drive and Gmail.</li></ol>
     </details>${$('.security-grid')?'':btn('openSecurity','Security & activity','ShieldCheck','link')}</section>`:'';
   const owner=google?`<p><b>${e(ownerEmail)}</b> · ${production?'Owner':'Staging owner'}</p>${security}
     <p>The dp and ms aliases forward to the owner mailbox. They have no separate sign-in. ${document.body.hasAttribute('data-staging-portals')?'Clients and vendors use separate, invitation-only portals.':'Client and vendor access is disabled.'}</p>`:
@@ -122,7 +124,7 @@ async function accountPanel(recoveryHelp=false){
     const response=await fetch('/admin/security');
     if(!response.ok)throw Error();
     const {pending,replaced}=await response.json();
-    status.textContent=pending?'Recovery requested. Sign in with your current passkey to cancel pending requests.':
+    status.textContent=pending?'Recovery requested. Verify the current key in passkey settings to cancel pending requests.':
       'No pending recovery requests.';
     if(replaced)status.textContent+=' Passkey replaced on '+new Date(replaced).toLocaleString()+'.';
   }catch{status.textContent='Unable to check recovery status. Reopen your account to retry.'}

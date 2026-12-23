@@ -1,4 +1,4 @@
-import {ownerIdle} from './auth.mjs';
+import {ownerIdle,ownerBinding} from './auth.mjs';
 import {one,rows,audit} from './database.mjs';
 import {actor,now,ownerFresh,requireThat} from './rules.mjs';
 
@@ -6,6 +6,7 @@ import {actor,now,ownerFresh,requireThat} from './rules.mjs';
 // and the contents of a session or a pending login never leave the server.
 const events=new Map([
   ['login',['signin','Signed in','Google Workspace and passkey verified']],
+  ['owner.google.signin',['signin','Signed in','Google Workspace verified']],
   ['logout',['signin','Signed out','An owner session ended']],
   ['owner.signin.denied',['signin','Passkey check failed','No new session was opened']],
   ['owner.sessions.ended',['signin','Other sessions signed out','The requesting browser stayed signed in']],
@@ -59,9 +60,9 @@ export function browserFamily(agent=''){
 }
 
 const activeOwner=`audience='owner' AND principal->>'issuer'=$1 AND principal->>'subject'=$2
-  AND principal->>'googleClient'=$3 AND principal->>'passkey'=$4 AND principal->>'email'=$5
+  AND principal->>'googleClient'=$3 AND COALESCE(principal->>'enrollmentId',principal->>'passkey')=$4 AND principal->>'email'=$5
   AND principal->>'audience'='owner' AND expires>$6 AND last_seen>$7`;
-const sessionArgs=(p,time,current)=>[p.issuer,p.subject,p.googleClient,p.passkey,p.email,time,time-ownerIdle,current];
+const sessionArgs=(p,time,current)=>[p.issuer,p.subject,p.googleClient,ownerBinding(p),p.email,time,time-ownerIdle,current];
 
 export async function endOtherSessions(tx,p,current){
   ownerFresh(p);
@@ -93,11 +94,11 @@ export async function activity(tx,p,current,params){
   const sessions=await rows(tx,`SELECT digest=$8 AS current_session,principal->>'browser' AS browser,
     principal->>'authTime' AS started,last_seen FROM sessions WHERE ${activeOwner}
     ORDER BY current_session DESC,last_seen DESC`,sessionArgs(p,asOf,current));
-  const key=await one(tx,'SELECT enrolled_at FROM owner_passkey WHERE id=1 AND subject=$1 AND credential_id=$2',[p.subject,p.passkey]);
+  const key=await one(tx,'SELECT enrolled_at FROM owner_passkey WHERE id=1 AND subject=$1 AND credential_id=$2',[p.subject,ownerBinding(p)]);
   requireThat(key,401,'Please sign in again.');
   const recovery=await one(tx,`SELECT count(*)::int AS pending,max(expires) AS until FROM logins
     WHERE flow->>'step'='recover' AND flow->>'subject'=$1 AND flow->>'clientId'=$2
-    AND flow->>'keyId'=$3 AND expires>$4`,[p.subject,p.googleClient,p.passkey,asOf]);
+    AND flow->>'keyId'=$3 AND expires>$4`,[p.subject,p.googleClient,ownerBinding(p),asOf]);
   return {...page,asOf,enrolled:key.enrolled_at,pending:recovery.pending,until:recovery.until?Number(recovery.until):null,
     sessions:sessions.map(row=>({current:row.current_session,started:Number(row.started),seen:Number(row.last_seen),
       browser:families.includes(row.browser)?row.browser:null}))};

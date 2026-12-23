@@ -2,7 +2,7 @@ import {hkdfSync,randomUUID} from 'node:crypto';
 import {CompactEncrypt,compactDecrypt} from 'jose';
 import * as oidc from 'openid-client';
 import {ownerEmail} from '../access-data.mjs';
-import {session} from './auth.mjs';
+import {session,ownerBinding} from './auth.mjs';
 import {one,audit} from './database.mjs';
 import {actor,hash,now,ownerFresh,Problem,requireThat} from './rules.mjs';
 
@@ -54,7 +54,7 @@ export function offlineGrant(db,auth,origin,env,service){
   // Bind every encrypted credential to this deployment and enrollment. An
   // unrelated client, restored owner key or different instance cannot use it.
   const derive=(p,version)=>Buffer.from(hkdfSync('sha256',key,version,
-    JSON.stringify([service+'-v1',origin,clientId,ownerClient,p.subject,p.passkey]),32));
+    JSON.stringify([service+'-v1',origin,clientId,ownerClient,p.subject,ownerBinding(p)]),32));
   const seal=(p,version,value)=>new CompactEncrypt(Buffer.from(value))
     .setProtectedHeader({alg:'dir',enc:'A256GCM'}).encrypt(derive(p,version));
 

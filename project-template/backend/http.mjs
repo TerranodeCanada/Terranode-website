@@ -100,6 +100,20 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       setCookie(principal.audience,s.secret,s.age);
       return s.path;
     };
+    async function resume(audience,role){
+      const key=digest(audience);
+      if(key===hash(''))return null;
+      try{
+        return await db.transaction(async tx=>{
+          const p=await session(tx,key,audience,false);
+          if(audience==='owner')return await auth.accepts(tx,p)?'/admin':null;
+          return portalAuth.accepts(p)&&(!role||role===p.kind)?'/'+p.kind:null;
+        });
+      }catch(err){
+        if(err instanceof Problem&&err.status===401)return null;
+        throw err;
+      }
+    }
     let mailCallback=false;
     try{
       // Render changes the health probe Host once a custom domain is verified.
@@ -170,19 +184,9 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(loginPage&&(!url.search||role)){
           const audiences=role==='team'||!portals?['owner']:
             role||path==='/portal/login'?['portal']:['owner','portal'];
-          for(const entryAudience of audiences){
-            const key=digest(entryAudience);
-            if(key===hash(''))continue;
-            try{
-              const target=await db.transaction(async tx=>{
-                const p=await session(tx,key,entryAudience,false);
-                if(entryAudience==='owner')return await auth.accepts(tx,p)?'/admin':null;
-                return portalAuth.accepts(p)&&(!role||role===p.kind)?'/'+p.kind:null;
-              });
-              if(target)return redirect(target);
-            }catch(err){
-              if(!(err instanceof Problem&&err.status===401))throw err;
-            }
+          for(const audience of audiences){
+            const target=await resume(audience,role);
+            if(target)return redirect(target);
           }
         }
         if(portals){
@@ -205,13 +209,22 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           return reply(200,pages.google['/login'],'text/html');
         }
         if(auth?.google&&get&&googlePages.has(path)){
+          // A bookmark or an old sign-in tab must not open key management.
+          if(path==='/login/passkey'&&!await auth.passkeyPending(digest))return redirect('/login?role=team');
           return reply(200,pages.google[path],'text/html');
         }
         if(auth?.google&&post&&googleSteps.has(path)){
           const current=Math.floor(now()/60);
           if(current!==minute){minute=current;starts=0}
           requireThat(++starts<=180,429,'Too many attempts. Try again in a minute.');
-          return reply(200,await auth.step(path,await bodyOf(req),digest,setCookie,browserFamily(headers['user-agent'])));
+          const body=await bodyOf(req);
+          // Switching from a portal link to Team does not reload /login.
+          // Reuse the same session check without changing its expiry or freshness.
+          if(path==='/auth/start'&&body.next==='/admin'&&body.resume===true&&!body.invite&&!body.managePasskey){
+            const target=await resume('owner');
+            if(target)return reply(200,{url:target});
+          }
+          return reply(200,await auth.step(path,body,digest,setCookie,browserFamily(headers['user-agent'])));
         }
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
         const portalRoute=portals&&(managing||viewing||portalPage||get&&(path==='/portal.js'||member)||

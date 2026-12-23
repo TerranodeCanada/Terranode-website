@@ -3,7 +3,7 @@ import {generateAuthenticationOptions,generateRegistrationOptions,
   verifyAuthenticationResponse,verifyRegistrationResponse} from '@simplewebauthn/server';
 import {ownerEmail} from '../access-data.mjs';
 import {one,audit} from './database.mjs';
-import {signIn} from './auth.mjs';
+import {signIn,ownerBinding} from './auth.mjs';
 import {now,token,hash,actor,forbidden,requireThat} from './rules.mjs';
 
 const issuer='https://accounts.google.com';
@@ -94,6 +94,26 @@ export function googleOwner(db,origin,env){
       c.email.toLowerCase()===ownerEmail&&typeof c.sub==='string'&&c.sub.length>0&&c.sub.length<=255,forbidden);
     return c.sub;
   }
+  // Ordinary Team access uses Google's verified, already enrolled account.
+  // Never bootstrap an owner from an email address or follow a reassigned one.
+  async function workspaceSession(subject,browser,digest){
+    return db.transaction(async tx=>{
+      const owner=await one(tx,'SELECT subject,credential_id FROM owner_passkey WHERE id=1 FOR UPDATE');
+      if(!owner){
+        await paired(tx,digest);
+        return null;
+      }
+      guard(owner.subject===subject,forbidden);
+      const principal={email:ownerEmail,subject,issuer,audience:'owner',authTime:now(),
+        googleClient:clientId,enrollmentId:owner.credential_id,browser};
+      return signIn(tx,principal,ownerFlow,digest('owner'));
+    });
+  }
+  function openWorkspace(session,setCookie){
+    setCookie(flowCookie,'',0);
+    setCookie('owner',session.secret,session.age);
+    return {url:session.path};
+  }
   async function options(subject,credential,expires,setCookie,{candidate,replacement,pending}={}){
     const base={rpID,timeout:90000};
     const opts=credential?await generateAuthenticationOptions({...base,
@@ -167,24 +187,27 @@ export function googleOwner(db,origin,env){
       }
       return signIn(tx,principal,ownerFlow,digest('owner'));
     });
-    setCookie(flowCookie,'',0);
     setCookie('enroll','',0);
     setCookie('recover','',0);
-    setCookie('owner',session.secret,session.age);
-    return {url:session.path};
+    return openWorkspace(session,setCookie);
   }
 
   return {
     owner:{issuer},google:true,
+    async passkeyPending(digest){
+      return !!await db.transaction(tx=>one(tx,`SELECT 1 FROM logins WHERE digest=$1 AND expires>$2
+        AND flow->>'step'='options' AND flow->>'clientId'=$3 AND flow->>'purpose'='passkey'`,
+        [digest(flowCookie),now(),clientId]));
+    },
     async accepts(tx,p){
       return p.googleClient===clientId&&p.issuer===issuer&&p.email===ownerEmail&&p.audience==='owner'&&
-        !!await one(tx,'SELECT id FROM owner_passkey WHERE id=1 AND subject=$1 AND credential_id=$2',[p.subject,p.passkey]);
+        !!await one(tx,'SELECT id FROM owner_passkey WHERE id=1 AND subject=$1 AND credential_id=$2',[p.subject,ownerBinding(p)]);
     },
     async security(tx,p){
       return one(tx,`SELECT EXISTS(SELECT 1 FROM logins WHERE flow->>'step'='recover'
         AND flow->>'subject'=$1 AND flow->>'clientId'=$2 AND flow->>'keyId'=$3 AND expires>$4) AS pending,
         (SELECT max(at) FROM audit WHERE actor=$5 AND action='owner.recovered') AS replaced`,
-        [p.subject,clientId,p.passkey,now(),actor(p)]);
+        [p.subject,clientId,ownerBinding(p),now(),actor(p)]);
     },
     async step(path,body,digest,setCookie,browser){
       if(path==='/auth/prepare'){
@@ -194,7 +217,8 @@ export function googleOwner(db,origin,env){
       if(path==='/auth/start'){
         guard(body.next==='/admin'&&!body.invite);
         const nonce=token();
-        await save(flowCookie,{step:'google',nonce},300,setCookie);
+        const purpose=body.managePasskey===true?'passkey':'workspace';
+        await save(flowCookie,{step:'google',nonce,purpose},300,setCookie);
         return {clientId,nonce};
       }
       const flow=await take(digest);
@@ -202,12 +226,18 @@ export function googleOwner(db,origin,env){
       if(path==='/auth/google'){
         guard(flow.step==='google');
         const subject=await googleIdentity(body.credential,flow.nonce);
-        await save(flowCookie,{step:'options',subject,expires:now()+300},300,setCookie);
+        guard(flow.purpose==='workspace'||flow.purpose==='passkey',retry);
+        if(flow.purpose==='workspace'){
+          const session=await workspaceSession(subject,browser,digest);
+          if(session)return openWorkspace(session,setCookie);
+        }
+        // Only approved first setup or explicit key management reaches WebAuthn.
+        await save(flowCookie,{step:'options',purpose:'passkey',subject,expires:now()+300},300,setCookie);
         return {url:'/login/passkey'};
       }
       if(path==='/auth/options'){
         const useCurrent=flow.replacement&&body.useCurrent===true;
-        guard(flow.step==='options'||useCurrent);
+        guard(flow.step==='options'&&flow.purpose==='passkey'||useCurrent);
         const {key,pending}=await db.transaction(async tx=>{
           const row=await one(tx,'SELECT subject,credential_id FROM owner_passkey WHERE id=1');
           if(!row){

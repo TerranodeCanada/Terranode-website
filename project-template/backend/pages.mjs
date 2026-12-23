@@ -48,9 +48,9 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const access=portals?`<fieldset class="node-roles" aria-label="Choose access">
     ${['Client','Vendor','Team'].map(label=>`<label><input type="radio" name="access" value="${label.toLowerCase()}"><span>${label}</span></label>`).join('')}
     </fieldset>`:'';
-  const team=`<p>Use your company Google account, then confirm your passkey.</p>
+  const team=`<p>Open the Operating Hub with your company Google account.</p>
     <div id="google" role="group" aria-label="Sign in with Google">Loading Google sign-in…</div>
-    <small>Your Google identity is used only to verify owner access.</small>`;
+    <small>Stay signed in for up to 8 hours. After 30 minutes idle, sign in again.</small>`;
   function entry(step,content){
     const shared=portals&&step==='google';
     const member=shared||step==='invite';

@@ -896,16 +896,19 @@ async function googleFixture(t,portals=false,mail){
     target=await hosted(t,await authentication(db,hostedOrigin,env,true),portals,env);
   };
   await configure({});
-  const signedGoogle=async(change={})=>{
-    const start=await visit('/auth/start',{next:'/admin'});
+  const signedGoogle=async(change={},{managePasskey=false,cookie='',replay=false}={})=>{
+    const start=await visit('/auth/start',{next:'/admin',managePasskey},cookie);
     const claims={iss:'https://accounts.google.com',aud:env.GOOGLE_OWNER_CLIENT_ID,sub:'owner-001',
       email:'info@terranode.ca',email_verified:true,hd:'terranode.ca',nonce:start.body.nonce,
       iat:now(),exp:now()+300,...change};
     const credential=await new SignJWT(claims).setProtectedHeader({alg:'RS256',kid:'test'}).sign(privateKey);
-    return visit('/auth/google',{credential},start.cookie);
+    const confirm=()=>visit('/auth/google',{credential},[start.cookie,cookie].filter(Boolean).join('; '));
+    const result=await confirm();
+    if(replay)assert.equal((await confirm()).status,403);
+    return result;
   };
   const options=async(pairing='',change={})=>{
-    const result=await signedGoogle(change);
+    const result=await signedGoogle(change,{managePasskey:true});
     assert.equal(result.status,200);
     assert.equal((await visit('/draft',undefined,result.cookie)).status,401);
     return visit('/auth/options',{},[result.cookie,pairing].filter(Boolean).join('; '));
@@ -919,7 +922,7 @@ async function googleFixture(t,portals=false,mail){
   return {env,visit,configure,signedGoogle,options,key,prepare,respond,answer,enroll};
 }
 
-test('Google Workspace requires approved enrollment, then the pinned owner and verified passkey',async t=>{
+test('owner enrollment and explicit key management require Workspace, approval and a verified passkey',async t=>{
   const {env,visit,signedGoogle,options,prepare,answer,enroll:approveSetup}=await googleFixture(t);
   await assert.rejects(authentication(db,hostedOrigin,{...env,OWNER_SUBJECT:'conflict'},true));
   await assert.rejects(authentication(db,hostedOrigin,{...env,OWNER_ENROLLMENT:'bad'},true));
@@ -1038,10 +1041,13 @@ test('owner sign-in can return only to approved screens and validated enquiry li
 });
 
 async function recoveryFixture(t,portals=false,mail){
-  const {visit,configure,options,key,prepare,respond,answer,enroll}=await googleFixture(t,portals,mail);
+  const {visit,configure,options,key,prepare,respond,answer,enroll,signedGoogle}=await googleFixture(t,portals,mail);
   await enroll();
   const verify=await answer(await options(prepare.cookie));
-  const session=getOwner(await answer(verify));
+  const enrolled=getOwner(await answer(verify));
+  // Exercise portal management and the encrypted Drive and Gmail grants as
+  // a returning owner. Recovery fixtures also cover the original session.
+  const session=portals?getOwner(await signedGoogle({},{cookie:enrolled})):enrolled;
   const security=async cookie=>(await visit('/admin/security',undefined,cookie)).body;
   const requestRecovery=async()=>{
     const ready=await options();
@@ -1052,8 +1058,116 @@ async function recoveryFixture(t,portals=false,mail){
   };
   const approve=request=>configure({OWNER_RECOVERY:request.body.fingerprint});
   const replace=(r,request,device,changes)=>respond(r,request.cookie,device,changes);
-  return {visit,session,options,key,answer,requestRecovery,approve,replace,security,configure};
+  return {visit,session,options,key,answer,requestRecovery,approve,replace,security,configure,signedGoogle};
 }
+
+test('Team goes directly from Google to the enrolled Hub, with separate passkey management',async t=>{
+  const {visit,signedGoogle,prepare,enroll,answer}=await googleFixture(t,true);
+  assert.equal((await signedGoogle()).status,403);
+  assert.equal((await visit('/login/passkey')).headers.location,'/login?role=team');
+  await enroll();
+  assert.equal((await signedGoogle()).status,403);
+  const setup=await signedGoogle({},{cookie:prepare.cookie});
+  assert.equal(setup.body.url,'/login/passkey');
+  assert.equal((await visit('/login/passkey',undefined,setup.cookie)).status,200);
+  const registration=await visit('/auth/options',{},setup.cookie+'; '+prepare.cookie);
+  const enrolled=getOwner(await answer(await answer(registration)));
+  for(const change of [{sub:'different-account'},{email:'ms@terranode.ca'},{hd:'other.example'},
+    {email_verified:false},{nonce:'wrong'},{aud:'other'},{iat:now()-600}]){
+    assert.equal((await signedGoogle(change)).status,403);
+  }
+  const direct=await signedGoogle({},{cookie:enrolled,replay:true});
+  assert.deepEqual(direct.body,{url:'/admin'});
+  assert.match(direct.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-owner=')),
+    /Path=\/; HttpOnly; SameSite=Lax; Secure; Max-Age=28800/);
+  const session=getOwner(direct);
+  assert.notEqual(session,enrolled);
+  assert.equal((await visit('/admin/security',undefined,enrolled)).status,401);
+  assert.equal((await visit('/admin',undefined,session)).status,200);
+  assert.equal((await visit('/api/client',undefined,session)).status,401);
+  assert.equal((await visit('/auth/options',{},session)).status,403);
+  const events=(await visit('/admin/security/activity',undefined,session)).body;
+  assert.equal(events.items[0].detail,'Google Workspace verified');
+  assert.equal(events.sessions.length,1);
+  assert.ok(events.sessions[0].current);
+  const manage=await signedGoogle({},{managePasskey:true,cookie:session});
+  assert.equal(manage.body.url,'/login/passkey');
+  assert.equal((await visit('/login/passkey',undefined,manage.cookie)).status,200);
+  assert.equal((await visit('/auth/options',{},manage.cookie)).body.step,'verify');
+  assert.equal((await visit('/login/passkey',undefined,manage.cookie)).headers.location,'/login?role=team');
+  await db.query("UPDATE owner_passkey SET credential_id='new-binding'");
+  assert.equal((await visit('/admin/security',undefined,session)).status,401);
+  assert.equal((await visit('/login',undefined,session)).status,200);
+});
+
+test('returning Team browsers resume without resetting idle, absolute, or sensitive-action limits',async t=>{
+  const {visit,session,configure,signedGoogle}=await recoveryFixture(t,true);
+  const digest=hash(session.split('=')[1]);
+  const read=()=>one(db,'SELECT principal,expires,last_seen FROM sessions WHERE digest=$1',[digest]);
+  const resume=()=>visit('/auth/start',{next:'/admin',resume:true},session);
+  await configure({});
+  await db.query("UPDATE sessions SET last_seen=$1,principal=jsonb_set(principal,'{authTime}',to_jsonb($2::int)) WHERE digest=$3",
+    [now()-300,now()-601,digest]);
+  const initial=await read();
+  assert.ok(initial.principal.enrollmentId&&!initial.principal.passkey);
+  assert.ok(+initial.expires<=now()+8*3600);
+  for(const path of ['/login','/login?role=team']){
+    assert.equal((await visit(path,undefined,session)).headers.location,'/admin');
+  }
+  assert.equal((await visit('/login?role=client',undefined,session)).status,200);
+  assert.equal((await visit('/login?security=passkey',undefined,session)).status,200);
+  assert.deepEqual((await resume()).body,{url:'/admin'});
+  assert.deepEqual(await read(),initial);
+  assert.equal((await visit('/admin/security/end-others',{},session)).status,428);
+  assert.ok((await visit('/auth/start',{next:'/admin',resume:false},session)).body.nonce);
+  await db.query('UPDATE sessions SET last_seen=$1 WHERE digest=$2',[now()-1800,digest]);
+  assert.ok((await resume()).body.nonce);
+  assert.equal((await visit('/login',undefined,session)).status,200);
+  await db.query('UPDATE sessions SET last_seen=$1,expires=$1 WHERE digest=$2',[now(),digest]);
+  assert.ok((await resume()).body.nonce);
+  assert.equal((await visit('/admin/security',undefined,session)).status,401);
+  const current=getOwner(await signedGoogle({},{cookie:session}));
+  assert.equal((await visit('/auth/logout',{audience:'owner'},current)).status,200);
+  assert.equal((await visit('/login',undefined,current)).status,200);
+  assert.ok((await visit('/auth/start',{next:'/admin',resume:true},current)).body.nonce);
+});
+
+test('Team login script resumes a valid browser or completes Google without prompting for WebAuthn',async()=>{
+  const {scripts}=await pages(false,true,true,true);
+  async function run(search,signedIn){
+    const requests=[],opened=[],scriptsLoaded=[];
+    let googleCallback;
+    const google={accounts:{id:{
+      initialize:({callback})=>{googleCallback=callback},
+      renderButton(){}
+    }}};
+    const container={clientWidth:320,replaceChildren(){}};
+    const panel={hidden:false,querySelector:()=>null};
+    const document={body:{dataset:{step:'google'}},
+      querySelector:key=>({'#team-access':panel,'#google':container})[key],
+      createElement:()=>({addEventListener(type,cb){this[type]=cb}}),
+      head:{append(script){scriptsLoaded.push(script.src);script.load()}}
+    };
+    const fetch=async(path,request)=>{
+      requests.push([path,JSON.parse(request.body)]);
+      const start=path==='/auth/start'&&!signedIn;
+      return {ok:true,json:()=>start?{clientId:'example',nonce:'one-use'}:{url:'/admin'}};
+    };
+    runInNewContext(scripts.login,{google,document,location:{search,replace:url=>opened.push(url)},
+      window:{},fetch,URLSearchParams});
+    await new Promise(resolve=>setImmediate(resolve));
+    if(googleCallback)await googleCallback({credential:'synthetic'});
+    return {requests,opened,scriptsLoaded};
+  }
+  const active=await run('?role=team',true);
+  assert.deepEqual(active.scriptsLoaded,[]);
+  assert.deepEqual(active.opened,['/admin']);
+  assert.deepEqual(active.requests,[['/auth/start',{next:'/admin',managePasskey:false,resume:true}]]);
+  const confirm=await run('?next=%2Fadmin%2Fdrive',false);
+  assert.deepEqual(confirm.opened,['/admin/drive']);
+  assert.deepEqual(confirm.requests,[['/auth/start',{next:'/admin',managePasskey:false,resume:false}],
+    ['/auth/google',{credential:'synthetic'}]]);
+});
 
 test('requests expire, require separate approval and cannot authenticate on their own',async t=>{
   const {visit,session,options,requestRecovery,approve,replace,security}=await recoveryFixture(t);

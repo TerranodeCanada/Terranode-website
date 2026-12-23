@@ -47,7 +47,7 @@ async function refresh(action='status'){
       busy?'Checking saved projects…':move.length?'Place the filing folders':
       pending||!confirmed||!renewed?'Changes pending':'Automatic filing is on';
     detail.textContent=!configured?'Your projects stay saved in the Hub.':!connected?
-      (!fresh?'Confirm with Google and your passkey, then return to this tab.':
+      (!fresh?'Confirm with Google, then return to this tab.':
         'Approve Drive once to file saved projects, even after you sign out.'):
       problem?'Your Hub records are saved.':busy?'You can return to the Hub while filing continues.':move.length?
         move.map(f=>'Move “'+f.name+'” into “'+f.destination+'”.').join(' '):
