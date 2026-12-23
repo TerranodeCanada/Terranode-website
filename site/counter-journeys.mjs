@@ -1,10 +1,11 @@
 import {readFileSync} from 'node:fs';
+import {diningEdition,diningFilms} from './dining-journeys.mjs';
 import {projectPath} from './project-paths.mjs';
 const brock=JSON.parse(readFileSync(new URL('brock-photos.json',import.meta.url)));
 const supplies=new Map(brock.map(p=>[p.id,p]));
 export function counterEdition(p){
  if(p.slug==='jimmy-johns' && p.storyLayout==='jimmy')return {...p,folio:'jj',seo:{...p.seo,description:'Follow the first order through Jimmy John’s Windsor. See the site films, open the 3D floor plan and follow the red bulkhead from the tills to pickup.'}};
- if(p.slug!=='pita-pit-uxbridge'||p.storyLayout!=='uxbridge')return p;
+ if(p.slug!=='pita-pit-uxbridge'||p.storyLayout!=='uxbridge')return diningEdition(p);
  const photos=p.photos.map(v=>supplies.get(v.id)??v);
  photos.push(...brock.filter(f=>!photos.some(v=>f.id===v.id)));
  return {...p,photos,folio:'pp',archiveId:'ux-seats',archivePhoto:undefined,seo:{...p.seo,share:'ux-seats',description:'Step inside Pita Pit Uxbridge. Follow the corner windows, the new kitchen and a maple ledge from the first cut in the floor to the furnished dining room in 3D.'}};
@@ -12,6 +13,7 @@ export function counterEdition(p){
 // Photo keys are stable across Studio exports. Model chapters share the same
 // coordinate system as their interactive counterparts in fitout-view.js.
 const film={
+ ...diningFilms,
  jj:{
   name:'Jimmy John’s',city:'Windsor',location:'650 Division Road',next:'pp',
   groups:['First visit','The plan','Service','Opening'],
@@ -106,6 +108,7 @@ export function portraitSource(photos,preload=false){
 }
 export function journey(project,photos,{projects,image,escape,archive,scope,photoList}){
  const id=project.folio, j=id==='jj',s=film[id],other=film[s.next];
+ const dining=!!diningFilms[id];
  const byKey=new Map(photos.map(p=>[p.view||p.id.slice(3),p]));
  const still=(p,first=false,sizes=heroSizes)=>image(p,{priority:first,sizes,classes:'fj-still',wait:!first,draggable:false}).replace('data-shot=','data-frame=');
  const entrance=(p,i)=>{
@@ -116,7 +119,7 @@ export function journey(project,photos,{projects,image,escape,archive,scope,phot
  };
  const scene=(frame,i)=>{
    const [key,label,title,caption,group,extra]=frame,model=key[0]==='@'?key.slice(1):'',p=byKey.get(key),detail=byKey.get(extra);
-   const badge=model?'Plan study · 3D':p?.medium;
+   const badge=model?'Plan study · 3D':dining?'':p?.medium;
    const Tag=i?'h2':'div';
    return `<section class="fj-cut${!i?' fj-hero':''}${detail?' fj-pair':''}${model?' fj-plate':''}" data-group="${group}" data-lens="${model}" data-act="${detail?'':extra||''}" data-index="${i}" data-label="${escape(clean(title))}" id="${['opening','counter','assembly','handoff','dining'][!i?0:i===1?1:key==='@plan'?2:key==='@order'?3:group===3&&s.frames[i-1][4]!==3?4:5]||'frame-'+i}"${p?' data-snap="'+p.id+'"':''}${p?.video?' data-film="'+p.video.file+'"':''}>
     ${model?`<img class="fj-fallback" width="1540" height="1190" loading="lazy" src="assets/stories/folio-${id}-${model}.webp" alt="Architectural cutaway of ${s.name}, ${s.views.find(v=>v[0]===model)[3]}.">`:
@@ -130,7 +133,13 @@ export function journey(project,photos,{projects,image,escape,archive,scope,phot
     </div>
    </section>`
  };
- const photoTile=p=>`<a href="${p.variants.at(-1).file}" data-enlarge="${p.id}" aria-label="Enlarge. ${escape(p.alt)}">${image(p,{sizes:'(max-width:700px) 47vw, 24vw',draggable:false}).replace('data-shot=','data-album=')}<span>${p.video?'Site film':escape(p.medium||p.chapter)}${icon(p.video?'play':'open')}</span></a>`;
+ const archiveTile=p=>`<a href="${p.variants.at(-1).file}" data-enlarge="${p.id}" aria-label="Enlarge. ${escape(p.alt)}">${image(p,{sizes:'(max-width:700px) 47vw, 24vw',draggable:false}).replace('data-shot=','data-album=')}<span>${p.video?'Site film':escape(p.medium||p.chapter)}${icon(p.video?'play':'open')}</span></a>`;
+ const photoTile=p=>{
+  if(!dining)return archiveTile(p);
+  const stage=escape(p.chapter),link=archiveTile(p).replace('data-album=','data-shot=').replace(' data-enlarge=', ' data-large data-stage="'+stage+'" data-enlarge=');
+  const clip=p.video?'<video hidden preload="none" controls playsinline muted src="'+p.video.file+'" aria-label="'+escape(p.alt)+'"></video>':'';
+  return '<figure id="photo-'+p.id+'">'+link+clip+'<figcaption hidden><span data-caption>'+escape(project.location)+'</span><span data-medium>'+stage+'</span></figcaption></figure>'
+ };
  const related=projects.find(p=>p.folio===s.next);
  const door=related&&photoList(related).find(p=>p.view==='wide'||p.id==='ux-seats');
  return `<article class="fj" data-folio="${id}" aria-labelledby="project-title">
@@ -167,12 +176,12 @@ export function journey(project,photos,{projects,image,escape,archive,scope,phot
   </dialog>
   <section id="gallery" class="fj-gallery">
    <p class="fj-label">${s.location} <i></i> ${s.city}</p>
-   <div class="fj-titles"><h2>${j?'Opening <em>night.</em>':'A seat <em>by the window.</em>'}</h2><button class="fj-view" data-launch>${icon('cube')} Explore 3D</button></div>
+   <div class="fj-titles"><h2>${s.gallery||(j?'Opening <em>night.</em>':'A seat <em>by the window.</em>')}</h2><button class="fj-view" data-launch>${icon('cube')} Explore 3D</button></div>
    <div class="fj-tiles">${s.picks.map(key=>photoTile(byKey.get(key))).join('')}</div>
-   <button data-more aria-expanded="false">View all ${photos.length} ${j?'photos and films':'images'} ${icon('plus')}</button>
+   <button data-more aria-expanded="false">View all ${photos.length} ${photos.some(p=>p.video)?'photos and films':'images'} ${icon('plus')}</button>
    <div class="fj-tiles" hidden>${[...byKey].filter(([key])=>!s.picks.includes(key)).map(([,p])=>photoTile(p)).join('')}</div>
   </section>
-  <details class="fj-record" id="construction-file"><summary>${j?'Construction archive and four site films':'Construction archive and section drawings'} ${icon('plus')}</summary>${archive}</details>
+  ${dining?'':`<details class="fj-record" id="construction-file"><summary>${j?'Construction archive and four site films':'Construction archive and section drawings'} ${icon('plus')}</summary>${archive}</details>`}
   ${door?`<a href="${projectPath(related.slug)}" class="fj-next" style="--match:jv-${s.next}">${image(door,{sizes:'100vw',draggable:false}).replace('data-shot=','data-door=')}<span class="fj-label">Next restaurant <i></i> ${other.city}</span><strong>${other.name} ${icon('next')}</strong></a>`:''}
  </article>${scope}`
 }

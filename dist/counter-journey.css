@@ -261,3 +261,38 @@ html:has(.fj-video[open]){overflow:hidden}
 @media(max-width:370px) and (orientation:portrait){
  .fj-explorer.fj-source .fj-legend h2{font-size:.8rem}
 }
+
+.fj:is([data-folio=etobicoke],[data-folio=windsor]){--signal:#ffe888;--plot:#1c547e}
+.fj:is([data-folio=ka],[data-folio=cv]){--signal:#ffc59d;--plot:#a1321f}
+.fj[data-folio=bir]{--signal:#ffdfa4;--plot:#80491f}
+.fj[data-folio=sb]{--signal:#dcf799;--plot:#34622e}
+.fj-tiles figure{margin:0;min-width:0}
+.fj[data-folio=bir] .fj-hero .fj-name{font-size:min(10.2vw,15.7svh)}
+.fj[data-folio=ka] .fj-hero .fj-name{font-size:min(15.8vw,18.6svh)}
+@media(max-width:760px){
+ .fj[data-folio=bir] .fj-hero .fj-name{font-size:min(15.7vw,9.2svh);max-width:8em}
+ .fj[data-folio=bir] .fj-hero .fj-name em{display:block}
+ .fj[data-folio=ka] .fj-hero .fj-name{font-size:min(19vw,10svh)}
+ .fj:is([data-folio=etobicoke],[data-folio=windsor]) .fj-hero .fj-name{font-size:min(15.85vw,9.5svh)}
+ .fj-tiles figure img.photo{aspect-ratio:1/1.03}
+}
+@media(min-width:900px){
+ .fj[data-folio=ka] .fj-cut:has(.fj-img img[width="1472"]) .fj-img{background:#17211e}
+ .fj[data-folio=ka] .fj-cut:has(.fj-img img[width="1472"]) .fj-img>img{object-fit:cover;width:58%;left:auto;right:0}
+ .fj[data-folio=ka] .fj-cut:has(.fj-img img[width="1472"]) .fj-img:after{background:linear-gradient(90deg,#17211e 40%,transparent 60%),linear-gradient(#10181599,transparent 20%,transparent 75%,#101815ad)}
+ .fj[data-folio=ka] .fj-cut:has(.fj-img img[width="1472"]) .fj-words{max-width:41vw}
+ .fj[data-folio=ka] .fj-cut:has(.fj-img img[width="1472"]) .fj-words h2{font-size:min(6.1vw,10svh)}
+ .fj[data-folio=ka] .fj-cut:has(.fj-img img[width="1472"]) .fj-words p{max-width:34vw}
+}
+.fj .fj-tiles a[data-large] span{position:static;display:flex;width:auto;height:auto;border-radius:0;color:inherit;background:none;z-index:auto;line-height:1.3}
+.fj .fj-tiles a[data-large] span svg{margin-left:.45em}
+.fj .fj-tiles figure{scroll-margin-top:var(--top)}
+.fj .fj-tiles a[data-large]:hover span{background:none;color:var(--plot)}
+.fj .fj-tiles a[data-large] span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.fj:not([data-folio=jj],[data-folio=pp]) .fj-hero .fj-img img{filter:brightness(1.08)}
+.fj .fj-explorer.fj-source .fj-legend h2{font-size:clamp(1.15rem,2.1vw,2.8rem);line-height:1.08}
+.fj .fj-bar button:focus-visible{outline:1px solid currentColor;outline-offset:3px;box-shadow:none}
+@media(max-width:700px){
+ .fj .fj-explorer.fj-source .fj-legend h2{font-size:1.04rem;line-height:1.17}
+ .fj[data-folio=bir] .fj-next strong,.fj[data-folio=ka] .fj-next strong{font-size:13.2vw}
+}

@@ -228,7 +228,8 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
   const art = picture ? image(picture, {sizes:artworkSizes, priority, wait:alternate,classes:alternate?'photo pf-album':'photo'}) : `<p class="card-summary">${escape(project.narrative)}</p>`;
   const views = photoList(project);
   const count = views.length;
-  const media = project.storyLayout === 'houseWalk' ? count + ' views · 3D build' :
+  const media = project.storyLayout==='dining' ? views.some(v=>v.video)?featureMedia(views):count+' images · 3D model' :
+    project.storyLayout === 'houseWalk' ? count + ' views · 3D build' :
     project.storyLayout === 'windsor' ? count + ' photos · 3 films' :
     project.storyLayout === 'royalRouge' ? featureMedia(views,'2 studies in 3D') :
     ['chicknville','jayWindsor','pickering','jimmy'].includes(project.storyLayout) ? featureMedia(views) :
@@ -335,9 +336,9 @@ function chapterGallery(project, services, projects) {
   if (project.storyLayout === 'ande') return andeStory(project, photos, { image, escape }) + scope;
   if (project.storyLayout === 'subway') return subwayStory(project, photos, { image, escape }) + scope;
   if (cityFor[project.storyLayout]) {
-    const rooms = Object.fromEntries(projects.filter(p=>cityFor[p.storyLayout]).map(p=>{
-      const id = cityFor[p.storyLayout];
-      return [id, { href: projectUrl(p), opening: photoList(p)[jayRooms[id].start] }];
+    const rooms = Object.fromEntries(projects.filter(p=>cityFor[p.previousLayout||p.storyLayout]).map(p=>{
+      const id = cityFor[p.previousLayout||p.storyLayout];
+      return [id, { href: projectUrl(p), opening: p.folio?cover(p):photoList(p)[jayRooms[id].start] }];
     }));
     return jayExperience(project, photos, { image, escape, glyph, scope, rooms });
   }
@@ -639,7 +640,7 @@ export function renderCatalog(projects, dir = siteRoot) {
   }));
   const pairs=storyPairs(listings).map(frame=>{
     const p=frame.project;
-    return {...frame,match:forPhotos(p,photoList(p))?.id || cityFor[p.storyLayout] || 'subway'};
+    return {...frame,match:p.folio || forPhotos(p,photoList(p))?.id || cityFor[p.storyLayout] || 'subway'};
   });
   const entry=projectOpening(pairs,listings.length,{image,escape,projectUrl});
   let work = withStyles(section(read('projects.html'),'work-reel',entry + (listings.length ? workReel(listings) : '')));
@@ -668,12 +669,14 @@ export function renderCatalog(projects, dir = siteRoot) {
     const ordered = photoList(project);
     const feature = forPhotos(project,ordered);
     const work = services.get(project.slug) || [];
-    let body = gallery(project,work,projects);
-    if (feature) {
+    const dining=project.storyLayout==='dining';
+    let body = dining?journey(project,ordered,{projects,image,escape,scope:projectScope(project,work),photoList}):gallery(project,work,projects);
+    if (!dining && feature) {
       const rooms = {};
       for (const p of projects) {
         const list=photoList(p),item=forPhotos(p,list);
-        if(item) rooms[item.id]={href:projectUrl(p),opening:list[item.start]};
+        if(p.storyLayout==='dining') rooms[p.folio]={href:projectUrl(p),opening:cover(p)};
+        else if(item) rooms[item.id]={href:projectUrl(p),opening:list[item.start]};
       }
       const scope = projectScope(project,work);
       // Leave original deep studies, site films and links intact in the archive.
@@ -719,13 +722,13 @@ export function renderCatalog(projects, dir = siteRoot) {
     if (project.storyLayout === 'boston') {
       html = html.replace('</head>', '<!-- boston-assets --><link rel="stylesheet" href="boston.css?v=2"><script type="module" src="boston.js?v=2"></script><!-- /boston-assets --></head>');
     }
-    if (feature || cityFor[project.storyLayout] || project.storyLayout==='subway') {
+    if (project.folio || feature || cityFor[project.storyLayout] || project.storyLayout==='subway') {
       // Supply the opt-in before the first paint, even on a cold visit.
       html = html.replace('<title>', '<style data-jv-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><title>');
     }
-    if (feature || cityFor[project.storyLayout]) {
+    if (project.folio || feature || cityFor[project.storyLayout]) {
       const entry = project.folio ? 'counter-journey' : feature ? 'restaurant-story' : 'jv';
-      html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=1"><script type="module" src="${entry}.js?v=1"></script><!-- /jv-assets --></head>`);
+      html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=${project.folio?2:1}"><script type="module" src="${entry}.js?v=${project.folio?2:1}"></script><!-- /jv-assets --></head>`);
     }
     if (project.storyLayout === 'brampton') {
       html = html.replace('</head>', '<!-- brampton-assets --><link rel="stylesheet" href="brampton.css?v=5"><script type="module" src="brampton.js?v=5"></script><!-- /brampton-assets --></head>');

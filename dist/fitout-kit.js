@@ -3,7 +3,7 @@
 import * as T from './assets/vendor/three-170.js';
 import {group,mat,piece,block as b,tube as c,map,surface,join,pi,half} from './counter-kit.js';
 export const each=(n,fn)=>{for(let i=0;i<n;i++)fn(i)};
-export function kit(scene,jj){
+export function kit(scene,jj,extent){
  const layers={};
  for(const name of ['base','pipes','slab','skin','walls','steel','cold','pass','mill','cap','loose','booths','stools','rig','band','lights','glass','canopy','signs']){
    layers[name]=group(scene);
@@ -45,7 +45,7 @@ export function kit(scene,jj){
    g.fillStyle=grad;g.fillRect(0,0,w,h);each(120,j=>{g.fillStyle='#ffffff19';g.fillRect(0,random()*h,w,.75)})});
  shine.roughness=.37;shine.metalness=.29;
  const ink=mat(0x225b43),amber=mat(0xc78e47),pipe=mat(0x428d77);
- const deck=canvasMat(1536,1024,(ctx,w,h)=>{
+ let deck=canvasMat(1536,1024,(ctx,w,h)=>{
   // A103: polished concrete at the front and in WCs. Six-inch quarry
   // field behind the line, with separate insulated floors in the cold rooms.
   if(jj){
@@ -87,7 +87,7 @@ export function kit(scene,jj){
    const geo=new T.ExtrudeGeometry(path,{depth:h,bevelEnabled:false});
    if(tex){
     const {position:v,uv}=geo.attributes;
-    for(let i=0;i<v.count;i++)uv.setXY(i,v.getX(i)/(jj?64:41),-v.getY(i)/(jj?42:36));
+    for(let i=0;i<v.count;i++)uv.setXY(i,v.getX(i)/(extent?.[0]??(jj?64:41)),-v.getY(i)/(extent?.[1]??(jj?42:36)));
    }
    const o=piece(g,geo,m,0,y,0);o.rotation.x=-half;return o;
  };
@@ -95,7 +95,7 @@ export function kit(scene,jj){
  const feet=[],furniture=[];
  function shadow(x,z,w,d,depth=.45,moving=false){(moving?furniture:feet).push([x,z,w,d,depth])}
  function finish(){
-   const width=jj?68:48,depth=jj?44:56;
+   const width=extent?extent[0]+14:jj?68:48,depth=extent?extent[1]+10:jj?44:56;
    function contactLayer(patches,quality,y){
      const occlusion=map(quality,quality,(g,w,h)=>{
        g.scale(w/width,h/depth);g.translate(7,5);
@@ -114,7 +114,8 @@ export function kit(scene,jj){
    for(const g of Object.values(layers))join(g);
  }
  const perimeter=[];
- const floor=(pts)=>{
+ const floor=(pts,finish)=>{
+   if(finish)deck=finish;
    perimeter.push(...pts);
    slab(layers.slab,pts,-.78,.69,concrete);
    slab(layers.slab,pts,-.09,.09,deck,true);
@@ -239,7 +240,7 @@ export function kit(scene,jj){
      b(g,iron,a,.065,u,1.36,.13,1.36); c(g,black,a,h*.5,u,.13,h-.1);
    });
    b(g,iron,x,h-.184,z,w-.095,.096,d-.095);
-   b(g,m,x,h-.052,z,w,.135,d);shadow(x,z,w,d,.25,true);
+   b(g,m,x,h-.052,z,w,.135,d);if(!extent||g.parent===scene)shadow(x,z,w,d,.25,true);
  }
  function chair(g,x,z,a=0,high=false){
    const o=place(g,x,z,a),h=high?2.32:1.49,m=high?red:jj?black:maple;
