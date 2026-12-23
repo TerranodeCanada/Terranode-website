@@ -260,8 +260,15 @@ test('production enquiry pages distinguish controlled setup from the client-faci
   assert.match(controlled.website,/Controlled enquiries/);
   assert.doesNotMatch(open.website,/Private staging|Controlled enquiries/);
   assert.match(open.admin,/data-production/);
-  assert.match(open.portalLogin,/Project portal · By invitation/);
-  for(const role of ['client','vendor'])assert.ok(open.google['/login'].includes('href="/'+role+'"'));
+  assert.ok(open.portalLogin===open.google['/login']);
+  assert.ok(open.portalLogin.includes('aria-label="Choose access"'));
+  for(const role of ['client','vendor','team']){
+    assert.ok(open.portalLogin.includes('type="radio" name="access" value="'+role+'"'));
+  }
+  assert.ok(open.portalLogin.includes('src="/portal-login.js"'));
+  assert.ok(!open.portalLogin.includes('src="/login.js"'));
+  assert.ok(open.invite.includes('By invitation'));
+  assert.ok(!open.invite.includes('name="access"'));
 });
 test('controlled production blocks outside enquiries and keeps Drive owner-only',async()=>{
   const prod='https://portal.terranode.ca',host=new URL(prod).host;

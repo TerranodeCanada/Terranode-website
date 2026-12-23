@@ -26,6 +26,7 @@ import {itemKey,productionItemKey,filingPlan} from './drive-plan.mjs';
 import {folderLink,syncFiles,roots,productionRoots,parents} from './drive-files.mjs';
 import {defaultInvoiceProfile,invoiceProfile} from '../invoice-profile.mjs';
 import {bundle} from '../bundle.mjs';
+import {loginContext,memberDestination} from './login-context.mjs';
 import {ownerDestination,ownerForward} from './owner-return.mjs';
 
 process.env.TZ='America/Toronto';
@@ -1000,6 +1001,30 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   assert.equal((await options(prepare.cookie)).status,403);
 });
 
+test('Node login preselects each role and keeps project links within their own portal',()=>{
+  assert.equal(loginContext('/login','').role,'team');
+  assert.equal(loginContext('/portal/login','').role,'client');
+  for(const role of ['client','vendor','team']){
+    assert.equal(loginContext('/login','?role='+role).role,role);
+  }
+  for(const role of ['client','vendor']){
+    const other=role==='client'?'vendor':'client';
+    const next='/'+role+'/p_42-3';
+    const query='?role='+other+'&next='+encodeURIComponent(next);
+    const context=loginContext('/portal/login',query);
+    assert.deepEqual(context,{role,next});
+    assert.equal(memberDestination(context,role),next);
+    assert.equal(memberDestination(context,other),'/'+other);
+    assert.throws(()=>memberDestination(context,'team'));
+    assert.equal(ownerDestination(query),'/admin');
+  }
+  for(const next of ['/admin/mail','/client/../admin','/vendor/a/b','//host.example','/client/'+'a'.repeat(101)]){
+    const context=loginContext('/login','?role=vendor&next='+encodeURIComponent(next));
+    assert.deepEqual(context,{role:'team'});
+    assert.equal(memberDestination(context,'vendor'),'/vendor');
+  }
+});
+
 test('owner sign-in can return only to approved screens and validated enquiry links',()=>{
   for(const path of ['/admin/drive','/admin/mail','/admin/enquiries','/admin/enquiries?request=00000000-aaaa-abcd-5555-000000000000']){
     const next=ownerDestination('?next='+encodeURIComponent(path));
@@ -1291,6 +1316,13 @@ test('staging invitation requires both secrets, the right address and a verified
     assert.doesNotMatch(page.body,/data-google-owner|admin\.js|google\.accounts|@example\.com/);
     assert.equal(page.headers['cache-control'],'private, no-store');
   }
+  const shared=await visit('/login');
+  assert.ok(shared.body===(await visit('/portal/login?next=/vendor')).body);
+  for(const path of ['/invite','/portal/login?next=/client&quote=1']){
+    const page=await visit(path);
+    assert.equal(page.status,200);
+    assert.doesNotMatch(page.headers['content-security-policy'],/accounts\.google\.com/);
+  }
   const first=await change(client);
   assert.match(first.code,/^([A-F0-9]{4}-){3}[A-F0-9]{4}$/);
   for(const bad of [{code:''},{code:'0000-0000-0000-0000'},{email:vendor.email},{invite:'broken'}]){
@@ -1314,13 +1346,59 @@ test('staging invitation requires both secrets, the right address and a verified
   assert.equal(member.result.body.url,'/client');
   assert.equal((await visit('/portal/login',undefined,member.session)).headers.location,'/client');
   assert.equal((await visit('/portal/login?next=/vendor',undefined,member.session)).status,200);
-  assert.equal((await visit('/login',undefined,member.session)).status,200);
+  for(const path of ['/login','/login?role=client']){
+    assert.equal((await visit(path,undefined,member.session)).headers.location,'/client');
+  }
+  for(const path of ['/login?role=vendor','/login?role=team','/login?next=/admin']){
+    assert.equal((await visit(path,undefined,member.session)).status,200);
+  }
   assert.match(member.cookie,/HttpOnly; SameSite=Lax; Secure; Max-Age=2592000/);
   assert.equal((await start(replacement)).status,403);
   assert.equal((await visit('/api/client',undefined,member.session)).status,200);
   const history=(await signed('/admin/security/activity')).body.items;
   assert.ok(history.some(x=>x.title==='Invitation renewed'));
   assert.ok(history.some(x=>x.title==='Portal invitation created'));
+});
+
+test('the shared login bundle switches roles in place and only initializes Team once',async()=>{
+  const {scripts}=await pages(false,true,true,true);
+  const options=['client','vendor','team'].map(value=>({value}));
+  const roles={querySelectorAll:()=>options};
+  const team={},form={querySelector:()=>({checked:false})},word={},loaded=[],requests=[];
+  const entry={querySelector:selector=>selector==='form'?form:{}};
+  const elements={'#entry':entry,'#team-access':team,'.node-roles':roles,'.team-word':word};
+  const document={body:{dataset:{step:'google'}},querySelector:key=>elements[key],
+    createElement:()=>({}),head:{append:script=>loaded.push(script.src)}};
+  const location={pathname:'/portal/login',search:'?next=%2Fvendor%2Fjob-12',hash:''};
+  const history={replaceState(_,title,url){Object.assign(location,{pathname:url.split('?')[0],search:url.slice(url.indexOf('?'))})}};
+  const fetch=async(url,options)=>{
+    requests.push([url,JSON.parse(options.body).next]);
+    return {ok:false,status:403,json:()=>({error:'Try again'})};
+  };
+  runInNewContext(scripts.portalLogin,{document,location,history,fetch,URLSearchParams});
+  const selected=()=>options.filter(option=>option.checked).map(option=>option.value);
+  const choose=value=>roles.onchange({target:options.find(item=>item.value===value)});
+  assert.deepEqual(selected(),['vendor']);
+  assert.equal(team.hidden,true);
+  await form.onsubmit({preventDefault(){}});
+  choose('client');
+  assert.equal(location.search,'?role=client');
+  assert.deepEqual(selected(),['client']);
+  assert.equal(word.textContent,'client.');
+  await form.onsubmit({preventDefault(){}});
+  assert.deepEqual(requests,[['/auth/portal/options','/vendor/job-12'],['/auth/portal/options','/client']]);
+  assert.deepEqual(loaded,[]);
+  choose('team');
+  assert.equal(entry.hidden,true);
+  assert.equal(team.hidden,false);
+  await form.onsubmit({preventDefault(){}});
+  assert.equal(requests.length,2);
+  choose('vendor');
+  assert.equal(location.search,'?next=%2Fvendor%2Fjob-12');
+  assert.equal(entry.hidden,false);
+  assert.equal(team.hidden,true);
+  choose('team');
+  assert.deepEqual(loaded,['/login.js']);
 });
 
 test('a portal session change clears a second window, including open documents and late responses',{timeout:10000},async t=>{

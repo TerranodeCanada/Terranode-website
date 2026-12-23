@@ -1,3 +1,4 @@
+import './login-theme.mjs';
 import {startRegistration,startAuthentication} from '@simplewebauthn/browser';
 import {post} from './request.mjs';
 import {ownerDestination,ownerForward} from './owner-return.mjs';
@@ -5,23 +6,10 @@ import {ownerDestination,ownerForward} from './owner-return.mjs';
 const step=document.body.dataset.step;
 // Carry only an approved owner destination through both authentication steps.
 const destination=ownerDestination(location.search);
-const button=document.querySelector('.node-content > button');
-const light=document.querySelector('.wall-switch');
-function setTheme(dark){
-  document.body.dataset.theme=dark?'dark':'light';
-  light.setAttribute('aria-checked',String(dark));
-}
-if(light){
-  try{setTheme(localStorage.getItem('tn-light')!=='day')}catch{}
-  light.hidden=false;
-  light.onclick=()=>{
-    const dark=document.body.dataset.theme!=='dark';
-    setTheme(dark);
-    try{localStorage.setItem('tn-light',dark?'night':'day')}catch{}
-  };
-}
-const error=document.querySelector('[role=alert]');
-const guide=document.querySelector('#guide');
+const panel=document.querySelector('#team-access')||document.querySelector('.node-content');
+const button=panel.querySelector(':scope > button');
+const error=panel.querySelector('[role=alert]');
+const guide=panel.querySelector('#guide');
 const recovery=document.querySelector('#recovery');
 const current=document.querySelector('#current');
 const begin=()=>post('/auth/start',{next:'/admin'});
@@ -30,6 +18,8 @@ const restart=document.querySelector('#restart');
 if(restart)restart.href=loginAgain();
 
 function failed(err){
+  const roles=document.querySelector('.node-roles');
+  if(roles&&!panel.hidden)roles.disabled=false;
   if(button)button.hidden=true;
   document.querySelector('#google')?.replaceChildren();
   if(guide)guide.hidden=true;
@@ -60,6 +50,9 @@ async function googleSignIn(){
   google.accounts.id.initialize({
     client_id:clientId,hd:'terranode.ca',nonce,auto_select:false,
     async callback({credential}){
+      if(panel.hidden)return;
+      const roles=document.querySelector('.node-roles');
+      if(roles)roles.disabled=true;
       observer?.disconnect();
       container.textContent='Verifying Google account…';
       try{
@@ -167,4 +160,3 @@ if(step==='broker'){
     begin().then(({url})=>location.replace(url)).catch(failed);
   };
 }
-addEventListener('pageshow',event=>{if(event.persisted)location.reload()});

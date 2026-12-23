@@ -163,23 +163,31 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         }
       }
       if(adminOnly){
-        // Resume only plain sign-in links. Explicit re-verification, invitation
-        // and recovery flows must still reach their intended authentication step.
-        const entryAudience=auth?.google&&path==='/login'?'owner':portals&&path==='/portal/login'?'portal':null;
-        if(get&&entryAudience&&!url.search&&digest(entryAudience)!==hash('')){
-          try{
-            const target=await db.transaction(async tx=>{
-              const p=await session(tx,digest(entryAudience),entryAudience,false);
-              if(entryAudience==='owner')return await auth.accepts(tx,p)?'/admin':null;
-              return portalAuth.accepts(p)?'/'+p.kind:null;
-            });
-            if(target)return redirect(target);
-          }catch(err){
-            if(!(err instanceof Problem&&err.status===401))throw err;
+        const loginPage=get&&auth?.google&&(path==='/login'||portals&&path==='/portal/login');
+        // An ordinary entry can resume an existing session. A "next" link
+        // (including an explicit owner re-check) must go through sign-in.
+        const role=loginPage&&/^\?role=(team|client|vendor)$/.exec(url.search)?.[1];
+        if(loginPage&&(!url.search||role)){
+          const audiences=role==='team'||!portals?['owner']:
+            role||path==='/portal/login'?['portal']:['owner','portal'];
+          for(const entryAudience of audiences){
+            const key=digest(entryAudience);
+            if(key===hash(''))continue;
+            try{
+              const target=await db.transaction(async tx=>{
+                const p=await session(tx,key,entryAudience,false);
+                if(entryAudience==='owner')return await auth.accepts(tx,p)?'/admin':null;
+                return portalAuth.accepts(p)&&(!role||role===p.kind)?'/'+p.kind:null;
+              });
+              if(target)return redirect(target);
+            }catch(err){
+              if(!(err instanceof Problem&&err.status===401))throw err;
+            }
           }
         }
         if(portals){
-          if(get&&['/invite','/portal/login'].includes(path))return reply(200,pages.portalLogin,'text/html');
+          if(get&&path==='/invite')return reply(200,pages.invite,'text/html');
+          if(loginPage&&url.searchParams.has('quote'))return reply(200,pages.portalLogin,'text/html');
           if(get&&path==='/portal-login.js')return reply(200,pages.scripts.portalLogin,'text/javascript');
           if(post&&portalSteps.has(path)){
             const current=Math.floor(now()/60);
@@ -188,11 +196,13 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             return reply(200,await portalAuth.step(path,await bodyOf(req),digest,setCookie));
           }
         }
-        // Only the owner sign-in page needs the Google browser script.
-        if(auth?.google&&get&&path==='/login'){
+        // Both entry URLs serve one screen. Only Team loads Google. Invitations,
+        // quote handoffs and second-factor pages retain the first-party policy.
+        if(loginPage){
           res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
           res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
           res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+          return reply(200,pages.google['/login'],'text/html');
         }
         if(auth?.google&&get&&googlePages.has(path)){
           return reply(200,pages.google[path],'text/html');
