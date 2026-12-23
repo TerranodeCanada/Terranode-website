@@ -2,6 +2,8 @@ import {test,before,after,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {request} from 'node:http';
 import {once} from 'node:events';
+import {generateKeyPairSync,sign} from 'node:crypto';
+import {calculatePKCECodeChallenge} from 'openid-client';
 import {PGlite} from '@electric-sql/pglite';
 import {service} from './http.mjs';
 import {hosting} from './hosting.mjs';
@@ -382,20 +384,33 @@ test('unconfigured hosting exposes only database readiness and a locked entry pa
   assert.equal((await visit('/api/vendor')).status,404);
 });
 
+// Exercise discovery, PKCE, signed ID tokens and the real callback without
+// contacting a live provider or using a real secret. Keys live for one test.
 test('owner-only hosting keeps portals, invitations and grants closed even for a signed-in owner',async t=>{
-  const identity={issuer:'https://issuer.example',subject:'workspace-owner'};
-  const visit=await hosted(t,{
-    owner:identity,
-    async begin(flow){
-      assert.equal(flow.audience,'owner');
-      return {secret:'mockflow',url:'https://issuer.example/login'};
-    },
-    async finish(url,digest,audience){
-      assert.equal(digest,hash('mockflow'));
-      const principal={...identity,email:'info@terranode.ca',audience,authTime:now()};
-      return {principal,flow:{audience,next:'/admin'}};
+  const issuer='https://issuer.example',sub='workspace-owner',aud='staging-test';
+  const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+  let request,keysRequested=false;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    if(url===issuer+'/.well-known/openid-configuration')return Response.json({issuer,
+      authorization_endpoint:issuer+'/login',token_endpoint:issuer+'/token',jwks_uri:issuer+'/keys'});
+    if(url===issuer+'/keys'){
+      keysRequested=true;
+      return Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'test'}]});
     }
+    assert.equal(url,issuer+'/token');
+    const form=new URLSearchParams(options.body);
+    assert.equal(form.get('redirect_uri'),hostedOrigin+'/auth/callback/owner');
+    assert.equal(await calculatePKCECodeChallenge(form.get('code_verifier')),request.get('code_challenge'));
+    const claims={iss:issuer,sub,aud,iat:now(),exp:now()+60,auth_time:now(),nonce:request.get('nonce'),
+      email:'info@terranode.ca',email_verified:true,hd:'terranode.ca',idp:'https://accounts.google.com',amr:['mfa']};
+    const content=encode({alg:'RS256',kid:'test'})+'.'+encode(claims);
+    const signature=sign('sha256',Buffer.from(content),privateKey).toString('base64url');
+    return Response.json({access_token:'fictional',token_type:'Bearer',id_token:content+'.'+signature});
   });
+  const auth=await authentication(db,hostedOrigin,{OWNER_OIDC_ISSUER:issuer,OWNER_OIDC_ID:aud,
+    OWNER_OIDC_SECRET:'fictional',OWNER_SUBJECT:sub},true);
+  const visit=await hosted(t,auth);
   assert.equal((await visit('/')).headers.location,'/admin');
   assert.equal((await visit('/admin')).status,303);
   const login=await visit('/login?next=/client');
@@ -406,8 +421,14 @@ test('owner-only hosting keeps portals, invitations and grants closed even for a
   assert.equal((await visit('/auth/start',{next:'/client'})).status,403);
   assert.equal((await visit('/auth/start',{next:'/vendor'})).status,403);
   const begin=await visit('/auth/start',{next:'/admin'});
-  const callback=await visit('/auth/callback/owner',undefined,begin.cookie);
+  request=new URL(begin.body.url).searchParams;
+  assert.equal(request.get('max_age'),'300');
+  assert.equal(request.get('code_challenge_method'),'S256');
+  const path='/auth/callback/owner?code=fictional&state='+encodeURIComponent(request.get('state'));
+  const callback=await visit(path,undefined,begin.cookie);
   assert.equal(callback.headers.location,'/admin');
+  assert.ok(keysRequested);
+  assert.match((await visit(path,undefined,begin.cookie)).headers.location,/failed=1/);
   const [expired,session]=callback.headers['set-cookie'];
   assert.match(expired,/^__Host-tn-flow-owner=;.*Max-Age=0/);
   assert.match(session,/^__Host-tn-owner=.+; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
@@ -422,7 +443,7 @@ test('owner-only hosting keeps portals, invitations and grants closed even for a
   const saved=await signed('/draft',draft);
   assert.equal(saved.status,200);
   assert.equal(saved.body.revision,draft.revision+1);
-  identity.subject='different-owner';
+  auth.owner.subject='different-owner';
   assert.equal((await signed('/draft')).status,401);
   assert.equal((await signed('/auth/logout',{audience:'owner'})).status,200);
   assert.equal((await signed('/admin')).status,303);

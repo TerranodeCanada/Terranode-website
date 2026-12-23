@@ -15,6 +15,10 @@ export async function authentication(db,origin,env,adminOnly=false){
     if(id===apps.owner?.id)throw Error('Configure separate owner and portal clients.');
     const config=await oidc.discovery(new URL(issuer),id,secret);
     if(config.serverMetadata().issuer!==issuer)throw Error('Unexpected identity provider.');
+    if(audience==='owner'){
+      if(!config.serverMetadata().jwks_uri?.startsWith('https://'))throw Error('Missing owner signing keys endpoint.');
+      oidc.enableNonRepudiationChecks(config);
+    }
     apps[audience]={config,id,issuer,ownerSubject:env.OWNER_SUBJECT};
   }
   return {
