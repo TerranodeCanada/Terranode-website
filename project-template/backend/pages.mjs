@@ -46,11 +46,10 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <a class="node-back" href="https://terranode.ca/">← Back to Terranode.ca</a></header>
       <main class="node-layout"><section class="node-visual" aria-label="Terranode founders">
         <img src="data:image/webp;base64,${welcome}" alt="Dipesh and Manjil in their Terranode work jackets.">
-        <div class="node-visual-copy"><span>Terranode · Private workspace</span><p>For the <em>team.</em></p></div>
         <div class="node-caption">Dipesh &amp; Manjil · Founders, Terranode</div></section>
-        <section class="node-card"><span>${production?'Private access':phase} · Owner only</span><h1>Node login.</h1>
+        <section class="node-content"><span>${production?'For the team':phase+' · For the team'} · Owner only</span><h1>Node login.</h1>
         ${content}<p role="alert"></p><nav class="node-links" aria-label="Other destinations">
-          ${portals?'<a href="/portal/login">Client &amp; vendor portal</a>':''}<a href="https://terranode.ca/">Explore Terranode</a>
+          ${portals?'<a href="/portal/login">Client &amp; vendor portal →</a>':''}
         </nav></section></main>${step==='locked'?'':'<script src="/login.js"></script>'}</body></html>`;
   }
   const google={
