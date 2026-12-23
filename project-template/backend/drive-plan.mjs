@@ -88,8 +88,12 @@ export function filingPlan({contacts,projects,entries}){
       const to='Bill to   '+(assignment?vendorBillTo:bill.client);
       const issued=line(bill.date,'Due '+bill.due,bill.status);
       record(invoices,'invoice',bill.ref,bill.ref,[
+        ...(!assignment&&bill.issuer?['Legal payee   '+bill.issuer.name,
+          ...(bill.issuer.hst?['GST/HST number   '+bill.issuer.hst]:[]),
+          ...(bill.issuer.address?[bill.issuer.address]:[]),'']:[]),
         to,issued,bill.label,...(bill.work||[]).filter(name=>name!==bill.label),'',...(assignment?['Submitted total   '+money(bill.total)]:['Quote   '+bill.quote,...totals(bill)]),
-        'Balance   '+money(balance(bill))
+        'Balance   '+money(balance(bill)),
+        ...(!assignment&&bill.issuer?.instructions?['','PAYMENT INSTRUCTIONS',bill.issuer.instructions,'Payment reference   '+bill.ref]:[])
       ]);
       const paid=bill.payments.length?bill.payments:bill.paid?[{date:bill.paid,amount:bill.total}]:[];
       if(paid.length)record(payments,'payments',bill.ref,bill.ref+' - Payments',[

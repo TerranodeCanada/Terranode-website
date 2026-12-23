@@ -2,6 +2,7 @@ import logo from '../dist/terranode-logo-horizontal.svg';
 import {$,e,money,date,btn,icon,tag,empty,options,sortTasks,firstStep} from './ui.mjs';
 import {iso,shift,percent} from './model.mjs';
 import {billing,initialDraft,invoiceDraft,paidAmount,balance,readAmount} from './billing.mjs';
+import {editor} from './forms.mjs';
 
 const cash=n=>money(n,true);
 const pair=(label,value)=>`<div><span>${label}</span><b>${cash(value)}</b></div>`;
@@ -12,9 +13,15 @@ const state=i=>overdue(i)?'<span class="tag clay">Overdue</span>':tag(i.status);
 export function invoiceView(i,draft=false) {
   const paid=draft?0:paidAmount(i);
   const work=i.work?.filter(name=>name!==i.label);
+  const issuer=i.issuer;
   return `<article class="proposal invoice-paper">
     <div class="proposal-brand"><img src="${e(logo)}" alt="Terranode">
       <div><b>Progress invoice</b><span>${e(i.ref)}</span></div></div>
+    ${issuer?`<div class="invoice-issuer" aria-label="Invoice issuer">
+      <span>Legal payee <strong>${e(issuer.name)}</strong></span>
+      ${issuer.hst?`<span>GST/HST <strong>${e(issuer.hst)}</strong></span>`:''}
+      ${issuer.address?`<span class="invoice-address">${e(issuer.address)}</span>`:''}
+    </div>`:''}
     <div class="proposal-title"><h2>${e(i.name)}</h2>${draft?tag('Draft'):state(i)}</div>
     <div class="proposal-place">${icon('MapPin',15)}${e(i.site)}</div>
     <dl class="proposal-info">
@@ -26,14 +33,36 @@ export function invoiceView(i,draft=false) {
     <div class="bill-work"><span>${e(i.label)||'Milestone'}</span><b>${cash(i.sales)}</b></div>
     ${work?.length?`<ul class="bill-work-list">${work.map(name=>`<li>${e(name)}</li>`).join('')}</ul>`:''}
     <div class="proposal-end">
+      <div class="invoice-settlement${issuer?.instructions?' has-instructions':''}">
+        ${issuer?.instructions?`<section class="invoice-payment" aria-label="Payment instructions">
+          <h3>${paid&&!balance(i)?'Payment details':'How to pay'}</h3>
+          <p>${e(issuer.instructions)}</p>
+          <span>Payment reference</span><strong>${e(i.ref)}</strong>
+        </section>`:''}
       <div class="proposal-sums">
+        ${pair('Subtotal',i.sales)}
         ${pair('HST ('+e(i.taxRate)+'%)',i.tax)}
         ${paid?pair('Invoice total',i.total)+pair('Paid',-paid):''}
         ${pair(paid?'Balance due (CAD)':'Total (CAD)',draft?i.total:balance(i))}
       </div>
+      </div>
       <small>Terranode · terranode.ca <span>${draft?'Draft for review only':'Issued invoice'}${i.paid?' · Paid '+date(i.paid,true):''}</span></small>
     </div>
   </article>`;
+}
+
+export function invoiceSettings(profile){
+  const text=(key,label,max,rows)=>`<label class="full">${label}
+    ${rows?`<textarea name="${key}" maxlength="${max}" rows="${rows}">${e(profile[key])}</textarea>`:
+    `<input name="${key}" maxlength="${max}" value="${e(profile[key])}" ${key==='name'?'required':''}>`}
+  </label>`;
+  return editor('Billing details',
+    '<p class="full hint">Shared across all projects. New invoices keep these details as issued. Existing invoices stay unchanged.</p>'+
+    text('name','Legal payee',120)+text('hst','GST/HST number',24)+
+    text('address','Billing address (optional)',300,2)+
+    text('instructions','Verified payment instructions (optional)',1200,3)+
+    '<p class="full hint">Enter only payment details you have checked. Leave blank until confirmed. Saving confirms these details for future invoices.</p>',
+    'Save for future invoices').replace('<form>','<form data-invoice-profile>');
 }
 
 function summary({quote:q,left,paid,outstanding,contract,adjustment}) {
@@ -122,7 +151,7 @@ export function invoices(p,t,filter) {
   const source=q.status==='Accepted'?btn('showVersion','Accepted quote'+icon('ArrowUpRight',15),'','link',q.ref):'';
   const print=btn('print','<span>Print / PDF</span>','Printer','btn','','aria-label="Print or save as PDF" title="Print or save as PDF"');
   const header=`<div class="heading bill-heading"><h1 tabindex="-1">Invoices</h1>${source}
-    <div class="actions">${archive}${q.sales?print:''}${back}</div></div>`;
+    <div class="actions">${btn('invoiceSettings','Billing details','Settings','btn')}${archive}${q.sales?print:''}${back}</div></div>`;
   if(!q.sales)return header+`<section class="card">${firstStep('ReceiptText','Prepare your first invoice',
     q.status==='Accepted'?'This contract has no billable amount.':t.pricingError||'Add priced work to your estimate. You can issue an invoice once the client approves the quote.',
     source||btn('editEstimate','Open estimate','Calculator','btn primary'))}</section>`;

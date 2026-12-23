@@ -16,7 +16,8 @@ import { operatingHub } from './hub.mjs';
 import { clients,nextCode,reconcileContacts,renameProfile,saveProject } from './hub-data.mjs';
 import { hubSample,sampleEntries,portfolioExample,accessExample } from './hub-sample.mjs';
 import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
-import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
+import { invoices, invoiceView, invoiceSettings, mountInvoice, paymentHistory } from './invoices.mjs';
+import {defaultInvoiceProfile,invoiceProfile as readInvoiceProfile} from './invoice-profile.mjs';
 import {reader} from './proposal-reader.mjs';
 import { quotes, proposalView, planForm, reviewQuote, previewField } from './quotes.mjs';
 import { enableLineDrag } from './move.mjs';
@@ -42,6 +43,7 @@ let projects, contacts, entries, hub, p, revision=0, view='Overview', client=fal
 let saving=false, dirty=false, conflict=false, error=false, pendingNotice='';
 let commanding=false,redrawTimer;
 let edit=null, draftInvoice, reviewedQuote, estimatePosition, settingsEditor;
+let invoiceProfile=structuredClone(defaultInvoiceProfile);
 const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false}};
 const saveStatus=()=>conflict?'Reload changes':error?'Retry save':settingsEditor?.pending?'Unsaved changes':offline?'Session preview':dirty||saving?'Saving…':backend?'Saved':'Saved locally';
 function status() {
@@ -137,6 +139,7 @@ async function command(path,body){
 }
 function replaceWorkspace(result){
   revision=result.revision;
+  invoiceProfile=result.invoiceProfile??invoiceProfile;
   undo=null;
   const projectId=p.id;
   projects.splice(0,projects.length,...result.projects);
@@ -168,6 +171,7 @@ function notify(message,canUndo=false) {
 }
 function selectProject(id,initialView='Overview',ref) {
   p=projects.find(x=>x.id===id&&!x.archivedOn)||projects.find(x=>!x.archivedOn)||projects[0]||blankProject();
+  p.invoiceProfile=structuredClone(invoiceProfile);
   if(!projects.length)initialView=hubName;
   if(!offline)sessionStorage.setItem('tn-project',p.id);
   undo=null;
@@ -535,12 +539,32 @@ function moveItem(id,drop) {
 }
 enableLineDrag(moveItem);
 
-dialog.addEventListener('submit',event=>{
+dialog.addEventListener('submit',async event=>{
   event.preventDefault();
   const form=event.target;
   const f=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,v.trim()]));
   const warn=message=>{$('#message').textContent=message;$('#message').scrollIntoView({block:'nearest'})};
   if([...form.querySelectorAll('[required]:enabled')].some(el=>!el.value.trim()))return warn('Please fill in the required fields.');
+  if(form.hasAttribute('data-invoice-profile')){
+    const button=form.querySelector('[type=submit]');
+    if(button.disabled)return;
+    let profile;
+    try{profile=readInvoiceProfile(f)}catch(err){return warn(err.message)}
+    button.disabled=true;
+    try{
+      if(backend)await command('billing',{profile});
+      else{
+        invoiceProfile=profile;
+        for(const job of projects)job.invoiceProfile=structuredClone(profile);
+        dirty=true;await save();
+        if(error||conflict)throw Error('Resolve the workspace save before continuing.');
+      }
+      draftInvoice=null;
+      dialog.close();render();notify('Billing details saved for future invoices.');
+    }catch(err){if([401,409,428].includes(err.status))commandError(err);else warn(err.message)}
+    finally{button.disabled=false}
+    return;
+  }
   if(vendor)return vendor.submit(form,f,warn);
   if(view===hubName&&!client)return hub.submit(form,f,warn);
   const {action,id}=edit;
@@ -931,6 +955,10 @@ async function perform(b) {
     case 'accepted':case 'declined':
       if(!client||q?.status!=='Pending')return;
       return updated('Quote '+action+' · '+id,()=>decideRevision(p,id,action==='accepted'?'Accepted':'Declined'));
+    case 'invoiceSettings':
+      if(client||vendor)return;
+      edit=null;
+      return show(invoiceSettings(invoiceProfile));
     case 'saveBill':
       if(client||!dialog.open||draftInvoice?.ref!==id)return;
       dialog.close();
@@ -1007,6 +1035,7 @@ async function start(){
     const data=offline?{}:await response.json();
     if(backend&&![data.projects,data.contacts,data.entries].every(Array.isArray))throw Error('Incomplete workspace.');
     revision=data.revision||0;
+    invoiceProfile=data.invoiceProfile??data.projects?.find(job=>job.invoiceProfile)?.invoiceProfile??structuredClone(defaultInvoiceProfile);
     const seed=!data.projects&&document.body.dataset.start==='operating-hub'?hubSample():data;
     projects=seed.projects||[offline&&document.body.dataset.start==='invoices'?invoiceSample():sample()];
     contacts=seed.contacts||[];

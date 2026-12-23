@@ -1,11 +1,13 @@
 import {readFile} from 'node:fs/promises';
 import {isDeepStrictEqual} from 'node:util';
 import {directory} from '../access-data.mjs';
+import {defaultInvoiceProfile} from '../invoice-profile.mjs';
 
 export async function migrate(db) {
-  const scripts=await Promise.all(['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql','007.sql','008.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
+  const scripts=await Promise.all(['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql','007.sql','008.sql','009.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
   await db.transaction(async tx=>{
     for(const sql of scripts)await tx.exec(sql);
+    await tx.query('INSERT INTO invoice_settings(id,body) VALUES(1,$1) ON CONFLICT DO NOTHING',[JSON.stringify(defaultInvoiceProfile)]);
   });
 }
 
@@ -67,6 +69,10 @@ export async function loadWorkspace(tx,write,accountId) {
     }
   }
   const projects=new Map(data.projects.map(p=>[p.id,p]));
+  if(!accountId){
+    data.invoiceProfile=(await one(tx,'SELECT body FROM invoice_settings WHERE id=1')).body;
+    for(const p of data.projects)p.invoiceProfile=structuredClone(data.invoiceProfile);
+  }
   const people=new Map(directory(data.contacts).map(u=>[u.id,u]));
   const accounts=await rows(tx,`SELECT id,person,profile,kind,email,state,until_day AS until,
     (SELECT delivery FROM invitations WHERE account=accounts.id) AS delivery FROM accounts
@@ -98,6 +104,7 @@ function records(data) {
   const {contacts,projects,entries}=structuredClone(data);
   for(const u of directory(contacts))delete u.person.portalAccount;
   for(const p of projects){
+    delete p.invoiceProfile;
     delete p.quotes;
     delete p.portalGrants;
     for(const v of p.vendors||[])delete v.portalGrants;

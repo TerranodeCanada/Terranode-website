@@ -18,6 +18,19 @@ body:has(.billing) #toast:not(:has(button)){pointer-events:none}
 .billing .bill-preview{background:white;overflow:auto;container-type:inline-size}
 .bill-preview:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
 .invoice-paper{display:flex;flex-direction:column;min-height:100%;gap:3px}
+.invoice-issuer{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px;font-size:11px;color:var(--quiet);line-height:1.6;overflow-wrap:anywhere}
+.invoice-issuer strong{display:inline;color:var(--pine);font-weight:600;margin-left:5px}
+.invoice-issuer .invoice-address{flex-basis:100%;white-space:pre-line}
+.invoice-settlement{display:flex;flex-wrap:wrap;gap:12px 25px;align-items:start;margin-top:8px}
+.invoice-settlement .proposal-sums{margin-left:auto}
+.invoice-payment{flex:1 1 180px;margin-block:14px 20px;min-width:0;color:var(--pine);overflow-wrap:anywhere}
+.invoice-payment h3{font-size:13px;margin:0 0 9px;font-weight:700}
+.invoice-payment p{font-size:12px;line-height:1.6;white-space:pre-line;margin:0 0 12px;color:var(--quiet)}
+.invoice-payment>span{display:block;font-size:11px;color:var(--quiet)}
+.invoice-payment>strong{font-size:12px}
+.invoice-settlement.has-instructions .proposal-sums{flex:1 1 230px;width:auto}
+form[data-invoice-profile] :is(input,textarea){width:100%;min-width:0}
+form[data-invoice-profile] textarea{resize:vertical}
 .invoice-paper .proposal-info{grid-template-columns:1.12fr 1.3fr 1fr 1fr;margin-bottom:20px}
 .invoice-paper .proposal-sums{width:max(55%,322px);margin-block:13px 22px}
 .invoice-paper .proposal-sums b,.bill-work b{flex:none;max-width:65%;text-align:right}
@@ -181,6 +194,8 @@ body:has(.billing) #toast:not(:has(button)){pointer-events:none}
   .bill-total .btn svg,.bill-source>.btn svg,dialog:has(.invoice-paper) footer .btn svg{display:none}
 }
 @media print{
+  .invoice-issuer,.invoice-settlement{break-inside:avoid}
+  .invoice-payment p{color:var(--pine)}
   body:has(.billing):not(:has(dialog[open])) #app{display:block}
   body:has(.billing) :is(#top,#sidebar,.shade,.bill-heading,.bill-source,.bill-form,.bill-archive),dialog .invoice-note{display:none}
   body:has(.billing) :is(#work,main,.billing,.bill-preview){display:block;width:100%;max-width:none;height:auto;max-height:none;overflow:visible;padding:0;margin:0;border:none;box-shadow:none;container-type:normal}

@@ -1,6 +1,7 @@
 import {isDeepStrictEqual} from 'node:util';
 import {directory,updateAccess,accessRecord,portalViews} from '../access-data.mjs';
 import {proposal,saveRevision,decideRevision,shift} from '../model.mjs';
+import {invoiceProfile} from '../invoice-profile.mjs';
 import {loadWorkspace,persist,one,audit} from './database.mjs';
 import {editorChanges,ownerFresh,token,hash,today,actor,requireThat,forbidden,invalidInvite,stale,
   setupCode,invitationDigest} from './rules.mjs';
@@ -121,11 +122,18 @@ export async function ownerChange(tx,principal,op,body){
     }
   }else if(op==='access')result=await access(tx,data,body,!!principal.googleClient);
   else if(op==='quotes')result=await issue(tx,data,body,principal);
+  else if(op==='billing'){
+    let profile;
+    try{profile=invoiceProfile(body.profile)}catch(err){requireThat(false,400,err.message)}
+    await tx.query('UPDATE invoice_settings SET body=$1 WHERE id=1',[JSON.stringify(profile)]);
+    data.invoiceProfile=profile;
+    for(const p of data.projects)p.invoiceProfile=structuredClone(profile);
+  }
   else requireThat(false,404);
   const changed=await persist(tx,before,data);
   const scope=principal.googleClient&&changed.length?changed.join(','):'workspace';
   const resource=op==='access'?body.id+'/'+(body.values?.project||''):op==='quotes'?body.project+'/'+body.reviewed.ref:scope;
-  const event=op==='access'?'access.'+(body.action==='grant'&&result.invite?'invite':body.action):op;
+  const event=op==='access'?'access.'+(body.action==='grant'&&result.invite?'invite':body.action):op==='billing'?'billing.update':op;
   await audit(tx,actor(principal),event,resource,data.revision);
   return op==='draft'?{revision:data.revision}:{...data,...result};
 }

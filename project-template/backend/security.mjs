@@ -21,6 +21,7 @@ const events=new Map([
   ['proposal.disable',['changes','Private quote link disabled']],
   ['proposal.email',['changes','Quote email requested']],
   ['invoice.create',['changes','Invoice created']],
+  ['billing.update',['changes','Invoice billing details updated','Applies to future invoices']],
   ['payment.record',['changes','Payment recorded']],
   ['project.archive',['changes','Project archived']],
   ['project.reopen',['changes','Project reopened']],

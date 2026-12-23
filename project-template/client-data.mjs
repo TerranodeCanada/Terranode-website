@@ -18,6 +18,7 @@ function quoteCopy(q) {
 }
 function invoiceCopy(i) {
   return {...pick(i,documentFields+' label quote due paid'),
+    ...(i.issuer?{issuer:pick(i.issuer,'name hst address instructions')}:{}),
     work:i.work?.map(String),
     payments:(i.payments||[]).map(r=>pick(r,'date amount'))};
 }

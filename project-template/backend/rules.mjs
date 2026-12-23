@@ -132,6 +132,8 @@ export function editorChanges(before,{contacts,projects,entries}) {
   }
   const albums=new Set();
   for(const p of projects){
+    // Only the separately confirmed owner action can change shared billing.
+    p.invoiceProfile=structuredClone(before.invoiceProfile);
     if(p.photoAlbum!==undefined){
       requireThat(p.photoAlbum&&p.photoAlbum===photoAlbum(p.photoAlbum)&&!albums.has(p.photoAlbum),
         400,'Check the project album address. Each project needs its own Google Photos album.');

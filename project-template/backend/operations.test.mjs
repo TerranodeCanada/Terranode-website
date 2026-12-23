@@ -24,23 +24,32 @@ import {mergeDecisions} from './owner-updates.mjs';
 import {recordVendorEntry,vendorPortfolio,vendorTotals} from '../vendor-portfolio-data.mjs';
 import {itemKey,filingPlan} from './drive-plan.mjs';
 import {folderLink,syncFiles,roots,parents} from './drive-files.mjs';
+import {defaultInvoiceProfile,invoiceProfile} from '../invoice-profile.mjs';
+import {bundle} from '../bundle.mjs';
 
 process.env.TZ='America/Toronto';
 const db=new PGlite();
 const origin='http://127.0.0.1:4475';
-let server,owner,draft,p,client,vendor,other;
+let server,owner,draft,p,client,vendor,other,localPages;
 before(async()=>{
   await migrate(db);
   await migrate(db);
-  server=service({db,origin,auth:localAuth,pages:await pages(true)});
-  server.listen(0,'127.0.0.1');
-  await once(server,'listening');
+  localPages=await pages(true);
 });
 after(async()=>{
   server?.close();
   await db.close();
 });
 beforeEach(async()=>{
+  if(server){
+    server.closeAllConnections();
+    await new Promise(resolve=>server.close(resolve));
+  }
+  // Each fixture gets its own request limits as well as isolated records.
+  server=service({db,origin,auth:localAuth,pages:localPages});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  await db.query('UPDATE invoice_settings SET body=$1 WHERE id=1',[JSON.stringify(defaultInvoiceProfile)]);
   await db.exec('TRUNCATE drive_items,drive_grant,gmail_grant; UPDATE drive_sync SET revision=NULL,synced_at=NULL,worker=NULL,lease_until=NULL');
   await db.exec('TRUNCATE contacts,projects,entries,accounts,grants,invitations,quotes,audit,sessions,logins,owner_passkey CASCADE; UPDATE workspace SET revision=0');
   await seed(db);
@@ -158,6 +167,110 @@ test('signed items, credits and change orders reconcile to the revised contract'
   assert.equal(billing(p).left,0);
   assert.ok(change('CO-03','-0.01').error);
   assert.equal(p.invoices.reduce((v,i)=>v+i.sales,0),original+10525);
+});
+
+test('shared invoice details require the owner, survive migration and freeze on each issued client invoice',async t=>{
+  const {visit,signed,change,enter}=await portalFixture(t);
+  const c=await enter(await change(client,'grant',{quotes:true,invoices:true,decide:true}));
+  const v=await enter(await change(vendor,'grant',{invoices:true}));
+  const read=async()=>{
+    const state=(await signed('/draft')).body;
+    assert.ok(state.invoiceProfile);
+    return state;
+  };
+  const initial=await read();
+  assert.deepEqual(initial.invoiceProfile,defaultInvoiceProfile);
+  const profile={...defaultInvoiceProfile,instructions:'Fictional payment details. Use the invoice number as reference.',address:'Sample billing address'};
+  const body={revision:initial.revision,profile};
+  for(const session of ['',c.session,v.session])
+    assert.equal((await visit('/admin/billing',body,session)).status,401);
+  assert.equal((await signed('/admin/billing',{...body,profile:{...profile,hst:'invalid'}})).status,400);
+  assert.equal((await signed('/admin/billing',body)).status,200);
+  assert.equal((await signed('/admin/billing',body)).status,409);
+  await migrate(db);
+  assert.deepEqual((await read()).invoiceProfile,profile);
+  assert.equal((await one(db,"SELECT count(*)::int n FROM audit WHERE action='billing.update'")).n,1);
+  const state=await read(),job=state.projects[0],reviewed=proposal(job);
+  assert.equal((await signed('/admin/quotes',{revision:state.revision,project:job.id,reviewed})).status,200);
+  assert.equal((await visit('/api/decision',{project:job.id,ref:reviewed.ref,total:reviewed.total,decision:'Accepted'},c.session)).status,200);
+  const issue=async()=>{
+    const state=await read(),job=state.projects[0],account=billing(job);
+    const {bill}=invoiceDraft(account,initialDraft(job,account));
+    assert.ok(saveInvoice(job,bill));
+    assert.equal((await signed('/draft',state)).status,200);
+    return structuredClone(bill);
+  };
+  const first=await issue();
+  assert.deepEqual(first.issuer,profile);
+  let saved=await read();
+  saved.invoiceProfile.instructions='Unconfirmed top-level change';
+  saved.projects[0].invoiceProfile.instructions='Unconfirmed project change';
+  assert.equal((await signed('/draft',saved)).status,200);
+  assert.deepEqual((await read()).invoiceProfile,profile);
+  const next={...profile,instructions:'Updated instructions for future invoices.'};
+  assert.equal((await signed('/admin/billing',{revision:(await read()).revision,profile:next})).status,200);
+  const second=await issue();
+  assert.deepEqual(second.issuer,next);
+  saved=await read();
+  const original=saved.projects[0].invoices.find(i=>i.ref===first.ref);
+  assert.deepEqual(original.issuer,first.issuer);
+  const forged=structuredClone(saved);
+  forged.projects[0].invoices.find(i=>i.ref===first.ref).issuer.instructions=next.instructions;
+  assert.equal((await signed('/draft',forged)).status,400);
+  assert.ok(recordPayment(original,{id:'billing-receipt',amount:1200,date:iso()}));
+  assert.equal((await signed('/draft',saved)).status,200);
+  const view=(await visit('/api/client',undefined,c.session)).body.rows[0].view;
+  assert.equal(view.invoices.find(i=>i.ref===first.ref).status,'Part paid');
+  assert.deepEqual(view.invoices.find(i=>i.ref===first.ref).issuer,first.issuer);
+  assert.equal(view.invoices.find(i=>i.ref===first.ref).client,client.name);
+  const vendorView=(await visit('/api/vendor',undefined,v.session)).body;
+  assert.doesNotMatch(JSON.stringify(vendorView),/payment details|instructions for future|775748213/);
+  const copies=[...filingPlan(await read()).values()];
+  const copy=copies.find(f=>f.name===first.ref+'.txt').content;
+  assert.match(copy,/Legal payee   Life Build Canada Inc\./);
+  assert.match(copy,/GST\/HST number   775748213/);
+  assert.match(copy,/Fictional payment details/);
+  assert.doesNotMatch(copy,/Updated instructions/);
+  const stale=await read();
+  stale.projects[0].invoiceProfile=profile;
+  const a=billing(stale.projects[0]);
+  assert.ok(saveInvoice(stale.projects[0],invoiceDraft(a,initialDraft(stale.projects[0],a)).bill));
+  assert.equal((await signed('/draft',stale)).status,400);
+  const ownerSession=await one(db,"SELECT digest,principal FROM sessions WHERE audience='owner' AND principal ? 'googleClient'");
+  await db.query('UPDATE sessions SET principal=$1 WHERE digest=$2',
+    [JSON.stringify({...ownerSession.principal,authTime:now()-601}),ownerSession.digest]);
+  assert.equal((await signed('/admin/billing',{revision:(await read()).revision,profile})).status,428);
+});
+
+test('earlier invoices retain their original record while new issuer details render safely with optional fields blank',async()=>{
+  const c=await enroll(client,{quotes:true,decide:true,invoices:true});
+  await call('/api/decision',await issue(),c);await reload();
+  const account=billing(p),bill=invoiceDraft(account,initialDraft(p,account)).bill;
+  assert.ok(saveInvoice(p,bill));await call('/draft',draft);await reload();
+  // Represent an invoice stored by the preceding release.
+  await db.query("UPDATE projects SET body=jsonb_set(body,'{invoices,0}',(body#>'{invoices,0}')-'issuer') WHERE id=$1",[p.id]);
+  await reload();
+  assert.equal(p.invoices[0].issuer,undefined);
+  assert.ok(recordPayment(p.invoices[0],{id:'legacy-payment',amount:p.invoices[0].total,date:iso()}));
+  await call('/draft',draft);
+  const old=(await call('/api/client',undefined,c)).body.rows[0].view.invoices[0];
+  assert.equal(old.issuer,undefined);assert.equal(old.status,'Paid');
+  const code=await bundle('invoices.mjs',{platform:'node',format:'esm'});
+  const {invoiceView}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+  const html=invoiceView(bill);
+  assert.match(html,/Legal payee.*Life Build Canada Inc\./);
+  assert.match(html,/GST\/HST.*775748213/);
+  assert.match(html,new RegExp('<dt>Bill to</dt><dd>'+p.client+'</dd>'));
+  assert.doesNotMatch(html,/How to pay|Payment reference|RT0001|undefined/);
+  assert.doesNotMatch(invoiceView(old),/Legal payee|775748213/);
+  const injected={...bill,issuer:{...bill.issuer,name:'<img src=x>',instructions:'<script>alert(1)</script>\nSecond line'}};
+  const escaped=invoiceView(injected);
+  assert.doesNotMatch(escaped,/<script>|<img src=x>/);
+  assert.match(escaped,/&lt;script&gt;|&#60;script&#62;/);
+  assert.match(escaped,/Payment reference/);
+  assert.deepEqual(invoiceProfile({...defaultInvoiceProfile,hst:' 123456789 rt0002 '}),{...defaultInvoiceProfile,hst:'123456789RT0002'});
+  for(const value of [{},null,{...defaultInvoiceProfile,instructions:'x'.repeat(1201)},{...defaultInvoiceProfile,hst:'123456789RT'}])
+    assert.throws(()=>invoiceProfile(value));
 });
 
 test('private link authorizes only published options and a single-use viewing code never grants approval',async t=>{

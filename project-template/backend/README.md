@@ -8,6 +8,14 @@ This service runs separately from the public site, the standalone design preview
 
 Search by project, client, vendor, quote or invoice number. Select a project for its next action. Overdue tasks open on the corresponding schedule row. The Hub remembers the last project section in the current browser tab. Alerts take priority over the resume shortcut. The overview opens the saved pending or accepted quote with HST included. **Private administration** remains available from the main tabs.
 
+## Client invoice details
+
+In **Invoices → Billing details**, the owner can update the legal payee, GST/HST number, optional billing address and verified payment instructions for future invoices across all projects. The starting payee is **Life Build Canada Inc.**, with **775748213** from the original workbook. Payment instructions, address and the unconfirmed RT suffix remain blank at the owner's request.
+
+Saving requires a current owner sign-in and records an activity event. Each new invoice stores the reviewed billing details. Later settings changes cannot rewrite issued invoices. The client portal, print view and private Drive copy use that same saved record. Earlier invoices without billing details keep their original content.
+
+The additive `009.sql` migration stores shared settings in `invoice_settings`. Include this table in backups. Migration preserves any existing settings. These changes do not alter the vendor's bill-to entity or client tax and payment calculations.
+
 ## Try it on one computer
 
 Use Node 22 or newer. From the repository root run `npm ci`, then `npm run stage:operations`. Open the [local Operating Hub](http://127.0.0.1:4475/admin) and choose **Open test workspace**. Anyone with access to this computer can use the test owner. Use fictional names and addresses ending in `@example.com`.

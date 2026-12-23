@@ -1,4 +1,5 @@
 import {cents,iso,paymentSchedule,percent,proposal,shift,signed,sum} from './model.mjs';
+import {defaultInvoiceProfile,invoiceProfile} from './invoice-profile.mjs';
 
 export {signed};
 export const paidAmount = bill=>bill.status==='Paid'?bill.total:sum(bill.payments||[],entry=>entry.amount);
@@ -61,7 +62,8 @@ export function billing(p) {
   const paid=sum(p.invoices,paidAmount);
   const outstanding=sum(p.invoices,balance);
   const number=String(p.invoices.length+1).padStart(3,'0');
-  return {quote,contract,adjustment,changes,openChanges,items,milestones,next,left,paid,outstanding,number,ref:'INV-'+p.code+'-'+number};
+  return {quote,contract,adjustment,changes,openChanges,items,milestones,next,left,paid,outstanding,number,ref:'INV-'+p.code+'-'+number,
+    issuer:invoiceProfile(p.invoiceProfile??defaultInvoiceProfile)};
 }
 
 export function initialDraft(p,account) {
@@ -80,14 +82,15 @@ export function readAmount(input) {
 
 // Only the accepted snapshot may be invoiced. A working quote can still
 // supply a private preview while the client is deciding.
-export function invoiceDraft({quote:q,left,ref,items,openChanges},fields) {
+export function invoiceDraft({quote:q,left,ref,items,openChanges,issuer},fields) {
   const label=fields.label.trim();
   const sales=readAmount(fields.amount);
   const due=fields.due;
   const today=iso();
   const tax=sales&&sales<=left?percent(sales,q.taxRate):null;
   const bill={kind:'invoice',ref,quote:q.ref,name:q.name,site:q.site,client:q.client,date:today,
-    due,label,sales,tax,taxRate:q.taxRate,total:tax==null?null:sales+tax,status:'Unpaid'};
+    due,label,sales,tax,taxRate:q.taxRate,total:tax==null?null:sales+tax,status:'Unpaid',
+    issuer:structuredClone(issuer??defaultInvoiceProfile)};
   const invalid=error=>({bill,error,field:'basis'});
   if(fields.itemIds!==undefined){
     const ids=fields.itemIds;

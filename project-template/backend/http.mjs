@@ -11,7 +11,7 @@ import {invitationMail} from './invitation-mail.mjs';
 import {stagingDrive} from './drive.mjs';
 import {folderLink} from './drive-files.mjs';
 
-const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes']);
+const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes','/admin/billing']);
 const signInPaths=new Set(['/','/login','/login.js','/auth/start','/auth/logout','/auth/callback/owner']);
 const googleSteps=new Set(['/auth/start','/auth/google','/auth/options','/auth/passkey','/auth/prepare','/auth/recover']);
 const googlePages=new Set(['/login','/login/passkey','/login/setup']);
@@ -250,7 +250,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             return ownerRevision(tx,since);
           }
           if(get&&path==='/draft')return loadWorkspace(tx,false);
-          requireThat(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes'].includes(path),405);
+          requireThat(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes','/admin/billing'].includes(path),405);
           const changed=await ownerChange(tx,principal,path.split('/').at(-1),body);
           if(path==='/admin/access'&&body.delivery==='email'){
             requireThat(mail,403,'Invitation email is unavailable.');
