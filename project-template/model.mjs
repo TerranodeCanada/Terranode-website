@@ -67,8 +67,10 @@ export function editActual(line,index,input) {
 }
 
 function actualAmounts(actual) {
-  const logged=actual.some(filled);
-  return {actual,logged,actualCost:logged?sum(actual,cents):null};
+  if(!actual.some(filled))return {actual,logged:false,actualCost:null};
+  // Actual Costs I8 rounds SUM(D8:H8) once, unlike estimated rate buckets.
+  const units=actual.reduce((n,value)=>n+decimal(value),0n);
+  return {actual,logged:true,actualCost:round(units*100n,scale)};
 }
 
 export function compareCosts(lines) {
@@ -131,9 +133,31 @@ function allocate(lines,target) {
   }
   return '';
 }
+
+export const signed = p=>p.quotes?.find(q=>q.status==='Accepted');
+export const planningOption = p=>signed(p)?.option??p.option;
+const includesLine=(line,option)=>line.scope==='Both'||line.scope===option;
+
+// Takeoff BI6 selects the working quote. BI7 independently selects the
+// planning option. Use current line IDs, including internal purchases.
+function costPlan(project,lines,cost) {
+  const option=planningOption(project);
+  const unmatched=[];
+  const same=option===project.option;
+  const planned=same?lines:[];
+  for(const l of project.lines){
+    if(includesLine(l,option)){
+      if(!same)planned.push(price(l,0));
+    }else if(l.actual.some(filled)){
+      unmatched.push({id:l.id,name:l.name,scope:l.scope,actualCost:actualAmounts(l.actual).actualCost});
+    }
+  }
+  return {option,lines:planned,cost:same?cost:safe(sum(planned,l=>l.cost)),unmatched};
+}
+
 export function totals(project) {
   const target=optionPrice(project);
-  const lines = project.lines.filter(l => l.scope === 'Both' || l.scope === project.option)
+  const lines = project.lines.filter(l => includesLine(l,project.option))
     .map(l => price(l,target===null?project.markup:0));
   const pricingError=target===null?'':allocate(lines,target);
   if(pricingError)for(const l of lines)l.sell=null;
@@ -144,8 +168,9 @@ export function totals(project) {
   const tax=pricingError?null:percent(sales,project.tax);
   const total=pricingError?null:safe(sales+tax);
   const breakdown = buckets.map((_,i) => sum(lines,l => l.costs[i]));
+  const plan=costPlan(project,lines,cost);
   return {lines,quoted,cost,sales,tax,total,target,pricingError,estimateSales,
-    profit:pricingError?null:estimateSales-cost,quoteProfit:pricingError?null:sales-cost,breakdown,...compareCosts(lines)};
+    profit:pricingError?null:estimateSales-cost,quoteProfit:pricingError?null:sales-cost,breakdown,plan,...compareCosts(plan.lines)};
 }
 
 export function proposal(p) {

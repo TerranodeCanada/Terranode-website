@@ -1,6 +1,6 @@
 import {buckets,categories,cents,compareCosts,editActual,filled,sum} from './model.mjs';
 import {$,btn,e,empty,icon,money,options} from './ui.mjs';
-import {scope} from './estimate.mjs';
+import {planningScope} from './estimate.mjs';
 
 const filters={
   All:()=>true,
@@ -9,10 +9,11 @@ const filters={
   Over:l=>l.logged&&l.actualCost>l.cost,
   'No notes':l=>l.logged&&!l.receipt?.trim()
 };
-const formatted=value=>filled(value)?money(cents(value)).slice(1):'';
+const amountFormat=new Intl.NumberFormat('en-CA',{minimumFractionDigits:2,maximumFractionDigits:4});
+const formatted=value=>!filled(value)?'':Number.isInteger(+value)?money(cents(value)).slice(1):amountFormat.format(+value);
 const difference=n=>n==null?'—':n===0?'On estimate':money(Math.abs(n))+(n>0?' over':' under');
 const direction=n=>n==null?'blank':n===0?'even':n>0?'over':'under';
-const guidance='Enter the total spent to date. Blank means unlogged. Zero counts.';
+const guidance='Enter costs to date. Each line rounds once after all five amounts are added.';
 function delta(el,n){
   el.dataset.direction=direction(n);
   el.textContent=difference(n);
@@ -53,20 +54,32 @@ function costGroup(label,i,lines) {
   </section>`;
 }
 
-export function actualCosts(p,t,f) {
+function reviewCosts(plan) {
+  const {unmatched,option}=plan;
+  if(!unmatched.length)return '';
+  const outside=sum(unmatched,l=>l.actualCost);
+  return `<details class="cost-review">
+    <summary>Review ${unmatched.length} cost${unmatched.length===1?'':'s'} outside ${e(option)} · ${money(outside,true)}</summary>
+    <p>Total recorded across both options is <b data-all-spent>${money(outside,true)}</b>. Only ${e(option)} and shared items count toward the difference.</p>
+    <ul>${unmatched.map(l=>`<li>${e(l.name)} · ${e(l.scope)} <b>${money(l.actualCost,true)}</b></li>`).join('')}</ul>
+  </details>`;
+}
+
+export function actualCosts(p,{plan:t},f) {
   const heading=`<div class="heading takeoff-heading cost-heading">
-    <h1 tabindex="-1">Actual costs</h1>${scope(p)}
+    <h1 tabindex="-1">Actual costs</h1>${planningScope(p)}
     <div class="actions">
       ${btn('undo','<span>Undo</span>','Undo2','undo cost-undo','','disabled title="Undo last cost edit" aria-label="Undo last cost edit"')}
       ${btn('go','<span>Estimate</span>','Calculator','btn','Estimate','aria-label="Open estimate" title="Open estimate"')}
     </div></div>`;
-  if(!t.lines.length)return heading+`<div class="card">${empty('Add an estimate item to start tracking costs.',btn('line','Add estimate item','Plus','btn primary'))}</div>`;
+  if(!t.lines.length)return heading+`<div class="card">${reviewCosts(t)}${empty('Add an estimate item in '+e(t.option)+' scope to start tracking costs.',btn('line','Add estimate item','Plus','btn primary'))}</div>`;
   const groups=categories.map((name,i)=>({name,i,lines:t.lines.filter(l=>l.cat===i)})).filter(g=>g.lines.length);
   return heading+`<section class="card estimate-summary cost-summary" aria-label="Costs for the whole scope">
     <div><span>${icon('Calculator',16)}Full estimate</span><strong>${money(t.cost)}</strong></div>
     <div><span>${icon('FileCheck2',16)}Est. for logged items</span><strong data-matched></strong></div>
     <div><span>${icon('Wallet',16)}Actual before HST</span><strong data-spent></strong></div>
     <div title="Actual cost compared with the full estimate for logged items in this scope"><span>${icon('TrendingUp',16)}Net difference</span><strong data-difference aria-live="polite"></strong></div>
+    ${reviewCosts(t)}
   </section>
   <section class="card estimate takeoff cost-board" aria-label="Actual costs before HST">
     <div class="cost-tools">
@@ -116,8 +129,9 @@ export function mountCosts(root,t,f,commit,notify) {
   function cellTotal(input,l) {
     const i=+input.dataset.actual;
     const actual=l.actual[i];
-    const diff=filled(actual)?cents(actual)-l.costs[i]:null;
-    const summary=buckets[i]+' · Est. '+money(l.costs[i])+' · '+(diff===null?'Unlogged':difference(diff));
+    const fractional=filled(actual)&&+actual!==cents(actual)/100;
+    const diff=filled(actual)&&!fractional?cents(actual)-l.costs[i]:null;
+    const summary=buckets[i]+' · Est. '+money(l.costs[i])+' · '+(fractional?'Rounded in line total':diff===null?'Unlogged':difference(diff));
     input.parentElement.dataset.direction=direction(diff);
     input.title=summary;
     if(document.activeElement===input)hint.textContent=summary;
@@ -132,6 +146,8 @@ export function mountCosts(root,t,f,commit,notify) {
   }
   function totals() {
     const {recorded,actual,matched,variance}=compareCosts(t.lines);
+    const all=$('[data-all-spent]',root);
+    if(all)all.textContent=money(actual+sum(t.unmatched,l=>l.actualCost),true);
     $('[data-matched]',root).textContent=money(recorded.length?matched:null);
     for(const el of root.querySelectorAll('[data-spent]'))el.textContent=money(recorded.length?actual:null);
     for(const el of root.querySelectorAll('[data-difference]'))delta(el,recorded.length?variance:null);

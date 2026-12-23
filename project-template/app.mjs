@@ -2,7 +2,7 @@ import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, empty } from './ui.mjs';
 import { sample,invoiceSample } from './sample.mjs';
-import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, proposal, filled, editItem, categories, moveLine, keepPriceOrder, saveRevision, decideRevision } from './model.mjs';
+import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, planningOption, proposal, filled, editItem, categories, moveLine, keepPriceOrder, saveRevision, decideRevision } from './model.mjs';
 import { overview } from './overview.mjs';
 import { schedule, mountPlan } from './schedule.mjs';
 import { sourcing, mountOrders } from './sourcing.mjs';
@@ -179,7 +179,15 @@ function selectProject(id,initialView='Overview',ref) {
   if(ref&&initialView==='Schedule')focusTask(ref,'move');
   if(ref&&['Estimate','Sourcing','Actual costs'].includes(initialView)){
     const line=p.lines.find(l=>l.id===ref);
-    if(line&&line.scope!=='Both'&&line.scope!==p.option)return notify('Switch to '+line.scope+' scope to view this item.');
+    const option=initialView==='Estimate'?p.option:planningOption(p);
+    if(line&&line.scope!=='Both'&&line.scope!==option){
+      if(initialView!=='Estimate'&&signed(p)){
+        const review=$('.cost-review');
+        if(review&&line.actual.some(filled))review.open=true;
+        return notify('This item is outside the accepted '+option+' scope.');
+      }
+      return notify('Switch to '+line.scope+' scope to view this item.');
+    }
     if(initialView==='Estimate')return revealItem(ref);
     const id=CSS.escape(ref);
     const row=$(`[data-material="${id}"],[data-cost-id="${id}"]`);
@@ -341,7 +349,7 @@ function render() {
   }
   if($('.cost-board')){
     $('.cost-undo').disabled=undo?.view!==view;
-    mountCosts($('main'),amounts,filter,(line,patch,field)=>{
+    mountCosts($('main'),amounts.plan,filter,(line,patch,field)=>{
       const l=p.lines.find(item=>item.id===line.id);
       const label=field==='receipt'?'Updated notes for ':line.logged?'Recorded costs for ':'Cleared costs for ';
       change(label+l.name,()=>Object.assign(l,patch),false);
@@ -955,6 +963,7 @@ function editing(){
     document.activeElement?.matches('input,textarea,select,[contenteditable=true]');
 }
 function applyDecisions(update){
+  const previousOption=planningOption(p);
   if(!mergeDecisions(projects,revision,update))return false;
   revision=update.revision;
   refreshDrive();
@@ -962,12 +971,17 @@ function applyDecisions(update){
   if(undo&&update.decisions.some(d=>d.project===undo.project.id))undo=null;
   const relevant=update.decisions.filter(d=>d.project===p.id);
   const hubSummary=view===hubName&&!['#forms','#private-administration','#security-activity','#vendor-portfolio'].includes(location.hash);
-  if(!vendor&&(hubSummary||relevant.length&&(client||['Overview','Quotes','Invoices'].includes(view)))){
+  const planning=['Sourcing','Actual costs'].includes(view)&&relevant.some(d=>d.status==='Accepted');
+  if(!vendor&&(hubSummary||planning||relevant.length&&(client||['Overview','Quotes','Invoices'].includes(view)))){
     clearTimeout(redrawTimer);
+    const previousFilter=filter;
     function redraw(){
       if(document.hidden)document.addEventListener('visibilitychange',redraw,{once:true});
       else if(editing())redrawTimer=setTimeout(redraw,400);
-      else render();
+      else{
+        if(planning&&filter===previousFilter&&previousOption!==planningOption(p))resetFilter();
+        render();
+      }
     }
     redraw();
   }

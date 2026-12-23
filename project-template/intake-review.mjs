@@ -1,5 +1,5 @@
 import {btn,e,icon,options,money,date} from './ui.mjs';
-import {buckets,totals} from './model.mjs';
+import {buckets,totals,planningOption} from './model.mjs';
 import {readAmount} from './billing.mjs';
 import {templates,allFields,possibleMatches,needsReview} from './intake-data.mjs';
 import {editor} from './forms.mjs';
@@ -103,7 +103,7 @@ export function decisionForm(r,action,p,contacts) {
       if(templates[r.type].person)return profileDecision(r,contacts);
       if(r.type==='purchase')return editor('Review purchase',
         hint(f.item+' · '+money(readAmount(f.amount),true)+' · '+p.name)+evidence+
-        hint('Adds a sourcing item in '+p.option+' scope. Client pricing stays unchanged. Record actual costs separately with a receipt.'),'Approve purchase');
+        hint('Adds a sourcing item in '+planningOption(p)+' scope. Client pricing stays unchanged. Record actual costs separately with a receipt.'),'Approve purchase');
       const jobs=p.tasks.filter(t=>t.status!=='Complete').map(t=>[t.id,t.name+' · ends '+date(t.end,true)]);
       return editor('Review project change',
         hint(p.name+' · '+p.option+' scope · Current subtotal '+money(totals(p).sales,true))+

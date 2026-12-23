@@ -244,14 +244,66 @@ test('matching uses the estimate for logged items in scope and restores the orig
   assert.equal(group.variance,-10000);
 });
 
-test('amounts use per-component cent rounding and invalid entries leave the previous cost intact',()=>{
+test('Actual Costs I8 rounds each line once and invalid entries leave the previous cost intact',()=>{
   const l=blankLine();
   l.actual=editActual(l,1,'.005').actual;
   l.actual=editActual(l,2,'0.0050').actual;
   for(const input of ['-5','9,01','5.12345','1e3','ten','1,000,000.01','$']){
     assert.throws(()=>editActual(l,1,input));
   }
-  assert.equal(price(l,20).actualCost,2);
+  assert.equal(price(l,20).actualCost,1);
+  assert.equal(editActual(l,1,'').actualCost,1);
+  l.actual=['.001','.001','.001','.001','.0009'];
+  assert.deepEqual([price(l,0).logged,price(l,0).actualCost],[true,0]);
+  assert.equal(editActual(l,4,'.001').actualCost,1);
+  const rows=[l,{...l,id:'second',actual:['.0049','','','','']}];
+  assert.equal(totals({...blankProject(),lines:rows}).actual,0);
+  for(const row of rows)row.actual=['.005','','','',''];
+  assert.equal(totals({...blankProject(),lines:rows}).actual,2);
+  l.actual=['1234.5649','0.0001',0,'',''];
+  assert.equal(price(l,0).actualCost,123457);
+});
+
+test('a decision fixes the planning option while the working quote can still switch either way',()=>{
+  for(const [chosen,preview] of [['Base','Extended'],['Extended','Base']]){
+    const p=blankProject();
+    const row=(scope,rate,amount)=>({...blankLine(),name:scope,scope,rates:[rate,0,0,0,0],actual:[amount,'','','','']});
+    const shared={...row('Both',25,0),quote:false};
+    const planned={...row(chosen,10,'19.995'),dimensions:[1.78,5.618],pack:10};
+    const other=row(preview,80,'75.005');
+    p.lines=[shared,planned,other];
+    p.option=chosen;
+    const q=proposal(p);
+    assert.ok(saveRevision(p,q));
+    p.option=preview;
+    const working=proposal(p);
+    const before=totals(p);
+    assert.deepEqual([before.plan.option,before.actual],[preview,7501]);
+    const declined=structuredClone(p);
+    assert.ok(decideRevision(declined,q.ref,'Declined'));
+    assert.deepEqual(totals(declined).plan,before.plan);
+    assert.ok(decideRevision(p,q.ref,'Accepted'));
+    const t=totals(p);
+    assert.deepEqual([p.option,t.plan.option,t.cost,t.plan.cost],[preview,chosen,10500,22500]);
+    assert.deepEqual(t.plan.lines.map(l=>l.id),[shared.id,planned.id]);
+    assert.deepEqual(materials(t.plan.lines,p.tasks).map(l=>l.planned),[1,20]);
+    assert.deepEqual([t.actual,t.matched,t.variance,t.recorded.length],[2000,22500,-20500,2]);
+    assert.deepEqual(t.plan.unmatched.map(l=>[l.id,l.actualCost]),[[other.id,7501]]);
+    assert.deepEqual(proposal(p),working);
+    assert.equal(billing(p).quote.sales,q.sales);
+    assert.equal(other.actual[0],'75.005');
+    p.option=chosen;
+    assert.equal(totals(p).actual,2000);
+  }
+});
+
+test('an empty accepted option never falls through to the preview or loses unmatched spending',()=>{
+  const p=invoiceSample();
+  p.lines=[{...blankLine(),scope:'Extended',rates:[3,0,0,0,0],actual:[0,'','','','']}];
+  p.option='Extended';
+  const t=totals(p);
+  assert.deepEqual([t.plan.option,t.plan.lines,t.plan.cost,t.recorded,t.actual],['Base',[],0,[],0]);
+  assert.equal(t.plan.unmatched[0].actualCost,0);
 });
 
 test('inline display choices only remove revenue when the line is excluded',()=>{
@@ -883,6 +935,24 @@ test('purchase approval adds one sourcing record and only an evidenced expense c
   assert.equal(totals(p).actual,before.actual+152433);
   assert.ok(recordExpense(r,p,expense).error);
   assert.equal(totals(p).actual,before.actual+152433);
+});
+
+test('approved purchase and its receipt follow the accepted plan when previewing a different estimate',()=>{
+  const {projects,find,approve}=formWorkspace(),p=projects[1],r=find('purchase');
+  p.option='Extended';
+  p.lines.push({...blankLine(),name:'Trim',scope:'Extended',rates:[100,0,0,0,0]});
+  const q=proposal(p);
+  assert.ok(saveRevision(p,q)&&decideRevision(p,q.ref,'Accepted'));
+  p.option='Base';
+  const before=totals(p);
+  assert.ok(approve('purchase',{evidence:'Client approval'}).project);
+  assert.equal(p.lines.at(-1).scope,'Extended');
+  assert.ok(!recordExpense(r,p,{amount:'30.02',receipt:'R-1'}).error);
+  const after=totals(p);
+  assert.equal(after.actual,before.actual+3002);
+  assert.ok(materials(after.plan.lines,p.tasks).some(l=>l.id===r.lineId));
+  assert.deepEqual(after.lines,before.lines);
+  assert.equal(billing(p).quote.total,q.total);
 });
 
 test('changes capture the baseline and adjust just the selected task and active estimate once',()=>{

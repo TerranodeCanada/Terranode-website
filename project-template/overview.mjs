@@ -60,13 +60,13 @@ function ring(t) {
 export function overview(p,t) {
   const done=p.tasks.filter(x=>x.status==='Complete').length;
   const tasks=sortTasks(p).filter(x=>x.status!=='Complete').map(x=>({id:x.id,label:x.name,when:x.end,what:'task',who:x.owner}));
-  const orders=materials(t.lines,p.tasks).filter(l=>l.order!=='Received'&&l.deadline).map(l=>({id:l.id,label:(l.order==='Ordered'?'Receive ':'Order ')+l.name,when:l.deadline,what:'order',who:l.supplier||'Choose supplier'}));
+  const orders=materials(t.plan.lines,p.tasks).filter(l=>l.order!=='Received'&&l.deadline).map(l=>({id:l.id,label:(l.order==='Ordered'?'Receive ':'Order ')+l.name,when:l.deadline,what:'order',who:l.supplier||'Choose supplier'}));
   const next=[...tasks,...orders].sort((a,b)=>a.when.localeCompare(b.when)).slice(0,4);
   return hero(p)+`<div class="metrics">
-    ${metric('Estimated cost',money(t.cost),t.lines.length+' line items','Calculator','go','Estimate')}
+    ${metric('Estimated cost',money(t.cost),p.option+' · '+t.lines.length+' line items','Calculator','go','Estimate')}
     ${metric('Quote value',money(t.sales),p.option+' scope · Excl. HST','FileText','go','Quotes')}
     ${metric('Est. profit',money(t.profit),t.estimateSales?(100*t.profit/t.estimateSales).toFixed(1)+'% of full estimate':t.pricingError?'Check fixed price':'No sales yet','TrendingUp','go','Estimate')}
-    ${metric('Actual costs',money(t.actual),t.recorded.length+' of '+t.lines.length+' items logged','Wallet','go','Actual costs')}
+    ${metric('Actual costs',money(t.actual),t.plan.option+' · '+t.recorded.length+' of '+t.plan.lines.length+' logged','Wallet','go','Actual costs')}
     </div><div class="dashboard">
     ${card('Project schedule',timeline(p)+ (p.tasks.length?`<div class="progress"><div><i style="width:${progress(p)}%"></i></div><span>${done} of ${p.tasks.length} complete</span></div>`:''),go('View schedule','Schedule'),'schedule')}
     ${card('Cost breakdown',ring(t)+`<div class="break-total">Estimated total <b>${money(t.cost)}</b></div>`,go('Estimate','Estimate'),'breakdown')}

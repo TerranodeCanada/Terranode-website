@@ -16,7 +16,7 @@ import {localAuth,seed} from './test-data.mjs';
 import {pages} from './pages.mjs';
 import {verifiedPrincipal,cookie} from './auth.mjs';
 import {now,hash} from './rules.mjs';
-import {proposal,shift,iso} from '../model.mjs';
+import {proposal,shift,iso,totals} from '../model.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,recordPayment} from '../billing.mjs';
 import {saveProject,photoAlbum,albumError} from '../hub-data.mjs';
 import {draftEntry} from '../intake-data.mjs';
@@ -239,6 +239,36 @@ test('owner saves measured work and both prices, while the client sees only the 
   await reload();
   assert.equal(billing(p).left,100001);
   assert.equal(proposal(p).sales,50000);
+});
+
+test('a live acceptance switches the cost plan and preserves four-place costs across saves',async()=>{
+  const c=await enroll(client,{quotes:true,decide:true});
+  p.lines[0].scope='Base';
+  p.lines[1].scope='Extended';
+  p.lines[1].actual=['3.0001','5.0049','','',''];
+  await call('/draft',draft);
+  await reload();
+  const decision=await issue();
+  p.option='Extended';
+  await call('/draft',draft);
+  await reload();
+  assert.equal(totals(p).actual,801);
+  await call('/api/decision',decision,c);
+  const update=(await call('/admin/revision?since='+draft.revision)).body;
+  assert.ok(mergeDecisions(draft.projects,draft.revision,update));
+  const {plan}=totals(p);
+  assert.equal(plan.option,'Base');
+  assert.deepEqual(plan.lines.map(l=>l.id),[p.lines[0].id]);
+  p.lines[0].actual=['0.005','0.005','','',''];
+  p.lines[0].supplier='Test supplier';
+  await call('/draft',{...draft,revision:update.revision});
+  await reload();
+  const t=totals(p);
+  assert.deepEqual([p.option,t.plan.option,t.actual,t.matched,t.variance],['Extended','Base',1,580000,-579999]);
+  assert.equal(t.plan.lines[0].supplier,'Test supplier');
+  assert.equal(t.plan.unmatched[0].actualCost,801);
+  assert.equal(billing(p).quote.total,decision.total);
+  assert.doesNotMatch(JSON.stringify((await call('/api/client',undefined,c)).body),/Test supplier|actualCost|0\.005|5\.0049/);
 });
 
 test('invalid option amounts and measurements fail validation, incomplete allocations block issue',async()=>{

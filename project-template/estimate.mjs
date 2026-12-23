@@ -1,8 +1,16 @@
-import {buckets,categories,sum,units} from './model.mjs';
+import {buckets,categories,sum,units,signed} from './model.mjs';
 import {$,e,money,icon,btn,ib,empty,options} from './ui.mjs';
 
 export function scope(p) {
   return `<label class="choice"><span class="sr">Quote scope</span><select id="scope">${options([['Base','Base scope'],['Extended','Extended scope']],p.option)}</select></label>`;
+}
+
+export function planningScope(p) {
+  const quote=signed(p);
+  if(!quote)return scope(p);
+  const label=e('View accepted '+quote.option+' quote '+quote.ref);
+  return btn('revision','<span><small>Accepted</small>'+e(quote.option)+'</span>','CircleCheck','plan-quote',quote.ref,
+    `aria-label="${label}" title="${label}"`);
 }
 
 const display = [

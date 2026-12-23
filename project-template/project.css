@@ -394,6 +394,10 @@ main:has(.takeoff){--edge:clamp(16px,1.55vw,30px);max-width:1910px;gap:12px}
 .takeoff-heading{justify-content:flex-start;gap:18px}
 .takeoff-heading .actions{margin-left:auto;gap:16px}
 .takeoff-heading .choice select{height:35px;font-size:13px}
+.plan-quote{display:inline-flex;align-items:center;gap:7px;background:#eaf0e6;color:#30523f;border:1px solid #d4e1d1;border-radius:9px;padding:5px 10px;line-height:1.15;font-size:13px;font-weight:700;text-align:left}
+.plan-quote small{display:block;font-size:11px;color:#49664f;font-weight:500}
+.plan-quote:hover,.plan-quote:focus-visible{background:#dcead9;border-color:#7a9579}
+@media(max-width:380px){.plan-quote{padding-inline:6px;gap:4px;font-size:12px}.plan-quote svg{display:none}}
 .undo{font-size:13px;padding:6px 3px}
 .undo:disabled{opacity:.5;cursor:default}
 .undo:not(:disabled):hover{color:var(--clay)}

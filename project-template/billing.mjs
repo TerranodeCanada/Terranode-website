@@ -1,6 +1,6 @@
-import {cents,iso,percent,proposal,shift,sum} from './model.mjs';
+import {cents,iso,percent,proposal,shift,signed,sum} from './model.mjs';
 
-export const signed = p=>p.quotes.find(q=>q.status==='Accepted');
+export {signed};
 export const paidAmount = bill=>bill.status==='Paid'?bill.total:sum(bill.payments||[],entry=>entry.amount);
 export const balance = bill=>bill.total-paidAmount(bill);
 

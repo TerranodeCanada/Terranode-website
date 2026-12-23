@@ -1,6 +1,12 @@
 /* Actual costs, with the Estimate page's scope control and summary. */
 .estimate-summary.cost-summary{grid-template-columns:1fr 1.14fr 1fr 1.1fr}
 .cost-summary strong{overflow-wrap:anywhere}
+.cost-review{grid-column:1/-1;margin:6px 12px 0;padding:7px 11px;border:0;border-radius:7px;background:#fff3e6;color:#7a3c1d;font-size:12px;overflow-wrap:anywhere}
+.cost-summary .cost-review{border-left:0}
+.cost-review summary{cursor:pointer;font-weight:700}
+.cost-review p{margin:6px 0}
+.cost-review ul{list-style:none;padding:0;margin:0;overflow:auto;max-height:14vh}
+.cost-review li{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
 .cost-summary [data-direction=under],.cost-subtotal[data-direction=under]{color:#376949}
 .cost-summary [data-direction=over],.cost-subtotal[data-direction=over]{color:#a34627}
 .cost-board{--cost-pad:15px;--cell-gap:clamp(6px,.8cqw,14px);--rule:#e6e7df}

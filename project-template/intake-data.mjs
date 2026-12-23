@@ -1,6 +1,6 @@
 // Field definitions follow the six Operations System response tabs. Record
 // links use Hub identities, never a free-text match on a name or address.
-import {blankLine,iso,uid,shift,totals,editActual,buckets} from './model.mjs';
+import {blankLine,iso,uid,shift,totals,editActual,buckets,planningOption} from './model.mjs';
 import {validDate,readAmount} from './billing.mjs';
 import {normalize,nextCode,saveProject,saveContact} from './hub-data.mjs';
 
@@ -169,7 +169,7 @@ function approve(r,d,p) {
   if(!d.evidence?.trim())return {error:'Add the approval reference.'};
   const f=r.fields;
   const line=blankLine(20);
-  line.scope=p.option;
+  line.scope=r.type==='purchase'?planningOption(p):p.option;
   line.entryId=r.id;
   if(r.type==='purchase'){
     Object.assign(line,{name:f.item.split('\n')[0].slice(0,100),supplier:f.supplier||'',need:f.needed,
