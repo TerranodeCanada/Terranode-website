@@ -42,10 +42,13 @@ const signature = `<div class="maker">
     <button hidden class="stamp" ${toggle}></button>
   </div>`;
 
-function invitation(_, heading, href, firstLink) {
-  // Keep the original service or project wording on repeated catalog builds.
-  const title = firstLink.replace(/<[^>]*>/g,'').replace(/[↗→]/g,'').trim();
-  const callback = href + (href.includes('?') ? '&amp;' : '?') + 'call=1';
+function callLink(href) {
+  const url=new URL(href.replaceAll('&amp;','&'),'https://terranode.ca/');
+  url.searchParams.set('call','1');
+  return url.pathname.slice(1)+url.search.replaceAll('&','&amp;');
+}
+function invitation(_, heading, href) {
+  const callback = callLink(href);
   const key = (link, cut, label, attrs='') =>
     `<a class="contact-key" href="${link}"${attrs}><span class="keycap"><span class="key-face">` +
     `<span class="impression ${cut}"><img src="assets/field/${cut==='bell' ? 'bell' : 'impressions'}.webp" width="${cut==='bell' ? 336 : 840}" height="${cut==='bell' ? 336 : 560}" alt="" loading="lazy"></span>` +
@@ -61,12 +64,11 @@ function invitation(_, heading, href, firstLink) {
   <div class="invitation-copy"><div class="label">Get in touch</div><h2 id="invitation-title">${heading}</h2></div>
   <nav class="contact-console" aria-label="Contact and projects">
     <div class="key-bed">
-      ${key(href, 'drawing', title)}
       ${key(callback, 'bell', 'Request a call', ' title="Alexander Graham Bell’s box telephone"')}
       ${key('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry', 'seal', 'Email Terranode')}
       ${key('https://www.instagram.com/terranodecanada/', 'camera', 'Instagram', ' target="_blank" rel="noopener noreferrer"')}
-      ${key('projects', 'storefront', 'Explore projects')}
     </div>
+    <a class="contact-explore" href="projects">Explore projects</a>
     <div class="console-rail">
       <button hidden type="button" class="sound-key rail-switch" aria-label="Interface sound" aria-pressed="false">
         <span class="switch-track"><span><img src="terranode-symbol.svg" loading="lazy" alt="" width="20" height="20"></span></span>
@@ -105,12 +107,15 @@ export function applyInterface(page) {
       (tag, attr, file) => assets[file] ? `${attr}="${file}?v=${assets[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=15"><script defer src="precision.js?v=22"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=16"><script defer src="precision.js?v=22"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace(/(<header class="mast"><div class="bar">).*?(?=<nav )/s, '$1' + logo + '\n')
     .replace(/<div class="themes"[^>]*>.*?<\/div>|<button class="wall-switch".*?<\/button>/s, wallSwitch)
     .replace('<div class="utilities">', `<div class="utilities">${sound}`)
-    .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)">([\s\S]*?)<\/a>[\s\S]*?<\/section>/g, invitation)
+    .replace(/<section class="invite" id="begin"[^>]*>[\s\S]*?<h2 id="invitation-title">(.*?)<\/h2>[\s\S]*?<a class="(?:solid|contact-key)" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/section>/g, invitation)
+    .replace(/<a\b([^>]*href=")(start\.html(?:\?[^"]*)?)("[^>]*>)([\s\S]*?)<\/a>/g,
+      (_,before,href,after,content)=>'<a'+before+callLink(href)+after+
+        ((before+after).includes('contact-key')||content.replace(/<[^>]*>/g,'').trim()==='Request a call'?content:'Request a call')+'</a>')
     .replace(/(aria-label="Zoom in">)\+/g, (_, tag) => tag + icon('plus'))
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>|<[^>]+>|[↗↙↘↑↓←→↶↷×−‹›]/g,
       token => marks[token] ? icon(marks[token]) : token));

@@ -59,7 +59,7 @@ for (const html of Object.values(pages)) assert.ok(!/chatgpt|openai|siwc/i.test(
 const shareImage = 'terranode-a-square-of-sun-bb1f2f22.jpg';
 const shareAlt = 'A stone entrance shaped like the Terranode T frames a terracotta square and sunlit sandstone stairs.';
 assert.ok(createHash('sha256').update(readFileSync(resolve(dist, shareImage))).digest('hex').startsWith('bb1f2f2205144178'));
-const navOrder = ['index.html','projects','services.html','restaurant-construction.html','commercial-interiors.html','preconstruction.html','project-management.html','residential-renovations.html','field-notes.html','about.html','team.html','start.html'];
+const navOrder = ['index.html','projects','services.html','restaurant-construction.html','commercial-interiors.html','preconstruction.html','project-management.html','residential-renovations.html','field-notes.html','about.html','team.html','start.html?call=1'];
 const descriptions = new Set();
 const titles = new Set();
 const photos = new Set();
@@ -115,10 +115,10 @@ for (const [file, html] of Object.entries(pages)) {
   assert.doesNotMatch(html, /[↗↙↘↑↓←→↶↷‹›]/, `${file}: use the shared SVG controls`);
   if (!['about.html','start.html','team.html','trade-partner.html','change-request.html'].includes(file)) {
     const routes = Array.from(html.matchAll(/class="contact-key" href="([^"]+)"/g), m=>m[1]);
-    assert.equal(routes.length, 5, `${file}: complete contact console`);
+    assert.equal(routes.length, 3, `${file}: three contact choices`);
     const controls = [...html.matchAll(/<a class="contact-key" [^>]*>([\s\S]*?)<\/a>/g)].map(m=>m[1]);
     assert.deepEqual(controls.map(k=>/class="impression ([a-z]+)"/.exec(k)?.[1]),
-      ['drawing','bell','seal','camera','storefront'], `${file}: contact artwork follows the five destinations`);
+      ['bell','seal','camera'], `${file}: contact artwork follows the three destinations`);
     for(const key of controls) {
       assert.match(key, /class="key-label">[^<]+<\/span>/, `${file}: text remains available without artwork`);
     }
@@ -126,18 +126,19 @@ for (const [file, html] of Object.entries(pages)) {
     assert.match(html, /<img src="assets\/lake-sky\.svg" loading="lazy"[^>]*alt=""/, file+' defer day and night sky');
     assert.equal((html.match(/<button hidden [^>]*class="shore-switch rail-switch"[^>]*aria-pressed="true"/g) || []).length, 1, file+' one optional motion switch');
     const artwork=[...html.matchAll(/<img [^>]*src="assets\/field\/[^>]*>/g)];
-    assert.equal(artwork.length,8,`${file}: five key faces, lake, beaver and banks`);
+    assert.equal(artwork.length,6,`${file}: three key faces, lake, beaver and banks`);
     assert.equal((html.match(/class="stamp" [^>]*role="switch" aria-checked="false" aria-label="Night mode"/g)||[]).length,1,`${file}: one terracotta switch per invitation`);
     assert.doesNotMatch(html, /assets\/field\/truss|class="incision"/, `${file}: solid wordmark`);
     assert.match(html, /class="beaver" /);
     for(const [tag] of artwork) assert(tag.includes('alt=""') && tag.includes('loading="lazy"'),`${file}: defer decorative artwork`);
     assert.equal((html.match(/<button hidden [^>]*class="sound-key rail-switch"[^>]*aria-pressed="false"/g) || []).length, 1, `${file}: opt-in sound on the console`);
-    const [enquire,call,email,social,projects] = routes;
-    assert.match(enquire, /^start\.html(?:\?|$)/);
-    assert.equal(call, enquire + (enquire.includes('?') ? '&amp;' : '?') + 'call=1', `${file}: preserve project or service`);
+    const [call,email,social] = routes;
+    const destination=new URL(call.replaceAll('&amp;','&'),'https://terranode.ca/');
+    assert.equal(destination.pathname,'/start.html');
+    assert.deepEqual(destination.searchParams.getAll('call'),['1']);
     assert.match(email,/^mailto:info@terranode\.ca/);
     assert.equal(social,'https://www.instagram.com/terranodecanada/');
-    assert.equal(projects,'projects');
+    assert.match(html, /<\/div>\s*<a class="contact-explore" href="projects">Explore projects<\/a>/);
   }
   assert.doesNotMatch(html, /tn-icon i-(?:out|enter|up|down|return)"/, `${file}: decorative arrows removed`);
   const ids = idsFor(html);
@@ -199,7 +200,7 @@ const webClip = readFileSync(resolve(dist, 'terranode-workspace-lichen.mobilecon
 assert.equal(webClip.match(/<key>URL<\/key>\s*<string>([^<]+)<\/string>/)?.[1], workspaceUrl, 'iPhone shortcut and Team login use the same Workspace deployment');
 assert.match(gateway, /<a class="solid" href="https:\/\/script\.google\.com\/[^"]+" target="_blank" rel="noopener noreferrer">Sign in with Terranode Google/, 'Google sign-in opens in a separate browser view');
 assert.match(gateway, /Authorized accounts only/, 'Team access is clearly labeled');
-assert.match(gateway, /href="start\.html">Client enquiry<\/a>/, 'Separate route for clients');
+assert.match(gateway, /href="start\.html\?call=1">Request a call<\/a>/, 'Separate route for clients');
 assert.doesNotMatch(gateway, /<form\b/, 'The team gateway never asks for credentials');
 for (const [file, expected] of Object.entries(teamPhotos)) {
   const shots = [...pages[file].matchAll(/<img [^>]*data-shot="([\w-]+)"[^>]*src="assets\/(people|rooms)\/([\w-]+)-\d+\.webp"/g)];
@@ -285,7 +286,7 @@ for (const [file, target] of Object.entries(formTargets)) {
   assert.ok(html.includes('type="submit"') && html.includes('required'), `${file}: usable form`);
 }
 for (const file of ['index.html', ...projectPages]) {
-  for (const route of ['start.html','change-request.html','trade-partner.html']) {
+  for (const route of ['start.html?call=1','change-request.html','trade-partner.html']) {
     assert.ok(pages[file].includes('href="'+route+'"'), `${file}: route to ${route}`);
   }
 }
@@ -365,7 +366,7 @@ if(homepage.includes('data-pair=')) {
   assert.ok(homepage.includes('aria-pressed="true"') && homepage.includes('aria-pressed="false"'));
 }
 const closing = homepage.slice(homepage.indexOf('id="begin"'));
-assert.ok(closing.includes('href="start.html"') && closing.includes('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry'));
+assert.ok(closing.includes('href="start.html?call=1"') && closing.includes('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry'));
 assert.ok(about.includes('id="dipesh-name">Dipesh Patel</h3>') && about.includes('id="manjil-name">Manjil Sathavara</h3>'));
 assert.ok(about.includes('Director of Operations and Project Coordination</p>'));
 assert.ok(about.includes('Director of Business Development &amp; Strategy</p>'));
@@ -450,7 +451,7 @@ for (const service of [overview,...serviceList]) {
   const count = serviceIndex.filter(item=>item.services.includes(service.id)).length;
   if (count) assert.ok(page.includes('service='+service.id+'#work">Browse '+count+' related'),file+' archive count');
 }
-const aboutServices = [...about.matchAll(/href="start.html\?service=([a-z-]+)"/g)].map(m => m[1]);
+const aboutServices = [...about.matchAll(/href="start.html\?service=([a-z-]+)&amp;call=1"/g)].map(m => m[1]);
 assert.deepEqual(aboutServices.sort(), ['commercial-interiors','preconstruction','project-management','residential-renovations','restaurant-construction']);
 for (const service of aboutServices) assert.ok(pages[service + '.html'].includes('start.html?service='+service));
 for(const group of new Set(catalogSeed.map(p=>p.category))) {
@@ -466,7 +467,7 @@ for (const page of projectPages) {
   for (const [,text] of site.matchAll(/<span data-caption>(.*?)<\/span>/g)) {
     assert.equal(text, escape(record.location?.trim() || ''), page + ' location label');
   }
-  assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'"'));
+  assert.ok(site.includes('href="start.html?project='+page.slice(0,-5)+'&amp;call=1"'));
   assert.ok(site.includes('<dialog'));
   assert.equal((site.match(/ data-large /g)||[]).length,photoList(record).length);
 
