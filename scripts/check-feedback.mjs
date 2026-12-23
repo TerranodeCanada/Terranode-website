@@ -60,7 +60,7 @@ async function check(touch) {
   };
   const activate = loc => touch ? loc.tap() : loc.click();
   await visit('#begin');
-  assert.equal(await keys.count(), 5);
+  assert.equal(await keys.count(), 3);
   await sound.waitFor();
   assert.equal(await sound.getAttribute('aria-pressed'),'false');
   await activate(keys.first());
@@ -68,7 +68,7 @@ async function check(touch) {
   await activate(sound);
   assert.equal(await page.locator('.sound-key[aria-pressed=true]').count(),2);
   assert.equal((await result()).sounds.length,1);
-  for(let i = 0; i < 5; i++) {
+  for(let i = 0; i < 3; i++) {
     await reset();
     await activate(keys.nth(i).locator('.key-label'));
     const {sounds,taps} = await result();
@@ -148,7 +148,7 @@ async function check(touch) {
       e.preventDefault();
     });
   });
-  for(const i of [2,3]) {
+  for(const i of [1,2]) {
     await reset();
     await activate(keys.nth(i));
     assert.equal((await result()).sounds.length,1);
@@ -182,7 +182,7 @@ async function check(touch) {
   assert.equal((await result()).sounds.length,1);
   await page.locator('.close-viewer').click();
   await reset();
-  await activate(keys.nth(1));
+  await activate(keys.first());
   await page.waitForURL('**/start.html?project=atithi&call=1');
   await sound.waitFor();
   await activate(sound);

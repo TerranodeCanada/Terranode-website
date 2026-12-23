@@ -100,7 +100,7 @@ for (const name of names.length ? names : ['chrome']) {
         // The mark, the lakeshore and the enamel keys load near the invitation.
         await page.waitForFunction(()=>document.querySelector('.mast.scrolled .logo-horizontal')?.naturalWidth>0 &&
           [...document.querySelectorAll('#begin img')].every(img=>img.naturalWidth>0));
-        assert.equal(await page.locator('#begin .impression').count(),5);
+        assert.equal(await page.locator('#begin .impression').count(),3);
         assert.equal(await get('.maker .wordmark').textContent(),'TERRANODE');
         assert.equal(await page.locator('.maker .wordmark span').count(),9);
         // Firefox can report 43.999996 for a translated 44px box.
