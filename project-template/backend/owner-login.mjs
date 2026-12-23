@@ -52,9 +52,11 @@ async function googleSignIn(){
       }catch(err){failed(err)}
     }
   });
+  // Measure before clearing: the empty container is hidden by CSS.
+  const width=Math.min(360,container.clientWidth||360);
   container.replaceChildren();
   google.accounts.id.renderButton(container,{type:'standard',size:'large',theme:'outline',
-    text:'signin_with',shape:'pill',width:Math.min(360,container.clientWidth)});
+    text:'signin_with',shape:'pill',width});
 }
 async function prepare(){
   button.disabled=true;

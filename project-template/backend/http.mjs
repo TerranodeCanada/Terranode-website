@@ -357,7 +357,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           const path=new URL(req.url,origin).pathname;
           if(intake&&path==='/admin/enquiries')return redirect('/login?next=%2Fadmin');
           if(portals&&path==='/admin/mail')return redirect('/login?next=%2Fadmin%2Fmail');
-          if(portals&&['/admin/drive','/admin/drive/folder'].includes(path))return redirect('/login?next=%2Fadmin');
+          if(portals&&path==='/admin/drive')return redirect('/login?next=%2Fadmin%2Fdrive');
+          if(portals&&path==='/admin/drive/folder')return redirect('/login?next=%2Fadmin');
           if(destination.test(path))return redirect((portals&&path!=='/admin'?'/portal':'')+'/login?next='+encodeURIComponent(path));
         }
         return reply(err.status,{error:err.message});
