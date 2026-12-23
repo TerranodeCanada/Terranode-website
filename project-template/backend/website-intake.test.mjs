@@ -270,6 +270,29 @@ test('controlled production blocks outside enquiries and keeps staging Drive rou
     assert.equal((await visit('/api/enquiry',draft('info@terranode.ca'))).status,200);
   }finally{await new Promise(resolve=>target.close(resolve))}
 });
+test('only controlled production can remove a marked rehearsal and its disposable profile',async()=>{
+  const input=draft('info@terranode.ca');input.fields.name='Rehearsal '+input.id;
+  const {ctx}=await verify(input);
+  await action({step:'reply',id:input.id,message:randomUUID(),text:'Disposable message'},ctx);
+  const remove={step:'remove-test',id:input.id};
+  for(const settings of [{},{production:true},{controlled:true},{production:true,controlled:false}])
+    await assert.rejects(()=>db.transaction(tx=>ownerWebsite(tx,owner,remove,context(settings))),{status:403});
+  const result=await db.transaction(tx=>ownerWebsite(tx,owner,remove,context({production:true,controlled:true})));
+  assert.equal(result.removed,true);
+  const w=await workspace();assert.equal(w.contacts.length,0);assert.equal(w.entries.length,0);
+  assert.equal((await db.query('SELECT * FROM website_requests')).rows.length,0);
+  assert.equal((await db.query('SELECT * FROM website_messages')).rows.length,0);
+});
+test('removing a rehearsal preserves an existing company profile and its earlier enquiry',async()=>{
+  const original=draft('info@terranode.ca',{name:'Existing company contact'});
+  const {ctx}=await verify(original);
+  const input=draft('info@terranode.ca');input.fields.name='Rehearsal '+input.id;
+  await action({...input,step:'submit'},ctx);
+  await db.transaction(tx=>ownerWebsite(tx,owner,{step:'remove-test',id:input.id},context({production:true,controlled:true})));
+  const w=await workspace();
+  assert.equal(w.contacts.length,1);assert.equal(w.contacts[0].name,'Existing company contact');
+  assert.equal(w.entries.length,1);assert.equal(w.entries[0].id,original.id);
+});
 test('production enquiry notices use production branding without exposing private message text',()=>{
   const received='https://portal.terranode.ca/admin/enquiries?request=12345678-1234-1234-1234-123456789012';
   const raw=Buffer.from(mailMessage({to:'info@terranode.ca',website:true,received,followup:true,production:true}),'base64url').toString();

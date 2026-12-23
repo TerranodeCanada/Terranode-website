@@ -242,10 +242,35 @@ export async function ownerWebsite(tx,p,body,ctx) {
     (SELECT author FROM website_messages WHERE request=r.id ORDER BY created_at DESC,id DESC LIMIT 1) AS latest
     FROM website_requests r LEFT JOIN entries e ON e.id=r.entry ORDER BY r.created_at DESC LIMIT 200`)};
   requireThat(uuid.test(body.id));
+  if(step==='remove-test')await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
   const r=await one(tx,'SELECT * FROM website_requests WHERE id=$1 FOR UPDATE',[body.id]);
   requireThat(r,404,'Enquiry unavailable.');
   if(step==='read')return {request:{...r,messages:await rows(tx,`SELECT id,author,body,delivery,created_at AS created
     FROM website_messages WHERE request=$1 ORDER BY created_at,id LIMIT 200`,[r.id])}};
+  if(step==='remove-test'){
+    // Only the owner can remove a specifically marked rehearsal while the
+    // production intake is still restricted to the company mailbox.
+    const marker='Rehearsal '+r.id;
+    requireThat(ctx.production&&ctx.controlled&&r.kind==='enquiry'&&r.email===ownerEmail&&r.fields.name===marker,403);
+    const before=await loadWorkspace(tx,true),form=before.entries.find(e=>e.id===r.entry),
+      profile=before.contacts.find(c=>c.id===r.profile);
+    requireThat(form&&form.websiteId===r.id&&form.status==='Review'&&!form.projectId&&form.clientId===r.profile,409,
+      'This rehearsal is linked to other work and needs manual review.');
+    const after=structuredClone(before);
+    after.entries=after.entries.filter(e=>e.id!==form.id);
+    const other=await one(tx,`SELECT EXISTS(SELECT 1 FROM website_requests WHERE profile=$1 AND id<>$2)
+      OR EXISTS(SELECT 1 FROM accounts WHERE profile=$1) AS used`,[r.profile,r.id]);
+    const referenced=after.entries.some(e=>e.clientId===r.profile||e.vendorId===r.profile)||
+      after.projects.some(job=>job.clientId===r.profile||job.vendors?.some(v=>v.id===r.profile));
+    const removeProfile=profile?.name===marker&&profile.contact===marker&&profile.email===ownerEmail&&!other.used&&!referenced;
+    if(removeProfile)after.contacts=after.contacts.filter(c=>c.id!==r.profile);
+    await tx.query('DELETE FROM website_requests WHERE id=$1',[r.id]);
+    await persist(tx,before,after);
+    if(removeProfile)await tx.query('DELETE FROM contacts WHERE id=$1',[r.profile]);
+    await audit(tx,actor(p),'website.rehearsal.removed',r.id,after.revision);
+    ctx.changed=true;
+    return {removed:true};
+  }
   requireThat(step==='reply'&&uuid.test(body.message)&&text(body.text,2000)&&body.text.trim(),400,'Write a reply, up to 2,000 characters.');
   const previous=await one(tx,'SELECT request,author,body,delivery FROM website_messages WHERE id=$1',[body.message]);
   if(previous){

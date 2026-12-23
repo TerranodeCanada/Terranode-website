@@ -235,7 +235,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const watching=get&&url.searchParams.has('watch')&&(member||revisionCheck||path==='/draft');
       const observed=revisionCheck?decisionRevision:accessRevision;
       const since=revisionCheck&&url.searchParams.has('since')?Number(url.searchParams.get('since')):null;
-      let deliver;
+      let deliver,ownerChanged=false;
       const result=await db.transaction(async tx=>{
         const principal=await session(tx,digest(audience),audience,!watching&&!revisionCheck&&path!=='/admin/drive/status'&&path!=='/admin/mail/status');
         if(adminOnly&&!owner){
@@ -258,9 +258,10 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(websiteOwner){
             if(get)return;
             requireThat(post&&path==='/admin/enquiries',405);
-            const ctx={mail:intake.mail||mail,origin,db};
+            const ctx={mail:intake.mail||mail,origin,db,production,controlled};
             const data=await ownerWebsite(tx,principal,body,ctx);
             deliver=ctx.deliver;
+            ownerChanged=!!ctx.changed;
             return data;
           }
           if(driveRoute){
@@ -315,6 +316,10 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       }
       // Enqueue only committed edits. No Drive outage can roll back a Hub save.
       if(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes','/api/decision'].includes(path))drive?.schedule();
+      if(ownerChanged){
+        decisionRevision++;
+        for(const check of pending)if(check.person===ownerWatch)check.finish();
+      }
       if(post&&path==='/admin/access'){
         // Notify only after commit. A concurrent check must not miss the change.
         accessRevision++;

@@ -27,7 +27,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const [website,websiteAdmin]=await Promise.all(['website-entry','website-admin'].map(name=>bundle('backend/'+name+'.mjs',{minify:true})));
   function websitePage(owner=false){
     return `${head}<title>${owner?'Website inbox':'Your enquiry'} · Terranode</title><style>${style}${read('backend/website.css')}</style></head>
-      <body ${production?'data-production':''} data-audience="${owner?'websiteAdmin':'website'}"><main class="web-shell"><header class="web-top">
+      <body ${production?'data-production':''} ${production&&controlled?'data-controlled':''} data-audience="${owner?'websiteAdmin':'website'}"><main class="web-shell"><header class="web-top">
       <a href="${owner?'/admin#forms':'https://terranode.ca/'}"><img src="data:image/svg+xml;base64,${logo}" alt="Terranode"></a>
       <nav aria-label="Enquiries">${owner?'<a href="/admin#forms">Back to Operating Hub</a>':'<a href="/connect" id="website-new">New enquiry</a><a href="/connect?inbox=1" id="website-inbox">My enquiries</a><a href="/portal/login">Project portal</a>'}</nav></header>
       ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional enquiries only':production?'Private setup · Controlled enquiries for info@terranode.ca only':'Private staging · Controlled enquiries for info@terranode.ca only'}</div>`}

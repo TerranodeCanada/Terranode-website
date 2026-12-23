@@ -8,10 +8,16 @@ async function show(id){
   selected=id;
   const {request:r}=await api({step:'read',id});
   document.querySelector('.web-inbox').setAttribute('data-open','');
+  const rehearsal=document.body.hasAttribute('data-controlled')&&r.email==='info@terranode.ca'&&r.kind==='enquiry'&&r.fields.name==='Rehearsal '+r.id;
   document.querySelector('.web-detail').innerHTML='<button class="btn web-back" id="back">All enquiries</button><span class="web-kicker">'+e(titles[r.kind])+'</span><h2>'+e(r.fields.company||r.fields.name)+'</h2>'+
-    '<div class="web-actions"><a class="btn" href="/admin?entry='+encodeURIComponent(r.entry)+'#forms">Review form & profile</a><a class="btn" href="mailto:'+encodeURIComponent(r.email)+'?subject='+encodeURIComponent('Terranode enquiry')+'">Reply by email</a></div>'+summary(r)+
+    '<div class="web-actions"><a class="btn" href="/admin?entry='+encodeURIComponent(r.entry)+'#forms">Review form & profile</a><a class="btn" href="mailto:'+encodeURIComponent(r.email)+'?subject='+encodeURIComponent('Terranode enquiry')+'">Reply by email</a>'+(rehearsal?'<button class="btn" id="remove-rehearsal">Remove rehearsal</button>':'')+'</div>'+summary(r)+
     '<div class="web-thread">'+messageList(r.messages).replaceAll('>You ·','>Visitor ·')+'</div><form class="web-form"><label>Reply in their profile<textarea name="text" maxlength="2000" required></textarea></label><label class="web-check"><input type="checkbox" name="email">Also email a notification</label><p class="web-error" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Send reply</button></form>';
   document.querySelector('#back').onclick=()=>document.querySelector('.web-inbox').removeAttribute('data-open');
+  document.querySelector('#remove-rehearsal')?.addEventListener('click',async()=>{
+    if(!confirm('Remove this controlled rehearsal and its test messages?'))return;
+    try{await api({step:'remove-test',id});selected=null;await load()}
+    catch(err){area.querySelector('.web-error').textContent=err.message}
+  });
   const form=area.querySelector('form'),message=crypto.randomUUID();
   form.onsubmit=async event=>{
     event.preventDefault();if(busy)return;busy=true;form.querySelector('button').disabled=true;

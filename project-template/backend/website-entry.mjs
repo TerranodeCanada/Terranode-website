@@ -24,7 +24,8 @@ function controls(){
 function requestForm(){
   challenge=null;
   const kind=['vendor','change'].includes(params.get('type'))?params.get('type'):'enquiry';
-  const f=draft?.kind===kind?draft.fields:{name:data?.requests?.[0]?.fields.name||'',email:data?.email||''};
+  const f=draft?.kind===kind?draft.fields:document.body.hasAttribute('data-controlled')&&kind==='enquiry'?
+    {name:'Rehearsal '+id,email:'info@terranode.ca'}:{name:data?.requests?.[0]?.fields.name||'',email:data?.email||''};
   const nameEmail='<div class="web-fields">'+field('name','Your name','text',f.name,true)+field(kind==='change'?'contact':'email','Email','email',f.email||f.contact,true)+'</div>';
   let fields=kind==='enquiry'?nameEmail+'<div class="web-fields">'+select('reply','Reply by',['Phone','Email'],f.reply)+field('phone','Phone number','tel',f.phone,true)+'</div>'+textarea('idea','What do you have in mind?',f.idea)+
     '<details><summary>More project details · Optional</summary><div class="web-fields">'+field('location','City or region','text',f.location)+field('callTime','Best time to call','text',f.callTime)+'</div>'+
