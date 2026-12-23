@@ -296,3 +296,37 @@ html:has(.fj-video[open]){overflow:hidden}
  .fj .fj-explorer.fj-source .fj-legend h2{font-size:1.04rem;line-height:1.17}
  .fj[data-folio=bir] .fj-next strong,.fj[data-folio=ka] .fj-next strong{font-size:13.2vw}
 }
+
+/* Inside the room, the same canvas becomes the background of the frame. */
+.fj-engine.is-walk,.fj-inside .fj-fallback{inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.fj-inside:before{content:"";position:absolute;inset:0;background:linear-gradient(#08130fd9,transparent 24%,transparent 38%,#08130ff2 98%),linear-gradient(50deg,#11170fe0,transparent 61%)}
+.fj-exposure,.fj-reverse{position:absolute;inset:0;overflow:hidden}
+.fj-exposure{opacity:0}
+.fj-reverse{display:none}
+.fj[data-folio=brampton]{--signal:#f7d8a5;--plot:#2c527d}
+.fj[data-folio=atithi]{--signal:#d0edbd;--plot:#14643f}
+@media(min-width:801px) and (orientation:landscape){
+ .fj-reverse{display:block;right:53%;border-right:1px solid #fff4df82}
+ .fj-two .fj-img>img,.fj-two .fj-img>video{width:53%;left:47%}
+ .fj-two .fj-img:after{background:linear-gradient(0deg,#0a1611ed,transparent 31%),linear-gradient(180deg,#0b120ed9,transparent 21%),linear-gradient(90deg,#09161294 0%,#0916124a 47%,transparent 47%)}
+ .fj .fj-two .fj-words{max-width:41vw}
+ .fj .fj-two .fj-words :is(.fj-name,h2){font-size:min(6.4vw,10.9svh)}
+ .fj .fj-two .fj-words p{max-width:min(39vw,27em);text-wrap:pretty}
+ .fj .fj-inside .fj-words{max-width:42vw}
+ .fj .fj-inside .fj-words h2{font-size:min(6.4vw,9.9svh)}
+}
+
+/* Preserve the width of the working aisle and the bottom of the cart on phones. */
+@media(orientation:portrait) and (max-width:920px){
+ .fj .fj-landscape{background:#101c19}
+ .fj .fj-landscape .fj-img{height:68%;transform-origin:center 25%}
+ .fj .fj-landscape .fj-img:after{background:linear-gradient(#0a1412ed,transparent 28%,transparent 64%,#101c19 98%)}
+ .fj .fj-landscape .fj-words{bottom:clamp(7.8rem,16%,11rem)}
+ .fj[data-folio=atithi] .fj-landscape.fj-hero .fj-img{height:74%}
+ .fj .fj-landscape.fj-closeup .fj-img{height:58%;top:2%;transform-origin:50% 80%}
+ .fj .fj-landscape.fj-closeup .fj-img:after{background:linear-gradient(#101c19,transparent 30%,transparent 83%,#101c19 99%)}
+ .fj .fj-inside:before{background:linear-gradient(#08130fe3,transparent 24%,transparent 44%,#08130ff7 88%)}
+}
+@media(orientation:portrait) and (max-height:670px){
+ .fj .fj-landscape .fj-words{bottom:6.75rem}
+}

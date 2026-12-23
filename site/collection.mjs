@@ -31,7 +31,7 @@ export const displayTitle=p=>(p.collectionTitle||p.title).split(', ')[0];
 const chapters=[
   {slug:'jay-bhavani-brampton', model:'plant', subject:'Planted wall', focus:[54,83,77,34],
    shots:["br-dining","br-lamp","br-bench"],
-   notes:["A garden takes root above the banquette.","A strip of light traces the inside of a timber frame.","Two pockets of green break the rhythm of the slats."], titles:["Design view","Installation","Site detail"]},
+   notes:["Glass pendants hang between pockets of green.","A strip of light traces the inside of a timber frame.","The garden continues down the dining wall."], titles:["Dining room","Installation","Site detail"]},
   {slug:'atithi', model:'light', subject:'Lightbox', focus:[56,46,70,38],
    shots:["room-35a8ecb5097a","room-ff9dbbed6668","at-printed-panel"],
    notes:["A dancer lights up the last booth by the window.","Two ladders, two covered seats and a wall of tiny lights.","Behind the dancer, a grid of LEDs lights the whole print."], titles:["Room","Installation","Light study"]},

@@ -35,6 +35,7 @@ export function shot(id,key='room',t=.5){
  const portrait=id==='windsor'&&innerHeight>innerWidth;
  const [x,y,z,a,h,w,d]=portrait&&key==='plan'?[37.32,0,9.29,-half,half,24,80]:
    portrait&&key==='room'?[37.32,2.9,9.29,-1.05,1.01,55,64]:(rooms[id]?.views??(jj?windsor:brock))[key];
+ if(key==='walk')return {key,x,y,z,angle:0,tilt:0,w,d,whole:false,zoom:1,spread:0,stage:3,walk:t};
  const s=t-.5,plan=key==='plan',whole=plan||key==='room';
  return {key,x,y,z,angle:a+(plan?0:s*(key==='front'?-.22:.37)),tilt:h+(plan?0:s*(key==='front'?-.12:.09)),w,d,whole,zoom:1+(plan?0:s*.108),spread:0,stage:3};
 }
@@ -53,7 +54,8 @@ export async function build(canvas,id,bake=false){
  const jj=id==='jj',scene=new T.Scene();
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:bake,powerPreference:'low-power'});
  renderer.setClearColor(0,0);
- const camera=new T.OrthographicCamera(-1,1,1,-1,.2,270);
+ const camera=new T.OrthographicCamera(-1,1,1,-1,.2,270),eye=new T.PerspectiveCamera(61,1,.09,90);
+ let active=camera;
  const sun=new T.DirectionalLight(0xffebcd,2.11);
  sun.position.set(jj?56:1,46,-11);sun.target.position.set(jj?32:18,0,jj?17:21);
  sun.castShadow=true;
@@ -73,7 +75,8 @@ export async function build(canvas,id,bake=false){
   const [w,d]=room.size;
   sun.target.position.set(w*.5,0,d*.5);sun.position.set(w*.5-22,49,d*.5+23);
   Object.assign(sm.camera,{left:-48,right:48,top:46,bottom:-46});sm.camera.updateProjectionMatrix();
-  (await import('./dining-rooms.js')).fitDining(k,id,w,d)
+  const feature=id==='brampton'||id==='atithi'?(await import('./feature-rooms.js')).fitFeature:null;
+  (await import('./dining-rooms.js')).fitDining(k,id,w,d,feature)
  }
  else if(jj)(await import('./fitout-windsor.js')).windsor(k);
  else (await import('./fitout-brock.js')).brock(k);
@@ -139,11 +142,17 @@ export async function build(canvas,id,bake=false){
    if(seats)for(const [i,assembly] of [g.booths,g.loose,g.stools].entries()){
      assembly.position.y=(1-ease(i*.235,i*.235+.52,amount))*(3.1+i*.48)
    }
+   k.frame?.(p,isPlan);
    const ao=g.slab.userData.seats;
    ao.visible=g.loose.visible;
    ao.material.opacity=seats?ease(.6,.93,amount):ease(2.32,2.85,stage)*(1-ease(.01,.65,spread));
    const token=[key,isPlan,p.detail?.toFixed(2),stage.toFixed(3),spread.toFixed(3),seats?amount.toFixed(3):''].join('/');
    if(token!==prev){renderer.shadowMap.needsUpdate=true;prev=token}
+   if(key==='walk'&&k.walk){
+     active=eye;eye.aspect=ratio;eye.fov=Math.min(88,Math.max(56,75/Math.sqrt(ratio)))/Math.max(.81,p.zoom);
+     eye.updateProjectionMatrix();k.walk(eye,p);renderer.render(scene,eye);return
+   }
+   active=camera;
    // Keep the high table inside the frame through its full descent.
    const high=seats?g.stools.position.y:0;
    const aim=new T.Vector3(p.x,p.y+high*.46+spread*(seats?0:solo==='cap'?1.35:p.whole?3.15:3.61),p.z);
@@ -163,7 +172,7 @@ export async function build(canvas,id,bake=false){
    renderer.render(scene,camera);
  }
  function project(x,y,z){
-   const u=new T.Vector3(x,y,z).project(camera);return [(u.x+1)*50,(1-u.y)*50]
+   const u=new T.Vector3(x,y,z).project(active);return [(u.x+1)*50,(1-u.y)*50]
  }
  return {draw,project,drawing,offset:name=>g[name]?.position.y||0,stats:()=>renderer.info.render};
 }

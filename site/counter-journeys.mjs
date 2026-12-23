@@ -119,11 +119,17 @@ export function journey(project,photos,{projects,image,escape,archive,scope,phot
  };
  const scene=(frame,i)=>{
    const [key,label,title,caption,group,extra]=frame,model=key[0]==='@'?key.slice(1):'',p=byKey.get(key),detail=byKey.get(extra);
-   const badge=model?'Plan study · 3D':dining?'':p?.medium;
+   const inside=model==='walk',side=byKey.get(s.doubles?.[key]);
+   const levels=extra==='ignite'?['lit']:extra==='expose'?['led','print']:[];
+   const layers=levels.map((view,i)=>'<div class="fj-exposure" data-step-image="'+i+'">'+still(byKey.get(view))+'</div>').join('');
+   const landscape=(id==='brampton'||id==='atithi')&&p?.originalWidth>p?.originalHeight;
+   const closeUp=id==='atithi'&&(key==='wheels'||key==='wells');
+   const secondary=side?'<div class="fj-reverse" aria-hidden="true">'+still(side,false,'(max-width:800px) 1px, 52vw')+'</div>':'';
+   const badge=inside?'':model?'Plan study · 3D':dining?'':p?.medium;
    const Tag=i?'h2':'div';
-   return `<section class="fj-cut${!i?' fj-hero':''}${detail?' fj-pair':''}${model?' fj-plate':''}" data-group="${group}" data-lens="${model}" data-act="${detail?'':extra||''}" data-index="${i}" data-label="${escape(clean(title))}" id="${['opening','counter','assembly','handoff','dining'][!i?0:i===1?1:key==='@plan'?2:key==='@order'?3:group===3&&s.frames[i-1][4]!==3?4:5]||'frame-'+i}"${p?' data-snap="'+p.id+'"':''}${p?.video?' data-film="'+p.video.file+'"':''}>
-    ${model?`<img class="fj-fallback" width="1540" height="1190" loading="lazy" src="assets/stories/folio-${id}-${model}.webp" alt="Architectural cutaway of ${s.name}, ${s.views.find(v=>v[0]===model)[3]}.">`:
-      `<div class="fj-img"${!i?' style="--match:jv-'+id+'"':''}>${entrance(p,i)}</div>`}
+   return `<section class="fj-cut${!i?' fj-hero':''}${detail?' fj-pair':''}${inside?' fj-inside':model?' fj-plate':side?' fj-two':''}${landscape?' fj-landscape':''}${closeUp?' fj-closeup':''}" data-group="${group}" data-lens="${model}" data-act="${detail?'':extra||''}" data-index="${i}" data-label="${escape(clean(title))}" id="${['opening','counter','assembly','handoff','dining'][!i?0:i===1?1:key==='@plan'?2:key==='@order'?3:group===3&&s.frames[i-1][4]!==3?4:5]||'frame-'+i}"${p?' data-snap="'+p.id+'"':''}${p?.video?' data-film="'+p.video.file+'"':''}>
+    ${model?`<img class="fj-fallback" width="1540" height="1190" loading="lazy" src="assets/stories/folio-${id}-${model}.webp" alt="${inside?'A walk through':'Architectural cutaway of'} ${s.name}, ${s.views.find(v=>v[0]===model)[3]}.">`:
+      `<div class="fj-img"${!i?' style="--match:jv-'+id+'"':''}>${entrance(p,i)}${secondary}${layers}</div>`}
     ${detail?`<figure class="fj-detail">${still(detail,false,'(max-width:700px) 33vw, 29vw')}<figcaption>${escape(detail.medium||detail.chapter||'Site detail')}</figcaption></figure>`:''}
     <div class="fj-words">
      <div class="fj-label">${!i?'Restaurant Node <i></i> ':''}${label}</div>

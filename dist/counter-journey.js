@@ -5,7 +5,7 @@ const root=document.querySelector('.fj');
 const $=(q,node=root)=>node.querySelector(q), all=(q,node=root)=>Array.from(node.querySelectorAll(q));
 const id=root.dataset.folio,jj=id==='jj',track=$('.fj-track'),screen=$('.fj-screen'),studio=$('.fj-engine'),dialog=$('.fj-explorer');
 const grid=$('.fj-grid'),go=$('.fj-go'),counter=$('.fj-count b'),direct=$('[data-direct]'),focus=$('[data-focus]');
-const frames=all('.fj-cut').map(el=>({el,...el.dataset,words:$('.fj-words',el),pic:$('.fj-img',el),inset:$('.fj-detail',el)}));
+const frames=all('.fj-cut').map(el=>({el,...el.dataset,words:$('.fj-words',el),levels:all('.fj-exposure',el),pic:$('.fj-img',el),inset:$('.fj-detail',el)}));
 const tabs=all('.fj-bar nav button'),segments=all('.fj-progress button'),N=frames.length;
 const last=N-1,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>(x=clamp(x),x*x*(3-2*x));
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
@@ -63,7 +63,8 @@ function blueprint(holder,pose){
 }
 function ink(holder,pose,t=1){
  const [path,...labels]=marks[pose.key]||[null],plan=pose.key==='plan';
- const show=!!path&&t>.04,dy=path?engine.offset(({line:'band',ledge:'cap',order:'mill',prep:'pass',front:'canopy'})[pose.key]):0;
+ const layer=({ceiling:'band',line:id==='atithi'?'pass':'band',ledge:'cap',order:'mill',prep:'pass',front:'canopy'})[pose.key];
+ const show=!!path&&t>.04,dy=path?engine.offset(layer):0;
  svg.style.display=show?'block':'none';markers.style.opacity=clamp((t-.19)*2.9);
  const w=holder.clientWidth,h=holder.clientHeight;
  const project=(x,y,z)=>engine.project(x,y+dy,z).map((v,i)=>v*(i?h:w)/100);
@@ -101,7 +102,6 @@ function paint(holder,pose,t=1){
 function unavailable(){
  invalid=true;engine=null;canvas.remove();draft.remove();svg.remove();markers.remove();
  root.classList.remove('fj-webgl');dialog.classList.add('fj-flat');
- for(const f of frames)if(f.lens&&f.loaded)f.loaded=false;
  load(frames[index]);load(frames[index+1]);
  if(dialog.open)poster()
 }
@@ -125,6 +125,7 @@ function measure(){
  // Retain the current shot on rotation or when resizing a preview.
  if(prior&&unit!==prior&&progress>0&&progress<last+.55)
   scrollTo({top:above()+unit*progress,behavior:'instant'});
+ if(index>=0){load(frames[index]);load(frames[index+1])}
  for(const f of frames)if(f.lens){
   const gap=f.words.offsetTop-screen.clientHeight*.11-17;
   f.board=gap>80?gap+'px':'37%';
@@ -133,12 +134,12 @@ function measure(){
  request()
 }
 function load(f){
- if(!f||f.loaded)return;
- f.loaded=true;
+ if(!f)return;
  for(const img of all('img',f.el)){
    if(f.lens&&engine)continue;
+   if(img.closest('.fj-reverse')&&!matchMedia('(min-width:801px) and (orientation:landscape)').matches)continue;
    img.loading='eager';
-   if(img.dataset.waitSrc){img.srcset=img.dataset.waitSrcset;img.src=img.dataset.waitSrc}
+   if(img.dataset.waitSrc&&!img.hasAttribute('srcset')){img.srcset=img.dataset.waitSrcset;img.src=img.dataset.waitSrc}
  }
 }
 function clip(f,t){
@@ -160,7 +161,7 @@ function activate(i){
  index=i;
  const f=frames[i];load(f);load(frames[i+1]);load(frames[i-1]);
  if(i>=1)prepare();
- root.classList.toggle('fj-paper',!!f.lens);
+ root.classList.toggle('fj-paper',!!f.lens&&f.lens!=='walk');
  counter.textContent=String(i+1).padStart(2,'0');
  for(const [n,node] of tabs.entries())n===Number(f.group)?node.setAttribute('aria-current','step'):node.removeAttribute('aria-current');
  for(const [n,node] of segments.entries())n===i?node.setAttribute('aria-current','step'):node.removeAttribute('aria-current');
@@ -171,11 +172,21 @@ function activate(i){
 const moving=f=>f?.lens;
 function poseAt(f,t){
  const a=lib.shot(id,f.lens,clamp(t));
+ if(f.lens==='walk')a.walk=reduced.matches?.5:ease((t+.06)/.81);
+ if(!reduced.matches&&f.act==='lightup'){
+   a.detail=ease((t+.05)/.64);
+   a.angle=-.175+.33*a.detail;a.tilt=-.32+.158*a.detail
+ }
+ if(!reduced.matches&&f.act==='turn')a.spread=.34*(1-ease((t+.02)/.52));
+ if(!reduced.matches&&f.act==='lift'&&id==='brampton')a.detail=ease((t+.07)/.67);
  if(f.lens==='plan')a.reveal=reduced.matches?.5:ease((t-.04)/.56);
  if(!reduced.matches&&f.act==='build')a.spread=study ? .64*Math.sin(Math.PI*ease((t+.04)/.69)):.74*(1-ease((t-.065)/.5));
- if(!reduced.matches&&f.lens==='light')a.detail=ease((t+.08)/.65);
+ if(!reduced.matches&&f.lens==='light'){
+   a.detail=ease((t+.08)/.65);
+   if(id==='atithi')a.angle=.79+.74*a.detail
+ }
  if(!reduced.matches&&f.act==='furnish')a.furnished=clamp((t+.05)/.62);
- if(!reduced.matches&&f.act==='lift')a.spread=(study ? .57:.82)*Math.sin(Math.PI*ease((t+.04)/.75));
+ if(!reduced.matches&&f.act==='lift'&&id!=='brampton')a.spread=(study ? .57:.82)*Math.sin(Math.PI*ease((t+.04)/.75));
  return a
 }
 function draw(p){
@@ -186,7 +197,9 @@ function draw(p){
  const match=moving(first)&&moving(next);
  const a=first.lens?1-blend:0,b=next?.lens?blend:0;
  const light=a+b;
- grid.style.opacity=light;studio.style.opacity=engine?light:0;
+ const inside=first.lens==='walk'||next?.lens==='walk';
+ studio.classList.toggle('is-walk',inside);
+ grid.style.opacity=inside?0:light;studio.style.opacity=engine?light:0;
  for(const [n,item] of frames.entries()){
    const visible=n===base&&blend<1||n===base+1&&blend>0;
    if(visible!==item.live){
@@ -201,6 +214,12 @@ function draw(p){
      item.words.style.translate='0 '+(n===base?-23*blend:25*(1-blend))+'px';
      if(item.pic)item.pic.style.transform='scale('+(1.013+clamp(x+.29)*.057)+')';
      if(item.inset)item.inset.style.translate='0 '+((.36-x)*21)+'px'
+   }
+   item.current=item.snap;
+   for(const [j,layer] of item.levels.entries()){
+     const exposure=reduced.matches?1:item.act==='ignite'?ease((x-.25)/.145):ease((x-.085-j*.3)/.226);
+     layer.style.opacity=exposure;
+     if(exposure>.5)item.current=$('img',layer).dataset.frame
    }
    if(item.film)clip(item,clamp((x+.1)/.89));
  }
@@ -256,7 +275,7 @@ function enlarge(key){
  const film=$('video',fig);
  if(film){
   const movie=document.createElement('dialog');
-  movie.className='fj-video';movie.setAttribute('aria-label','Windsor site film');
+  movie.className='fj-video';movie.setAttribute('aria-label',id==='brampton'?'Brampton site film':'Windsor site film');
   const close=$('[data-dismiss]').cloneNode(true);
   close.setAttribute('aria-label','Close film');close.title='Close film';close.onclick=()=>movie.close();
   const media=film.cloneNode(false);media.hidden=false;media.controls=true;media.muted=true;media.playsInline=true;
@@ -289,7 +308,7 @@ function poster(){
 }
 function source(on){
  dialog.classList.toggle('fj-source',on);mount.hidden=on;reference.hidden=!on;
- ref.setAttribute('aria-pressed',String(on));$('span',ref).textContent=on?'3D view':'Site view';
+ ref.setAttribute('aria-pressed',String(on));$('span',ref).textContent=on?'3D view':id==='brampton'&&selected?.dataset.lens==='kitchen'?'Kitchen view':'Site view';
  if(!on)return;
  const figure=document.getElementById('photo-'+selected.dataset.photo);
  reference.src=$('a[data-large]',figure).href;reference.alt=$('img',figure).alt;
@@ -306,7 +325,7 @@ function renderInspect(){
 }
 function easeTo(dest,instant){
  cancelAnimationFrame(rotate);
- if(instant||!pose||reduced.matches){pose=dest;renderInspect();return}
+ if(instant||!pose||reduced.matches||dest.key==='walk'||pose.key==='walk'){pose=dest;renderInspect();return}
  const prev=pose,start=performance.now();
  function frame(now){
    const p=clamp((now-start)/610);
@@ -319,11 +338,11 @@ function select(button,fast=false){
  selected=button;source(false);chooseLabel();
  views.forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
  const key=button.dataset.lens;
- const plan=key==='plan',label=range.closest('label');
- label.firstChild.textContent=plan?'Drawing ':'Assembled ';
- label.lastChild.textContent=plan?' Model':' Layers';
- range.setAttribute('aria-label',plan?'Reveal model over drawing':'Separate model layers');
- range.value=plan?50:0;
+ const plan=key==='plan',walk=key==='walk',label=range.closest('label');
+ label.firstChild.textContent=walk?'Start ':plan?'Drawing ':'Assembled ';
+ label.lastChild.textContent=walk?' Aisle':plan?' Model':' Layers';
+ range.setAttribute('aria-label',walk?'Move along the aisle':plan?'Reveal model over drawing':'Separate model layers');
+ range.value=(walk||plan)?50:0;
  range.disabled=key==='slab';
  range.closest('label').style.visibility=range.disabled?'hidden':'';
  if(!engine){dialog.classList.add('fj-flat');poster();return}
@@ -342,7 +361,7 @@ focus.onclick=()=>{
  const f=frames[index];
  if(f.lens)return inspect(f.lens,focus);
  const portrait=matchMedia('(orientation:portrait)').matches&&$('picture[data-portrait]',f.el);
- enlarge(portrait?portrait.dataset.portrait:f.snap)
+ enlarge(portrait?portrait.dataset.portrait:f.current||f.snap)
 };
 all('[data-launch]').forEach(button=>button.onclick=()=>inspect(button.closest('.fj-track')?frames[index].lens:'room',button));
 views.forEach(button=>button.onclick=()=>select(button));
@@ -362,7 +381,11 @@ range.oninput=()=>{
  if(pose.key==='plan'){
    pose.reveal=Number(range.value)/100;
    pose.tilt=Math.PI/2
- }else pose.spread=Number(range.value)/100;
+ }else if(pose.key==='walk')pose.walk=Number(range.value)/100;
+ else {
+   pose.spread=Number(range.value)/100;
+   if(id==='atithi'&&pose.key==='light')pose.angle=1.34-.58*pose.spread
+ }
  renderInspect()
 };
 $('[data-reset]').onclick=()=>select(selected);
@@ -370,7 +393,7 @@ function change(angle=0,tilt=0,zoom=1){
  if(!pose)return;
  cancelAnimationFrame(rotate);
  pose.angle+=angle;
- pose.tilt=pose.key==='plan'&&pose.reveal<1?Math.PI/2:clamp(pose.tilt+tilt,.12,Math.PI/2);
+ pose.tilt=pose.key==='walk'?clamp(pose.tilt+tilt,-.72,.72):pose.key==='plan'&&pose.reveal<1?Math.PI/2:clamp(pose.tilt+tilt,id==='brampton'&&pose.key==='order'?-.44:.12,Math.PI/2);
  pose.zoom=clamp(pose.zoom*zoom,.58,3.35);renderInspect()
 }
 for(const el of all('.fj-buttons [data-zoom]'))el.onclick=()=>change(0,0,Number(el.dataset.zoom)===1?1.18:1/1.18);

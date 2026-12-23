@@ -4,7 +4,7 @@ import * as T from './assets/vendor/three-170.js';
 import {piece,mat,pi,half,join} from './counter-kit.js';
 import {each} from './fitout-kit.js';
 const tau=2*pi;
-export function fitDining(k,id,W,D){
+export function fitDining(k,id,W,D,feature){
  const {g,m,b,c,place,partition,windowBay:glass,run,shadow,table,cabinet,shelf,wells,guard,pos,sink,track,label,print,surface,canvasMat}=k;
  const {iron,black,metal,alum,bone,light,ivory,sky,trim,shine,chrome,red,maple,oak,quartz}=m;
  const blue=mat(0x4783b1),navy=mat(0x184092),gold=mat(0xe6aa35,{metalness:.31}),green=mat(0x43742c),yellow=mat(0xffcd2d),tomato=mat(0xdc2b17),orange=mat(0xff6522),cream=mat(0xe1c7a8);
@@ -186,6 +186,7 @@ export function fitDining(k,id,W,D){
    overhead(3,depth+2,3,D-2);overhead(W-4,depth+2,W-4,D-2)
  }
 
+ if(feature)return feature(k,id,W,D,{articulated,pantry,quarry,walls,skin,panel,slats,desk,stool,dining,bench,booth,hot,cold,wheel,overhead});
  if(id==='etobicoke'){
    // 1630 Albion. The notch is 11′ × 9′10″. Front bay 32′7″, side 32′9″.
    const d=D-32.75,l=W-32-7/12,f=W-26-4/12;
