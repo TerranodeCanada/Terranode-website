@@ -26,6 +26,8 @@ for(const file of readdirSync(new URL('../dist/',import.meta.url)).filter(name=>
   if(!html.includes('<header class="mast">'))continue;
   assert.ok(html.includes('<a href="https://portal.terranode.ca/connect?inbox=1">My enquiries</a>'),`${file}: enquiry profile link`);
   assert.ok(html.includes('<a href="https://portal.terranode.ca/portal/login">Client &amp; vendor portal</a>'),`${file}: project portal link`);
+  assert.ok(html.includes('>Node login</a>'),`${file}: Node login label`);
+  assert.ok(!html.includes('>Team login</a>'),`${file}: retired team login label`);
 }
 let intercepted;
 const local='http://127.0.0.1:4317/';
