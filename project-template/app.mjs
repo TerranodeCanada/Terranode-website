@@ -2,7 +2,7 @@ import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, empty } from './ui.mjs';
 import { sample,invoiceSample } from './sample.mjs';
-import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, planningOption, proposal, filled, editItem, categories, moveLine, keepPriceOrder, saveRevision, decideRevision } from './model.mjs';
+import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, planningOption, paymentSchedule, proposal, filled, editItem, categories, moveLine, keepPriceOrder, saveRevision, decideRevision } from './model.mjs';
 import { overview } from './overview.mjs';
 import { schedule, mountPlan } from './schedule.mjs';
 import { sourcing, mountOrders } from './sourcing.mjs';
@@ -17,11 +17,13 @@ import { clients,nextCode,reconcileContacts,renameProfile,saveProject } from './
 import { hubSample,sampleEntries,portfolioExample,accessExample } from './hub-sample.mjs';
 import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
 import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
-import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
+import {reader} from './proposal-reader.mjs';
+import { quotes, proposalView, planForm, reviewQuote, previewField } from './quotes.mjs';
 import { enableLineDrag } from './move.mjs';
 import { settingsPage, mountSettings } from './settings.mjs';
 import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, newProjectForm, mountClientPicker, orderForm, paymentForm } from './forms.mjs';
 
+import {shareQuote} from './backend/share-quote.mjs';
 import {post,signOut} from './backend/request.mjs';
 import {refreshDrive} from './backend/drive-controls.mjs';
 import {changesSince,mergeDecisions,watchWorkspace} from './backend/owner-updates.mjs';
@@ -427,6 +429,17 @@ function openForm(action,id) {
     case 'new':
       show(newProjectForm({...blankProject(),code:nextCode(projects)},clients(contacts)));
       return mountClientPicker(dialog);
+    case 'planTerms':{
+      show(planForm(p));
+      const form=$('form',dialog);
+      form.oninput=()=>{
+        const total=Array.from(form.querySelectorAll('[name^=share]')).reduce((v,input)=>v+Math.round(+input.value*100),0)/100;
+        const output=$('output',form);
+        output.value=total+'%';
+        output.classList.toggle('unbalanced',total!==100);
+      };
+      return;
+    }
     case 'move':
       show(moveForm(l,totals(p).lines));
       return $('[name=moveCat]',dialog).focus();
@@ -497,6 +510,11 @@ dialog.addEventListener('submit',event=>{
       selectProject(item.id);
       notify('Project created');
       break;
+    }
+    case 'planTerms':{
+      const paymentPlan=Array.from({length:5},(_,i)=>({label:f['milestone'+i],share:+f['share'+i]})).filter(row=>row.share);
+      try{paymentSchedule(0,paymentPlan)}catch(error){return warn(error.message)}
+      return updated('Updated quote terms',()=>Object.assign(p,{paymentPlan,summaryOnly:!!f.summaryOnly}));
     }
     case 'move':return moveItem(id,{cat:+f.moveCat,anchor:f.before});
     case 'line':{
@@ -711,7 +729,7 @@ function openRevision(q) {
   const buttons=!backend&&client&&q.status==='Pending'?btn('decline','Decline','','btn',q.ref)+btn('accept','Accept quote','Check','btn primary',q.ref):btn('close','Close');
   const total=`<div class="decision-total">${ib('print','Print or save as PDF','Printer')}
     <span>Total incl. HST</span><b>${money(q.total,true)}</b></div>`;
-  show(panel('Quote revision',proposalView(q),total+buttons,true));
+  show(panel('Quote revision',reader(q,clientData?.quotes||[q]),total+buttons,true));
 }
 
 document.addEventListener('click',ev=>{
@@ -764,7 +782,7 @@ async function perform(b) {
     case 'selectProject':return selectProject(id);
     case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+
       btn('projectForms','Project forms','FileText','menu-item')+btn('projectAccess','Manage access','ShieldCheck','menu-item')+btn('new','New project','FolderPlus','menu-item'));
-    case 'projectAccess':hub.projectAccess(p);return go(hubName);
+    case 'projectAccess':dialog.close();hub.projectAccess(p);return go(hubName);
     case 'projectForms':hub.projectForms(p);return go(hubName);
     case 'scheduleTask':go('Schedule');return focusTask(id,'move');
     case 'toggle':filter.closed.has(+id)?filter.closed.delete(+id):filter.closed.add(+id);refreshRows();return $('.group[data-id="'+id+'"]')?.focus();
@@ -775,7 +793,7 @@ async function perform(b) {
       b.innerHTML=icon(filter.fold?'Plus':'Minus')+(filter.fold?'Expand all':'Collapse all');
       return refreshRows();
     case 'bucket':go('Estimate');filter.bucket=id;return render();
-    case 'move':case 'line':case 'task':case 'order':case 'new':case 'paid':return openForm(action,id);
+    case 'planTerms':case 'move':case 'line':case 'task':case 'order':case 'new':case 'paid':return openForm(action,id);
     case 'undo':
       if(undo){
         const top=$('.grid-scroll,.plan-scroll,.supply-scroll')?.scrollTop||0;
@@ -818,19 +836,27 @@ async function perform(b) {
       return show(panel('Quote preview',proposalView(draft),print+btn('editEstimate','Edit estimate')+btn('showVersion','Quote details')+footer,true));
     }
     case 'editEstimate':dialog.close();if(view!=='Estimate')go('Estimate');return;
+    case 'shareQuote':
+      if(!backend||client||!q)return;
+      try{await shareQuote(p.id,q.ref,dialog,show,commandError)}catch(err){commandError(err)}
+      return;
     case 'showVersion':dialog.close();return go('Quotes',id);
     case 'reviewQuote':{
-      reviewedQuote=proposal(p);
-      return show(panel('Save for client review?',reviewQuote(p,reviewedQuote),
-        btn('close','Cancel')+btn('saveQuote','Save revision','Save','btn primary',reviewedQuote.ref)));
+      const draft=proposal(p);
+      const other=backend&&proposal({...p,option:p.option==='Base'?'Extended':'Base'});
+      const alternative=other?.total>0&&(other.total!==draft.total||JSON.stringify(other.groups)!==JSON.stringify(draft.groups))?other:undefined;
+      reviewedQuote={draft,alternative};
+      return show(panel('Save for client review?',reviewQuote(p,draft,alternative),
+        btn('close','Cancel')+btn('saveQuote','Save revision','Save','btn primary',draft.ref)));
     }
     case 'saveQuote':{
-      const draft=reviewedQuote;
+      const draft=reviewedQuote?.draft;
       if(!draft||draft.ref!==id||signed(p)||q)return;
       if(backend){
         b.disabled=true;
         try{
-          const result=await command('quotes',{project:p.id,reviewed:draft});
+          const alternative=$('[name=publishBoth]',dialog)?.checked?reviewedQuote.alternative:undefined;
+          const result=await command('quotes',{project:p.id,reviewed:draft,alternative});
           reviewedQuote=null;
           dialog.close();
           go('Quotes',id);
@@ -852,7 +878,7 @@ async function perform(b) {
       if(copy)openRevision(copy);
       return;
     }
-    case 'revision':if(q)openRevision(q);return;
+    case 'chooseQuote':case 'revision':if(q&&client)openRevision(q);return;
     case 'accept':case 'decline':return confirmAction(action==='accept'?'Accept quote?':'Decline quote?',id+' · '+money(q.total,true)+' including HST. This records a sample decision only.',action==='accept'?'accepted':'declined',id,'Confirm');
     case 'accepted':case 'declined':
       if(!client||q?.status!=='Pending')return;

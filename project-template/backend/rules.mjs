@@ -1,8 +1,8 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {projectEdits,categories,filled,quantityFromDimensions,totals} from '../model.mjs';
+import {projectEdits,categories,filled,quantityFromDimensions,paymentSchedule,totals} from '../model.mjs';
 import {templates} from '../intake-data.mjs';
-import {billing,invoiceDraft,recordPayment,signed} from '../billing.mjs';
+import {approvedChange,billing,invoiceDraft,recordPayment,signed} from '../billing.mjs';
 import {vendorInvoice} from '../vendor-data.mjs';
 import {directory,changeAddress} from '../access-data.mjs';
 import {photoAlbum} from '../hub-data.mjs';
@@ -26,6 +26,8 @@ export const stale='This record changed. Reload the saved copy before continuing
 export const invalidInvite='This invitation is unavailable for this sign-in. Check the account or request a new link.';
 
 function checkEstimate(p){
+  try{paymentSchedule(0,p.paymentPlan)}catch{throw new Problem(400,'Check the payment milestones and shares.')}
+  requireThat(p.summaryOnly===undefined||typeof p.summaryOnly==='boolean');
   const prices=p.optionPrices??{};
   requireThat(typeof prices==='object'&&!Array.isArray(prices)&&Object.keys(prices).every(k=>k==='Base'||k==='Extended'),
     400,'Check the Base and Extended prices.');
@@ -110,7 +112,7 @@ function checkInvoices(saved,next,project,events){
 export function editorChanges(before,{contacts,projects,entries}) {
   const events=[];
   const profiles=index(contacts),jobs=index(projects),forms=index(entries);
-  const oldJobs=index(before.projects);
+  const oldJobs=index(before.projects),oldForms=index(before.entries);
   for(const p of before.projects)requireThat(jobs.has(p.id),400,'Archive a project to keep its history.');
   for(const c of before.contacts)requireThat(profiles.get(c.id)?.kind===c.kind);
   for(const r of before.entries)requireThat(r.status==='Draft'||forms.has(r.id));
@@ -143,6 +145,24 @@ export function editorChanges(before,{contacts,projects,entries}) {
     requireThat(isDeepStrictEqual(p.quotes,prev?.quotes||[]),409,'Saved quotes can only change through a quote action.');
     requireThat(!prev||prev.clientId===p.clientId||!(prev.quotes.length||prev.invoices.length),409,
       'Start a separate project for another client.');
+    const approved=prev?.changes||[];
+    const changes=p.changes??[];
+    requireThat(Array.isArray(changes)&&isDeepStrictEqual(approved,changes.slice(0,approved.length)),400,'Approved changes are permanent.');
+    for(const [i,c] of changes.entries()){
+      const form=forms.get(c?.id);
+      requireThat(form?.type==='change'&&form.status==='Approved'&&form.projectId===p.id&&
+        form.clientId===p.clientId&&form.decision?.quote===signed(p)?.ref&&signed(p));
+      if(i<approved.length){
+        requireThat(isDeepStrictEqual(form,oldForms.get(c.id)));
+        continue;
+      }
+      requireThat(!p.archivedOn&&!['Approved','Declined'].includes(oldForms.get(c.id)?.status));
+      const current={...p,changes:changes.slice(0,i),invoices:prev.invoices};
+      let expected;
+      try{expected=approvedChange(current,form,form.decision)}catch{throw new Problem(400,'Check the change approval, reference and balance.')}
+      requireThat(isDeepStrictEqual(c,expected)&&p.lines.some(l=>l.id===form.lineId&&l.entryId===c.id&&l.scope===signed(p).option));
+      events.push(['change.approve',p.id+'/'+c.id]);
+    }
     checkInvoices(prev?.invoices||[],p.invoices,p,events);
     const vendors=index(p.vendors||[]);
     for(const v of prev?.vendors||[])requireThat(vendors.has(v.id));

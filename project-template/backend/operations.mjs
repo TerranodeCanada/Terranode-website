@@ -16,6 +16,7 @@ async function invalidate(tx,id,state='revoked'){
     await tx.query('DELETE FROM portal_passkeys WHERE account=$1',[id]);
     await tx.query('DELETE FROM grants WHERE account=$1',[id]);
   }
+  await tx.query('DELETE FROM quote_links WHERE account=$1',[id]);
   await tx.query('UPDATE accounts SET state=$2 WHERE id=$1',[id,state]);
 }
 
@@ -75,19 +76,28 @@ export async function redeem(tx,principal,digest){
   return '/'+u.kind;
 }
 
-async function issue(tx,data,{project,reviewed},principal){
+async function issue(tx,data,{project,reviewed,alternative},principal){
   const p=data.projects.find(p=>p.id===project&&!p.archivedOn);
   requireThat(p,404);
-  const draft=proposal(p);
-  requireThat(draft.total!==null,400,'Resolve the fixed option price in Estimate before issuing this quote.');
-  requireThat(isDeepStrictEqual(draft,reviewed)&&draft.date===today(),409,'Estimate or date changed. Review the quote again.');
-  requireThat(draft.total>0&&Number.isSafeInteger(draft.total)&&saveRevision(p,draft),400,'Check the amount and current quote status.');
-  await tx.query(`UPDATE quotes SET status='Superseded' WHERE project=$1 AND status='Pending'
-    AND snapshot->>'option'=$2`,[project,draft.option]);
-  await tx.query(`INSERT INTO quotes(project,ref,snapshot,issued_by,status)
-    VALUES ($1,$2,$3,$4,'Pending')`,[project,draft.ref,JSON.stringify(p.quotes[0]),actor(principal)]);
-  p.activity.unshift({label:'Saved '+draft.ref,date:today()});
-  return {message:'Quote saved for authorized clients.'};
+  const paired=alternative!==undefined;
+  if(paired){
+    const option=p.option==='Base'?'Extended':'Base';
+    await publish({...p,option},alternative);
+  }
+  await publish(p,reviewed);
+  return {message:paired?'Both options saved for client review.':'Quote saved for authorized clients.'};
+
+  async function publish(source,document){
+    const draft=proposal(source);
+    requireThat(draft.total!==null,400,'Resolve the fixed option price in Estimate before issuing this quote.');
+    requireThat(isDeepStrictEqual(draft,document)&&draft.date===today(),409,'Estimate or date changed. Review the quote again.');
+    requireThat(draft.total>0&&Number.isSafeInteger(draft.total)&&saveRevision(source,draft),400,'Check the amount and current quote status.');
+    await tx.query(`UPDATE quotes SET status='Superseded' WHERE project=$1 AND status='Pending'
+      AND snapshot->>'option'=$2`,[project,draft.option]);
+    await tx.query(`INSERT INTO quotes(project,ref,snapshot,issued_by,status)
+      VALUES ($1,$2,$3,$4,'Pending')`,[project,draft.ref,JSON.stringify(p.quotes[0]),actor(principal)]);
+    p.activity.unshift({label:'Saved '+draft.ref,date:today()});
+  }
 }
 
 export async function ownerChange(tx,principal,op,body){
@@ -142,7 +152,9 @@ export async function portal(tx,principal,kind,id){
   for(const row of rows){
     const job=allowed.find(j=>j.p.id===row.id);
     if(row.view.quotes)for(const quote of row.view.quotes){
-      quote.canDecide=job.grant.decide===true&&quote.status==='Pending'&&shift(quote.date,quote.validity)>=today();
+      quote.openForReview=quote.status==='Pending'&&shift(quote.date,quote.validity)>=today();
+      quote.canDecide=job.grant.decide===true&&quote.openForReview;
+      quote.viewer=user.email;
     }
   }
   // Used by the server to wake only this contact's open portal requests.

@@ -1,8 +1,8 @@
-import {$,e,btn,money,icon} from '../ui.mjs';
+import {$,e,btn,ib,money,icon} from '../ui.mjs';
 import {panel} from '../forms.mjs';
 import {clientView,scheduleList} from '../documents.mjs';
 import {vendorView,vendorPhotos,projectList,scopeDetail,vendorBill} from '../vendor.mjs';
-import {proposalView} from '../quotes.mjs';
+import {reader,readerBar} from '../proposal-reader.mjs';
 import {invoiceView} from '../invoices.mjs';
 import {post,signOut,portalEvents} from './request.mjs';
 
@@ -92,6 +92,7 @@ function displayProject(path,projects){
   const current=rows[index];
   if(!current)return unavailable('Your project is unavailable.');
   const list=rows.map(row=>row.view);
+  const requested=location.hash?.startsWith('#quote=')?location.hash.slice(7):'';
   history.replaceState(null,'','/'+kind+'/'+current.id);
   document.body.classList.add('client');
   document.title=current.view.name+' · '+(vendor?'Vendor':'Client')+' portal | Terranode';
@@ -100,6 +101,18 @@ function displayProject(path,projects){
   app.innerHTML=vendor?vendorPhotos(list)+vendorView(list,index,'portal'):clientView(current.view,false,list.length,true);
   $('main h1')?.focus({preventScroll:true});
   window.scrollTo(0,0);
+  const q=!vendor&&requested&&current.view.quotes?.find(item=>encodeURIComponent(item.ref)===requested);
+  if(q)readQuote(current,q,true);
+}
+const opened=new Set();
+function readQuote(current,q,record){
+  if(record)opened.clear();
+  const actions=q.canDecide?btn('decline','Decline','','btn',q.ref)+btn('accept','Accept quote','','btn primary',q.ref):ib('printQuote','Print or save as PDF','Printer')+done;
+  show(q.canDecide?'Review quote':'Quote · Read only',reader(q,current.view.quotes,q.viewer),readerBar(q,actions),true);
+  if(!opened.has(q.ref)){
+    opened.add(q.ref);
+    post('/api/quote-view',{project:current.id,ref:q.ref}).catch(()=>{});
+  }
 }
 async function perform({action,id}){
   if(action==='signOut'){
@@ -108,10 +121,20 @@ async function perform({action,id}){
   }
   if(action==='close')return dialog.close();
   if(action==='refresh')return openProject();
+  // Switching a published option is local. Submitting still needs a fresh grant.
+  if(action==='chooseQuote'&&dialog.open&&!vendor){
+    const current=rows[index],q=current?.view.quotes?.find(item=>item.ref===id&&item.openForReview);
+    if(q){
+      readQuote(current,q,false);
+      $('.offer-options [aria-pressed=true]',dialog)?.focus({preventScroll:true});
+    }
+    return;
+  }
   if(!rows.length||!(await openProject(location.pathname,'check')))return;
   const current=rows[index];
   if(!current)return;
   const view=current.view;
+  if(action==='printQuote'&&!vendor&&dialog.open&&$('.offer',dialog))return window.print();
   const read=(title,content)=>show(title,content,done,true);
   if(action==='clientSchedule'||action==='vendorSchedule')return read('Full schedule',scheduleList(view));
   if(action==='vendorProjects'||action==='clientProjects'){
@@ -134,15 +157,14 @@ async function perform({action,id}){
   const q=view.quotes?.find(item=>item.ref===id);
   if(!q)return;
   const button=(key,label,style='btn')=>btn(key,label,'',style,q.ref);
-  if(action==='revision')return show(q.canDecide?'Review quote':'Quote · Read only',proposalView(q),
-    q.canDecide?button('decline','Decline')+button('accept','Accept quote','btn primary'):done,true);
+  if(action==='revision'||action==='returnQuote')return readQuote(current,q,action==='revision');
   if(!q.canDecide)return;
   if(action==='accept'||action==='decline'){
     const accept=action==='accept';
     return show(accept?'Accept this quote?':'Decline this quote?',
       `<p>${e(q.ref)} · ${e(q.option)} scope</p><h3>${money(q.total,true)} CAD including HST</h3>
       <p>${accept?'This closes other open options for this project.':'This closes this revision only.'} Your decision will be recorded. This is a staging test.</p>`,
-      button('revision','Back to quote')+button(accept?'Accepted':'Declined','Confirm '+(accept?'acceptance':'decline'),'btn primary'));
+      button('returnQuote','Back to quote')+button(accept?'Accepted':'Declined','Confirm '+(accept?'acceptance':'decline'),'btn primary'));
   }
   if(['Accepted','Declined'].includes(action)){
     const result=await post('/api/decision',{project:current.id,ref:q.ref,total:q.total,decision:action});

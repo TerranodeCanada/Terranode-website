@@ -1,7 +1,7 @@
 // Field definitions follow the six Operations System response tabs. Record
 // links use Hub identities, never a free-text match on a name or address.
 import {blankLine,iso,uid,shift,totals,editActual,buckets,planningOption} from './model.mjs';
-import {validDate,readAmount} from './billing.mjs';
+import {validDate,readAmount,signed,approvedChange,billing} from './billing.mjs';
 import {normalize,nextCode,saveProject,saveContact} from './hub-data.mjs';
 
 const field=(key,label,type='text',extra={})=>({key,label,type,required:true,...extra});
@@ -169,15 +169,19 @@ function approve(r,d,p) {
   if(!d.evidence?.trim())return {error:'Add the approval reference.'};
   const f=r.fields;
   const line=blankLine(20);
-  line.scope=r.type==='purchase'?planningOption(p):p.option;
+  line.scope=planningOption(p);
   line.entryId=r.id;
   if(r.type==='purchase'){
     Object.assign(line,{name:f.item.split('\n')[0].slice(0,100),supplier:f.supplier||'',need:f.needed,
       reference:'Approved request',requested:readAmount(f.amount),quote:false});
     line.rates[0]=0;
   }else{
-    const amount=readAmount(d.amount);
-    if(amount==null||amount>100000000)return {error:'Enter a price from $0 to $1,000,000.'};
+    let order;
+    if(signed(p)){
+      if(d.quote!==signed(p).ref)return {error:'The accepted quote changed. Reopen this review.'};
+      try{order=approvedChange(p,r,d)}catch(err){return {error:err.message}}
+    }else if(d.quote||readAmount(d.amount)==null||readAmount(d.amount)>100000000)
+      return {error:'Enter a price from $0 to $1,000,000.'};
     if(d.cost){
       if(!buckets.includes(d.bucket)||readAmount(d.cost)==null||Number(d.cost)>1000000)
         return {error:'Choose a cost type and enter a cost up to $1,000,000.'};
@@ -190,9 +194,12 @@ function approve(r,d,p) {
     if(days&&!task)return {error:'Choose an unfinished task for the schedule adjustment.'};
     if(days&&shift(task.end,days)<task.start)return {error:'The new finish would be before the task starts.'};
     const before=totals(p);
-    r.baseline={scope:p.option,sales:before.sales,cost:before.cost,finish:days?task.end:null,task:days?task.name:null};
+    r.baseline={scope:line.scope,sales:order?billing(p).contract:before.sales,cost:before.plan.cost,finish:days?task.end:null,task:days?task.name:null};
     if(days)task.end=shift(task.end,days);
-    Object.assign(line,{name:d.label,fixed:d.amount,quote:true});
+    // Track cost on the plan. The signed contract adjustment is counted
+    // only in billing, outside the original fixed-price allocation.
+    if(order)(p.changes??=[]).push(order);
+    Object.assign(line,{name:d.label,fixed:order?'0':d.amount,quote:!order});
     if(days)r.finish=task.end;
   }
   p.lines.push(line);

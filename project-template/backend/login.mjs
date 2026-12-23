@@ -41,7 +41,8 @@ app.querySelector('form')?.addEventListener('submit',async event=>{
     const result=await post('/auth/start',{next:invite?'/client':next,invite,
       remember:form.elements.remember?.checked,email:form.elements.email?.value.trim()});
     if(local&&portal)portalChanged();
-    location.replace(result.url);
+    const proposal=result.url.startsWith('/client')&&/^#proposal=[\w-]{43}(?:&pick=[\w%-]+)?$/.test(location.hash);
+    location.replace(proposal?'/proposal#'+location.hash.slice(10):result.url);
   }catch(err){
     error.textContent=err.message;
     form.querySelector('button').disabled=false;

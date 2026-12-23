@@ -11,15 +11,16 @@ const headers=token=>({Authorization:'Bearer '+token});
 const encode=text=>Buffer.from(text).toString('base64').match(/.{1,76}/g).join('\r\n');
 
 // No free-form headers, message text, project data or setup code enter the MIME template.
-function message({to,kind,link,until}){
-  const role=kind?portalName(kind):'';
-  const subject=kind?role+' invitation (staging)':'Staging email test';
-  const title=kind?'Your '+role.toLowerCase()+' is ready':'Invitation email test';
-  const intro=kind?'Terranode has invited you to a private project workspace. Use this email address and the setup code we share separately, then create a passkey.':
+function message({to,kind,link,until,proposal,code}){
+  const role=proposal?'Private quote':kind?portalName(kind):'';
+  const subject=code?'Your viewing code (staging)':proposal?'Your private quote (staging)':kind?role+' invitation (staging)':'Staging email test';
+  const title=code?'Your viewing code is '+code:proposal?'Your proposal is ready':kind?'Your '+role.toLowerCase()+' is ready':'Invitation email test';
+  const intro=code?'Use this code once within 10 minutes to view your quote. Never share it.':
+    proposal?'Review your options, project scope and payment schedule. Use your client passkey to approve a quote.':kind?'Terranode has invited you to a private project workspace. Use this email address and the setup code we share separately, then create a passkey.':
     'This test confirms that Terranode staging can send invitation emails through '+ownerEmail+'. No invitation or project access was created.';
   const expiry=kind?'This one-time link is valid through '+new Date(until+'T12:00Z').toLocaleDateString('en-CA',
     {year:'numeric',month:'long',day:'numeric',timeZone:'America/Toronto'})+' (Toronto time).':'';
-  const help=kind?'Keep this link private. If you weren’t expecting this invitation, ignore it or contact Terranode directly.':'No action is required.';
+  const help=proposal?'Keep this email private. If you did not expect it, ignore it or contact Terranode.':kind?'Keep this link private. If you weren’t expecting this invitation, ignore it or contact Terranode directly.':'No action is required.';
   const plain=['TERRANODE  /  STAGING',title,intro,link,expiry,help].filter(Boolean).join('\r\n\r\n');
   const html=`<!doctype html><html lang="en"><body style="margin:0;padding:24px 12px;background:#f5f2e9;font:16px/1.55 Arial,sans-serif;color:#26352f">
     <div style="max-width:504px;margin:auto;background:#fffefa;border-radius:14px;padding:28px">
@@ -92,7 +93,7 @@ export function invitationMail(db,origin){
     }
     const ref=account?.id||'owner';
     const who=actor(p),revision=result?.revision||0;
-    const limit=await one(tx,`SELECT count(*)::int AS n FROM audit WHERE action IN ('mail.test.request','mail.invite.request')
+    const limit=await one(tx,`SELECT count(*)::int AS n FROM audit WHERE action IN ('mail.test.request','mail.invite.request','mail.proposal.request')
       AND at>now()-interval '1 hour'`);
     requireThat(limit.n<30,429,'Staging allows 30 email attempts per hour. Create a link only or try again later.');
     await audit(tx,who,action+'.request',ref,revision);
@@ -112,5 +113,11 @@ export function invitationMail(db,origin){
       return delivery;
     };
   }
-  return {status,disconnect,connect,prepare};
+  function proposal(id,p,to,{link,code}){
+    requireThat(status(id,p).connected,412,'Email is unavailable. Use a client passkey or reconnect Gmail.');
+    requireThat(mailbox.test(to)&&to.length<=160);
+    const entry=connections.get(id);
+    return ()=>send(id,entry,{to,proposal:true,link,code});
+  }
+  return {status,disconnect,connect,prepare,proposal};
 }

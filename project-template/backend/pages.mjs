@@ -21,7 +21,8 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
       <div id="toast" role="status"></div><script src="/${page}.js"></script></body></html>`;
   }
-  if(!adminOnly)return {login:html('login'),admin:html('admin'),portal:html('portal'),scripts:{login,admin,portal}};
+  const proposal=local||portals?await bundle('backend/quote-reader.mjs',{minify:true}):null;
+  if(!adminOnly)return {login:html('login'),admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,proposal}};
 
   const logo=Buffer.from(read('../dist/terranode-logo-horizontal.svg')).toString('base64');
   function entry(step,content){
@@ -55,7 +56,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   };
   const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
   const ownerLogin=entry('broker','<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button>');
-  if(portals)return {google,admin:html('admin'),portal:html('portal'),scripts:{login,admin,portal,portalLogin,mail,drive},
+  if(portals)return {google,admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,portalLogin,mail,drive,proposal},
     drive:`${head}<title>Google Drive · Operating Hub | Terranode</title><style>${read('backend/owner-login.css')}
       main{grid-template-columns:minmax(0,540px);gap:18px}section{max-width:none;padding:clamp(20px,5vw,32px)}
       h1{margin:8px 0 12px}p{font-size:15px}#summary{background:#eef2e9;border-radius:10px;padding:13px 16px;margin:18px 0 12px}

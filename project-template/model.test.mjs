@@ -1,4 +1,12 @@
 import test from 'node:test';
+import {paymentSchedule} from './model.mjs';
+
+test('workbook milestones reconcile cents and reject partial allocations',()=>{
+  assert.deepEqual(paymentSchedule(100003).map(r=>r.amount),[20001,25001,25001,25001,4999]);
+  assert.deepEqual(paymentSchedule(100,[{label:'Start',share:33.33},{label:'Finish',share:66.67}]).map(r=>r.amount),[33,67]);
+  for(const plan of [[],null,[{label:'',share:100}],[{label:'Deposit',share:99.99}],[{label:'Start',share:100.001}]])
+    assert.throws(()=>paymentSchedule(100,plan),/100%/);
+});
 import {adjustTask,daysBetween,duration,projectRange,rangeFor} from './calendar.mjs';
 import {materialOrder,materials,removeTask} from './orders.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,readAmount} from './billing.mjs';
@@ -955,8 +963,10 @@ test('approved purchase and its receipt follow the accepted plan when previewing
   assert.equal(billing(p).quote.total,q.total);
 });
 
-test('changes capture the baseline and adjust just the selected task and active estimate once',()=>{
+test('before acceptance changes adjust just the selected task and active estimate once',()=>{
   const {projects,contacts,find,approve}=formWorkspace(),p=projects[0],r=find('change');
+  p.quotes=[];
+  p.invoices=[];
   const snapshot=structuredClone(p),before=totals(p);
   const task=p.tasks.find(t=>t.status==='In progress');
   const decision={label:'Island extension',amount:'1600',cost:'1020.10',bucket:'Material',days:'2',task:task.id,evidence:'Revision one'};
@@ -1053,7 +1063,7 @@ test('only a submitted client record enters history, approved changes also enter
   r.submitted=iso();
   assert.equal(index().history.filter(h=>h.title===r.fields.detail).length,1);
   assert.equal(index().documents.filter(d=>d.type==='Change').length,0);
-  const decision={evidence:'Meeting notes',amount:'360',days:'0',label:'Longer island'};
+  const decision={evidence:'Meeting notes',amount:'360',days:'0',label:'Longer island',quote:billing(job).quote.ref};
   assert.equal(reviewEntry(r,'approve',decision,[job],[]).error,undefined);
   assert.equal(index().documents.find(d=>d.type==='Change').record.form.id,r.id);
   assert.ok(index().history.some(h=>h.type==='Decision'&&h.source.record?.form?.id===r.id));

@@ -8,14 +8,17 @@ const documentFields='ref name site client date status sales taxRate tax total';
 function quoteCopy(q) {
   return {
     ...pick(q,documentFields+' option validity terms decided'),
+    schedule:q.schedule?.map(r=>pick(r,'label share amount')),
+    summaryOnly:q.summaryOnly===true,
     groups:q.groups.map(g=>({
-      name:g.name,amount:g.amount,
-      items:g.items.map(i=>pick(i,'name qty unit amount'))
+      name:g.name,amount:q.summaryOnly?null:g.amount,
+      items:g.items.map(i=>q.summaryOnly?{name:i.name,amount:null}:pick(i,'name qty unit amount'))
     }))
   };
 }
 function invoiceCopy(i) {
   return {...pick(i,documentFields+' label quote due paid'),
+    work:i.work?.map(String),
     payments:(i.payments||[]).map(r=>pick(r,'date amount'))};
 }
 

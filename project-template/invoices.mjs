@@ -11,6 +11,7 @@ const state=i=>overdue(i)?'<span class="tag clay">Overdue</span>':tag(i.status);
 // The same client document appears beside the editor, in the portal and on paper.
 export function invoiceView(i,draft=false) {
   const paid=draft?0:paidAmount(i);
+  const work=i.work?.filter(name=>name!==i.label);
   return `<article class="proposal invoice-paper">
     <div class="proposal-brand"><img src="${e(logo)}" alt="Terranode">
       <div><b>Progress invoice</b><span>${e(i.ref)}</span></div></div>
@@ -23,18 +24,19 @@ export function invoiceView(i,draft=false) {
       <div><dt>Due date</dt><dd>${date(i.due,true)}</dd></div>
     </dl>
     <div class="bill-work"><span>${e(i.label)||'Milestone'}</span><b>${cash(i.sales)}</b></div>
+    ${work?.length?`<ul class="bill-work-list">${work.map(name=>`<li>${e(name)}</li>`).join('')}</ul>`:''}
     <div class="proposal-end">
       <div class="proposal-sums">
         ${pair('HST ('+e(i.taxRate)+'%)',i.tax)}
         ${paid?pair('Invoice total',i.total)+pair('Paid',-paid):''}
         ${pair(paid?'Balance due (CAD)':'Total (CAD)',draft?i.total:balance(i))}
       </div>
-      <small>Terranode · terranode.ca <span>${draft?'Draft for review only':'Sample invoice'}${i.paid?' · Paid '+date(i.paid,true):''}</span></small>
+      <small>Terranode · terranode.ca <span>${draft?'Draft for review only':'Issued invoice'}${i.paid?' · Paid '+date(i.paid,true):''}</span></small>
     </div>
   </article>`;
 }
 
-function summary({quote:q,left,paid,outstanding}) {
+function summary({quote:q,left,paid,outstanding,contract,adjustment}) {
   const accepted=q.status==='Accepted',pending=q.status==='Pending';
   const metric=(label,amount,ico,tax='before HST')=>`<div><span>${icon(ico,16)}${label} <small>${tax}</small></span><strong>${cash(amount)}</strong></div>`;
   if(!accepted)return `<section class="card bill-source">
@@ -43,7 +45,7 @@ function summary({quote:q,left,paid,outstanding}) {
     ${pending?btn('asClient','Review as client','Eye','btn',q.ref):btn('showVersion','Open quote'+icon('ArrowUpRight',15))}
   </section>`;
   return `<section class="card bill-source bill-stats" aria-label="Project billing">
-    ${metric('Contract',q.sales,'FileCheck2')+metric('Unbilled',left,'ReceiptText')}
+    ${metric(adjustment?'Revised contract':'Contract',contract,'FileCheck2')+metric('Unbilled',left,'ReceiptText')}
     ${metric('Outstanding',outstanding,'Clock3','incl. HST')+metric('Paid',paid,'CircleCheck','incl. HST')}
   </section>`;
 }
@@ -55,15 +57,26 @@ const dueOptions=()=>terms.map(n=>[shift(iso(),n),n?n+' days':'Today']).concat([
 function draftTools(p,account,draft) {
   const {quote:q,left}=account;
   const quick=[10,20,25,50].map(n=>[percent(q.sales,n),n+'%']).concat([[left,'Remaining']]);
+  const {items,openChanges,next,adjustment}=account;
+  const basis=options([
+    ...(next?[['plan',next.label+' · '+cash(next.due)]]:[]),
+    ['manual','Custom amount'],['remaining','Final balance · '+cash(left)],
+    ...(items.length?[['items','Select accepted items']]:[]),
+    ...openChanges.map(c=>['change-'+c.id,'Change · '+c.label+' · '+cash(c.amount)])
+  ],draft.itemIds?'items':draft.changeId?'change-'+draft.changeId:next&&draft.label===next.label&&readAmount(draft.amount)===next.due?'plan':'manual');
   const tasks=sortTasks(p);
   return `<form class="bill-form" novalidate aria-label="New invoice">
     <div class="card bill-fields">
       <div class="split"><h2>New invoice</h2>${btn('resetBill','Reset','RotateCcw','link')}</div>
+      <label>Bill for<select name="basis">${basis}</select></label>
+      ${adjustment?`<small class="bill-adjustment">Original ${cash(q.sales)} · Changes ${cash(adjustment)}</small>`:''}
+      <div class="bill-items" hidden>${items.map(l=>`<label><input type="checkbox" name="work" value="${e(l.id)}" ${draft.itemIds?.includes(l.id)?'checked':''}><span>${e(l.name)}</span><b>${cash(l.amount)}</b></label>`).join('')}</div>
       <div class="bill-milestone"><div class="split"><label for="bill-label">Milestone</label>
         ${tasks.length?`<label class="from-plan">${icon('CalendarDays',15)}From schedule${icon('ChevronDown',14)}
           <select name="milestone" aria-label="Use a scheduled task as the milestone">${options([['','Choose task'],...tasks.map(t=>[t.id,t.name])],'')}</select></label>`:''}
       </div><input name="label" id="bill-label" value="${e(draft.label)}" maxlength="85" required placeholder="Describe the work"></div>
-      <div class="bill-pair"><label>Amount before HST<span class="bill-currency"><input type="number" name="amount" inputmode="decimal" min="0.01" max="${amountText(left)}" step="0.01" value="${e(draft.amount)}" required></span></label>
+      <div class="bill-selection" hidden><span>Selected before HST</span><b></b></div>
+      <div class="bill-pair bill-amount"><label>Amount before HST<span class="bill-currency"><input type="number" name="amount" inputmode="decimal" min="0.01" max="${amountText(left)}" step="0.01" value="${e(draft.amount)}" required></span></label>
         <label>% of quote<input type="number" name="share" inputmode="decimal" min="0.01" max="100" step="0.01" value="${percentage(readAmount(draft.amount),q.sales)}"></label>
       </div>
       <div class="bill-quick" role="group" aria-label="Quick amounts">
@@ -111,6 +124,7 @@ export function invoices(p,t,filter) {
   const header=`<div class="heading bill-heading"><h1 tabindex="-1">Invoices</h1>${source}
     <div class="actions">${archive}${q.sales?print:''}${back}</div></div>`;
   if(!q.sales)return header+`<div class="card">${empty(q.status==='Accepted'?'This contract has no billable amount.':t.pricingError||'Add priced work to your estimate to start invoicing.',source||btn('editEstimate','Open estimate','Calculator','btn primary'))}</div>`;
+  if(!left&&!selected)return header+summary(account)+`<div class="card">${empty('Approved credits cover the contract. There is no balance to invoice.',source)}</div>`;
   return header+summary(account)+`<div class="billing">
     <section class="card bill-preview" aria-label="Client invoice" tabindex="0">
       ${selected?invoiceView(selected):''}
@@ -122,24 +136,55 @@ export function invoices(p,t,filter) {
 export function mountInvoice(form,p,remember,review) {
   const account=billing(p);
   const {quote,left}=account;
-  const {amount,share,due,terms,label,milestone}=form.elements;
+  const {amount,share,due,terms,label,milestone,basis}=form.elements;
+  const checklist=$('.bill-items',form);
   const preview=$('.bill-preview');
   const warning=$('.bill-error',form);
   const picks=[...form.querySelectorAll('[data-action=setBill]')];
   let draft=initialDraft(p,account);
 
+  function selectBasis(reset=true){
+    const mode=basis.value;
+    const selecting=mode==='items';
+    checklist.hidden=!selecting;
+    const change=account.openChanges.find(c=>'change-'+c.id===mode);
+    const locked=selecting||!!change;
+    amount.readOnly=share.readOnly=locked;
+    $('.bill-quick',form).hidden=$('.bill-amount',form).hidden=$('.bill-milestone',form).hidden=locked;
+    $('.bill-selection',form).hidden=!locked;
+    if(mode==='manual'){
+      if(reset)label.value='Progress payment';
+      return;
+    }
+    if(selecting){
+      const ids=new Set(new FormData(form).getAll('work'));
+      const selected=account.items.filter(l=>ids.has(l.id));
+      const sales=selected.reduce((n,l)=>n+l.amount,0);
+      amount.value=sales?amountText(sales):'';
+      if(reset)label.value='Selected work';
+    }else{
+      const row=mode==='plan'?account.next:change;
+      if(reset)label.value=row?.label||'Final balance';
+      amount.value=amountText(change?.amount??row?.due??left);
+    }
+    share.value=percentage(readAmount(amount.value),quote.sales);
+  }
+
   function update() {
     draft={quote:quote.ref,label:label.value,amount:amount.value,due:due.value};
+    if(basis.value==='items')draft.itemIds=new FormData(form).getAll('work');
+    if(basis.value.startsWith('change-'))draft.changeId=basis.value.slice(7);
     const result=invoiceDraft(account,draft);
     const {bill}=result;
-    const invalidShare=!amount.value&&!share.validity.valid;
+    const invalidShare=!amount.value&&!share.readOnly&&!share.validity.valid;
     const field=invalidShare?'share':result.field;
     const error=invalidShare?'Enter a percentage from 0.01 to 100.':result.error;
     preview.innerHTML=invoiceView(bill,true);
+    $('.bill-selection b',form).textContent=cash(bill.sales);
     $('.bill-after b',form).textContent=cash(bill.total==null?null:left-bill.sales);
     $('.quote-figure strong',form).textContent=cash(bill.total);
     warning.textContent=error||'';
-    for(const input of [label,amount,share,due]){
+    for(const input of [label,amount,share,due,basis]){
       const invalid=input.name===field;
       input.setAttribute('aria-invalid',invalid);
       if(invalid)input.setAttribute('aria-describedby',warning.id);
@@ -157,9 +202,11 @@ export function mountInvoice(form,p,remember,review) {
   }
   function save(){
     const previous=p.invoiceDrafts?.[quote.option];
-    if(!previous||Object.keys(draft).some(k=>draft[k]!==previous[k]))remember(quote.option,draft);
+    if(!previous||JSON.stringify(draft)!==JSON.stringify(previous))remember(quote.option,draft);
   }
   form.addEventListener('input',({target})=>{
+    if(target===basis||target.name==='work')return;
+    if(target===amount||target===share)basis.value='manual';
     if(target===share){
       const n=+share.value;
       amount.value=n>0&&n<=100&&share.validity.valid?amountText(percent(quote.sales,n)):'';
@@ -168,6 +215,7 @@ export function mountInvoice(form,p,remember,review) {
     if(target!==milestone&&target!==terms)update();
   });
   form.addEventListener('change',({target})=>{
+    if(target===basis||target.name==='work')selectBasis(target===basis);
     if(target===milestone){
       const task=p.tasks.find(t=>t.id===milestone.value);
       if(task)label.value=task.name;
@@ -182,8 +230,17 @@ export function mountInvoice(form,p,remember,review) {
   });
   form.addEventListener('click',event=>{
     const {action,id}=event.target.closest('button')?.dataset||{};
-    if(action==='setBill')amount.value=amountText(+id);
+    if(action==='setBill'){
+      if(amount.readOnly)return;
+      basis.value=id===String(left)?'remaining':'manual';
+      if(basis.value==='manual'&&label.value==='Final balance')label.value='Progress payment';
+      if(basis.value==='remaining')label.value='Final balance';
+      amount.value=amountText(+id);
+    }
     else if(action==='resetBill') {
+      basis.value=account.next?'plan':'manual';
+      for(const box of checklist.querySelectorAll('input'))box.checked=false;
+      selectBasis();
       const defaults=initialDraft({},account);
       amount.value=defaults.amount;
       label.value=defaults.label;
@@ -196,12 +253,13 @@ export function mountInvoice(form,p,remember,review) {
     event.preventDefault();
     const {bill,field}=update();
     if(field){
-      form.elements[field].focus();
+      (amount.readOnly?basis:form.elements[field]).focus();
       return warning.scrollIntoView({block:'nearest'});
     }
     save();
     review(bill);
   });
+  selectBasis(false);
   update();
 }
 

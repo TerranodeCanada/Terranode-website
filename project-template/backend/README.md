@@ -1,6 +1,6 @@
 # Terranode operations staging
 
-This service runs separately from the public site, the standalone design previews and the live Google Workspace scripts. It is for fictional records and non-binding financial tests. Only the Google owner on Render can send real invitations and mailbox self-tests. Local previews never send email.
+This service runs separately from the public site, the standalone design previews and the live Google Workspace scripts. It is for fictional records and non-binding financial tests. Only the Google owner on Render can initiate invitation, quote and test emails. Active recipients can request a viewing code for their own quote while the sender is connected. Local previews never send email.
 
 ## Try it on one computer
 
@@ -30,6 +30,16 @@ The local service binds to loopback. Its untracked PGlite database lives under `
 Visible admin screens follow client decisions automatically. An accepted quote unlocks billing. When a field or dialog is open, finish the edit to see the updated screen. The owner check pauses in hidden tabs and never extends the idle session. If a decision races an autosave, the Hub can retry once when every intervening change was a quote decision. Competing editor changes still require review. Preserve unsaved work before reloading.
 
 Vendor invoices are addressed to Life Build Canada. Terranode remains the portal brand. Client invoices address the project client. Vendor amounts include tax as submitted and do not use the client quote's tax rate or markup.
+
+## Quotes and billing in staging
+
+1. In **Quotes → Payment schedule & detail**, set up to five payments totalling 100%. The defaults are 20%, 25%, 25%, 25% and 5%. The last active payment takes the remaining cents. Choose **Show scope and totals only** to withhold quantities and line and category prices. Issued copies retain their own terms.
+2. Use **Review & save**. If Base and Extended differ, review the alternate scope and optionally publish both at once. A replacement closes the previous revision of that option. Saving sends no email.
+3. **Share & activity** lists active clients with quote access on this project. Copy a private link or connect Gmail and choose **Email link**. A new link replaces the previous one for that client and revision. Disabling a link leaves normal portal permissions intact. Suspending or removing access ends those links. After restoration, create a new link.
+4. Signed-in recipients see their proposal directly. Others can use a passkey or request a six-digit email code while the issuing owner’s Gmail session is active. Codes are single-use for ten minutes with five attempts. The viewing session lasts fifteen minutes and shows only the still-open options included in the link. A passkey session and decision permission are required for approval. Link expiry follows the quote and project access dates. Repeat opens count subsequent verified reviews by the same account per revision. No email tracking pixels are used.
+5. Confirming acceptance locks one option. **Invoices → Bill for** suggests the next outstanding milestone before HST. Prior manual and selected-work invoices count against the schedule in order. Use **Select accepted items** for unbilled work at the issued prices. Older quotes without saved allocations offer whole priced categories. The final balance accounts for all prior invoices, approved additions and credits. Each invoice applies the accepted HST rate.
+6. In **Forms**, approve a project change against the accepted quote with its own approval reference. Enter a negative amount for a credit. Positive changes can be billed separately. Changes made before acceptance stay in the estimate. Earlier approvals without a signed quote reference are excluded from automatic billing. Check these against the signed record before migration.
+7. The client can print an accepted proposal or save it as PDF. Automatic Drive filing keeps private text copies of the issued scope, schedule, changes, invoices and payments. The database remains the authoritative decision record.
 
 ## Private staging on Render
 

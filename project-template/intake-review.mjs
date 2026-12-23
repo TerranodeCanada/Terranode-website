@@ -1,6 +1,6 @@
 import {btn,e,icon,options,money,date} from './ui.mjs';
 import {buckets,totals,planningOption} from './model.mjs';
-import {readAmount} from './billing.mjs';
+import {readAmount,signed,billing} from './billing.mjs';
 import {templates,allFields,possibleMatches,needsReview} from './intake-data.mjs';
 import {editor} from './forms.mjs';
 
@@ -25,7 +25,7 @@ export function responseDetail(r,p,person,readOnly=false) {
   const expense=r.expense?pair('Actual cost · '+r.expense.bucket,money(readAmount(r.expense.amount),true))+pair('Receipt',r.expense.receipt):'';
   const decision=d?`<h3>${e(r.status)} · ${date(d.date,true)}</h3><dl>
     ${pair('Reason',d.reason,true)}${pair('Approval reference',d.evidence,true)}
-    ${pair('Estimate item',d.label,true)}${r.baseline?pair('Original subtotal',money(r.baseline.sales,true))+pair('Price added',money(readAmount(d.amount),true))+
+    ${pair('Estimate item',d.label,true)}${r.baseline?pair('Original subtotal',money(r.baseline.sales,true))+pair('Price change',money(Math.round(Number(d.amount)*100),true))+pair('Accepted quote',d.quote)+
       (d.cost?pair('Original cost',money(r.baseline.cost,true))+pair('Estimated cost · '+d.bucket,money(readAmount(d.cost),true)):'')+
       pair('Schedule',r.finish?r.baseline.task+' · '+date(r.baseline.finish,true)+' → '+date(r.finish,true):'No date change',true):''}
     ${expense}</dl>`:'';
@@ -104,15 +104,17 @@ export function decisionForm(r,action,p,contacts) {
       if(r.type==='purchase')return editor('Review purchase',
         hint(f.item+' · '+money(readAmount(f.amount),true)+' · '+p.name)+evidence+
         hint('Adds a sourcing item in '+planningOption(p)+' scope. Client pricing stays unchanged. Record actual costs separately with a receipt.'),'Approve purchase');
+      const quote=signed(p);
       const jobs=p.tasks.filter(t=>t.status!=='Complete').map(t=>[t.id,t.name+' · ends '+date(t.end,true)]);
       return editor('Review project change',
-        hint(p.name+' · '+p.option+' scope · Current subtotal '+money(totals(p).sales,true))+
+        (quote?hint(quote.ref+' · '+quote.option+' · Contract '+money(billing(p).contract,true)+' before HST')+
+          '<input type="hidden" name="quote" value="'+e(quote.ref)+'">':hint(p.name+' · '+p.option+' scope · Current subtotal '+money(totals(p).sales,true)))+
         input('Description for the estimate','label','','required maxlength="85"','full')+
         input('Estimated cost (optional)','cost','','type="number" min="0" step="0.01" max="1000000" inputmode="decimal"')+bucket+
-        input('Added price before HST (CAD)','amount','',dollars)+
+        input(quote?'Change before HST · negative for credit':'Added price before HST (CAD)','amount','',quote?dollars.replace('min="0"','min="-1000000"'):dollars)+
         input('Shift finish by days (+ or –)','days','0','required type="number" min="-365" max="365" step="1"')+
         `<label class="full">Schedule task<select name="task">${options([['','No schedule change'],...jobs],'')}</select></label>`+
-        evidence+hint('Adds a line to the working estimate. Only the selected task finish will move. Saved quotes and invoices stay intact.'),'Approve & apply');
+        evidence+hint(quote?'Use a unique approval reference. This updates the billable balance and keeps the signed quote intact.':'Adds a line to the working estimate. Only the selected task finish will move. Saved quotes and invoices stay intact.'),'Approve & apply');
     }
   }
 }

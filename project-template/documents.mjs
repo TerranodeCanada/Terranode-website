@@ -98,8 +98,9 @@ export function record(sample,action,id,title,detail,status,amount) {
 
 function quoteRow(q,sample) {
   const pending=q.status==='Pending';
+  const expired=pending&&!(q.openForReview??(shift(q.date,q.validity)>=iso()));
   const detail=pending?'Valid through '+date(shift(q.date,q.validity),true):q.ref;
-  return record(sample,'revision',q.ref,q.option+' scope',detail,pending?'Review quote':q.status,q.total);
+  return record(sample,'revision',q.ref,q.option+' scope',detail,expired?'Expired':pending?'Review quote':q.status,q.total);
 }
 
 function billRow(i,sample) {

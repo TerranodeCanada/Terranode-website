@@ -1,6 +1,7 @@
 import logo from '../dist/terranode-logo-horizontal.svg';
 import {$,btn,icon,e,empty,money,date,tag} from './ui.mjs';
-import {proposal,shift} from './model.mjs';
+import {editor} from './forms.mjs';
+import {proposal,shift,defaultPlan} from './model.mjs';
 import {scope} from './estimate.mjs';
 import {signed} from './billing.mjs';
 
@@ -17,9 +18,9 @@ const amount=(label,value)=>`<div><span>${label}</span><b>${money(value,true)}</
 // and for printing. It receives only the fields in the client proposal.
 export function proposalView(q) {
   const group=g=>`<tbody>
-    <tr class="proposal-group"><th scope="rowgroup" colspan="2">${e(g.name)}</th><td>${money(g.amount,true)}</td></tr>
-    ${g.items.map(l=>`<tr><th scope="row">${e(l.name)}</th><td>${e(l.qty)} ${e(l.unit)}</td>
-      <td>${l.amount===null?'':money(l.amount,true)}</td></tr>`).join('')}
+    <tr class="proposal-group"><th scope="rowgroup" colspan="2">${e(g.name)}</th><td>${q.summaryOnly?'':money(g.amount,true)}</td></tr>
+    ${g.items.map(l=>`<tr><th scope="row">${e(l.name)}</th><td>${q.summaryOnly?'':e(l.qty)+' '+e(l.unit)}</td>
+      <td>${q.summaryOnly||l.amount===null?'':money(l.amount,true)}</td></tr>`).join('')}
   </tbody>`;
   return `<article class="proposal">
     <div class="proposal-brand"><img src="${e(logo)}" alt="Terranode">
@@ -34,14 +35,20 @@ export function proposalView(q) {
     </dl>
     <p class="proposal-note">${e(q.terms)}</p>
     <table aria-label="Quoted work in Canadian dollars">
-      <thead><tr><th scope="col">Scope of work</th><th scope="col">Qty</th><th scope="col">Amount (CAD)</th></tr></thead>
+      <thead><tr><th scope="col">Scope of work</th><th scope="col">${q.summaryOnly?'':'Qty'}</th><th scope="col">${q.summaryOnly?'':'Amount (CAD)'}</th></tr></thead>
       ${q.groups.map(group).join('')}
     </table>
     <div class="proposal-end">
       <div class="proposal-sums">${amount('Subtotal',q.sales)}${amount('HST ('+q.taxRate+'%)',q.tax)}${amount('Total (CAD)',q.total)}</div>
-      <small>Terranode · terranode.ca <span>Sample proposal for design review</span></small>
+      ${scheduleView(q)}
+      <small>Terranode · terranode.ca <span>Prepared for ${e(q.client)}</span></small>
     </div>
   </article>`;
+}
+
+function scheduleView(q) {
+  return q.schedule?.length?`<section class="payment-steps"><h3>Payment schedule <small>Before HST</small></h3>
+    ${q.schedule.map(r=>`<div><span>${e(r.label)}</span><span>${r.share}%</span><b>${money(r.amount,true)}</b></div>`).join('')}</section>`:'';
 }
 
 function quoteTotal(q,accepted) {
@@ -51,11 +58,30 @@ function quoteTotal(q,accepted) {
   else if(accepted)action=btn('showVersion','View accepted quote','FileCheck2','btn',accepted.ref);
   else if(!q.groups.length)action=btn('editEstimate','Open estimate','Calculator','btn');
   else action=btn('reviewQuote','Review &amp; save'+icon('ArrowRight',16));
+  const share=q.status&&document.body.hasAttribute('data-backend')&&!document.body.hasAttribute('data-admin-only');
+  if(share){
+    const main=btn('shareQuote',q.status==='Pending'?'Share &amp; activity':'Quote activity','ArrowUpRight','btn',q.ref);
+    action=q.status==='Pending'?main+action:action+main;
+  }
   return `<section class="quote-total" aria-label="Quote total">
     <div class="quote-figure"><span>Total incl. HST <span>CAD</span></span><strong>${money(q.total,true)}</strong></div>
     <div class="quote-breakdown">${amount('Subtotal',q.sales)}${amount('HST ('+q.taxRate+'%)',q.tax)}</div>
     ${action}
   </section>`;
+}
+
+export function planForm(p){
+  const plan=p.paymentPlan||defaultPlan;
+  return editor('Payment schedule',`
+    <p class="full hint">Set the payments before HST. Use 0% to skip a row. Saved quotes keep their own schedule.</p>
+    <div class="full plan-grid"><b>Milestone</b><b>Share %</b>
+      ${defaultPlan.map((_,i)=>`<input name="milestone${i}" maxlength="85" aria-label="Milestone ${i+1}" value="${e(plan[i]?.label||'')}">
+        <input type="number" name="share${i}" aria-label="Share ${i+1} in percent" min="0" max="100" step="0.01" inputmode="decimal" value="${plan[i]?.share||0}">`).join('')}
+      <b>Total</b><output aria-live="polite">100%</output>
+    </div>
+    <label class="full plan-detail"><input type="checkbox" name="summaryOnly" ${p.summaryOnly?'checked':''}>
+      Show scope and totals only</label>
+    <p class="full hint">Hide quantities, individual prices and category totals from the client.</p>`,'Save terms');
 }
 
 function quoteDetails(q,open) {
@@ -70,7 +96,8 @@ function quoteDetails(q,open) {
           min="1" max="365" step="1" required inputmode="numeric" aria-label="Quote validity in days">days
           <span data-expiry>${expiry(q)}</span></label>
         <label>Client note<textarea data-quote="terms" rows="3" placeholder="Scope, allowances or exclusions">${e(q.terms)}</textarea></label>
-        <small>Applies to Base and Extended drafts.</small>
+        ${btn('planTerms','Payment schedule &amp; detail','SlidersHorizontal','btn')}
+        <small>Applies to Base and Extended drafts. Save both for a live comparison.</small>
       </div>`}
   </details>`;
 }
@@ -117,7 +144,7 @@ export function previewField(el) {
   }
 }
 
-export function reviewQuote(p,q) {
+export function reviewQuote(p,q,alternative) {
   const last=p.quotes.find(item=>item.option===q.option);
   const change=last?q.total-last.total:0;
   return `<div class="review-quote">
@@ -128,6 +155,10 @@ export function reviewQuote(p,q) {
       ${last?amount((change>0?'Increase from ':change<0?'Decrease from ':'Change from ')+e(version(last)),Math.abs(change)):''}
       ${amount('Total incl. HST (CAD)',q.total)}</div>
     ${last?.status==='Pending'?`<p>This replaces ${e(last.ref)} for review. The previous version stays in the history.</p>`:''}
+    ${alternative?`<div class="offer-alternative"><label><input type="checkbox" name="publishBoth">
+      <span>Also publish ${e(alternative.option)} · ${money(alternative.total,true)}</span></label>
+      <small>Clients can compare both options and accept one. This replaces any open ${e(alternative.option)} version.</small>
+      <details><summary>Review ${e(alternative.option)} scope</summary>${proposalView(alternative)}</details></div>`:''}
     <p>${document.body.hasAttribute('data-backend')?'Clients with quote access will see this revision in staging.':'This copy will appear in the sample client view.'} No email will be sent.</p>
   </div>`;
 }

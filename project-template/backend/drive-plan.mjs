@@ -68,11 +68,18 @@ export function filingPlan({contacts,projects,entries}){
       if(forms.length)record(work,'forms','','Form register',
         forms.map(r=>line(r.submitted,templates[r.type].title,r.status,r.completed)));
       const quotes=folder('quotes','02 - Quotes');
+      for(const change of p.changes||[]){
+        const approved=entries.find(r=>r.id===change.id&&r.projectId===p.id&&r.status==='Approved');
+        if(approved)record(quotes,'change',change.id,'Change - '+change.ref,[
+          line(approved.decision.date,change.quote),change.label,'Before HST   '+money(change.amount)
+        ]);
+      }
       for(const q of view.quotes)record(quotes,'quote',q.ref,q.ref,[
-        line(q.date,q.option,q.status,q.decided),'Prepared for   '+q.client,q.site,'',
-        ...q.groups.flatMap(g=>[line(g.name,money(g.amount)),
-          ...g.items.map(i=>'  '+line(i.name,i.qty+' '+i.unit,i.amount==null?'':money(i.amount))),'']),
-        ...totals(q),'',q.terms
+        line(q.date,q.option,q.status,q.decided),'Prepared for   '+q.client,q.site,
+        p.quotes.find(saved=>saved.ref===q.ref)?.decidedAt||'','',
+        ...q.groups.flatMap(g=>[line(g.name,q.summaryOnly?'':money(g.amount)),
+          ...g.items.map(i=>'  '+line(i.name,q.summaryOnly?'':i.qty+' '+i.unit,i.amount==null?'':money(i.amount))),'']),
+        ...totals(q),'',q.terms,...(q.schedule?['','PAYMENT SCHEDULE BEFORE HST',...q.schedule.map(r=>line(r.label,r.share+'%',money(r.amount)))]:[])
       ]);
     }
     const invoices=folder('invoices',assignment?'02 - Invoices':'03 - Invoices');
@@ -81,7 +88,7 @@ export function filingPlan({contacts,projects,entries}){
       const to='Bill to   '+(assignment?vendorBillTo:bill.client);
       const issued=line(bill.date,'Due '+bill.due,bill.status);
       record(invoices,'invoice',bill.ref,bill.ref,[
-        to,issued,bill.label,'',...(assignment?['Submitted total   '+money(bill.total)]:['Quote   '+bill.quote,...totals(bill)]),
+        to,issued,bill.label,...(bill.work||[]).filter(name=>name!==bill.label),'',...(assignment?['Submitted total   '+money(bill.total)]:['Quote   '+bill.quote,...totals(bill)]),
         'Balance   '+money(balance(bill))
       ]);
       const paid=bill.payments.length?bill.payments:bill.paid?[{date:bill.paid,amount:bill.total}]:[];

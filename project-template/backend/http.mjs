@@ -3,6 +3,7 @@ import {hash,Problem,requireThat,now} from './rules.mjs';
 import {session,logout,signIn,cookie,cookieName,flowFor,destination} from './auth.mjs';
 import {loadWorkspace,one,ownerRevision} from './database.mjs';
 import {ownerChange,portal,decision} from './operations.mjs';
+import {manageQuote,openQuote,viewed} from './quote-links.mjs';
 import {ownerEmail} from '../access-data.mjs';
 import {activity,browserFamily,endOtherSessions} from './security.mjs';
 import {portalPasskeys} from './portal-auth.mjs';
@@ -114,6 +115,21 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         requireThat(ready,503,'Workspace unavailable.');
         return reply(200,{ready:true});
       }
+      const proposals=portals||!!auth?.local;
+      const managing=proposals&&post&&path==='/admin/quote-links';
+      const viewing=proposals&&post&&path==='/api/quote-view';
+      if(proposals){
+        if(get&&path==='/proposal')return reply(200,pages.proposal,'text/html');
+        if(get&&path==='/proposal.js')return reply(200,pages.scripts.proposal,'text/javascript');
+        if(post&&path==='/api/proposal'){
+          const body=await bodyOf(req);
+          const ctx={mail,digest,setCookie,portalAuth};
+          const data=await db.transaction(tx=>openQuote(tx,body,ctx));
+          if(data.invalid)return reply(403,{error:'Check your code and try again.'});
+          if(ctx.deliver)data.delivery=await ctx.deliver();
+          return reply(200,data);
+        }
+      }
       if(adminOnly){
         if(portals){
           if(get&&['/invite','/portal/login'].includes(path))return reply(200,pages.portalLogin,'text/html');
@@ -142,7 +158,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           return reply(200,await auth.step(path,await bodyOf(req),digest,setCookie,browserFamily(headers['user-agent'])));
         }
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
-        const portalRoute=portals&&(portalPage||get&&(path==='/portal.js'||member)||
+        const portalRoute=portals&&(managing||viewing||portalPage||get&&(path==='/portal.js'||member)||
           post&&(path==='/admin/access'||path==='/api/decision'));
         requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute||driveRoute,404,'Page unavailable.');
         if(!auth){
@@ -181,13 +197,14 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         await db.transaction(tx=>logout(tx,digest(audience),audience));
         if(audience==='owner')mail?.disconnect(digest(audience));
         setCookie(audience,'',0);
+        if(proposals&&audience==='portal')setCookie('proposal','',0);
         return reply(200,{ok:true});
       }
-      const owner=editorPaths.has(path)||path==='/admin/access'||security||mailRoute||driveRoute;
+      const owner=managing||editorPaths.has(path)||path==='/admin/access'||security||mailRoute||driveRoute;
       const audience=owner?'owner':'portal';
       const page=owner?'admin':'portal';
       const script=get&&path==='/'+page+'.js';
-      requireThat(owner||navigation||script||member||path==='/api/decision',404,'Page unavailable.');
+      requireThat(owner||viewing||navigation||script||member||path==='/api/decision',404,'Page unavailable.');
       const body=get?null:await bodyOf(req);
       const revisionCheck=get&&path==='/admin/revision';
       const watching=get&&url.searchParams.has('watch')&&(member||revisionCheck||path==='/draft');
@@ -199,11 +216,18 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(adminOnly&&!owner){
           requireThat(portalAuth?.accepts(principal),401,'Please sign in again.');
           if(portalPage)requireThat(path.split('/')[1]===principal.kind,401);
-          if(member||path==='/api/decision')requireThat(principal.kind===(member?.[1]||'client'),403);
+          if(member||viewing||path==='/api/decision')requireThat(principal.kind===(member?.[1]||'client'),403);
         }else if(adminOnly)requireThat(auth.google?await auth.accepts(tx,principal):
           principal.audience==='owner'&&principal.email===ownerEmail&&principal.issuer===auth.owner.issuer&&
           principal.subject===auth.owner.subject,401,'Please sign in again.');
         if(navigation||script)return;
+        if(managing){
+          const ctx={mail,origin,sender:digest('owner')};
+          const data=await manageQuote(tx,principal,body,ctx);
+          deliver=ctx.deliver;
+          return data;
+        }
+        if(viewing)return viewed(tx,principal,body);
         if(owner){
           if(driveRoute){
             if(path==='/admin/drive/folder')return folderLink(tx,url.searchParams.get('project'),url.searchParams.get('person'));

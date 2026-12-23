@@ -1,4 +1,15 @@
-body[data-audience=login]{background:var(--chalk)}
+body:is([data-audience=login],[data-audience=proposal]){background:var(--chalk)}
+body[data-audience=proposal]{height:auto;overflow:auto}
+[data-audience=proposal] #app{display:block;height:auto;overflow:visible}
+[data-audience=proposal] .entry .btn+.btn,[data-audience=proposal] .entry form+.btn{margin-top:10px}
+[data-audience=proposal] .entry input{width:100%;font-size:21px;letter-spacing:.25em;text-align:center;margin-top:8px}
+.private-offer{display:block;width:min(900px,100%);margin:0 auto;padding:0;overflow:visible;height:auto;min-height:100dvh;background:var(--paper)}
+.private-offer footer{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;background:white;border-top:1px solid var(--line);padding:14px clamp(12px,3vw,32px) max(14px,env(safe-area-inset-bottom));flex-wrap:wrap}
+.private-offer footer .btn{min-height:44px}
+@media print{
+  [data-audience=proposal] #app{display:block}
+  .private-offer footer{display:none}
+}
 .entry{min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:26px;width:min(460px,92%);margin:auto;padding:24px 0}
 .entry>img{width:178px;align-self:center}
 .entry>.card{padding:clamp(24px,5vw,38px);border-radius:18px;box-shadow:0 18px 45px #23352c0a}

@@ -52,7 +52,8 @@ if(setup&&!/^[\w-]{43}$/.test(invite)){
       const result=await post('/auth/portal/passkey',{response});
       if(result.url){
         portalChanged();
-        return location.replace(result.url);
+        const proposal=result.url.startsWith('/client')&&/^#proposal=[\w-]{43}(?:&pick=[\w%-]+)?$/.test(location.hash);
+        return location.replace(proposal?'/proposal#'+location.hash.slice(10):result.url);
       }
       // A new gesture also works on mobile browsers that require it for WebAuthn.
       verify=result;

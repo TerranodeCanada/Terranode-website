@@ -173,6 +173,26 @@ export function totals(project) {
     profit:pricingError?null:estimateSales-cost,quoteProfit:pricingError?null:sales-cost,breakdown,plan,...compareCosts(plan.lines)};
 }
 
+// Settings F29:G33. All shares are percentages. The final active
+// milestone receives exactly what remains after earlier cent rounding.
+export const defaultPlan=[
+  ['Agreement signed',20],['Site preparation complete',25],['Midpoint review',25],
+  ['Substantial completion',25],['Final walkthrough and handover',5]
+].map(([label,share])=>({label,share}));
+
+export function paymentSchedule(sales,plan=defaultPlan) {
+  if(!Array.isArray(plan)||plan.length>5||plan.some(row=>typeof row?.label!=='string'||
+    !row.label.trim()||row.label.length>85||!Number.isFinite(row.share)||row.share<=0||
+    row.share>100||Number(row.share.toFixed(2))!==row.share)||sum(plan,row=>cents(row.share))!==10000)
+    throw Error('Name each payment and allocate exactly 100% across up to five milestones.');
+  let left=sales;
+  return plan.map(({label,share},i)=>{
+    const amount=i===plan.length-1?left:Math.min(left,percent(sales,share));
+    left-=amount;
+    return {label:label.trim(),share,amount};
+  });
+}
+
 export function proposal(p) {
   const {quoted,sales,tax,total,pricingError} = totals(p);
   const rev = p.quotes.filter(q => q.option===p.option).length + 1;
@@ -183,7 +203,8 @@ export function proposal(p) {
       .map(l=>({name:l.name,qty:l.qty,unit:l.unit,amount:l.detail==='Hide price'?null:l.sell}))};
   }).filter((_,i)=>quoted.some(l=>l.cat===i));
   return {ref, groups, option:p.option, name:p.name, client:p.client, site:p.site,
-    taxRate:p.tax, terms:p.terms, validity:p.validity, date:iso(), sales,tax,total};
+    taxRate:p.tax, terms:p.terms, validity:p.validity, date:iso(), sales,tax,total,
+    summaryOnly:p.summaryOnly===true,schedule:sales==null?[]:paymentSchedule(sales,p.paymentPlan)};
 }
 export function blankProject() {
   return {id:uid(), name:'',code:'',client:'',site:'',phase:'Planning',cover:0,markup:10,tax:13,
@@ -281,7 +302,12 @@ export function saveRevision(p,draft) {
   for(const q of p.quotes){
     if(q.option===draft.option&&q.status==='Pending')q.status='Superseded';
   }
-  p.quotes.unshift({...structuredClone(draft),status:'Pending',savedAt:new Date().toISOString(),savedBy:'Terranode'});
+  // Owner-only allocation. An invoice uses the accepted selling price even
+  // after edits to the takeoff. A hidden line gets only a category caption.
+  const claims=totals(p).quoted.filter(l=>l.sell>0).map(l=>({
+    id:l.id,name:l.name,caption:l.detail==='Hide line'?categories[l.cat]:l.name,amount:l.sell
+  }));
+  p.quotes.unshift({...structuredClone(draft),claims,status:'Pending',savedAt:new Date().toISOString(),savedBy:'Terranode'});
   return true;
 }
 
