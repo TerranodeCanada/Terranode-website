@@ -126,6 +126,7 @@ export function applyInterface(page) {
       (_,before,href,after,content)=>'<a'+before+callLink(href)+after+
         ((before+after).includes('contact-key')||content.replace(/<[^>]*>/g,'').trim()==='Request a call'?content:'Request a call')+'</a>')
     .replace(/href="team\.html"/g,`href="${portal}/login"`)
+    .replace(/>Team login<\/a>/g,'>Node login</a>')
     .replace(/href="trade-partner\.html"/g,`href="${portal}/connect?type=vendor"`)
     .replace(/href="change-request\.html"/g,`href="${portal}/connect?type=change"`)
     .replace(/(aria-label="Zoom in">)\+/g, (_, tag) => tag + icon('plus'))
