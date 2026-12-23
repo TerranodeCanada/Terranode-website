@@ -8,6 +8,7 @@ import {vendorPreview} from './vendor-admin.mjs';
 import {intakeDesk} from './intake.mjs';
 import {portfolioArchive} from './portfolio.mjs';
 import {privateAdmin} from './access.mjs';
+import {securityDesk} from './backend/activity.mjs';
 import {inScope,needsReview} from './intake-data.mjs';
 import {editor,panel,newProjectForm,profileForm,mountClientPicker} from './forms.mjs';
 import {clients,vendorContacts,nextCode,saveContact,saveProject,projectSummary,contactSummary,archiveProject,hubMatches,reconcileContacts} from './hub-data.mjs';
@@ -33,7 +34,8 @@ function searchHint() {
 }
 shortSearch.addEventListener('change',searchHint);
 
-function shell(kind,projects,contacts,state,entries,review) {
+function shell(kind,projects,contacts,state,entries,review,security) {
+  const ownerAdmin=kind==='admin'&&document.body.hasAttribute('data-google-owner');
   const counts={project:projects.filter(p=>!p.archivedOn).length,client:clients(contacts).length,vendor:vendorContacts(contacts).length,form:entries.length};
   const title=tabs[kind]?.[0]||'Portal access';
   const filters=kind==='project'?phases:kind==='vendor'?[...new Set(vendorContacts(contacts).map(c=>c.trade).filter(Boolean))].sort():[];
@@ -44,13 +46,21 @@ function shell(kind,projects,contacts,state,entries,review) {
       ${btn('saved','','','link','','id="saved"')}
       ${btn('about','TN','','hub-user','',document.body.hasAttribute('data-backend')?'aria-label="Account and sign out" title="Account and sign out"':'aria-label="About this preview" title="Administrator · Local preview"')}
     </div></header>
-    <main>
+    <main class="${ownerAdmin?'admin-main':''}">
       <div class="hub-nav">
         <nav aria-label="Operating Hub">${Object.entries(tabs).map(([key,[name,ico]])=>
           btn('hubTab',`${name}<span>${counts[key]}</span>`,ico,'hub-tab',key,`aria-pressed="${kind===key}"`)).join('')}
           ${btn('hubTab','<b>Private administration</b><b>Admin</b>','ShieldCheck','hub-tab hub-admin','admin',`aria-label="Private administration" aria-pressed="${kind==='admin'}"`)}</nav>
-        ${kind==='admin'?primary('accessNew','Add contact'):kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
+        ${ownerAdmin?'':kind==='admin'?primary('accessNew','Add contact'):kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
       </div>
+      ${ownerAdmin?`<div class="admin-tools">
+        <div class="admin-switch" role="group" aria-label="Private administration sections">
+          ${btn('adminSection','Portal access','UsersRound','','portal',`aria-pressed="${!security}"`)}
+          ${btn('adminSection','Security &amp; activity','ShieldCheck','','security',`aria-pressed="${security}"`)}
+        </div>
+        ${security?`<div class="security-updated"><small></small>${btn('securityRefresh','<span>Refresh</span>','RotateCcw','btn','','aria-label="Refresh security and activity"')}</div>`:
+          btn('accessNew','<span>Add contact</span>','Plus','btn primary','','aria-label="Add contact"')}
+      </div>`:''}
       <div class="hub-grid${kind==='client'?' with-portfolio':kind==='vendor'?' with-portfolio with-vendor':''}">
         <section class="card hub-index" aria-label="${title}">
           <div class="hub-tools">
@@ -143,9 +153,11 @@ function projectDetail(row,contacts) {
 
 // One controller survives trips into the template. Only the list and selection
 // are replaced while typing, so the search box keeps its focus and caret.
-export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,command,commandError,startForms,startPortfolio,startAdmin}) {
+export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,command,commandError,notify,startForms,startPortfolio,startAdmin,startSecurity}) {
   const state={project:initial(),client:initial(),vendor:initial(),form:initial(),admin:initial()};
   const admin=privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,status,select,assign,command,commandError,refresh:render,create:c=>projectForm(null,c)});
+  const security=document.body.hasAttribute('data-google-owner')?securityDesk({show,dialog,notify,commandError}):null;
+  let showSecurity=!!(security&&startSecurity);
   const desk=intakeDesk(projects,contacts,entries,{dialog,show,commit,autosave,open,refresh:render,select});
   const portfolioTools={dialog,show,commit,open,refresh:render,avatar,formsLink,phase,photo};
   const portfolios={client:portfolioArchive(portfolioTools),vendor:portfolioArchive(portfolioTools,true)};
@@ -210,8 +222,13 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     mode=assignment=null;
     document.body.classList.remove('client');
     const s=selection();
-    $('#app').innerHTML=shell(kind,projects,contacts,s,entries,desk.reviewCount());
-    if(session)history.replaceState(history.state,'',kind==='admin'?'#private-administration':kind==='form'?'#forms':portfolios[kind]?'#'+kind+'-portfolio':'#operating-hub');
+    $('#app').innerHTML=shell(kind,projects,contacts,s,entries,desk.reviewCount(),showSecurity);
+    const adminHash=showSecurity?'#security-activity':'#private-administration';
+    if(session)history.replaceState(history.state,'',kind==='admin'?adminHash:kind==='form'?'#forms':portfolios[kind]?'#'+kind+'-portfolio':'#operating-hub');
+    if(kind==='admin'&&showSecurity){
+      security.render();
+      return status();
+    }
     if(kind==='admin')return admin.render();
     if(kind==='form'){
       document.title='Forms · Operating Hub | Terranode';
@@ -274,7 +291,12 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     assignment=mode=null;
     const s=selection(),x=current?.item;
     const job=()=>projects.find(p=>p.id===id);
-    if(kind==='admin'&&action!=='hubTab')return admin.perform(action,id);
+    if(kind==='admin'&&action==='adminSection'&&security){
+      showSecurity=id==='security';
+      render();
+      return $('.admin-switch [aria-pressed=true]').focus({preventScroll:true});
+    }
+    if(kind==='admin'&&action!=='hubTab')return (showSecurity?security:admin).perform(action,id);
     if(portfolios[kind]&&action.startsWith('pf')){
       mode='portfolio';
       return portfolios[kind].perform(action,id);
@@ -282,10 +304,16 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     switch(action){
       case 'hubAccess':
         dialog.close();
+        showSecurity=false;
         kind='admin';
         admin.start(id,job());
         return render();
       case 'hubTab':
+        if(id==='security'&&!security)return;
+        if(id==='security'||id==='admin'){
+          showSecurity=id==='security'||(!linked&&kind==='admin'&&showSecurity);
+          id='admin';
+        }
         if(id==='form')desk.start();
         if(id==='admin')admin.start();
         kind=id;selection().expanded=linked&&!!portfolios[id];return render();
@@ -372,5 +400,5 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       return finish('project',item,label);
     }
   }
-  return {render,perform,submit,projectForms(p){desk.start(p);kind='form'},projectAccess(p){admin.start(p.id,p);kind='admin'}};
+  return {render,perform,submit,projectForms(p){desk.start(p);kind='form'},projectAccess(p){showSecurity=false;admin.start(p.id,p);kind='admin'}};
 }

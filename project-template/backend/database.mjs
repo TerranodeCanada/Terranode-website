@@ -91,10 +91,12 @@ function records(data) {
 export async function persist(tx,before,after) {
   const previous=records(before);
   const next=records(after);
+  const changed=new Set();
   for(const table of ['contacts','projects','entries']){
     const project=table==='projects';
     for(const [i,item] of next[table].entries()){
       if(isDeepStrictEqual(item,previous[table][i]))continue;
+      changed.add(table==='contacts'?item.kind:table);
       const sql=project?
         `INSERT INTO projects(id,position,body,client_id) VALUES($1,$2,$3,$4)
         ON CONFLICT(id) DO UPDATE SET position=$2,body=$3,client_id=$4`:
@@ -104,7 +106,11 @@ export async function persist(tx,before,after) {
     }
   }
   const ids=new Set(next.entries.map(r=>r.id));
-  for(const r of previous.entries)if(!ids.has(r.id))await tx.query('DELETE FROM entries WHERE id=$1',[r.id]);
+  for(const r of previous.entries)if(!ids.has(r.id)){
+    changed.add('entries');
+    await tx.query('DELETE FROM entries WHERE id=$1',[r.id]);
+  }
   await tx.query('UPDATE workspace SET revision=revision+1');
   after.revision=before.revision+1;
+  return [...changed];
 }

@@ -108,8 +108,9 @@ export async function ownerChange(tx,principal,op,body){
   }else if(op==='access')result=await access(tx,data,body);
   else if(op==='quotes')result=await issue(tx,data,body,principal);
   else requireThat(false,404);
-  await persist(tx,before,data);
-  const resource=op==='access'?body.id+'/'+(body.values?.project||''):op==='quotes'?body.project+'/'+body.reviewed.ref:'workspace';
+  const changed=await persist(tx,before,data);
+  const scope=principal.googleClient&&changed.length?changed.join(','):'workspace';
+  const resource=op==='access'?body.id+'/'+(body.values?.project||''):op==='quotes'?body.project+'/'+body.reviewed.ref:scope;
   await audit(tx,actor(principal),op==='access'?'access.'+body.action:op,resource,data.revision);
   return op==='draft'?{revision:data.revision}:{...data,...result};
 }

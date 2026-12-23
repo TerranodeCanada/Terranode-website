@@ -109,7 +109,7 @@ export function googleOwner(db,origin,env){
       keyId:credential?.credential_id,expires,candidate,replacement},seconds,setCookie);
     return {step,options:opts,replacing:!!replacement,canRecover:!!credential&&!candidate,pending};
   }
-  async function complete(flow,response,digest,setCookie){
+  async function complete(flow,response,digest,setCookie,browser){
     const {step,subject,challenge,expires,candidate,replacement}=flow;
     guard(['register','verify'].includes(step)&&expires>now()&&response?.type==='public-key');
     const check={response,expectedOrigin:origin,expectedRPID:rpID,
@@ -140,7 +140,7 @@ export function googleOwner(db,origin,env){
       guard(result?.verified&&result.authenticationInfo.userVerified&&expires>now());
       const counter=result.authenticationInfo.newCounter;
       const principal={email:ownerEmail,subject,issuer,audience:'owner',authTime:now(),
-        googleClient:clientId,passkey:key.credential_id};
+        googleClient:clientId,passkey:key.credential_id,browser};
       if(replacement){
         // Commit the change and invalidate earlier credentials together. The
         // subject never changes, even if the same email is later reassigned.
@@ -182,7 +182,7 @@ export function googleOwner(db,origin,env){
         (SELECT max(at) FROM audit WHERE actor=$5 AND action='owner.recovered') AS replaced`,
         [p.subject,clientId,p.passkey,now(),actor(p)]);
     },
-    async step(path,body,digest,setCookie){
+    async step(path,body,digest,setCookie,browser){
       if(path==='/auth/prepare'){
         guard(!await db.transaction(tx=>one(tx,'SELECT id FROM owner_passkey WHERE id=1')));
         return save('enroll',{step:'enroll'},3600,setCookie);
@@ -220,7 +220,16 @@ export function googleOwner(db,origin,env){
         return options(flow.subject,key,flow.expires,setCookie,{pending:useCurrent?undefined:pending});
       }
       guard(path==='/auth/passkey');
-      return complete(flow,body.response,digest,setCookie);
+      try{return await complete(flow,body.response,digest,setCookie,browser)}
+      catch(err){
+        // Only an already verified Workspace identity can reach a passkey
+        // challenge. Keep failures out of the transaction that rolled back.
+        if(err.status===403&&(flow.replacement||flow.step==='verify'&&!flow.candidate)){
+          const action=flow.replacement?'owner.recovery.denied':'owner.signin.denied';
+          await db.transaction(tx=>audit(tx,actor({issuer,subject:flow.subject}),action,'owner',0));
+        }
+        throw err;
+      }
     }
   };
 }

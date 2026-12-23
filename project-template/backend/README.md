@@ -47,6 +47,15 @@ The settings below are service environment variables in Render. Preserve the dat
 4. In that profile open `/admin`, choose the primary `info@terranode.ca` account, create a passkey with a device lock or compatible security key, then verify it to open the Hub. Only a verified assertion completes enrollment. The pairing approval is consumed permanently. The database stores the credential’s public key and counter. It never receives a biometric or device PIN.
 5. Sign out and back in, verify an unrelated account is refused, and check that portal and grant routes stay closed. Each new session needs Google and the enrolled passkey. The session expires after 30 idle minutes or eight hours total. Recent verification is required for sensitive changes. This is app-level MFA. It does not change organization-wide Google security policy.
 
+### Security & activity
+
+Open **Private administration → Security & activity** or choose **TN → Security & activity**. The direct staging route is `/admin#security-activity`. On a phone, expand the owner or session summary for details. **Portal access** returns to the contact directory.
+
+- The view is limited to the enrolled Google owner in admin staging. **Refresh** requests a current snapshot. There is no polling to extend idle sessions. Times use the browser’s local timezone.
+- Active sessions must match the same Google client, issuer, account and current passkey and be within both timeout limits. New sessions retain the browser family for display only. **Sign out others** requires confirmation and authentication within ten minutes. This browser stays signed in.
+- The activity feed covers recorded owner sign-ins, sign-outs, passkey checks, recovery events and workspace changes. It includes server-rejected passkey checks after Google verification. Google-side failures, cancelled device prompts and anonymous requests are outside this history.
+- Filter by event and time period. Each page contains up to 24 events. New saves identify changed areas and their revision. Raw record details, tokens and Google subject identifiers stay out of the response.
+
 ### Recover the staging owner's passkey
 
 Use the **TN** account button or **Admin → Owner** to check for pending requests. Try a synced copy of the current passkey first. For a lost key you need the original Google account and control of the correct Render web service. Keep Render protected by MFA with a recovery method independent of the lost device. Forwarding addresses cannot act as recovery accounts.

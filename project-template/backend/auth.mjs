@@ -27,8 +27,9 @@ export function verifiedPrincipal(claims,audience,config) {
   return principal;
 }
 
+export const ownerIdle=1800;
 export async function session(tx,digest,audience){
-  const idle=audience==='owner'?1800:7*86400;
+  const idle=audience==='owner'?ownerIdle:7*86400;
   const row=await one(tx,`UPDATE sessions SET last_seen=$3 WHERE digest=$1 AND audience=$2
     AND expires>$3 AND last_seen>$4 RETURNING principal`,[digest,audience,now(),now()-idle]);
   requireThat(row,401,'Please sign in again.');

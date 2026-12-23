@@ -4,6 +4,7 @@ import {session,logout,signIn,cookie,cookieName,flowFor,destination} from './aut
 import {loadWorkspace,one} from './database.mjs';
 import {ownerChange,portal,decision} from './operations.mjs';
 import {ownerEmail} from '../access-data.mjs';
+import {activity,browserFamily,endOtherSessions} from './security.mjs';
 
 const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes']);
 const signInPaths=new Set(['/','/login','/login.js','/auth/start','/auth/logout','/auth/callback/owner']);
@@ -66,7 +67,9 @@ export function service({origin,db,auth,pages,adminOnly=false}){
       requireThat(url.origin===origin,403);
       const path=url.pathname;
       const get=method==='GET',post=method==='POST';
-      const security=adminOnly&&auth?.google&&get&&path==='/admin/security';
+      const security=adminOnly&&auth?.google&&(
+        get&&['/admin/security','/admin/security/activity'].includes(path)||
+        post&&path==='/admin/security/end-others');
       if(!get)requireThat((post||method==='PUT')&&headers.origin===origin&&
         headers['content-type']==='application/json'&&(!headers['sec-fetch-site']||headers['sec-fetch-site']==='same-origin'),403);
       if(get&&path==='/health'){
@@ -89,7 +92,7 @@ export function service({origin,db,auth,pages,adminOnly=false}){
           const current=Math.floor(now()/60);
           if(current!==minute){minute=current;starts=0}
           requireThat(++starts<=180,429,'Too many attempts. Try again in a minute.');
-          return reply(200,await auth.step(path,await bodyOf(req),digest,setCookie));
+          return reply(200,await auth.step(path,await bodyOf(req),digest,setCookie,browserFamily(headers['user-agent'])));
         }
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
         requireThat(editorPaths.has(path)||signInPaths.has(path)||security,404,'Page unavailable.');
@@ -145,7 +148,11 @@ export function service({origin,db,auth,pages,adminOnly=false}){
           principal.subject===auth.owner.subject,401,'Please sign in again.');
         if(navigation||script)return;
         if(owner){
-          if(security)return auth.security(tx,principal);
+          if(security){
+            if(post)return endOtherSessions(tx,principal,digest('owner'));
+            if(path==='/admin/security/activity')return activity(tx,principal,digest('owner'),url.searchParams);
+            return auth.security(tx,principal);
+          }
           if(get&&path==='/admin/revision')return one(tx,'SELECT revision FROM workspace');
           if(get&&path==='/draft')return loadWorkspace(tx,false);
           requireThat(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes'].includes(path),405);

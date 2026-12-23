@@ -695,3 +695,113 @@ test('recovery limits requests without locking out the original passkey',async t
   assert.equal((await requestRecovery()).status,429);
   assert.equal((await answer(await options(),{},'')).body.url,'/admin');
 });
+
+const feed='/admin/security/activity';
+const endOthers='/admin/security/end-others';
+
+test('security activity is restricted to an enrolled staging owner and omits private identifiers',async t=>{
+  const {visit,session,requestRecovery}=await recoveryFixture(t);
+  for(const [path,data] of [[feed,undefined],[endOthers,{}]]){
+    assert.equal((await http(path,data,owner)).status,404);
+    assert.equal((await visit(path,data)).status,401);
+  }
+  assert.equal((await visit(feed,{},session)).status,404);
+  assert.equal((await visit(endOthers,undefined,session)).status,404);
+  assert.equal((await visit(endOthers,{},session,{origin:'https://example.com'})).status,403);
+  const request=await requestRecovery();
+  assert.equal((await visit(feed,undefined,request.cookie)).status,401);
+  const result=await visit(feed,undefined,session);
+  assert.equal(result.status,200);
+  assert.match(result.headers['cache-control'],/no-store/);
+  assert.deepEqual(result.body.items.map(x=>x.title),['Recovery requested','Signed in','Passkey registered']);
+  assert.equal(result.body.pending,1);
+  assert.equal(result.body.until,request.body.expires);
+  assert.ok(result.body.enrolled);
+  const [mine]=result.body.sessions;
+  assert.equal(result.body.sessions.length,1);
+  assert.ok(mine.current&&mine.seen>=mine.started);
+  const json=JSON.stringify(result.body);
+  const stored=await one(db,'SELECT * FROM owner_passkey');
+  for(const value of [stored.subject,stored.public_key,stored.credential_id,stored.user_handle,
+    session.split('=')[1],hash(session.split('=')[1]),request.body.fingerprint,'googleusercontent.com'])
+    assert.ok(!json.includes(value));
+  await db.query('DELETE FROM owner_passkey');
+  assert.equal((await visit(feed,undefined,session)).status,401);
+  assert.equal((await visit(endOthers,{},session)).status,401);
+});
+
+test('activity pages respect owner, time, filter and stable cursor boundaries without forwarding resource text',async t=>{
+  const {visit,session,answer,options}=await recoveryFixture(t);
+  const read=async query=>visit(feed+'?'+query,undefined,session);
+  const who='https://accounts.google.com#owner-001';
+  await db.query(`INSERT INTO audit(actor,action,resource,revision)
+    SELECT $1,'draft','private data',i FROM generate_series(1,30) i`,[who]);
+  await db.query(`INSERT INTO audit(actor,action,resource,revision,at) VALUES
+    ($1,'invoice.create','private data',0,now()-interval '8 days'),
+    ('unrelated','project.archive','private data',0,now()),($1,'not-for-display','private data',0,now())`,[who]);
+  const first=(await read('filter=changes&days=7')).body;
+  assert.equal(first.items.length,24);
+  assert.ok(first.next);
+  assert.ok(!JSON.stringify(first).includes('private data'));
+  await db.query("INSERT INTO audit(actor,action,resource,revision) VALUES($1,'draft','workspace',31)",[who]);
+  const more=(await read('filter=changes&days=7&before='+first.next)).body;
+  assert.equal(more.next,null);
+  assert.deepEqual([...first.items,...more.items].map(i=>i.detail),
+    Array.from({length:30},(_,i)=>'Workspace revision '+(30-i)));
+  assert.equal((await read('filter=changes&days=30')).body.items[1].title,'Invoice created');
+  assert.equal((await read('filter=recovery')).body.items.length,1);
+  const challenge=await options();
+  assert.equal((await answer(challenge,{verified:false},'')).status,403);
+  const signins=(await read('filter=signin')).body.items;
+  assert.deepEqual(signins.map(x=>x.failed),[true,false]);
+  for(const query of ['days=-1','filter=other','before=abc','before=0','before=9999999999999999999'])
+    assert.equal((await read(query)).status,400);
+});
+
+test('workspace saves identify affected areas without disclosing private project and contact details',async t=>{
+  const {visit,session}=await recoveryFixture(t);
+  const change=(await visit('/draft',undefined,session)).body;
+  change.contacts.find(c=>c.kind==='client').name='Private client name';
+  change.projects[0].name='Private project name';
+  const saved=await visit('/draft',change,session);
+  assert.equal(saved.status,200);
+  const result=await visit(feed+'?filter=changes',undefined,session);
+  assert.match(result.body.items[0].detail,/Clients, Projects · Revision/);
+  assert.doesNotMatch(JSON.stringify(result.body),/Private (project|client) name/);
+});
+
+test('end other sessions requires fresh authentication and protects this browser and unrelated accounts',async t=>{
+  const {visit,session,options,key}=await recoveryFixture(t);
+  const read=async()=>(await visit(feed,undefined,session)).body;
+  const challenge=await options();
+  const signed=await visit('/auth/passkey',{response:key(challenge.body.options)},challenge.cookie,
+    {'user-agent':'Private Info Firefox/123.0'});
+  const other=getOwner(signed);
+  const digest=hash(session.split('=')[1]);
+  const {principal}=await one(db,'SELECT principal FROM sessions WHERE digest=$1',[digest]);
+  for(const [name,audience,profile,expires,seen] of [
+    ['portal','portal',principal,now()+1000,now()],
+    ['expired','owner',principal,now()-1,now()],
+    ['idle','owner',principal,now()+1000,now()-1801],
+    ['wrong-owner','owner',{...principal,subject:'unrelated'},now()+1000,now()],
+    ['retired','owner',{...principal,passkey:'old-key'},now()+1000,now()]
+  ])await db.query('INSERT INTO sessions VALUES ($1,$2,$3,$4,$5)',[name,audience,JSON.stringify(profile),expires,seen]);
+  const data=await read();
+  assert.equal(data.sessions.length,2);
+  assert.ok(data.sessions[0].current);
+  assert.equal(data.sessions[1].browser,'Firefox');
+  assert.ok(!JSON.stringify(data).includes('Private Info'));
+  const setTime=time=>db.query("UPDATE sessions SET principal=$1 WHERE digest=$2",[JSON.stringify({...principal,authTime:time}),digest]);
+  await setTime(now()-610);
+  assert.equal((await visit(endOthers,{},session)).status,428);
+  assert.equal((await visit(feed,undefined,other)).status,200);
+  await setTime(now());
+  assert.deepEqual((await visit(endOthers,{},session)).body,{ended:1});
+  assert.equal((await visit('/draft',undefined,other)).status,401);
+  assert.equal((await visit('/draft',undefined,session)).status,200);
+  assert.equal((await read()).sessions.length,1);
+  assert.equal((await read()).items[0].title,'Other sessions signed out');
+  assert.deepEqual((await visit(endOthers,{},session)).body,{ended:0});
+  assert.equal((await one(db,"SELECT count(*)::int AS n FROM sessions WHERE digest IN ('portal','idle','expired','wrong-owner','retired')")).n,5);
+  assert.equal((await one(db,"SELECT count(*)::int AS n FROM audit WHERE action='owner.sessions.ended'")).n,1);
+});

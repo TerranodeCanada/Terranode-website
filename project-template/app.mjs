@@ -82,16 +82,16 @@ function reauthenticate(){
     '<p>Sign in again in another tab. Return here to retry the change without losing your work.</p>',
     btn('close','Back')+'<a class="btn primary" href="/login?next=/admin" target="_blank" rel="noopener">Sign in</a>'));
 }
-async function accountPanel(){
+async function accountPanel(recoveryHelp=false){
   const google=document.body.hasAttribute('data-google-owner');
   const security=google?`<section class="owner-security">
     <strong>Google Workspace + passkey</strong>
     <p role="status">Checking recovery status…</p>
-    <details><summary>How to recover a lost passkey</summary>
+    <details ${recoveryHelp?'open':''}><summary>How to recover a lost passkey</summary>
       <ol><li>Sign in with the same Google account. Choose <b>Lost your passkey?</b> and request recovery.</li>
       <li>Approve this browser in Render within one hour. Only approve a fingerprint you see on your own device.</li>
       <li>Sign in again in that browser. Create and verify your new passkey to sign out other sessions.</li></ol>
-    </details></section>`:'';
+    </details>${$('.security-grid')?'':btn('openSecurity','Security & activity','ShieldCheck','link')}</section>`:'';
   const owner=google?`<p><b>${e(ownerEmail)}</b> · Staging owner</p>${security}
     <p>The dp and ms aliases forward to the owner mailbox. They have no separate sign-in. Client and vendor access is disabled.</p>`:
     '<p>Owner workspace · Staging</p>';
@@ -674,6 +674,14 @@ async function perform(b) {
   const {action,id}=b?.dataset||{};
   if(!['projects','quick'].includes(action))hidePop();
   if(!b)return;
+  if(action==='openSecurity'&&document.body.hasAttribute('data-google-owner')){
+    dialog.close();
+    return leaveSettings(()=>{
+      if(view!==hubName)go(hubName);
+      hub.perform('hubTab','security');
+    });
+  }
+  if(action==='recoveryHelp'&&document.body.hasAttribute('data-google-owner'))return accountPanel(true);
   if(action==='accessInfo'&&document.body.hasAttribute('data-google-owner'))return accountPanel();
   if(backend&&action==='signOut'){
     await save();
@@ -833,7 +841,8 @@ async function perform(b) {
 
 const pageKey=name=>name.toLowerCase().replace(' ','-');
 const portfolioKind=()=>location.hash==='#vendor-portfolio'?'vendor':location.hash==='#client-portfolio'?'client':!location.hash?document.body.dataset.portfolio:'';
-const adminPage=()=>location.hash==='#private-administration'||(!location.hash&&document.body.hasAttribute('data-admin'));
+const securityPage=()=>location.hash==='#security-activity'&&document.body.hasAttribute('data-google-owner');
+const adminPage=()=>securityPage()||location.hash==='#private-administration'||(!location.hash&&document.body.hasAttribute('data-admin'));
 const linkedPage=()=>location.hash==='#forms'||portfolioKind()||adminPage()?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 window.addEventListener('hashchange',()=>{
   const target=linkedPage();
@@ -844,7 +853,7 @@ window.addEventListener('hashchange',()=>{
     return leaveSettings(()=>{client=!toVendor;vendor=toVendor?previewVendor():null;go(view,filter.ref)});
   }
   if(target){
-    const tab=adminPage()?'admin':location.hash==='#forms'?'form':portfolioKind()||'project';
+    const tab=securityPage()?'security':adminPage()?'admin':location.hash==='#forms'?'form':portfolioKind()||'project';
     client=false;
     vendor=null;
     if(settingsEditor?.pending){
@@ -875,7 +884,7 @@ async function start(){
     }
     entries=seed.entries||(document.body.dataset.start==='operating-hub'&&revision<=1?sampleEntries(projects,contacts):[]);
     hub=operatingHub(projects,contacts,entries,{dialog,show,status,commit:hubCommit,autosave,
-      command:backend?command:null,commandError,
+      command:backend?command:null,commandError,notify,startSecurity:securityPage(),
       startForms:location.hash==='#forms'||(!location.hash&&document.body.hasAttribute('data-forms')),
       startPortfolio:portfolioKind(),startAdmin:adminPage(),
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});

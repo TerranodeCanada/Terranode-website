@@ -12,7 +12,8 @@ export async function pages(local,adminOnly=false,googleOwner=false){
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,">`;
   function html(page){
-    return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}</style></head>
+    const security=googleOwner&&page==='admin'?read('backend/security.css'):'';
+    return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}</style></head>
       <body data-backend data-start="operating-hub" ${local?'data-local':''} ${adminOnly?'data-admin data-admin-only':''} ${googleOwner?'data-google-owner':''} data-audience="${page}">
       <!-- ${licenses} -->${read('icons.svg')}
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
