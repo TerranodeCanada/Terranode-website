@@ -188,7 +188,7 @@
 @media(max-width:840px){
   .node-login{--top:66px;--side:5vw}
   .node-login:has(.node-top nav){--top:110px}
-  .node-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:65px auto;gap:0 14px}
+  .node-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:64px auto;gap:0 14px}
   .node-top .node-brand{min-width:0}
   .node-top .node-brand img{max-width:100%}
   .node-top nav{grid-column:1/-1;grid-row:2;width:100%;justify-content:space-between;border-top:1px solid var(--rule)}
@@ -197,7 +197,7 @@
   .node-top .node-back{font-size:13px}
   .node-top .node-brand img{width:clamp(118px,33vw,175px)}
 }
-@media(max-width:700px),(max-width:920px) and (orientation:portrait){
+@media(max-width:559px),(max-width:700px) and (min-height:501px),(max-width:920px) and (orientation:portrait){
   .node-layout{grid-template-rows:minmax(clamp(184px,34svh,340px),1fr) auto auto}
   .node-title{margin-top:clamp(16px,3svh,38px)}
   .node-title span{font-size:10px;letter-spacing:.15em}
@@ -230,7 +230,7 @@
   .node-content small{font-size:11.5px}
   .node-content h1{font-size:35px}
 }
-@media(max-width:700px) and (max-height:740px){
+@media(max-width:559px) and (max-height:740px){
   .node-title{margin-top:14px}
   .node-title div{font-size:min(15vw,8svh)}
   .node-content :is(details,#approval){padding-top:10px;margin-top:12px}
@@ -239,5 +239,41 @@
 @media(max-height:660px) and (min-width:701px){
   .node-layout{--start:1rem;--headline:clamp(5rem,18svh,9rem)}
   .node-content{margin-top:calc(var(--start) + var(--headline)*.88 + 2.4rem);margin-bottom:12px}
+}
+/* Short landscape phones keep the action beside the portrait. Never clip
+   long setup, recovery or accessibility text to force a single screen. */
+@media(min-width:560px) and (max-height:500px){
+  .node-login,.node-login:has(.node-top nav){--top:52px;--side:3.5vw}
+  .node-top{display:flex;flex-wrap:nowrap;gap:clamp(8px,1.6vw,20px)}
+  .node-top .node-brand img{width:clamp(92px,17vw,160px)}
+  .node-top nav{width:auto;border:0;gap:clamp(8px,1.7vw,18px)}
+  .node-top nav a,.node-top .node-back{font-size:clamp(12px,1.65vw,14px);white-space:nowrap}
+  .node-top .switch-dial{font-size:12px;gap:.5em}
+  .node-layout{--start:9px;--headline:clamp(48px,16svh,80px)}
+  .node-title span{font-size:9px}
+  .node-title div{margin-top:3px}
+  .node-content{
+    width:min(46vw,392px);padding:10px 14px;font-size:13px;line-height:1.35;
+    margin:calc(var(--start) + var(--headline)*.88 + 23px) 0 8px var(--side);
+  }
+  .node-content h1{font-size:31px;margin-bottom:4px}
+  .node-content small{font-size:11.5px;line-height:1.3}
+  .node-content button,.node-content details{margin-top:9px;padding-block:10px}
+  .node-content a{margin:0;vertical-align:middle;font-size:13px}
+  #recovery:not([open]){display:inline-block;vertical-align:middle;font-size:13px;margin:0 10px 0 0;border:0;padding:0}
+  #recovery:not([open]) summary{line-height:40px}
+  .node-content:has(#recovery:not([hidden]):not([open])){padding-bottom:2px}
+  #google{margin:8px 0}
+  .node-caption{min-height:26px;gap:10px;font-size:11px}
+  .founder-portrait{left:73%}
+  .team-word{left:76%}
+}
+@media(min-width:560px) and (max-width:660px) and (max-height:500px){
+  .node-top .node-back{max-width:80px;line-height:1.3;white-space:normal}
+}
+@media(min-width:560px) and (max-height:354px){
+  .node-layout{--start:6px;--headline:44px}
+  .node-caption{display:none}
+  .node-content{padding-inline:10px}
 }
 @media(forced-colors:active){.toggle-seat{border:1px solid ButtonText}.founder-architecture{display:none}}
