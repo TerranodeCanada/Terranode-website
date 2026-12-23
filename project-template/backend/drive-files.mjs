@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {hash,requireThat} from './rules.mjs';
 import {one,rows} from './database.mjs';
-import {filingPlan,itemKey} from './drive-plan.mjs';
+import {filingPlan,itemKey,productionItemKey} from './drive-plan.mjs';
 
 const folder='application/vnd.google-apps.folder';
 const shortcut='application/vnd.google-apps.shortcut';
@@ -21,6 +21,11 @@ export const roots=[
   ['vendor','TN - Staging Vendors','TN - PEOPLE → TN - Vendors'],
   ['project','TN - Staging Projects','02 — Projects']
 ].map(([role,name,destination])=>({role,key:itemKey(role),name,destination}));
+export const productionRoots=[
+  ['client','TN - Hub Clients','TN - PEOPLE → TN - Clients'],
+  ['vendor','TN - Hub Vendors','TN - PEOPLE → TN - Vendors'],
+  ['project','TN - Hub Projects','02 — Projects']
+].map(([role,name,destination])=>({role,key:productionItemKey(role),name,destination}));
 
 function upload(meta,content){
   if(content===undefined)return {body:JSON.stringify(meta),type:'application/json'};
@@ -31,10 +36,11 @@ function upload(meta,content){
   ].join('\r\n')};
 }
 
-export async function syncFiles(db,workspace,request,full,targets=parents){
-  const plan=filingPlan(workspace);
+export async function syncFiles(db,workspace,request,full,targets=parents,production=false){
+  const plan=filingPlan(workspace,production);
+  const activeRoots=production?productionRoots:roots;
   const saved=new Map((await db.transaction(tx=>rows(tx,'SELECT * FROM drive_items'))).map(r=>[r.item_key,r]));
-  const pending=[...roots,...plan.values()].filter(f=>!f.target&&!saved.has(f.key));
+  const pending=[...activeRoots,...plan.values()].filter(f=>!f.target&&!saved.has(f.key));
   // IDs outlive the network request, so a lost response is safe to replay.
   while(pending.length){
     const batch=pending.splice(0,100);
@@ -125,7 +131,7 @@ export async function syncFiles(db,workspace,request,full,targets=parents){
   }
 
   let ready=true;
-  for(const root of roots)if(!await ensure(root))ready=false;
+  for(const root of activeRoots)if(!await ensure(root))ready=false;
   if(!ready)return false;
   // A routine save only checks affected branches. Always verify every
   // ancestor of a write. The manual check verifies every managed item.
@@ -142,12 +148,13 @@ export async function syncFiles(db,workspace,request,full,targets=parents){
   return true;
 }
 
-export async function folderLink(tx,project,person){
+export async function folderLink(tx,project,person,production=false){
   const {body:p}=await one(tx,'SELECT body FROM projects WHERE id=$1',[project])||{};
   const role=p&&person===null?'project':p&&p.clientId===person?'client':p?.vendors?.some(v=>v.id===person)?'vendor':null;
   if(!role)return;
+  const keyFor=production?productionItemKey:itemKey;
   const row=await one(tx,`SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL
     AND EXISTS (SELECT 1 FROM drive_items WHERE item_key=$2 AND fingerprint='ready')`,
-    [role==='project'?itemKey('project',project):itemKey(role,person,project),itemKey('project')]);
+    [role==='project'?keyFor('project',project):keyFor(role,person,project),keyFor('project')]);
   if(validId(row?.file_id))return 'https://drive.google.com/drive/folders/'+row.file_id;
 }

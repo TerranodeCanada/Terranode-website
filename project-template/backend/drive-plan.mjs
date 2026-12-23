@@ -8,6 +8,7 @@ import {hash} from './rules.mjs';
 // Identity follows the assignment, never its display name, project code or
 // an editable folder link. Only opaque keys are sent as Drive app properties.
 export const itemKey=(...parts)=>hash(JSON.stringify(['tn-staging-v1',...parts]));
+export const productionItemKey=(...parts)=>hash(JSON.stringify(['tn-production-v1',...parts]));
 const title=s=>String(s).replace(/[\x00-\x1f\\/:*?"<>|\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,140);
 const money=n=>'CAD '+(n/100).toFixed(2);
 const line=(...parts)=>parts.filter(v=>v!==null&&v!==undefined&&v!=='').join('  ·  ');
@@ -15,11 +16,13 @@ const totals=d=>['Subtotal   '+money(d.sales),'HST ('+d.taxRate+'%)   '+money(d.
 
 // Plain UTF-8 records preview in Drive and remain readable without the Hub.
 // Use the same positive lists as the portals, excluding notes and drafts.
-export function filingPlan({contacts,projects,entries}){
+export function filingPlan({contacts,projects,entries},production=false){
+  const keyFor=production?productionItemKey:itemKey;
+  const heading=production?'TERRANODE  /  OPERATIONS':'TERRANODE  /  STAGING';
   const people=new Map(contacts.map(c=>[c.id,c]));
   const files=new Map();
   function add(parent,parts,name,text,target){
-    const key=itemKey(...parts);
+    const key=keyFor(...parts);
     const content=text===undefined?undefined:text.join('\n').replace(/\r\n?/g,'\n').trim()+'\n';
     files.set(key,{key,parent,name:title(name)+(content?'.txt':''),content,target,
       fingerprint:hash(JSON.stringify([name,content,target])),checksum:content?hash(content):null});
@@ -28,7 +31,7 @@ export function filingPlan({contacts,projects,entries}){
   function indexLinks(parent,parts,person,project){
     const links=(person.documents||[]).filter(d=>(d.projectId||'')===project&&driveFile(d.url));
     if(links.length)add(parent,[...parts,'links'],'Linked documents',[
-      'TERRANODE  /  STAGING     •     Document index',person.name,'',
+      heading+'     •     Document index',person.name,'',
       ...links.flatMap(d=>[line(d.date,d.type,d.title),driveFile(d.url),''])
     ]);
   }
@@ -37,14 +40,14 @@ export function filingPlan({contacts,projects,entries}){
     const person=people.get(id);
     if(person?.kind!==role)throw Error('Missing project profile');
     const parts=[role,id,p.id];
-    const profile=add(itemKey(role),[role,id],person.name+' · '+itemKey(role,id).slice(0,6).toUpperCase());
+    const profile=add(keyFor(role),[role,id],person.name+' · '+keyFor(role,id).slice(0,6).toUpperCase());
     if(!assignment)indexLinks(profile,[role,id],person,'');
     // File each document once in 02 — Projects. TN - PEOPLE contains a
     // folder per profile with shortcuts to that party's own assignment.
     const label=p.code+' - '+p.name+(p.archivedOn?' (archived)':'');
-    const master=add(itemKey('project'),['project',p.id],label);
+    const master=add(keyFor('project'),['project',p.id],label);
     const parent=assignment?add(master,['project',p.id,'vendors'],'02 - Vendors'):master;
-    const project=add(parent,parts,(assignment?'':'01 - Client - ')+person.name+' · '+itemKey(role,id).slice(0,6).toUpperCase());
+    const project=add(parent,parts,(assignment?'':'01 - Client - ')+person.name+' · '+keyFor(role,id).slice(0,6).toUpperCase());
     const links=add(profile,['project-list',role,id],'02 - Projects');
     add(links,[...parts,'shortcut'],label,undefined,project);
     const view=assignment?assignmentView(p,assignment):clientProject(p);
@@ -52,7 +55,7 @@ export function filingPlan({contacts,projects,entries}){
     const tasks=assignment&&!assignment.active&&assignment.closedTasks||view.tasks;
     const folder=(kind,name)=>add(project,[...parts,kind],name);
     function record(parent,kind,ref,name,lines){
-      add(parent,[...parts,kind,ref],name,['TERRANODE  /  STAGING     •     Private record',name,
+      add(parent,[...parts,kind,ref],name,[heading+'     •     Private record',name,
         line(p.code,p.name),person.name,'',...lines]);
     }
     const work=folder('work',assignment?'01 - Scope & schedule':'01 - Project & documents');

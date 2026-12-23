@@ -106,6 +106,17 @@ The service stores an encrypted renewal credential in `drive_grant` (migration 0
 
 Keep `drive_items` and `drive_sync` in backups. Before starting a restored service, keep portals off and the Drive settings unset. On a restored copy remove `drive_grant` and `gmail_grant` and clear old sign-in flows before enabling connections. Verify the current owner and all three mappings first. Keep test restores offline. A separate deployment needs separate destinations and a review of the parent fingerprints in `drive-files.mjs`.
 
+### Google Drive filing in production
+
+The production service uses its own database, encrypted Drive grant, app-owned folder IDs and opaque file keys. It never reuses the staging folders. The three approved destination parents are the private **TN - Clients**, **TN - Vendors** and **02 — Projects** folders; their pinned fingerprints are checked before any project record is filed.
+
+1. In the production Google Cloud project, enable the Drive API and allow the `drive.file` scope. The existing production offline OAuth client and encryption key also support Gmail. Do not replace those values merely to connect Drive: the saved Gmail grant is bound to them. The Drive approval requests identity and `drive.file` only; it is stored separately from the send-only Gmail grant.
+2. Sign in to production as the owner with the passkey and open **Operating Hub → Drive → Enable automatic filing**. Approve the Google Drive permission for `info@terranode.ca`. The app creates three private folders in My Drive. Move **TN - Hub Clients** into **TN - PEOPLE → TN - Clients**, **TN - Hub Vendors** into **TN - PEOPLE → TN - Vendors**, and **TN - Hub Projects** into **02 — Projects**. Keep the similarly named staging folders where they are. Choose **Check folders**.
+3. Confirm **Automatic filing is on** and that Gmail still reports a verified connection. The app checks ownership, restricted sharing, the original parent and each app-created item before writing. Project files and per-person shortcuts use the same reviewed filing plan as staging. Existing files are not adopted, replaced or deleted. Google Photos links remain separate.
+4. After a restart, confirm Drive renewal and the latest sync. A project must have its client or vendor assigned before its project folder and private text records can be filed. Filing is a managed reference copy of published project information, not an automatic import of the old Google Forms workbook or an upload of all project photos.
+
+The public Google Forms response tabs were reconciled at the December 2026 cutover: the only two change-request submissions were unsolicited advertising, not client requests; the enquiry, trade, contact, purchase and site-log response tabs were empty. Preserve the original responses. Until the old direct Google Forms links are retired, check the response workbook for later submissions and reconcile genuine records by their source reference before creating profiles.
+
 ### Private project photos
 
 In the Hub, choose **Projects → Link photo album**. Open [Google Photos](https://photos.google.com/albums) in the company account. Create or select the project’s album, check its project code and sharing settings, then paste the direct album address from the browser and choose **Save album**. The Hub checks the address and prevents duplicate links. It cannot verify the images or album owner. Keep the album private. Each project supports one album. Shared URLs and search results are rejected.

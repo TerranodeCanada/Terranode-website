@@ -3,7 +3,7 @@ import {ownerEmail} from '../access-data.mjs';
 import {driveGrant,recordDrive} from './drive-grant.mjs';
 import {now,Problem,requireThat} from './rules.mjs';
 import {loadWorkspace,one,rows} from './database.mjs';
-import {roots,syncFiles} from './drive-files.mjs';
+import {roots,productionRoots,parents,syncFiles} from './drive-files.mjs';
 
 const retry='Drive did not confirm the update. Your Hub records are saved. Filing will retry automatically.';
 const again='Reconnect Google Drive to resume filing.';
@@ -12,8 +12,10 @@ const grantSQL=`SELECT g.version,g.sealed,o.subject,o.credential_id AS passkey
 
 // The revision gap is the durable queue. A minute check also picks up a
 // commit missed during a restart. Never depend on a live owner session.
-export function stagingDrive(db,auth,origin,env){
+export function driveFiling(db,auth,origin,env,production=false){
   const grant=driveGrant(db,auth,origin,env);
+  const activeRoots=production?productionRoots:roots;
+  const environment=production?'production':'staging';
   let access,active,poll,wake,queued=false,full=false,closed=false,attempt=0,problem='';
   async function status(p){
     return db.transaction(async tx=>{
@@ -21,11 +23,11 @@ export function stagingDrive(db,auth,origin,env){
         g.version,g.renewed_at,(s.lease_until>now()) AS working,
         (SELECT count(*)::int FROM drive_items WHERE content_hash IS NOT NULL) AS documents
         FROM workspace w JOIN drive_sync s USING(id) LEFT JOIN drive_grant g USING(id) WHERE w.id=1`);
-      const items=await rows(tx,'SELECT * FROM drive_items WHERE item_key=ANY($1::text[])',[roots.map(r=>r.key)]);
+      const items=await rows(tx,'SELECT * FROM drive_items WHERE item_key=ANY($1::text[])',[activeRoots.map(r=>r.key)]);
       return {email:ownerEmail,configured:!!grant,connected:!!grant&&!!state.version,renewed:state.renewed_at,
         fresh:p.authTime>=now()-600,pending:state.current!==state.revision,documents:state.documents,
-        synced:state.synced_at,busy:!!(active||wake||state.working),problem:grant?problem:'Drive needs staging configuration.',
-        roots:roots.map(({name,key,destination})=>{
+        synced:state.synced_at,busy:!!(active||wake||state.working),problem:grant?problem:'Drive needs '+environment+' configuration.',
+        roots:activeRoots.map(({name,key,destination})=>{
           const row=items.find(r=>r.item_key===key);
           return {name,destination,id:row?.fingerprint?row.file_id:null,state:row?.fingerprint};
         })};
@@ -70,14 +72,14 @@ export function stagingDrive(db,auth,origin,env){
         if(r.ok)return r.json();
         if(r.status===401){access=null;continue}
         throw new Problem(r.status,r.status===404?'A managed folder or file is missing. Restore it from Drive trash and check again.':
-          r.status===403?'Drive declined access. Check the staging app permission and the private folders.':retry);
+          r.status===403?'Drive declined access. Check the '+environment+' app permission and the private folders.':retry);
       }
       throw new Problem(401,again);
     };
     let done=false;
     try{
       if(!current(g))await renew();
-      done=await syncFiles(db,data,request,check);
+      done=await syncFiles(db,data,request,check,parents,production);
       if(!done)return 'move';
     }catch(err){
       if(err.status===401){
@@ -159,7 +161,7 @@ export function stagingDrive(db,auth,origin,env){
       reset();
       return status(p);
     }
-    requireThat(grant,503,'Automatic filing needs staging configuration.');
+    requireThat(grant,503,'Automatic filing needs '+environment+' configuration.');
     if(path==='/admin/drive/connect')return grant.start(id);
     if(path==='/admin/drive/callback'){
       await grant.finish(id,url);

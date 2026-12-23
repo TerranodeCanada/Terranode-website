@@ -1,4 +1,5 @@
 import {bundle,read} from '../bundle.mjs';
+import {readFileSync} from 'node:fs';
 
 // No admin or project code is sent to the sign-in page. Each script is served
 // through its own audience check and never copied into the public site.
@@ -36,11 +37,21 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const websitePages={website:websitePage(),websiteAdmin:websitePage(true)};
   if(!adminOnly)return {...websitePages,login:html('login'),admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,proposal,website,websiteAdmin}};
 
+  const nodeStyle=await bundle('backend/node-login.css',{minify:true});
+  const welcome=readFileSync(new URL('./node-welcome.webp',import.meta.url)).toString('base64');
   function entry(step,content){
-    return `${head}<title>Private administration · Terranode</title><style>${read('backend/owner-login.css')}</style></head>
-      <body ${production?'data-production':''} data-step="${step}"><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
-        <section><span>${phase} · Owner only</span><h1>Private administration</h1>
-        ${content}<p role="alert"></p></section></main>${step==='locked'?'':'<script src="/login.js"></script>'}</body></html>`;
+    return `${head}<title>Node login · Terranode</title><style>${read('backend/owner-login.css')}${nodeStyle}</style></head>
+      <body class="node-login" ${production?'data-production':''} data-step="${step}">
+      <header class="node-top"><a class="node-brand" href="https://terranode.ca/" aria-label="Terranode home"><img src="data:image/svg+xml;base64,${logo}" alt="Terranode"></a>
+        <a class="node-back" href="https://terranode.ca/">← Back to Terranode.ca</a></header>
+      <main class="node-layout"><section class="node-visual" aria-label="Terranode founders">
+        <img src="data:image/webp;base64,${welcome}" alt="Dipesh and Manjil in their Terranode work jackets.">
+        <div class="node-visual-copy"><span>Terranode · Private workspace</span><p>For the <em>team.</em></p></div>
+        <div class="node-caption">Dipesh &amp; Manjil · Founders, Terranode</div></section>
+        <section class="node-card"><span>${production?'Private access':phase} · Owner only</span><h1>Node login.</h1>
+        ${content}<p role="alert"></p><nav class="node-links" aria-label="Other destinations">
+          ${portals?'<a href="/portal/login">Client &amp; vendor portal</a>':''}<a href="https://terranode.ca/">Explore Terranode</a>
+        </nav></section></main>${step==='locked'?'':'<script src="/login.js"></script>'}</body></html>`;
   }
   const google={
     '/login':entry('google',`<p>Use your company Google account, then confirm your passkey to open the Operating Hub.</p>
@@ -61,9 +72,9 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <p>On the ${environment} web service in Render, set <code>OWNER_RECOVERY</code> to the fingerprint above and deploy. Only approve a request you made on this device.</p>
         <p>After deployment, sign in again here. Remove the setting after recovery.</p>
       </div>
-      <a href="/login">Start over</a>`),
+      <a id="restart" href="/login">Start over</a>`),
     '/login/setup':entry('setup',`<p id="guide">Prepare this browser for first-time passkey setup. Approval by the ${environment} administrator is required.</p>
-      <button>Prepare this browser</button><output hidden></output><a href="/login">Continue to sign in</a>`)
+      <button>Prepare this browser</button><output hidden></output><a id="restart" href="/login">Continue to sign in</a>`)
   };
   const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
   const ownerLogin=entry('broker','<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button>');
@@ -79,8 +90,8 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       #disconnect{width:auto;white-space:nowrap}#back{margin:12px auto 0;width:fit-content;font-weight:600}
       #actions{flex-wrap:wrap}#actions button{flex:1 1 auto;width:auto;min-height:46px}
       @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
-    </style></head><body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
-      <section><span>Private administration · Staging</span><h1>Google Drive</h1>
+    </style></head><body ${production?'data-production':''}><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
+      <section><span>Private administration · ${phase}</span><h1>Google Drive</h1>
       <p>Keep project files in <strong>02 — Projects</strong> and connect them to profiles in <strong>TN - PEOPLE</strong>.</p>
       <div id="summary" role="status"><b id="status">Checking Drive…</b><small id="detail"></small></div>
       <div id="folders">
@@ -90,14 +101,14 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       </div>
       <p role="alert"></p>
       <div id="actions">
-        <a id="signin" href="/login?next=/admin" target="_blank" rel="noopener" hidden>Confirm sign-in ↗</a>
+        <a id="signin" href="/login?next=%2Fadmin%2Fdrive" target="_blank" rel="noopener" hidden>Confirm sign-in ↗</a>
         <button id="connect" hidden>Enable automatic filing</button>
         <button id="sync" hidden>Sync now</button>
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
       <small>info@terranode.ca · Filing continues after sign-out. Disconnect to stop it. Existing files stay in Drive.</small>
       <details><summary>What gets saved?</summary><p>The Hub updates private text records and an index of linked files. Each profile’s 02 - Projects folder has shortcuts to its own records. Only the owner has Drive access. Link Google Photos separately from the project in the Hub.</p>
-      <p>On first connection, move the new staging folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p>
+      <p>On first connection, move the new ${environment} folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p>
       <p>Google access is limited to files created by or opened with this app. The Hub encrypts the renewal credential and removes it when you disconnect. Google account permissions are managed separately.</p></details>
       <a id="back" href="/admin#operating-hub">Back to Operating Hub</a></section></main><script src="/admin/drive.js"></script></body></html>`,
     mail:`${head}<title>Project email · Terranode</title><style>${read('backend/owner-login.css')}

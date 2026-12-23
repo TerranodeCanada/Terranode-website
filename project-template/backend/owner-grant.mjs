@@ -17,6 +17,7 @@ export const recordGrant=async(tx,p,service,action)=>audit(tx,actor(p),action,se
 export function offlineGrant(db,auth,origin,env,service){
   if(!['drive','gmail'].includes(service))throw Error('Unknown Google integration');
   const mail=service==='gmail';
+  const environment=env.OPERATIONS_MODE==='admin-production'?'production':'staging';
   const table=mail?'gmail_grant':'drive_grant';
   const scope='https://www.googleapis.com/auth/'+(mail?'gmail.send':'drive.file');
   const allowed=new Set([scope,'openid','email','https://www.googleapis.com/auth/userinfo.email']);
@@ -41,7 +42,7 @@ export function offlineGrant(db,auth,origin,env,service){
   if(!clientId&&!secret&&!key)return null;
   if(!/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(clientId)||clientId===ownerClient||
     clientId.split('-')[0]!==ownerClient?.split('-')[0]||!validToken(secret)||!validToken(key)||key.length<32||
-    secret===key||new URL(origin).protocol!=='https:')throw Error('Invalid staging Drive configuration.');
+    secret===key||new URL(origin).protocol!=='https:')throw Error('Invalid '+environment+' Google connection configuration.');
   const client=new oidc.Configuration({issuer,authorization_endpoint:issuer+'/o/oauth2/v2/auth',
     token_endpoint:'https://oauth2.googleapis.com/token',jwks_uri:'https://www.googleapis.com/oauth2/v3/certs',
     userinfo_endpoint:'https://openidconnect.googleapis.com/v1/userinfo',
@@ -115,7 +116,7 @@ export function offlineGrant(db,auth,origin,env,service){
       const result=await compactDecrypt(grant.sealed,derive(grant,grant.version),
         {keyManagementAlgorithms:['dir'],contentEncryptionAlgorithms:['A256GCM']});
       refresh=Buffer.from(result.plaintext).toString();
-    }catch{throw new Problem(412,mail?'Gmail credentials are locked. Check the staging key or reconnect Gmail.':'Drive credentials are locked. Check the staging key or reconnect Drive.')}
+    }catch{throw new Problem(412,mail?'Gmail credentials are locked. Check the '+environment+' key or reconnect Gmail.':'Drive credentials are locked. Check the '+environment+' key or reconnect Drive.')}
     let tokens;
     try{
       tokens=await oidc.refreshTokenGrant(client,refresh);
@@ -126,7 +127,7 @@ export function offlineGrant(db,auth,origin,env,service){
       if(err instanceof Problem)throw err;
       if(err.error==='invalid_grant'||err.error==='invalid_scope'||err.code==='OAUTH_JSON_ATTRIBUTE_COMPARISON_FAILED')
         throw new Problem(401,reconnect);
-      if(err.error==='invalid_client')throw new Problem(412,'Check the staging Google client settings.');
+      if(err.error==='invalid_client')throw new Problem(412,'Check the '+environment+' Google client settings.');
       throw new Problem(503,retry);
     }
     const sealed=tokens.refresh_token?await seal(grant,grant.version,tokens.refresh_token):grant.sealed;

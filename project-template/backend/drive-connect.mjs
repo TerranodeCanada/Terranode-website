@@ -3,6 +3,7 @@ import {post} from './request.mjs';
 const [connect,disconnect,sync,signin,status,detail]=['connect','disconnect','sync','signin','status','detail'].map(id=>document.getElementById(id));
 const error=document.querySelector('[role=alert]');
 const folders=document.querySelectorAll('#folders a');
+const environment=document.body.hasAttribute('data-production')?'production':'staging';
 const time=value=>new Date(value).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const failed=location.search==='?authorization=failed';
 if(failed)history.replaceState(null,'',location.pathname);
@@ -43,7 +44,7 @@ async function refresh(action='status'){
     sync.disabled=busy;
     sync.textContent=busy?'Checking…':move.length?'Check folders':problem?'Retry sync':'Sync now';
     status.textContent=!configured?'Setup required':!connected?'Automatic filing is off':problem?'Filing paused':
-      busy?'Checking saved projects…':move.length?'Place the staging folders':
+      busy?'Checking saved projects…':move.length?'Place the filing folders':
       pending||!confirmed||!renewed?'Changes pending':'Automatic filing is on';
     detail.textContent=!configured?'Your projects stay saved in the Hub.':!connected?
       (!fresh?'Confirm with Google and your passkey, then return to this tab.':
@@ -68,7 +69,7 @@ async function refresh(action='status'){
 connect.onclick=()=>refresh('connect');
 sync.onclick=()=>refresh('sync');
 disconnect.onclick=()=>{
-  if(confirm('Stop automatic filing and remove the saved Drive connection from staging? Your files will stay in Drive.'))
+  if(confirm('Stop automatic filing and remove the saved Drive connection from '+environment+'? Your files will stay in Drive.'))
     refresh('disconnect');
 };
 addEventListener('focus',()=>{if(!waiting)refresh()});
