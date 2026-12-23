@@ -100,8 +100,10 @@ function deferPhotos(block) {
 export function applyInterface(page) {
   if (!page.includes('<header class="mast">')) return page;
   const portal='https://portal.terranode.ca';
+  const destinations=`<a href="${portal}/connect?inbox=1">My enquiries</a><a href="${portal}/portal/login">Client &amp; vendor portal</a>`;
+  page=page.replace(`<a href="${portal}/connect?inbox=1">Client &amp; vendor portal</a>`,destinations);
   if(!page.includes('href="'+portal+'/connect?inbox=1"'))
-    page=page.replace('<a href="team.html">Team login</a>',`<a href="${portal}/connect?inbox=1">Client &amp; vendor portal</a><a href="team.html">Team login</a>`);
+    page=page.replace('<a href="team.html">Team login</a>',destinations+'<a href="team.html">Team login</a>');
   if(/<body data-page="(?:start|trade-partner|change-request|team)"/.test(page)&&!page.includes('src="portal-redirect.js"'))
     page=page.replace('</head>','<script src="portal-redirect.js"></script></head>');
   if (page.includes('data-page="index"')) {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {routeLegacyFormTest} from './legacy-form-test-route.mjs';
 
@@ -21,6 +21,12 @@ assert.equal(redirect('/trade-partner.html').searchParams.get('type'),'vendor');
 assert.equal(redirect('/change-request.html').searchParams.get('type'),'change');
 assert.equal(redirect('/team.html').pathname,'/login');
 assert.equal(redirect('/projects'),undefined);
+for(const file of readdirSync(new URL('../dist/',import.meta.url)).filter(name=>name.endsWith('.html'))){
+  const html=readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');
+  if(!html.includes('<header class="mast">'))continue;
+  assert.ok(html.includes('<a href="https://portal.terranode.ca/connect?inbox=1">My enquiries</a>'),`${file}: enquiry profile link`);
+  assert.ok(html.includes('<a href="https://portal.terranode.ca/portal/login">Client &amp; vendor portal</a>'),`${file}: project portal link`);
+}
 let intercepted;
 const local='http://127.0.0.1:4317/';
 const route=(url,method='GET')=>({request:()=>({url:()=>url,method:()=>method}),fulfill:async response=>{intercepted=response}});
