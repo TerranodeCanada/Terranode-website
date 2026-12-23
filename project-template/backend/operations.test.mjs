@@ -2,7 +2,9 @@ import {test,before,after,beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {request} from 'node:http';
 import {once} from 'node:events';
-import {generateKeyPairSync,sign} from 'node:crypto';
+import {generateKeyPairSync,sign,randomBytes,createHash} from 'node:crypto';
+import {isoCBOR} from '@simplewebauthn/server/helpers';
+import {SignJWT} from 'jose';
 import {calculatePKCECodeChallenge} from 'openid-client';
 import {PGlite} from '@electric-sql/pglite';
 import {service} from './http.mjs';
@@ -34,7 +36,7 @@ after(async()=>{
   await db.close();
 });
 beforeEach(async()=>{
-  await db.exec('TRUNCATE contacts,projects,entries,accounts,grants,invitations,quotes,audit,sessions,logins CASCADE; UPDATE workspace SET revision=0');
+  await db.exec('TRUNCATE contacts,projects,entries,accounts,grants,invitations,quotes,audit,sessions,logins,owner_passkey CASCADE; UPDATE workspace SET revision=0');
   await seed(db);
   owner=(await call('/auth/start',{next:'/admin'},'')).cookie;
   await reload();
@@ -447,4 +449,113 @@ test('owner-only hosting keeps portals, invitations and grants closed even for a
   assert.equal((await signed('/draft')).status,401);
   assert.equal((await signed('/auth/logout',{audience:'owner'})).status,200);
   assert.equal((await signed('/admin')).status,303);
+});
+
+// Local, disposable WebAuthn fixture. Test actual parsing, origin, flags,
+// signature, challenge consumption and counter updates with no browser keys.
+function fixturePasskey(){
+  const {publicKey,privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+  const {x,y}=publicKey.export({format:'jwk'});
+  const key=isoCBOR.encode(new Map([[1,2],[3,-7],[-1,1],[-2,Buffer.from(x,'base64url')],[-3,Buffer.from(y,'base64url')]]));
+  const sha=data=>createHash('sha256').update(data).digest();
+  const raw=randomBytes(32),id=raw.toString('base64url');
+  let count=0,userHandle;
+  return (options,{origin=hostedOrigin,verified=true}={})=>{
+    const register=!!options.user;
+    const client=Buffer.from(JSON.stringify({type:register?'webauthn.create':'webauthn.get',origin,challenge:options.challenge}));
+    const response={clientDataJSON:client.toString('base64url')};
+    const flags=(register?64:0)|1|(verified?4:0);
+    const data=Buffer.concat([sha(new URL(hostedOrigin).hostname),Buffer.from([flags,0,0,0,count++])]);
+    if(register){
+      userHandle=options.user.id;
+      const authData=Buffer.concat([data,Buffer.alloc(16),Buffer.from([0,raw.length]),raw,key]);
+      const obj=isoCBOR.encode(new Map([['fmt','none'],['attStmt',new Map()],['authData',authData]]));
+      response.attestationObject=Buffer.from(obj).toString('base64url');
+    }else{
+      response.authenticatorData=data.toString('base64url');
+      response.signature=sign('sha256',Buffer.concat([data,sha(client)]),privateKey).toString('base64url');
+      response.userHandle=userHandle;
+    }
+    return {id,rawId:id,type:'public-key',response,clientExtensionResults:{}};
+  };
+}
+
+test('Google Workspace requires approved enrollment, then the pinned owner and verified passkey',async t=>{
+  const env={GOOGLE_OWNER_CLIENT_ID:'123-example.apps.googleusercontent.com'};
+  await assert.rejects(authentication(db,hostedOrigin,{...env,OWNER_SUBJECT:'conflict'},true));
+  await assert.rejects(authentication(db,hostedOrigin,{...env,OWNER_ENROLLMENT:'bad'},true));
+  await assert.rejects(authentication(db,hostedOrigin,env,false));
+  const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');
+    return Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'test',alg:'RS256'}]});
+  });
+  let visit=await hosted(t,await authentication(db,hostedOrigin,env,true));
+  const login=await visit('/login');
+  assert.match(login.body,/data-step="google"/);
+  assert.match(login.headers['content-security-policy'],/accounts\.google\.com/);
+  assert.doesNotMatch((await visit('/login/passkey')).headers['content-security-policy'],/accounts\.google\.com/);
+  assert.equal((await visit('/auth/callback/owner')).status,404);
+  assert.equal((await visit('/auth/start',{next:'/vendor'})).status,403);
+  assert.equal((await visit('/auth/prepare',{},'',{origin:'https://unrelated.example'})).status,403);
+  const prepare=await visit('/auth/prepare',{});
+  assert.match(prepare.body.fingerprint,/^[a-f0-9]{64}$/);
+  const signedGoogle=async(change={})=>{
+    const start=await visit('/auth/start',{next:'/admin'});
+    const claims={iss:'https://accounts.google.com',aud:env.GOOGLE_OWNER_CLIENT_ID,sub:'owner-001',
+      email:'info@terranode.ca',email_verified:true,hd:'terranode.ca',nonce:start.body.nonce,
+      iat:now(),exp:now()+300,...change};
+    const credential=await new SignJWT(claims).setProtectedHeader({alg:'RS256',kid:'test'}).sign(privateKey);
+    return visit('/auth/google',{credential},start.cookie);
+  };
+  for(const change of [{email:'dp@terranode.ca'},{email:'ms@terranode.ca'},{hd:'elsewhere.ca'},
+    {email_verified:false},{sub:''},{aud:'different-client'},{azp:'different-client'},
+    {nonce:'stale'},{iat:now()-600},{exp:now()-100},{iss:'https://example.org'}])
+    assert.equal((await signedGoogle(change)).status,403);
+  const options=async(enroll='',change={})=>{
+    const result=await signedGoogle(change);
+    assert.equal(result.status,200);
+    assert.equal((await visit('/draft',undefined,result.cookie)).status,401);
+    return visit('/auth/options',{},[result.cookie,enroll].filter(Boolean).join('; '));
+  };
+  assert.equal((await options(prepare.cookie)).status,403);
+  env.OWNER_ENROLLMENT=prepare.body.fingerprint;
+  visit=await hosted(t,await authentication(db,hostedOrigin,env,true));
+  assert.equal((await options()).status,403);
+  assert.equal((await options('__Host-tn-enroll='+env.OWNER_ENROLLMENT)).status,403);
+  const key=fixturePasskey();
+  const answer=(r,changes={},cookie=prepare.cookie)=>visit('/auth/passkey',
+    {response:key(r.body.options,changes)},[r.cookie,cookie].filter(Boolean).join('; '));
+  const enroll=await options(prepare.cookie);
+  assert.equal(enroll.body.step,'register');
+  assert.equal(enroll.body.options.authenticatorSelection.userVerification,'required');
+  assert.equal((await answer(enroll,{verified:false})).status,403);
+  const verify=await answer(await options(prepare.cookie));
+  assert.equal(verify.body.step,'verify');
+  assert.equal(await one(db,'SELECT id FROM owner_passkey'),undefined);
+  assert.equal((await visit('/admin',undefined,verify.cookie)).status,303);
+  const success=await answer(verify);
+  assert.equal(success.body.url,'/admin');
+  const getOwner=res=>res.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-owner=')).split(';')[0];
+  const session=getOwner(success);
+  assert.equal((await visit('/admin',undefined,session)).status,200);
+  assert.equal((await visit('/draft',undefined,session)).status,200);
+  assert.equal((await answer(verify)).status,403);
+  assert.equal((await visit('/auth/prepare',{})).status,403);
+  assert.equal((await options('',{sub:'different-account'})).status,403);
+  const next=await options();
+  assert.equal(next.body.options.userVerification,'required');
+  assert.equal((await answer(next,{origin:'https://unrelated.example'},'')).status,403);
+  assert.equal((await answer(await options(),{verified:false},'')).status,403);
+  const expired=await options();
+  await db.query('UPDATE logins SET expires=0');
+  assert.equal((await answer(expired,{},'')).status,403);
+  const second=await answer(await options(),{},'');
+  assert.equal(second.body.url,'/admin');
+  assert.equal((await visit('/vendor',undefined,getOwner(second))).status,404);
+  await visit('/auth/logout',{audience:'owner'},getOwner(second));
+  assert.equal((await visit('/draft',undefined,getOwner(second))).status,401);
+  await db.query('DELETE FROM owner_passkey');
+  assert.equal((await visit('/draft',undefined,session)).status,401);
+  assert.equal((await options(prepare.cookie)).status,403);
 });

@@ -2,9 +2,14 @@ import * as oidc from 'openid-client';
 import {one} from './database.mjs';
 import {hash,token,now,requireThat,forbidden} from './rules.mjs';
 import {verifiedPrincipal} from './auth.mjs';
+import {googleOwner} from './google-owner.mjs';
 
 export async function authentication(db,origin,env,adminOnly=false){
   const ownerKeys=['OWNER_OIDC_ISSUER','OWNER_OIDC_ID','OWNER_OIDC_SECRET','OWNER_SUBJECT'];
+  if(env.GOOGLE_OWNER_CLIENT_ID||env.OWNER_ENROLLMENT){
+    if(!adminOnly||ownerKeys.some(key=>env[key]))throw Error('Choose one owner identity provider for staging.');
+    return googleOwner(db,origin,env);
+  }
   if(adminOnly&&ownerKeys.every(key=>!env[key]))return null;
   const apps={};
   for(const audience of adminOnly?['owner']:['owner','portal']){

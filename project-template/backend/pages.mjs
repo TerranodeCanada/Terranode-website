@@ -21,13 +21,22 @@ export async function pages(local,adminOnly=false){
   if(!adminOnly)return {login:html('login'),admin:html('admin'),portal:html('portal'),scripts:{login,admin,portal}};
 
   const logo=Buffer.from(read('../dist/terranode-logo-horizontal.svg')).toString('base64');
-  function entry(locked){
+  function entry(step,content){
     return `${head}<title>Private administration · Terranode</title><style>${read('backend/owner-login.css')}</style></head>
-      <body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
+      <body data-step="${step}"><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
         <section><span>Staging · Owner only</span><h1>Private administration</h1>
-        ${locked?'<p>This workspace is locked. Owner sign-in is awaiting setup.</p>':
-          '<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button><p role="alert"></p>'}
-        </section></main>${locked?'':'<script src="/login.js"></script>'}</body></html>`;
+        ${content}<p role="alert"></p></section></main>${step==='locked'?'':'<script src="/login.js"></script>'}</body></html>`;
   }
-  return {login:entry(false),locked:entry(true),admin:html('admin'),scripts:{login,admin}};
+  const google={
+    '/login':entry('google',`<p>Use your company Google account, then confirm your passkey to open the Operating Hub.</p>
+      <div id="google" role="group" aria-label="Sign in with Google">Loading Google sign-in…</div>
+      <small>Terranode uses your Google identity only to verify owner access.</small>`),
+    '/login/passkey':entry('passkey',`<p id="guide">Checking your sign-in…</p>
+      <button hidden></button><a href="/login">Start over</a>`),
+    '/login/setup':entry('setup',`<p id="guide">Prepare this browser for first-time passkey setup. Approval by the staging administrator is required.</p>
+      <button>Prepare this browser</button><output hidden></output><a href="/login">Continue to sign in</a>`)
+  };
+  const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
+  const ownerLogin=entry('broker','<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button>');
+  return {login:ownerLogin,google,locked,admin:html('admin'),scripts:{login,admin}};
 }

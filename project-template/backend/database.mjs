@@ -3,8 +3,10 @@ import {isDeepStrictEqual} from 'node:util';
 import {directory} from '../access-data.mjs';
 
 export async function migrate(db) {
-  const sql=await readFile(new URL('./001.sql',import.meta.url),'utf8');
-  await db.transaction(tx=>tx.exec(sql));
+  const scripts=await Promise.all(['001.sql','002.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
+  await db.transaction(async tx=>{
+    for(const sql of scripts)await tx.exec(sql);
+  });
 }
 
 export async function postgres(url) {

@@ -7,11 +7,13 @@ import {ownerEmail} from '../access-data.mjs';
 
 const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes']);
 const signInPaths=new Set(['/','/login','/login.js','/auth/start','/auth/logout','/auth/callback/owner']);
+const googleSteps=new Set(['/auth/start','/auth/google','/auth/options','/auth/passkey','/auth/prepare']);
+const googlePages=new Set(['/login','/login/passkey','/login/setup']);
 
 async function bodyOf(req){
   const chunks=[];
   let size=0;
-  const limit=req.url==='/draft'?4_000_000:500_000;
+  const limit=req.url==='/draft'?4_000_000:req.url.startsWith('/auth/')?65_536:500_000;
   for await(const chunk of req){
     size+=chunk.length;
     requireThat(size<=limit,413,'This change is too large.');
@@ -28,7 +30,7 @@ export function service({origin,db,auth,pages,adminOnly=false}){
   const secure=origin.startsWith('https://');
   const host=new URL(origin).host;
   if(adminOnly&&(!secure||auth!==null&&!auth?.owner))throw Error('Invalid owner sign-in configuration.');
-  if(!adminOnly&&!auth)throw Error('Missing sign-in configuration.');
+  if(!adminOnly&&(!auth||auth.google))throw Error('Invalid sign-in configuration.');
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
   let minute=-1,starts=0;
@@ -72,6 +74,23 @@ export function service({origin,db,auth,pages,adminOnly=false}){
         return reply(200,{ready:true});
       }
       if(adminOnly){
+        if(auth?.google&&get&&googlePages.has(path)){
+          if(path==='/login'){
+            // Google runs only on the identity page. The passkey, setup and
+            // workspace documents keep the default first-party-only policy.
+            res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
+            res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+            res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+          }
+          return reply(200,pages.google[path],'text/html');
+        }
+        if(auth?.google&&post&&googleSteps.has(path)){
+          const current=Math.floor(now()/60);
+          if(current!==minute){minute=current;starts=0}
+          requireThat(++starts<=180,429,'Too many attempts. Try again in a minute.');
+          return reply(200,await auth.step(path,await bodyOf(req),digest,setCookie));
+        }
+        requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
         requireThat(editorPaths.has(path)||signInPaths.has(path),404,'Page unavailable.');
         if(!auth){
           if(get&&['/','/admin','/login'].includes(path))return reply(403,pages.locked,'text/html');
@@ -120,8 +139,9 @@ export function service({origin,db,auth,pages,adminOnly=false}){
       const body=get?null:await bodyOf(req);
       const result=await db.transaction(async tx=>{
         const principal=await session(tx,digest(audience),audience);
-        if(adminOnly)requireThat(principal.audience==='owner'&&principal.email===ownerEmail&&
-          principal.issuer===auth.owner.issuer&&principal.subject===auth.owner.subject,401,'Please sign in again.');
+        if(adminOnly)requireThat(auth.google?await auth.accepts(tx,principal):
+          principal.audience==='owner'&&principal.email===ownerEmail&&principal.issuer===auth.owner.issuer&&
+          principal.subject===auth.owner.subject,401,'Please sign in again.');
         if(navigation||script)return;
         if(owner){
           if(get&&path==='/admin/revision')return one(tx,'SELECT revision FROM workspace');
