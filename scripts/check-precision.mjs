@@ -132,7 +132,7 @@ for (const name of names.length ? names : ['chrome']) {
           label.innerText.trim() && label.scrollWidth<=label.clientWidth+1 && label.getBoundingClientRect().right<=innerWidth+1)));
         await click('.wall-switch');
         assert.equal(await page.evaluate(()=>window.noteCount),0);
-        assert.equal(await page.locator('.contact-key').count(),5);
+        assert.equal(await page.locator('.contact-key').count(),3);
         assert(await isInk('rgb(245, 242, 233)'));
         const face=get('.contact-key .key-face');
         const clayFace=()=>face.evaluate(node=>{
@@ -167,7 +167,7 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await get('[data-pair="0"]').getAttribute('aria-pressed'),'true');
         await click('[data-pair="0.5"]');
         await page.waitForFunction(()=>document.querySelector('.light-print img').naturalWidth>100);
-        await click('.contact-key[href="projects"]');
+        await click('.contact-explore[href="projects"]');
         await get('[data-refine]').waitFor();
         if(!await get('[data-filter=residential]').isVisible())await click('[data-refine]');
         await click('[data-filter=residential]');

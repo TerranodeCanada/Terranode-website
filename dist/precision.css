@@ -346,25 +346,29 @@ body .invite#begin {
   --depth:calc(var(--diameter)*.086);
   --travel-y:calc(var(--depth)*.64);
   --corner:6%;
-  width:min(63%,108rem); min-width:0;
+  width:min(58%,54rem); min-width:0;
 }
 .key-bed {
   display:grid;
   --rise:calc(.44 * var(--diameter));
-  grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr));
   position:relative;
 }
-/* A shallow arch links the brass collars. The keys follow the same curve
-   at 0, 1/4, 1/2, 3/4 and 1 along the span. */
+/* Three equal choices. Project browsing sits below the contact actions. */
 .key-bed::before {
   content:""; position:absolute; pointer-events:none;
-  top:calc(var(--diameter)*.52); left:10%; right:10%; height:var(--rise);
+  top:calc(var(--diameter)*.52); left:16.67%; right:16.67%; height:var(--rise);
   background:url(assets/contact-rail.svg) center/100% 100% no-repeat;
 }
 @media (min-width:761px) {
   .contact-key:first-child,.contact-key:last-child { margin-top:var(--rise) }
-  .contact-key:nth-child(2),.contact-key:nth-child(4) { margin-top:calc(.25 * var(--rise)) }
 }
+.contact-explore {
+  display:table; margin:clamp(1.6rem,3vw,3rem) auto 0; padding:.65rem .9rem;
+  color:var(--key-accent); font:400 clamp(.95rem,1.2vw,1.25rem)/1.4 Text,Arial,sans-serif;
+  text-decoration:underline; text-underline-offset:.3em;
+}
+.contact-explore:focus-visible { outline:2px solid currentColor; outline-offset:4px }
 .contact-key {
   display:flex; align-items:center;
   flex-direction:column; position:relative;
@@ -512,25 +516,15 @@ body .invite#begin {
   .invitation-copy { width:90% }
   .invite#begin h2 { font-size:clamp(2.8rem,12.5vw,4.3rem) }
   .invite#begin h2 em { display:block }
-  .contact-console { width:min(93%,33rem); --diameter:clamp(3.4rem,15.2vw,5rem) }
+  .contact-console { width:min(94%,33rem); --diameter:clamp(3.4rem,17vw,5.4rem) }
   .key-bed {
-    --upper:clamp(3.75rem,17.4vw,5.6rem);
-    grid-template-columns:repeat(6,minmax(0,1fr)); row-gap:1.6rem; isolation:isolate;
+    grid-template-columns:repeat(3,minmax(0,1fr)); isolation:isolate;
   }
   .key-bed::before {
-    height:1px; background:linear-gradient(90deg,#87633d, #d8af72, #87633d);
-    top:calc(.52 * var(--upper)); left:25%; right:25%;
+    top:calc(.52 * var(--diameter)); left:16.67%; right:16.67%;
   }
-  .contact-key:nth-child(4)::after {
-    content:""; position:absolute; z-index:-1; pointer-events:none;
-    left:-50%; width:200%; top:calc(.52 * var(--diameter)); height:calc(.68 * var(--rise));
-    background:url(assets/contact-rail.svg) center/100% 100% no-repeat;
-  }
-  .contact-key:nth-child(3),.contact-key:last-child { margin-top:calc(var(--rise) * .68) }
-  .contact-key { grid-column:span 2; font-size:clamp(.86rem,3.56vw,1rem) }
-  .contact-key:nth-child(-n+2) { grid-column:span 3; --diameter:var(--upper) }
-  .contact-key:first-child { padding-left:4vw }
-  .contact-key:nth-child(2) { padding-right:4vw }
+  .contact-key:first-child,.contact-key:last-child { margin-top:var(--rise) }
+  .contact-key { font-size:clamp(.86rem,3.56vw,1rem) }
   .key-label { max-width:14ch }
   .console-rail { margin-top:1rem }
 }
