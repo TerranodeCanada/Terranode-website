@@ -36,8 +36,8 @@ export async function session(tx,digest,audience){
   return row.principal;
 }
 
-export async function logout(tx,digest){
-  const row=await one(tx,'DELETE FROM sessions WHERE digest=$1 RETURNING principal',[digest]);
+export async function logout(tx,digest,audience){
+  const row=await one(tx,'DELETE FROM sessions WHERE digest=$1 AND audience=$2 RETURNING principal',[digest,audience]);
   if(row)await audit(tx,actor(row.principal),'logout',row.principal.audience,0);
 }
 
@@ -53,7 +53,7 @@ export async function signIn(tx,principal,flow,prior){
   const remember=audience==='portal'&&flow.remember;
   const ttl=audience==='owner'?8*3600:remember?30*86400:12*3600;
   const secret=token();
-  await tx.query('DELETE FROM sessions WHERE digest=$1 OR expires<=$2',[prior,now()]);
+  await tx.query('DELETE FROM sessions WHERE (digest=$1 AND audience=$3) OR expires<=$2',[prior,now(),audience]);
   await tx.query(`INSERT INTO sessions(digest,audience,principal,expires,last_seen) VALUES($1,$2,$3,$4,$5)`,
     [hash(secret),audience,JSON.stringify(principal),now()+ttl,now()]);
   await audit(tx,actor(principal),'login',audience,0);

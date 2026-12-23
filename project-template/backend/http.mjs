@@ -5,11 +5,13 @@ import {loadWorkspace,one} from './database.mjs';
 import {ownerChange,portal,decision} from './operations.mjs';
 import {ownerEmail} from '../access-data.mjs';
 import {activity,browserFamily,endOtherSessions} from './security.mjs';
+import {portalPasskeys} from './portal-auth.mjs';
 
 const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes']);
 const signInPaths=new Set(['/','/login','/login.js','/auth/start','/auth/logout','/auth/callback/owner']);
 const googleSteps=new Set(['/auth/start','/auth/google','/auth/options','/auth/passkey','/auth/prepare','/auth/recover']);
 const googlePages=new Set(['/login','/login/passkey','/login/setup']);
+const portalSteps=new Set(['/auth/portal/options','/auth/portal/passkey']);
 
 async function bodyOf(req){
   const chunks=[];
@@ -27,14 +29,16 @@ async function bodyOf(req){
   }catch{throw new Problem(400,'Invalid request.')}
 }
 
-export function service({origin,db,auth,pages,adminOnly=false}){
+export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
   const secure=origin.startsWith('https://');
   const host=new URL(origin).host;
   if(adminOnly&&(!secure||auth!==null&&!auth?.owner))throw Error('Invalid owner sign-in configuration.');
   if(!adminOnly&&(!auth||auth.google))throw Error('Invalid sign-in configuration.');
+  if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
+  const portalAuth=portals?portalPasskeys(db,origin):null;
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
-  let minute=-1,starts=0;
+  let minute=-1,starts=0,portalMinute=-1,portalStarts=0;
   const server=createServer(async(req,res)=>{
     const {method,headers}=req;
     res.setHeader('Cache-Control','private, no-store');
@@ -67,6 +71,9 @@ export function service({origin,db,auth,pages,adminOnly=false}){
       requireThat(url.origin===origin,403);
       const path=url.pathname;
       const get=method==='GET',post=method==='POST';
+      const member=path.match(/^\/api\/(client|vendor)(?:\/([a-zA-Z0-9_-]{1,100}))?$/);
+      const navigation=get&&destination.test(path);
+      const portalPage=navigation&&path!=='/admin';
       const security=adminOnly&&auth?.google&&(
         get&&['/admin/security','/admin/security/activity'].includes(path)||
         post&&path==='/admin/security/end-others');
@@ -78,6 +85,16 @@ export function service({origin,db,auth,pages,adminOnly=false}){
         return reply(200,{ready:true});
       }
       if(adminOnly){
+        if(portals){
+          if(get&&['/invite','/portal/login'].includes(path))return reply(200,pages.portalLogin,'text/html');
+          if(get&&path==='/portal-login.js')return reply(200,pages.scripts.portalLogin,'text/javascript');
+          if(post&&portalSteps.has(path)){
+            const current=Math.floor(now()/60);
+            if(current!==portalMinute){portalMinute=current;portalStarts=0}
+            requireThat(++portalStarts<=120,429,'Too many attempts. Try again in a minute.');
+            return reply(200,await portalAuth.step(path,await bodyOf(req),digest,setCookie));
+          }
+        }
         if(auth?.google&&get&&googlePages.has(path)){
           if(path==='/login'){
             // Google runs only on the identity page. The passkey, setup and
@@ -95,7 +112,9 @@ export function service({origin,db,auth,pages,adminOnly=false}){
           return reply(200,await auth.step(path,await bodyOf(req),digest,setCookie,browserFamily(headers['user-agent'])));
         }
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
-        requireThat(editorPaths.has(path)||signInPaths.has(path)||security,404,'Page unavailable.');
+        const portalRoute=portals&&(portalPage||get&&(path==='/portal.js'||member)||
+          post&&(path==='/admin/access'||path==='/api/decision'));
+        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute,404,'Page unavailable.');
         if(!auth){
           if(get&&['/','/admin','/login'].includes(path))return reply(403,pages.locked,'text/html');
           throw new Problem(403,'Administration is locked.');
@@ -128,22 +147,24 @@ export function service({origin,db,auth,pages,adminOnly=false}){
       if(post&&path==='/auth/logout'){
         const {audience}=await bodyOf(req);
         requireThat(['owner','portal'].includes(audience));
-        requireThat(!adminOnly||audience==='owner',403);
-        await db.transaction(tx=>logout(tx,digest(audience)));
+        requireThat(!adminOnly||portals||audience==='owner',403);
+        await db.transaction(tx=>logout(tx,digest(audience),audience));
         setCookie(audience,'',0);
         return reply(200,{ok:true});
       }
       const owner=editorPaths.has(path)||path==='/admin/access'||security;
       const audience=owner?'owner':'portal';
       const page=owner?'admin':'portal';
-      const member=path.match(/^\/api\/(client|vendor)(?:\/([a-zA-Z0-9_-]{1,100}))?$/);
-      const navigation=get&&destination.test(path);
       const script=get&&path==='/'+page+'.js';
       requireThat(owner||navigation||script||member||path==='/api/decision',404,'Page unavailable.');
       const body=get?null:await bodyOf(req);
       const result=await db.transaction(async tx=>{
         const principal=await session(tx,digest(audience),audience);
-        if(adminOnly)requireThat(auth.google?await auth.accepts(tx,principal):
+        if(adminOnly&&!owner){
+          requireThat(portalAuth?.accepts(principal),401,'Please sign in again.');
+          if(portalPage)requireThat(path.split('/')[1]===principal.kind,401);
+          if(member||path==='/api/decision')requireThat(principal.kind===(member?.[1]||'client'),403);
+        }else if(adminOnly)requireThat(auth.google?await auth.accepts(tx,principal):
           principal.audience==='owner'&&principal.email===ownerEmail&&principal.issuer===auth.owner.issuer&&
           principal.subject===auth.owner.subject,401,'Please sign in again.');
         if(navigation||script)return;
@@ -167,7 +188,10 @@ export function service({origin,db,auth,pages,adminOnly=false}){
       return reply(200,result);
     }catch(err){
       if(err instanceof Problem){
-        if(err.status===401&&method==='GET'&&destination.test(req.url))return redirect('/login?next='+encodeURIComponent(req.url));
+        if(err.status===401&&method==='GET'){
+          const path=new URL(req.url,origin).pathname;
+          if(destination.test(path))return redirect((portals&&path!=='/admin'?'/portal':'')+'/login?next='+encodeURIComponent(path));
+        }
         return reply(err.status,{error:err.message});
       }
       if(err.code==='23505')return reply(409,{error:'This record already exists. Reload and review it.'});

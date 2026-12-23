@@ -28,7 +28,7 @@ function unavailable(message){
 }
 async function openProject(path=location.pathname){
   const response=await fetch('/api'+path);
-  if(response.status===401)return location.replace('/login?next='+encodeURIComponent(path));
+  if(response.status===401)return location.replace((document.body.hasAttribute('data-staging-portals')?'/portal':'')+'/login?next='+encodeURIComponent(path));
   const result=await response.json();
   if(!response.ok)return unavailable(result.error);
   rows=result.rows;

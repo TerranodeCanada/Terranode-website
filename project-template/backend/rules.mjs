@@ -14,6 +14,8 @@ export function requireThat(valid,status=400,message='Check the submitted inform
 }
 export const token=()=>randomBytes(32).toString('base64url');
 export const hash=value=>createHash('sha256').update(value).digest('hex');
+export const setupCode=()=>randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g).join('-');
+export const invitationDigest=(link,code)=>hash('portal:'+link+':'+code.replace(/[\s-]/g,'').toUpperCase());
 export const now=()=>Math.floor(Date.now()/1000);
 export const ownerFresh=p=>requireThat(p.authTime>=now()-600,428,'Sign in again to confirm this change.');
 export const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Toronto'});

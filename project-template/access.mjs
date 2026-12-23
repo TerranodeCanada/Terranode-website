@@ -12,7 +12,9 @@ const primary=(key,label,ico='',id='')=>btn(key,label,ico,'btn primary',id);
 const badge=state=>`<span class="hub-badge ${{active:'running',pending:'planning',suspended:'hold',expired:'hold'}[state]||''}">${states[state]}</span>`;
 const backend=typeof document!=='undefined'&&document.body.hasAttribute('data-backend');
 const adminOnly=backend&&document.body.hasAttribute('data-admin-only');
+const passkeys=backend&&document.body.hasAttribute('data-staging-portals');
 const disclaimer=adminOnly?'Owner-only staging. Client and vendor sign-in and invitations are disabled.':
+  passkeys?'Staging only. Share the link and code separately. No email is sent.':
   backend?'Staging only. Share the link manually. No email is sent.':'Local preview only. No emails are sent or live accounts changed.';
 const fresh=()=>({query:'',kind:'',state:'',project:null,id:'',expanded:false,top:0});
 const narrow=()=>matchMedia('(max-width:900px)').matches;
@@ -37,7 +39,7 @@ function notice({state,account,user,shared,jobs}) {
   const description={
     suspended:'All projects are blocked. Restore access to reopen unexpired projects.',
     pending:'Waiting for acceptance. Invitation valid through '+date(account?.until,true)+'.',
-    expired:shared.length?'The invitation expired. Resend it to allow acceptance.':'Choose a current project to renew the invitation.',
+    expired:shared.length?'The invitation expired. Create a new link to renew it.':'Choose a current project to renew the invitation.',
     revoked:'All access was revoked. A new invitation is required.',
     active:shared.length?'':'This contact has accepted their invitation. Choose a project to restore access.',
     none:'Choose a project to invite this contact.'
@@ -67,7 +69,7 @@ function grantForm(row,{p,target,grant,expired}) {
       ${check('invoices',vendor?'Their invoices & payments':'Issued invoices & payments',grant?.invoices)}
     </fieldset>
     <label class="full">Last day of access (optional)<input name="end" type="date" min="${iso()}" value="${expired?'':e(grant?.end)}"></label>
-    <p class="hint full">${invite?'Invitations last 7 days. ':state==='active'?'Changes apply immediately. ':''}${disclaimer}</p>
+    <p class="hint full">${invite?'Invitations last 7 days. ':state==='active'?'Changes apply immediately. ':''}${passkeys&&!invite?'Only selected projects are shared.':disclaimer}</p>
     ${grant?link('accessAction','Remove project access','X','remove'):''}`,save);
 }
 
@@ -79,7 +81,7 @@ function confirmation(row,action,job) {
     suspend:['Suspend access?',`${name} will lose access to all projects until you restore this account. Assignments and records stay intact.`,'Suspend access'],
     resume:['Restore access?',`${name} will regain access to ${count}. Expired grants stay closed.`,'Restore access'],
     revoke:['Revoke all access?',`Remove all ${portalName(user.kind).toLowerCase()} permissions for ${name}. A new invitation will be required. Other contacts keep their access.`,'Revoke all'],
-    resend:backend?['Replace invitation link?',`Create a fresh link for ${e(user.email)}. The previous link will stop working immediately.`,'Create new link']:['Resend invitation?',`Renew the invitation for ${e(user.email)} for seven days. It covers ${count}.`,'Resend invitation'],
+    resend:backend?['Replace invitation link?',`Create a fresh link${passkeys?' and code':''} for ${e(user.email)} covering ${count}. The previous link will stop working immediately.`,'Create new link']:['Resend invitation?',`Renew the invitation for ${e(user.email)} for seven days. It covers ${count}.`,'Resend invitation'],
     accept:['Simulate acceptance?',`Preview what happens when ${name} accepts the invitation to ${count}.`,'Simulate acceptance'],
     cancel:['Cancel invitation?',`Cancel the invitation to ${e(user.email)} and clear all pending projects for this contact.`,'Cancel invitation'],
     remove:['Remove project access?',`Remove ${e(job?.p.name)} from ${name}’s portal. Other projects and the underlying assignment stay unchanged.`,'Remove access']
@@ -135,13 +137,24 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         ${notice(row)}
         <div class="hub-sub"><h3>Project access ${jobs.length?`<small>${jobs.filter(j=>row.shared.includes(j)).length} of ${jobs.length} ${state==='active'?'shared':'selected'}</small>`:''}</h3>
           ${scope?link('accessClear','All projects','X'):jobs.length?assignBtn:''}</div>
-        <div class="access-jobs">${jobs.map(j=>projectRow(row,j)).join('')||empty(vendor?'Assign this vendor to a project to get started.':'Create a project for this client to get started.',assignBtn)}</div>
+        <div class="access-jobs">${jobs.map(j=>projectRow(row,j)).join('')||empty(vendor?'Assign this vendor to a project to get started.':
+          passkeys&&projects.length?'No current projects for this client. Create one here or check the client under Projects → Edit project.':'Create a project for this client to get started.',assignBtn)}</div>
         <div class="hub-sub"><h3>Access history</h3>${history.length?link('accessHistory','View all','History'):''}</div>
         ${history.slice(0,3).map(event=>historyLine(event)).join('')||'<p class="hub-muted">No invitations or access changes yet.</p>'}
       </div>
-      <div class="hub-bottom access-foot">${btn('accessInfo',backend?'<span>Access help</span>':'<span>Preview only</span>','Info','link','','aria-label="About preview access"')}${action}</div>`;
+      <div class="hub-bottom access-foot">${btn(passkeys?'accessHelp':'accessInfo',backend?'<span>Access help</span>':'<span>Preview only</span>','Info','link','',backend?'aria-label="Access help"':'aria-label="About preview access"')}${action}</div>`;
   }
 
+  function welcome(){
+    return `<section class="card portal-start" aria-label="Portal access">
+      <div><span>${icon('ShieldCheck',20)} Portal access</span><h2 tabindex="-1">Share a project</h2>
+      <p>Give each person a private view of their work.</p>
+      <div>${primary('accessNew','Add client','Plus','client')}${btn('accessNew','Add vendor','Plus','btn','vendor')}</div>
+      <small>Staging only · Use fictional project details.</small></div>
+      <ol><li><b>Choose a contact</b>Add a client or vendor and their email address.</li>
+      <li><b>Select a project</b>Choose a client’s project or assign a vendor’s scope and tasks.</li>
+      <li><b>Create an invitation</b>Choose permissions, then share a one-time link and a separate code. No email is sent automatically.</li></ol></section>`;
+  }
   function detail(focus=false) {
     const area=$('.access-detail');
     area.innerHTML=current?details(current):empty(adminOnly?disclaimer:'Select a contact to manage portal access.');
@@ -188,6 +201,12 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
     records=directory(contacts).map(u=>accessRecord(projects,u))
       .sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)||b.allowed.length-a.allowed.length||a.user.name.localeCompare(b.user.name));
     const grid=$('.hub-grid');
+    if(passkeys&&!records.length){
+      current=null;
+      grid.className='hub-grid portal-empty';
+      grid.innerHTML=welcome();
+      return status();
+    }
     grid.className='hub-grid access-grid';
     grid.innerHTML=`<section class="card hub-index" aria-label="Portal access">
       <div class="access-heading"><div><h2>Portal access</h2>${link('accessInfo','Owner · '+ownerEmail,'ShieldCheck')}</div>
@@ -224,16 +243,17 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
     commit(message);
   }
 
-  function contactForm(user) {
+  function contactForm(user,selected) {
     edit={action:user?'contact':'new'};
-    const kind=user?.kind||filter.kind||'client';
+    const kind=user?.kind||selected||filter.kind||'client';
     const person=user?.person;
     const account=user&&current.account;
     show(editor(user?'Edit portal contact':'Add portal contact',
       (user?`<b class="full">${portalName(kind)} · ${e(user.profile.name)}</b>`:
         `<label>Portal<select name="kind">${options([['client','Client'],['vendor','Vendor']],kind)}</select></label>
         <label>Profile<select name="profile"></select></label>
-        <label class="full">New profile name<input name="company" maxlength="70" placeholder="Family or company name"></label>`)+
+        <label class="full">New profile name<input name="company" maxlength="70" placeholder="Family or company name"></label>
+        ${passkeys?'<p class="hint full">For an existing project, choose the client or vendor profile already linked to it.</p>':''}`)+
       `<label class="full">Contact name<input name="contact" value="${e(user?.name)}" required maxlength="80"></label>
        <label class="full">Email<input type="email" name="email" required value="${e(person?.email)}" maxlength="160"></label>
        <p class="hint full">${adminOnly?disclaimer:account&&account.state!=='revoked'?'Changing the email revokes all access for this person. Invite the new address separately.':
@@ -278,14 +298,21 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
   function perform(action,id) {
     if(preview)return preview(action,id);
     if(action==='copyInvite'){
-      const input=$('.invitation-link',dialog);
+      const code=id==='code';
+      const input=$(code?'.invitation-code':'.invitation-link',dialog);
+      input.focus();
       input.select();
       const note=$('[role=status]',dialog);
-      note.textContent='Select and copy the link above.';
-      navigator.clipboard?.writeText(input.value).then(()=>{note.textContent='Link copied.'}).catch(()=>{});
+      note.textContent='Copy the selected '+(code?'code.':'link.');
+      navigator.clipboard?.writeText(input.value).then(()=>{note.textContent=code?'Code copied. Use a separate channel.':'Link copied.'}).catch(()=>{});
       return;
     }
-    if(action==='accessNew')return contactForm();
+    if(action==='accessNew')return contactForm(null,id);
+    if(action==='accessHelp')return show(panel('Portal access',
+      `<div class="access-info"><p><b>Invite once per person.</b> Select Invite beside a project and choose what to share. Additional projects can use the same sign-in.</p>
+      <p>Send the link to the invited email. Verify the recipient separately before giving them the setup code. They’ll create and confirm a passkey.</p>
+      <p><b>New link</b> replaces both invitation details. <b>Suspend</b> blocks every project until you restore access. If a passkey is lost, verify the person, revoke all access and invite them again.</p>
+      <p>Use fictional project details in staging. No emails are sent automatically.</p></div>`,btn('close','Done')));
     if(action==='accessInfo')return show(panel('Private administration',
       `<div class="access-info"><b>${ownerEmail} · Company owner</b>
         <p>dp@terranode.ca and ms@terranode.ca forward to the owner mailbox. They do not have separate administrator accounts or individual activity records.</p>
@@ -363,6 +390,24 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         if(current?.user.id!==id){start(id);render()}
         if(result.invite){
           const link=location.origin+'/invite#'+result.invite;
+          if(result.setupCode){
+            const copy=(name,label,value)=>`<div class="invite-copy"><label>${label}<input aria-label="${label}" class="invitation-${name}" readonly value="${e(value)}"></label>
+              ${btn('copyInvite','Copy '+name,'','btn',name)}</div>`;
+            show(panel('Invitation ready',
+              `<div class="invite-share"><p>For <b>${e(email)}</b> · ${portalName(current.user.kind)}<br>Valid through ${date(current.account.until,true)} · Shown once</p>
+              ${copy('link','1. Send to the invited email',link)}
+              ${copy('code','2. Give separately by phone or text',result.setupCode)}
+              <small>Verify the recipient before giving them the code. If you close this window, use New link to replace both details.</small>
+              <p role="status">No email has been sent.</p></div>`,btn('close','Done','','btn primary')));
+            const details=$('.invite-share',dialog);
+            function clear(){
+              if(dialog.open&&details.isConnected)return;
+              details.remove();
+              dialog.removeEventListener('close',clear);
+            }
+            dialog.addEventListener('close',clear);
+            return;
+          }
           show(panel('Your invitation is ready',
             `<p>For <b>${e(email)}</b> only. Open this link to test the invitation with that address.</p>
              <input class="invitation-link" aria-label="Invitation link" readonly value="${e(link)}">

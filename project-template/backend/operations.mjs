@@ -2,7 +2,8 @@ import {isDeepStrictEqual} from 'node:util';
 import {directory,updateAccess,accessRecord,portalViews} from '../access-data.mjs';
 import {proposal,saveRevision,decideRevision,shift} from '../model.mjs';
 import {loadWorkspace,persist,one,audit} from './database.mjs';
-import {editorChanges,ownerFresh,token,hash,today,actor,requireThat,forbidden,invalidInvite,stale} from './rules.mjs';
+import {editorChanges,ownerFresh,token,hash,today,actor,requireThat,forbidden,invalidInvite,stale,
+  setupCode,invitationDigest} from './rules.mjs';
 
 const byPerson=(data,id)=>directory(data.contacts).find(u=>u.id===id);
 const byAccount=(data,id)=>directory(data.contacts).find(u=>u.person.portalAccount?.id===id);
@@ -12,12 +13,13 @@ async function invalidate(tx,id,state='revoked'){
     AND principal->>'issuer'=a.issuer AND principal->>'subject'=a.subject`,[id]);
   if(state==='revoked'){
     await tx.query('DELETE FROM invitations WHERE account=$1',[id]);
+    await tx.query('DELETE FROM portal_passkeys WHERE account=$1',[id]);
     await tx.query('DELETE FROM grants WHERE account=$1',[id]);
   }
   await tx.query('UPDATE accounts SET state=$2 WHERE id=$1',[id,state]);
 }
 
-async function access(tx,data,{id,action,values={}}){
+async function access(tx,data,{id,action,values={}},passkeys){
   requireThat(['grant','resend','remove','suspend','resume','cancel','revoke'].includes(action));
   requireThat(values&&(!values.end||typeof values.end==='string'));
   const user=byPerson(data,id);
@@ -46,10 +48,10 @@ async function access(tx,data,{id,action,values={}}){
     }
   }
   if(a.state==='pending'&&(old!==a||action==='resend'||renew&&action==='grant')){
-    const invite=token();
+    const invite=token(),code=passkeys?setupCode():undefined;
     await tx.query(`INSERT INTO invitations(account,digest) VALUES($1,$2)
-      ON CONFLICT(account) DO UPDATE SET digest=$2,created_at=now()`,[a.id,hash(invite)]);
-    return {...result,invite};
+      ON CONFLICT(account) DO UPDATE SET digest=$2,created_at=now()`,[a.id,code?invitationDigest(invite,code):hash(invite)]);
+    return {...result,invite,setupCode:code};
   }
   return result;
 }
@@ -105,13 +107,14 @@ export async function ownerChange(tx,principal,op,body){
       await tx.query('DELETE FROM grants WHERE account=$1 AND project=$2',[account,project]);
       await audit(tx,actor(principal),'grant.end',account+'/'+project,before.revision+1);
     }
-  }else if(op==='access')result=await access(tx,data,body);
+  }else if(op==='access')result=await access(tx,data,body,!!principal.googleClient);
   else if(op==='quotes')result=await issue(tx,data,body,principal);
   else requireThat(false,404);
   const changed=await persist(tx,before,data);
   const scope=principal.googleClient&&changed.length?changed.join(','):'workspace';
   const resource=op==='access'?body.id+'/'+(body.values?.project||''):op==='quotes'?body.project+'/'+body.reviewed.ref:scope;
-  await audit(tx,actor(principal),op==='access'?'access.'+body.action:op,resource,data.revision);
+  const event=op==='access'?'access.'+(body.action==='grant'&&result.invite?'invite':body.action):op;
+  await audit(tx,actor(principal),event,resource,data.revision);
   return op==='draft'?{revision:data.revision}:{...data,...result};
 }
 

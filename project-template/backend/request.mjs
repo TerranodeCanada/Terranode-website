@@ -6,5 +6,6 @@ export async function post(path,data){
 }
 export async function signOut(audience){
   await post('/auth/logout',{audience});
-  location.replace('/');
+  location.replace(audience==='portal'&&document.body.hasAttribute('data-staging-portals')?
+    '/'+location.pathname.split('/')[1]:'/');
 }

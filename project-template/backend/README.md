@@ -20,7 +20,7 @@ The local service binds to loopback. Its untracked PGlite database lives under `
 | Record | Owner and boundary |
 | --- | --- |
 | Projects, contacts, assignments, costs, schedule, six Hub forms and portfolios | The owner edits staging records. Existing form responses and Sheets remain separate. |
-| Identity and access | The sign-in provider verifies identity. PostgreSQL binds each account to issuer, subject, email and role. An assignment and an unexpired grant are both required. Changing the contact email removes previous access. |
+| Identity and access | Google plus a passkey identifies the staging owner. The owner verifies invited recipients separately. PostgreSQL binds each account to issuer, subject, email and role. An assignment and an unexpired grant are both required. Changing the contact email removes previous access. |
 | Client | Shared updates, project schedule and progress. Issued quotes, decisions and invoices each require permission. |
 | Vendor | Only their work scope, instructions and assigned tasks. Their submitted invoices and payments require permission. |
 | Quotes | The server recalculates the review with the template model, stores the snapshot and tracks decisions separately. Each project can have one accepted quote. |
@@ -29,7 +29,7 @@ The local service binds to loopback. Its untracked PGlite database lives under `
 
 The Hub still saves the whole editor state under one workspace revision. Competing changes are rejected and require a refresh. Preserve unsaved edits before reloading. Server-side permission tables, issued quote snapshots and audit events are outside that editable state. For larger teams, split draft writes by project before scaling.
 
-## Owner-only staging on Render
+## Private staging on Render
 
 Use [the staging Blueprint](render.staging.yaml) from the draft branch as a new project, with automatic sync off. It creates a protected staging environment in Ohio, a Node web service and a dedicated 1 GB PostgreSQL 18 database. It does not manage the public sites, domains or DNS. Both the Blueprint and service need manual updates. Before deploying a revision, check its commit and confirm the plan only touches staging.
 
@@ -45,7 +45,21 @@ The settings below are service environment variables in Render. Preserve the dat
 2. In the owner’s trusted Chrome profile open `/login/setup` on the exact staging origin. Choose **Prepare this browser** once. The server keeps the fingerprint for one hour. Its matching random cookie stays in that browser. Approve only a fingerprint obtained directly from that device and page. Never accept one from a message or support ticket.
 3. Set `OWNER_ENROLLMENT` to that public fingerprint on the same Render service and deploy. The pairing window runs from preparation, including deploy time. Preparing the browser again replaces the cookie and requires a new approval. If the window expires before enrollment, repeat steps 2–3.
 4. In that profile open `/admin`, choose the primary `info@terranode.ca` account, create a passkey with a device lock or compatible security key, then verify it to open the Hub. Only a verified assertion completes enrollment. The pairing approval is consumed permanently. The database stores the credential’s public key and counter. It never receives a biometric or device PIN.
-5. Sign out and back in, verify an unrelated account is refused, and check that portal and grant routes stay closed. Each new session needs Google and the enrolled passkey. The session expires after 30 idle minutes or eight hours total. Recent verification is required for sensitive changes. This is app-level MFA. It does not change organization-wide Google security policy.
+5. Sign out and back in and verify an unrelated account is refused. Each owner session needs Google and the enrolled passkey. The session expires after 30 idle minutes or eight hours total. An owner sign-in within ten minutes is required for sensitive changes. This is app-level MFA. It does not change organization-wide Google security policy.
+
+### Invite a client or vendor on Render
+
+Use **Private administration → Portal access** at `/admin#private-administration`. Use fictional project details. No mail service, Google API permissions or additional identity provider are needed. Only the owner can create or change invitations.
+
+1. Add a client or vendor with their email. For an existing job, pick the corresponding profile. Multiple contacts can share one profile. Each must be invited individually.
+2. Choose an existing project under that client, or use **New project**. A project belongs to one client profile. For vendors choose **Assign project**, set the scope and select visible tasks. Assignment alone shares nothing.
+3. Choose **Invite** beside the project. Enable only the necessary documents or client quote decisions. The optional last day of access is inclusive in Toronto time. Select **Create invitation**. Use **Add to invite** for more projects while pending and **Grant access** after acceptance.
+4. Send the one-time link to the invited email. Verify the person using an independently known phone number and deliver the code separately. Both details appear once. The form checks the entered address but cannot independently verify mailbox ownership. Anyone with all three details could claim the invitation. Never put both secrets in one message, a ticket, logs or the repository.
+5. The recipient opens the full link, enters the invited email and code, and creates and confirms a passkey. A link is good through the seventh calendar day including issue day, provided a project remains available. **New link** replaces both secrets immediately. **Cancel invite** withdraws all pending grants for the person.
+6. Returning users open `/client` or `/vendor`, or bookmark a project. Use the passkey for the correct role. There is one portal session per browser profile, separate from the owner. Regular sessions last up to 12 hours. **Remember me** allows up to 30 days with a seven-day idle limit. Use only on private devices.
+7. **Edit → Remove project access** affects just one job. **Suspend** ends sessions and pauses all projects. Restoring requires a new sign-in. To replace a lost passkey, independently verify identity, use **Revoke all** to clear the old credential and permissions, then invite again and reselect projects. Reopening archived work requires new grants.
+
+In Google owner mode on Render, `STAGING_PORTALS` defaults to `on`. Set it to `off` and deploy to close portal and invitation routes while keeping owner access. This switch preserves grants, invitations, passkeys and unexpired sessions. Revoke access before reopening if a credential is compromised. Locked and broker-only staging modes always keep portals closed. The additive `003.sql` migration stores portal public keys separately from the owner's key. When restoring a backup, keep portals off until restored grants and credentials have been checked against later revocations.
 
 ### Security & activity
 
@@ -69,7 +83,7 @@ Use the **TN** account button or **Admin → Owner** to check for pending reques
 
 **If you lose Google access** recover the original Workspace identity through Google first. Never delete the owner binding, reassign it based on email, share cookies or open database access. To deliberately lock the service, remove `GOOGLE_OWNER_CLIENT_ID`, `OWNER_ENROLLMENT` and `OWNER_RECOVERY` and deploy with no broker settings. Verify `/admin` returns 403.
 
-**Separate broker option.** A preconfigured OIDC broker can still use the four owner variables below, with the staging origin plus `/auth/callback/owner` and an HTTPS signing key endpoint. Use one provider at a time. Client and vendor login, invitations and grant routes remain disabled in admin staging.
+**Separate broker option.** A preconfigured OIDC broker can still use the four owner variables below, with the staging origin plus `/auth/callback/owner` and an HTTPS signing key endpoint. Use one provider at a time. Client and vendor login, invitations and grant routes remain disabled in this broker-only mode.
 
 ## Full portal configuration outside Render
 
@@ -98,6 +112,6 @@ Run `npm run migrate:operations` once against the isolated database, then `npm r
 4. **On the isolated copy only** clear `sessions`, `logins` and `invitations` before use. Confirm the owner binding and history remain intact. An older export may contain a retired passkey. Compare the last enrollment or replacement to the incident timeline and keep access locked until the current credential has been independently verified. Remove any stale recovery or enrollment approvals before reopening.
 5. For a drill, record the results, stop the disposable instance and remove its data and local archive. For an actual rollback, stop writes, reconcile later changes, verify the selected service revision and private database binding, and reissue necessary invitations after access checks. Never change public services, DNS or the external database allow list as part of this drill.
 
-Before real use, verify the hosted identity claims and recovery process, provider configuration, database permissions, backups, request limits and logging. Complete workbook parity for scope options and rounding, then dry-run the register migration and reconcile IDs, amounts and duplicates. Live intake, Drive files, Photos, public project links, vendor uploads, community content and sending invitations remain disconnected.
+Before real use, verify the hosted identity claims and recovery process, provider configuration, database permissions, backups, request limits and logging. Complete workbook parity for scope options and rounding, then dry-run the register migration and reconcile IDs, amounts and duplicates. Live intake, Drive files, Photos, public project links, vendor uploads, community content and automatic invitation delivery remain disconnected.
 
 Implementation references include [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html), the [Google identity claims guide](https://developers.google.com/identity/openid-connect/openid-connect), [openid-client](https://github.com/panva/openid-client/blob/main/examples/oidc.ts) and [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).

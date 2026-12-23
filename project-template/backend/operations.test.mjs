@@ -356,10 +356,10 @@ test('migration and startup reject unrelated databases, insecure endpoints and a
   assert.throws(()=>service({origin,db,auth:localAuth,adminOnly:true}));
 });
 
-async function hosted(t,auth){
-  const content=await pages(false,true,auth?.google);
-  assert.equal(content.scripts.portal,undefined);
-  const target=service({db,origin:hostedOrigin,auth,pages:content,adminOnly:true});
+async function hosted(t,auth,portals=false){
+  const content=await pages(false,true,auth?.google,portals);
+  assert.equal(!!content.scripts.portal,portals);
+  const target=service({db,origin:hostedOrigin,auth,pages:content,adminOnly:true,portals});
   target.listen(0,'127.0.0.1');
   await once(target,'listening');
   t.after(()=>target.close());
@@ -485,7 +485,7 @@ function fixturePasskey(){
 const testIssuer=generateKeyPairSync('rsa',{modulusLength:2048});
 const getOwner=res=>res.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-owner=')).split(';')[0];
 
-async function googleFixture(t){
+async function googleFixture(t,portals=false){
   const env={GOOGLE_OWNER_CLIENT_ID:'123-example.apps.googleusercontent.com'};
   const {publicKey,privateKey}=testIssuer;
   t.mock.method(globalThis,'fetch',async url=>{
@@ -496,7 +496,7 @@ async function googleFixture(t){
   const visit=(...args)=>target(...args);
   const configure=async settings=>{
     Object.assign(env,settings);
-    target=await hosted(t,await authentication(db,hostedOrigin,env,true));
+    target=await hosted(t,await authentication(db,hostedOrigin,env,true),portals);
   };
   await configure({});
   const signedGoogle=async(change={})=>{
@@ -587,8 +587,8 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   assert.equal((await options(prepare.cookie)).status,403);
 });
 
-async function recoveryFixture(t){
-  const {visit,configure,options,key,prepare,respond,answer,enroll}=await googleFixture(t);
+async function recoveryFixture(t,portals=false){
+  const {visit,configure,options,key,prepare,respond,answer,enroll}=await googleFixture(t,portals);
   await enroll();
   const verify=await answer(await options(prepare.cookie));
   const session=getOwner(await answer(verify));
@@ -804,4 +804,187 @@ test('end other sessions requires fresh authentication and protects this browser
   assert.deepEqual((await visit(endOthers,{},session)).body,{ended:0});
   assert.equal((await one(db,"SELECT count(*)::int AS n FROM sessions WHERE digest IN ('portal','idle','expired','wrong-owner','retired')")).n,5);
   assert.equal((await one(db,"SELECT count(*)::int AS n FROM audit WHERE action='owner.sessions.ended'")).n,1);
+});
+
+async function portalFixture(t){
+  const {visit,session,key:ownerKey}=await recoveryFixture(t,true);
+  const signed=(path,body)=>visit(path,body,session);
+  const change=async(user,action='grant',values={},expected=200)=>{
+    const {revision}=(await signed('/draft')).body;
+    const r=await signed('/admin/access',{id:user.id,action,values:{project:p.id,...values},revision});
+    assert.equal(r.status,expected);
+    const {invite,setupCode:code}=r.body;
+    return {invite,code,email:user.email};
+  };
+  const start=body=>visit('/auth/portal/options',body);
+  const answer=(r,key,options)=>visit('/auth/portal/passkey',{response:key(r.body.options,options)},r.cookie);
+  const enroll=async(invitation,key=fixturePasskey())=>{
+    const r=await start(invitation);
+    assert.equal(r.body.step,'register');
+    assert.equal(r.body.options.authenticatorSelection.residentKey,'required');
+    const check=await answer(r,key);
+    assert.equal(check.body.step,'verify');
+    assert.equal((await visit('/api/client',undefined,check.cookie)).status,401);
+    return {check,key};
+  };
+  const enter=async invitation=>{
+    const {check,key}=await enroll(invitation);
+    const result=await answer(check,key);
+    assert.equal(result.status,200);
+    const cookie=result.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-portal='));
+    return {key,result,cookie,session:cookie.split(';')[0]};
+  };
+  return {visit,session,ownerKey,signed,change,start,answer,enroll,enter};
+}
+
+test('staging invitation requires both secrets, the right address and a verified passkey',async t=>{
+  const {visit,signed,change,start,answer,enroll,enter}=await portalFixture(t);
+  assert.match((await signed('/admin')).body,/data-staging-portals/);
+  assert.equal((await visit('/admin/access',{action:'grant'})).status,401);
+  assert.equal((await visit('/auth/start',{next:'/client',email:client.email})).status,403);
+  assert.equal((await visit('/auth/callback/portal')).status,404);
+  assert.equal((await visit('/auth/portal/options',{next:'/client'},'',{origin:'https://elsewhere.example'})).status,403);
+  assert.equal((await start({next:'/admin'})).status,403);
+  for(const path of ['/client','/vendor','/client/'+p.id]){
+    assert.equal((await visit(path)).headers.location,'/portal/login?next='+encodeURIComponent(path));
+  }
+  for(const path of ['/invite','/portal/login','/portal-login.js']){
+    const page=await visit(path);
+    assert.equal(page.status,200);
+    assert.doesNotMatch(page.body,/data-google-owner|admin\.js|google\.accounts|@example\.com/);
+    assert.equal(page.headers['cache-control'],'private, no-store');
+  }
+  const first=await change(client);
+  assert.match(first.code,/^([A-F0-9]{4}-){3}[A-F0-9]{4}$/);
+  for(const bad of [{code:''},{code:'0000-0000-0000-0000'},{email:vendor.email},{invite:'broken'}]){
+    assert.equal((await start({...first,...bad})).status,403);
+  }
+  const begin=await start(first);
+  const key=fixturePasskey();
+  assert.equal((await answer(begin,key,{verified:false})).status,403);
+  assert.equal((await answer(begin,key)).status,403);
+  const old=await enroll(first);
+  const replacement=await change(client,'resend');
+  assert.equal((await start(first)).status,403);
+  assert.equal((await answer(old.check,old.key)).status,403);
+  assert.equal((await start({...replacement,code:first.code})).status,403);
+  const invalid=await enroll(replacement);
+  assert.equal((await answer(invalid.check,invalid.key,{origin:'https://wrong.example'})).status,403);
+  const stored=JSON.stringify([(await signed('/draft')).body,...(await db.query('SELECT * FROM invitations')).rows,
+    ...(await db.query('SELECT * FROM logins')).rows,...(await db.query('SELECT * FROM audit')).rows]);
+  assert.ok(!stored.includes(replacement.invite)&&!stored.includes(replacement.code));
+  const member=await enter({...replacement,code:replacement.code.toLowerCase().replaceAll('-',''),remember:true});
+  assert.equal(member.result.body.url,'/client');
+  assert.match(member.cookie,/HttpOnly; SameSite=Lax; Secure; Max-Age=2592000/);
+  assert.equal((await start(replacement)).status,403);
+  assert.equal((await visit('/api/client',undefined,member.session)).status,200);
+  const history=(await signed('/admin/security/activity')).body.items;
+  assert.ok(history.some(x=>x.title==='Invitation renewed'));
+  assert.ok(history.some(x=>x.title==='Portal invitation created'));
+});
+
+test('staging portals isolate assignments, admin routes, role sign-ins and remembered sessions',async t=>{
+  const {visit,session,signed,change,start,answer,enter,ownerKey}=await portalFixture(t);
+  const another=draft.projects[1].id;
+  await change(client,'grant',{project:another},400);
+  await change(vendor,'grant',{project:another},400);
+  await change(vendor,'grant',{quotes:true,decide:true},400);
+  const c=await enter(await change(client));
+  const v=await enter(await change(vendor,'grant',{invoices:true}));
+  assert.equal(v.result.body.url,'/vendor');
+  assert.doesNotMatch(v.cookie,/Max-Age/);
+  const see=(member,path)=>visit(path,undefined,member.session);
+  for(const [person,role,otherRole] of [[c,'client','vendor'],[v,'vendor','client']]){
+    const page=await see(person,'/'+role);
+    assert.equal(page.status,200);
+    assert.doesNotMatch(page.body,/<body[^>]*(?:data-admin|data-google-owner)|admin\.js/);
+    assert.equal((await see(person,'/portal.js')).status,200);
+    assert.equal((await see(person,'/'+otherRole)).status,303);
+    assert.equal((await see(person,'/api/'+role+'/'+another)).status,403);
+    assert.equal((await see(person,'/api/'+otherRole)).status,403);
+    assert.equal((await visit('/admin/access',{},person.session)).status,401);
+    for(const path of ['/admin.js','/draft','/admin/security/activity'])assert.equal((await see(person,path)).status,401);
+    assert.equal((await signed('/api/'+role)).status,401);
+    assert.equal((await answer(await start({next:'/'+otherRole}),person.key)).status,403);
+  }
+  const cv=(await see(c,'/api/client')).body.rows[0].view;
+  const vv=(await see(v,'/api/vendor')).body.rows[0].view;
+  assert.equal(cv.tasks.length,2);
+  assert.equal(cv.invoices,undefined);
+  assert.equal(cv.quotes,undefined);
+  assert.deepEqual(vv.tasks.map(t=>t.name),[p.tasks[0].name]);
+  assert.ok(Array.isArray(vv.invoices));
+  assert.equal((await visit('/api/decision',{},v.session)).status,403);
+  const next='/client/'+p.id;
+  assert.equal((await answer(await start({next}),ownerKey)).status,403);
+  assert.equal((await visit('/auth/logout',{audience:'portal'},c.session+'; '+session)).status,200);
+  assert.equal((await see(c,'/api/client')).status,401);
+  assert.equal((await signed('/draft')).status,200);
+  const challenge=await start({next});
+  assert.equal((await answer(challenge,c.key)).body.url,next);
+  assert.equal((await answer(challenge,c.key)).status,403);
+  await change(vendor,'suspend');
+  assert.equal((await see(v,'/api/vendor')).status,401);
+  assert.equal((await answer(await start({next:'/vendor'}),v.key)).status,403);
+  await change(vendor,'resume');
+  assert.equal((await answer(await start({next:'/vendor'}),v.key)).status,200);
+  await change(vendor,'revoke');
+  assert.equal((await answer(await start({next:'/vendor'}),v.key)).status,403);
+  assert.equal((await one(db,'SELECT count(*)::int AS n FROM portal_passkeys')).n,1);
+});
+
+test('staging changes project access independently and expires invitations during enrollment',async t=>{
+  const {visit,signed,change,start,answer,enroll,enter}=await portalFixture(t);
+  const pending=await change(vendor);
+  const v=await enroll(pending);
+  await change(vendor,'cancel');
+  assert.equal((await answer(v.check,v.key)).status,403);
+  const {item}=saveProject(draft.projects,draft.contacts,
+    {name:'Guest suite',code:'PRJ-0999',site:'Toronto',clientId:client.id});
+  assert.equal((await signed('/draft',{...draft,revision:(await signed('/draft')).body.revision})).status,200);
+  const original=await change(client);
+  const setup=await enroll(original);
+  await db.query("UPDATE accounts SET until_day='2001-01-01' WHERE state='pending'");
+  assert.equal((await answer(setup.check,setup.key)).status,403);
+  assert.equal((await start(original)).status,403);
+  const c=await enter(await change(client,'resend'));
+  const see=()=>visit('/api/client',undefined,c.session);
+  assert.deepEqual((await see()).body.rows.map(r=>r.id),[p.id]);
+  assert.equal((await change(client,'grant',{project:item.id})).invite,undefined);
+  assert.equal((await see()).body.rows.length,2);
+  await change(client,'remove');
+  assert.deepEqual((await see()).body.rows.map(r=>r.id),[item.id]);
+  assert.equal((await visit('/api/client/'+p.id,undefined,c.session)).status,403);
+  await db.query("UPDATE grants SET last_day='2001-01-01'");
+  assert.equal((await see()).status,403);
+  assert.equal((await answer(await start({next:'/client'}),c.key)).status,403);
+  const saved=(await signed('/draft')).body;
+  saved.contacts.find(person=>person.id===client.id).email='changed@example.com';
+  assert.equal((await signed('/draft',saved)).status,200);
+  assert.equal((await see()).status,401);
+  assert.equal(await one(db,'SELECT account FROM portal_passkeys'),undefined);
+});
+
+test('staging requires a fresh owner session and rechecks access before finishing a portal sign-in',async t=>{
+  const {visit,session,signed,change,start,answer,enter}=await portalFixture(t);
+  const {revision}=(await signed('/draft')).body;
+  const grant={id:client.id,revision,action:'grant',values:{project:p.id}};
+  const fresh=seconds=>db.query(`UPDATE sessions SET principal=jsonb_set(principal,'{authTime}',to_jsonb($1::int))
+    WHERE digest=$2`,[now()-seconds,hash(session.split('=')[1])]);
+  await fresh(601);
+  assert.equal((await signed('/admin/access',grant)).status,428);
+  assert.equal(await one(db,'SELECT account FROM invitations'),undefined);
+  await fresh(0);
+  const member=await enter(await change(client));
+  assert.equal((await visit('/admin/access',grant,member.session.replace('-portal=','-owner='))).status,401);
+  const challenge=await start({next:'/client'});
+  await change(client,'revoke');
+  assert.equal((await answer(challenge,member.key)).status,403);
+  assert.equal((await visit('/api/client',undefined,member.session)).status,401);
+  const replacement=await enter(await change(client));
+  assert.equal((await answer(await start({next:'/client'}),member.key)).status,403);
+  assert.equal((await visit('/api/client',undefined,replacement.session)).status,200);
+  const waiting=await start({next:'/client'});
+  await db.query("UPDATE logins SET expires=0 WHERE flow->>'audience'='portal'");
+  assert.equal((await answer(waiting,replacement.key)).status,403);
 });

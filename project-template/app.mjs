@@ -93,7 +93,7 @@ async function accountPanel(recoveryHelp=false){
       <li>Sign in again in that browser. Create and verify your new passkey to sign out other sessions.</li></ol>
     </details>${$('.security-grid')?'':btn('openSecurity','Security & activity','ShieldCheck','link')}</section>`:'';
   const owner=google?`<p><b>${e(ownerEmail)}</b> · Staging owner</p>${security}
-    <p>The dp and ms aliases forward to the owner mailbox. They have no separate sign-in. Client and vendor access is disabled.</p>`:
+    <p>The dp and ms aliases forward to the owner mailbox. They have no separate sign-in. ${document.body.hasAttribute('data-staging-portals')?'Clients and vendors use separate, invitation-only portals.':'Client and vendor access is disabled.'}</p>`:
     '<p>Owner workspace · Staging</p>';
   show(panel('Terranode · Administration',owner+
     '<p>Use fictional records only. Changes are stored in the staging database. No emails are sent and no Google files are changed.</p>',
