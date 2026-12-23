@@ -1,0 +1,21 @@
+fieldset{border:0;margin:0;padding:0;min-width:0}
+label{display:block;font-size:14px;font-weight:600;margin-top:16px}
+input:not([type=checkbox]){margin-top:6px;padding:11px 12px;display:block;width:100%;box-sizing:border-box;font:400 16px/1.4 system-ui;color:#26352f;border:1px solid #a5afa8;border-radius:9px;background:white}
+input:focus-visible{outline:2px solid #914727;outline-offset:2px}
+#code{font-family:ui-monospace,monospace;text-transform:uppercase}
+.remember{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:32px}
+.remember input{accent-color:#26352f;width:19px;height:19px;margin:0;flex:none}
+small{padding-left:29px}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+@media(max-height:780px){main{padding-block:18px;gap:16px}section{padding-block:22px}label,button,a,details{margin-top:12px}details{padding-top:10px}}
+@media(max-height:650px) and (max-width:480px){
+  main{padding:10px;gap:10px}
+  img{width:140px}
+  section{padding:15px}
+  h1{margin:8px 0}
+  #guide{font-size:15px;line-height:1.4}
+  label,button{margin-top:9px}
+  input:not([type=checkbox]){margin-top:4px;padding-block:10px}
+  .remember{min-height:36px}
+  nav{gap:12px}
+}

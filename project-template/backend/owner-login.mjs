@@ -1,0 +1,138 @@
+import {startRegistration,startAuthentication} from '@simplewebauthn/browser';
+import {post} from './request.mjs';
+
+const step=document.body.dataset.step;
+// Carry just this fixed destination through Google and the passkey step.
+const returnToMail=new URLSearchParams(location.search).get('next')==='/admin/mail';
+const button=document.querySelector('button');
+const error=document.querySelector('[role=alert]');
+const guide=document.querySelector('#guide');
+const recovery=document.querySelector('#recovery');
+const current=document.querySelector('#current');
+const begin=()=>post('/auth/start',{next:'/admin'});
+
+function failed(err){
+  if(button)button.hidden=true;
+  document.querySelector('#google')?.replaceChildren();
+  if(guide)guide.hidden=true;
+  if(recovery&&err?.name!=='NotAllowedError')recovery.hidden=true;
+  if(current&&err?.name!=='NotAllowedError')current.hidden=true;
+  error.textContent=[403,429].includes(err?.status)?err.message:
+    err?.name==='NotAllowedError'?'Passkey verification was cancelled or timed out.':
+    'Sign-in could not finish. Please try again.';
+  if(!document.querySelector('a')){
+    const retry=document.createElement('a');
+    retry.href='/login';
+    retry.textContent='Try again';
+    error.after(retry);
+  }
+}
+async function googleSignIn(){
+  const {clientId,nonce}=await begin();
+  const container=document.querySelector('#google');
+  const script=document.createElement('script');
+  script.src='https://accounts.google.com/gsi/client';
+  await new Promise((resolve,reject)=>{
+    script.addEventListener('load',resolve);
+    script.addEventListener('error',reject);
+    document.head.append(script);
+  });
+  google.accounts.id.initialize({
+    client_id:clientId,hd:'terranode.ca',nonce,auto_select:false,
+    async callback({credential}){
+      container.textContent='Verifying Google account…';
+      try{
+        const result=await post('/auth/google',{credential});
+        location.replace(returnToMail&&result.url==='/login/passkey'?'/login/passkey?next=%2Fadmin%2Fmail':result.url);
+      }catch(err){failed(err)}
+    }
+  });
+  container.replaceChildren();
+  google.accounts.id.renderButton(container,{type:'standard',size:'large',theme:'outline',
+    text:'signin_with',shape:'pill',width:Math.min(360,container.clientWidth)});
+}
+async function prepare(){
+  button.disabled=true;
+  const {fingerprint}=await post('/auth/prepare',{});
+  button.hidden=true;
+  const output=document.querySelector('output');
+  output.hidden=false;
+  output.textContent=fingerprint;
+  guide.textContent='Browser fingerprint for '+(document.body.hasAttribute('data-production')?'production':'staging')+' approval. Setup expires in one hour. Continue here after approval.';
+}
+function showRequest({fingerprint,expires}){
+  recovery.hidden=true;
+  error.textContent='';
+  const box=document.querySelector('#approval');
+  const output=box.querySelector('output');
+  box.hidden=output.hidden=false;
+  output.textContent=fingerprint;
+  const copy=box.querySelector('#copy');
+  copy.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(fingerprint);
+      copy.textContent='Fingerprint copied';
+    }catch{copy.textContent='Select and copy the fingerprint above'}
+  };
+  const until=new Date(expires*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  document.querySelector('#expiry').textContent=`This browser’s request expires at ${until} local time.`;
+  document.querySelector('a').textContent='Continue with Google';
+  guide.textContent=button.hidden?'Your current passkey stays active until you verify its replacement.':
+    'Verifying your existing passkey cancels all pending recovery requests.';
+  guide.hidden=false;
+}
+function showKey({step,options,canRecover,replacing,pending}){
+  const create=step==='register';
+  error.textContent='';
+  guide.hidden=false;
+  recovery.hidden=!canRecover;
+  current.hidden=!replacing;
+  current.disabled=false;
+  current.onclick=async()=>{
+    current.disabled=button.disabled=true;
+    try{
+      showKey(await post('/auth/options',{useCurrent:true}));
+      guide.textContent='Verify your existing passkey to cancel recovery and open the Operating Hub.';
+    }catch(err){failed(err)}
+  };
+  guide.textContent=create?'Create a passkey for this site. Use your device screen lock or a security key.':
+    'Use your passkey to verify your identity and open the Operating Hub.';
+  button.textContent=create?'Create a passkey':'Verify and open';
+  if(replacing){
+    guide.textContent=create?'Request approved. Create a new passkey on a trusted device.':
+      'Verifying your new passkey will retire the old one and sign out your other sessions.';
+    button.textContent=create?'Create replacement passkey':'Verify and replace passkey';
+  }
+  button.hidden=false;
+  button.disabled=false;
+  if(pending)showRequest(pending);
+  const recover=document.querySelector('#recover');
+  recover.disabled=false;
+  recover.onclick=async()=>{
+    button.hidden=true;
+    recover.disabled=true;
+    try{showRequest(await post('/auth/recover',{}))}
+    catch(err){failed(err)}
+  };
+  button.onclick=async()=>{
+    button.disabled=recover.disabled=current.disabled=true;
+    try{
+      const action=create?startRegistration:startAuthentication;
+      const response=await action({optionsJSON:options});
+      const result=await post('/auth/passkey',{response});
+      if(result.url)location.replace(returnToMail&&result.url==='/admin'?'/admin/mail':result.url);
+      else showKey(result);
+    }catch(err){recover.disabled=current.disabled=false;failed(err)}
+  };
+}
+if(step==='google')googleSignIn().catch(failed);
+if(step==='passkey')post('/auth/options',{}).then(showKey).catch(failed);
+if(step==='setup')button.onclick=()=>prepare().catch(failed);
+if(step==='broker'){
+  if(new URLSearchParams(location.search).has('failed'))error.textContent='Sign-in was unsuccessful. Try again.';
+  button.onclick=()=>{
+    button.disabled=true;
+    begin().then(({url})=>location.replace(url)).catch(failed);
+  };
+}
+addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
