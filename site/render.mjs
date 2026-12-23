@@ -728,7 +728,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     }
     if (project.folio || feature || cityFor[project.storyLayout]) {
       const entry = project.folio ? 'counter-journey' : feature ? 'restaurant-story' : 'jv';
-      html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=${project.folio?2:1}"><script type="module" src="${entry}.js?v=${project.folio?2:1}"></script><!-- /jv-assets --></head>`);
+      html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=${project.folio?3:1}"><script type="module" src="${entry}.js?v=${project.folio?3:1}"></script><!-- /jv-assets --></head>`);
     }
     if (project.storyLayout === 'brampton') {
       html = html.replace('</head>', '<!-- brampton-assets --><link rel="stylesheet" href="brampton.css?v=5"><script type="module" src="brampton.js?v=5"></script><!-- /brampton-assets --></head>');

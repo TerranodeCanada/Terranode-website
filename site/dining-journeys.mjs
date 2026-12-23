@@ -1,7 +1,10 @@
 import {readFileSync} from 'node:fs';
+import {pairedStories} from './restaurant-pair.mjs';
 const images=JSON.parse(readFileSync(new URL('dining-photos.json',import.meta.url)));
 // Each mobile crop is anchored to the subject of its chapter, in percent.
 const focus={
+ b:{shell:[60,48],threshold:[66,60],empty:[33,50],range:[68,60],wash:[47,50],across:[67,51]},
+ a:{frame:[56,51],blank:[49,47],led:[49,41],print:[65,45],wide:[92,55],table:[59,53],wheels:[36,100],booths:[62,55],wells:[60,100]},
  e:{wide:[32,48],street:[44,48],window:[32,47],light:[54,60],pass:[68,56],mural:[69,55],kitchen:[65,58],final:[23,52]},
  w:{wide:[27,48],counter:[73,50],final:[69,50],line:[55,53],green:[61,52]},
  s:{wide:[82,48],front:[39,48],mural:[60,50],paint:[36,55],cart:[24,42],staff:[26,55],galley:[66,56],final:[81,52]},
@@ -10,13 +13,14 @@ const focus={
  j:{wide:[73,64],front:[20,57],room:[70,59],night:[41,58],range:[51,60]}
 };
 const atlas={
+ 'jay-bhavani-brampton':['brampton','b'],atithi:['atithi','a'],
  'jay-etobicoke':['etobicoke','e'],'jay-windsor':['windsor','w'],'chicknville-windsor':['cv','c'],
  'jabbarbhai-biriyani':['bir','j'],'spice-bar':['sb','s'],karnavati:['ka','k']
 };
 export function diningEdition(project){
  const entry=atlas[project.slug];
  if(!entry||project.publicationMode==='text-only')return project;
- const [folio,key]=entry,story=diningFilms[folio],first=images[key][0].id;
+ const [folio,key]=entry,story=diningFilms[folio],first=images[key][folio==='atithi'?1:0].id;
  const photos=[...story.picks.map(view=>images[key].find(p=>p.view===view)),...images[key].filter(p=>!story.picks.includes(p.view))]
   .map(p=>focus[key][p.view]?{...p,mobile:focus[key][p.view]}:p);
  // Keep the original layout key for cross-links from adjacent project stories.
@@ -28,6 +32,7 @@ export function diningEdition(project){
 const photoNote='Room relationships follow the project images. Dimensions are approximate.';
 const layoutNote='The plan follows the architectural drawings. Furniture and finishes follow the room views.';
 export const diningFilms={
+ ...pairedStories,
  etobicoke:{
   name:'Jay Bhavani',city:'Etobicoke',location:'Albion Road',next:'windsor',
   groups:['The corner','The plan','The kitchen','The tables'],

@@ -8,8 +8,8 @@ const base=process.env.SCROLL_BASE_URL||'http://127.0.0.1:4317/';
 const {origin,hostname}=new URL(base);
 assert(['127.0.0.1','localhost'].includes(hostname));
 const list=publicEdition.filter(p=>p.folio);
-assert.equal(list.length,8);
-const counts={jj:15,pp:17,etobicoke:14,windsor:16,cv:15,ka:14,sb:15,bir:15};
+assert.equal(list.length,10);
+const counts={jj:15,pp:17,etobicoke:14,windsor:16,cv:15,ka:14,sb:15,bir:15,brampton:18,atithi:17};
 const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],
  ...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const errors=[];
@@ -36,7 +36,7 @@ async function verify(width,height,flat=false){
   assert.equal(await el('.fj-cut').count(),n);
   assert.equal(await el('h1').count(),1);
   assert.equal(await el('.fj-tiles a').count(),photoList(room).length);
-  assert.equal(await el('.fj-tabs button').count(),story?6:jj?9:8);
+  assert.equal(await el('.fj-tabs button').count(),story?story.views.length:jj?9:8);
   assert.equal(await el('.fj-next').getAttribute('href'),projectPath(list.find(q=>q.folio===(story?.next??(jj?'pp':'jj'))).slug));
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
   if(!flat){
@@ -58,7 +58,10 @@ async function verify(width,height,flat=false){
     const active=el('.fj-cut[data-index="'+i+'"]');
     await active.evaluate(async f=>{
      const pictures=Array.from(f.querySelectorAll('.fj-img img,.fj-detail img'));
-     for(const pic of pictures)await pic.decode()
+     for(const pic of pictures){
+      if(pic.closest('.fj-reverse')&&!pic.getClientRects().length)continue;
+      await pic.decode()
+     }
     });
     const intersect=await active.evaluate(f=>{
      const box=q=>document.querySelector(q).getBoundingClientRect();
@@ -93,6 +96,13 @@ async function verify(width,height,flat=false){
   }
   for(const tab of await el('.fj-tabs button').all()){
    await tab.click();
+   if(!flat&&await tab.getAttribute('data-lens')==='walk'){
+    assert.equal(await el('.fj-controls input').inputValue(),'50');
+    await el('.fj-controls input').fill('95');
+    await el('.fj-mount').press('ArrowUp');
+    await press('.fj-explorer [data-reset]');
+    assert.equal(await el('.fj-controls input').inputValue(),'50')
+   }
    await press('.fj-ref');
    await el('.fj-reference').evaluate(pic=>pic.decode());
    assert.equal(await el('.fj-ref').getAttribute('aria-pressed'),'true');
@@ -124,7 +134,7 @@ async function verify(width,height,flat=false){
    assert.equal(await el('.fj-tiles figure').count(),photoList(room).length);
    assert.doesNotMatch(await p.content(),/\b(?:rendered|rendering|virtually staged|retouched)\b|photos\.google|drive\.google|googleusercontent|\/Users\//i);
    const clips=photoList(room).filter(photo=>photo.video);
-   assert.equal(clips.length,({cv:3,windsor:4})[room.folio]||0);
+   assert.equal(clips.length,({cv:3,windsor:4,brampton:1})[room.folio]||0);
    if(clips.length){
     await el('.fj-tiles figure:has(video) a').first().click();
     await el('dialog.fj-video[open] video').waitFor();
@@ -154,5 +164,5 @@ async function verify(width,height,flat=false){
 try{
  await verify(390,844);await verify(1360,856);await verify(320,568,true);
  assert.deepEqual(errors,[]);
- console.log('PASS: 121 scenes, 53 cameras, drawing and layer controls, clips, galleries, construction archives and reduced-motion WebGL fallback.')
+ console.log('PASS: 156 scenes, 67 cameras, drawing and layer controls, clips, galleries, construction archives and reduced-motion WebGL fallback.')
 }finally{await browser.close()}
