@@ -11,7 +11,9 @@ const link=(key,label,ico='',id='')=>btn(key,label,ico,'link',id);
 const primary=(key,label,ico='',id='')=>btn(key,label,ico,'btn primary',id);
 const badge=state=>`<span class="hub-badge ${{active:'running',pending:'planning',suspended:'hold',expired:'hold'}[state]||''}">${states[state]}</span>`;
 const backend=typeof document!=='undefined'&&document.body.hasAttribute('data-backend');
-const disclaimer=backend?'Staging only. Share the link manually. No email is sent.':'Local preview only. No emails are sent or live accounts changed.';
+const adminOnly=backend&&document.body.hasAttribute('data-admin-only');
+const disclaimer=adminOnly?'Owner-only staging. Client and vendor sign-in and invitations are disabled.':
+  backend?'Staging only. Share the link manually. No email is sent.':'Local preview only. No emails are sent or live accounts changed.';
 const fresh=()=>({query:'',kind:'',state:'',project:null,id:'',expanded:false,top:0});
 const narrow=()=>matchMedia('(max-width:900px)').matches;
 const historyLine=({day,label,detail,actor},full=false)=>`<div class="access-event">
@@ -20,6 +22,7 @@ const historyLine=({day,label,detail,actor},full=false)=>`<div class="access-eve
     <small>${day===iso()?'Today':date(day,true)}</small></div>`;
 
 function actionBar({state,shared}) {
+  if(adminOnly)return '';
   const action=(key,label,ico,cls='btn')=>btn('accessAction',label,ico,cls,key);
   if(state==='active'||state==='suspended')return action('revoke','Revoke all','','link danger')+
     (state==='suspended'?action('resume','Restore access','RotateCcw','btn primary'):action('suspend','Suspend','Pause'));
@@ -29,6 +32,7 @@ function actionBar({state,shared}) {
 }
 
 function notice({state,account,user,shared,jobs}) {
+  if(adminOnly)return `<div class="access-note">${disclaimer}</div>`;
   if(!user.email)return `<div class="access-note">Add an email to invite this contact.${link('accessContact','Add email','Plus')}</div>`;
   const description={
     suspended:'All projects are blocked. Restore access to reopen unexpired projects.',
@@ -106,7 +110,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
       </div>
       <div class="access-job-controls">
         ${open?btn('accessPreview','<span>Preview</span>','Eye','btn',p.id,`aria-label="Preview ${e(p.name)} as ${e(user.name)}"`):''}
-        ${state==='suspended'?(grant?btn('accessRemove','Remove','','btn',p.id):''):btn('accessGrant',action,grant?'Pencil':'Plus',!grant||expired?'btn primary':'btn',p.id,
+        ${adminOnly?'':state==='suspended'?(grant?btn('accessRemove','Remove','','btn',p.id):''):btn('accessGrant',action,grant?'Pencil':'Plus',!grant||expired?'btn primary':'btn',p.id,
           `aria-label="${action} · ${e(p.name)}"`)}
       </div>
     </div>`;
@@ -131,7 +135,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         ${notice(row)}
         <div class="hub-sub"><h3>Project access ${jobs.length?`<small>${jobs.filter(j=>row.shared.includes(j)).length} of ${jobs.length} ${state==='active'?'shared':'selected'}</small>`:''}</h3>
           ${scope?link('accessClear','All projects','X'):jobs.length?assignBtn:''}</div>
-        <div class="access-jobs">${jobs.map(j=>projectRow(row,j)).join('')||empty(vendor?'Assign this vendor to a project before inviting them.':'Create a project for this client to get started.',assignBtn)}</div>
+        <div class="access-jobs">${jobs.map(j=>projectRow(row,j)).join('')||empty(vendor?'Assign this vendor to a project to get started.':'Create a project for this client to get started.',assignBtn)}</div>
         <div class="hub-sub"><h3>Access history</h3>${history.length?link('accessHistory','View all','History'):''}</div>
         ${history.slice(0,3).map(event=>historyLine(event)).join('')||'<p class="hub-muted">No invitations or access changes yet.</p>'}
       </div>
@@ -140,7 +144,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
 
   function detail(focus=false) {
     const area=$('.access-detail');
-    area.innerHTML=current?details(current):empty('Select a contact to manage portal access.');
+    area.innerHTML=current?details(current):empty(adminOnly?disclaimer:'Select a contact to manage portal access.');
     area.scrollTop=0;
     $('.access-grid').classList.toggle('show-detail',!!current&&filter.expanded);
     if(focus&&narrow())$('h2',area)?.focus({preventScroll:true});
@@ -169,7 +173,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
       const sub=[kindName(user.kind),user.profile.name===user.name?user.email:user.profile.name].filter(Boolean).join(' · ');
       return btn('accessSelect',avatar(user)+`<span class="hub-label"><b>${e(user.name)}</b><small>${e(sub)}</small></span>`+
         badge(status)+icon('ChevronRight',16),'','hub-row',user.id,`aria-current="${current===row}"`);
-    }).join('')||empty('No matching contacts.',clear);
+    }).join('')||(adminOnly&&!records.length?empty('No contacts yet. Use fictional records for staging.',link('accessNew','Add contact','Plus')):empty('No matching contacts.',clear));
     results.scrollTop=filter.top;
     results.onscroll=()=>filter.top=results.scrollTop;
     $('.access-grid .hub-foot').innerHTML=`<span role="status">${list.length} contact${list.length===1?'':'s'}</span>${kind||state||query||project?clear:''}`;
@@ -232,7 +236,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         <label class="full">New profile name<input name="company" maxlength="70" placeholder="Family or company name"></label>`)+
       `<label class="full">Contact name<input name="contact" value="${e(user?.name)}" required maxlength="80"></label>
        <label class="full">Email<input type="email" name="email" required value="${e(person?.email)}" maxlength="160"></label>
-       <p class="hint full">${account&&account.state!=='revoked'?'Changing the email revokes all access for this person. Invite the new address separately.':
+       <p class="hint full">${adminOnly?disclaimer:account&&account.state!=='revoked'?'Changing the email revokes all access for this person. Invite the new address separately.':
          'Saving a contact does not grant access. Choose which projects to share next.'}</p>`,user?'Save contact':'Add contact'));
     if(user)return;
     const role=$('[name=kind]',dialog),profiles=$('[name=profile]',dialog),company=$('[name=company]',dialog);
@@ -285,7 +289,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
     if(action==='accessInfo')return show(panel('Private administration',
       `<div class="access-info"><b>${ownerEmail} · Company owner</b>
         <p>dp@terranode.ca and ms@terranode.ca forward to the owner mailbox. They do not have separate administrator accounts or individual activity records.</p>
-        <p>Invite each person to a specific project. Suspend blocks every project temporarily. Revoke all clears this person’s grants.</p>
+        ${adminOnly?'':'<p>Invite each person to a specific project. Suspend blocks every project temporarily. Revoke all clears this person’s grants.</p>'}
         <p>${disclaimer} Use fictional data only.</p></div>`,btn('close','Done')));
     if(action==='accessKind'){
       filter.kind=id;filter.top=0;filter.expanded=false;

@@ -3,9 +3,11 @@ import {one} from './database.mjs';
 import {hash,token,now,requireThat,forbidden} from './rules.mjs';
 import {verifiedPrincipal} from './auth.mjs';
 
-export async function authentication(db,origin,env){
+export async function authentication(db,origin,env,adminOnly=false){
+  const ownerKeys=['OWNER_OIDC_ISSUER','OWNER_OIDC_ID','OWNER_OIDC_SECRET','OWNER_SUBJECT'];
+  if(adminOnly&&ownerKeys.every(key=>!env[key]))return null;
   const apps={};
-  for(const audience of ['owner','portal']){
+  for(const audience of adminOnly?['owner']:['owner','portal']){
     const prefix=audience.toUpperCase()+'_OIDC_';
     const issuer=env[prefix+'ISSUER'],id=env[prefix+'ID'],secret=env[prefix+'SECRET'];
     if(!issuer||!id||!secret||new URL(issuer).protocol!=='https:'||!env.OWNER_SUBJECT)
@@ -16,6 +18,7 @@ export async function authentication(db,origin,env){
     apps[audience]={config,id,issuer,ownerSubject:env.OWNER_SUBJECT};
   }
   return {
+    owner:{issuer:apps.owner.issuer,subject:apps.owner.ownerSubject},
     async begin(flow){
       const {audience}=flow;
       const verifier=oidc.randomPKCECodeVerifier(),nonce=oidc.randomNonce(),state=oidc.randomState();

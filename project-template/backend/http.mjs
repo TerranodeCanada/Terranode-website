@@ -3,6 +3,10 @@ import {hash,Problem,requireThat,now} from './rules.mjs';
 import {session,logout,signIn,cookie,cookieName,flowFor,destination} from './auth.mjs';
 import {loadWorkspace,one} from './database.mjs';
 import {ownerChange,portal,decision} from './operations.mjs';
+import {ownerEmail} from '../access-data.mjs';
+
+const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes']);
+const signInPaths=new Set(['/','/login','/login.js','/auth/start','/auth/logout','/auth/callback/owner']);
 
 async function bodyOf(req){
   const chunks=[];
@@ -20,10 +24,12 @@ async function bodyOf(req){
   }catch{throw new Problem(400,'Invalid request.')}
 }
 
-export function service({origin,db,auth,pages}){
+export function service({origin,db,auth,pages,adminOnly=false}){
   const secure=origin.startsWith('https://');
   const host=new URL(origin).host;
-  if(secure===!!auth.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
+  if(adminOnly&&(!secure||auth!==null&&!auth?.owner))throw Error('Invalid owner sign-in configuration.');
+  if(!adminOnly&&!auth)throw Error('Missing sign-in configuration.');
+  if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
   let minute=-1,starts=0;
   const server=createServer(async(req,res)=>{
@@ -61,8 +67,17 @@ export function service({origin,db,auth,pages}){
       if(!get)requireThat((post||method==='PUT')&&headers.origin===origin&&
         headers['content-type']==='application/json'&&(!headers['sec-fetch-site']||headers['sec-fetch-site']==='same-origin'),403);
       if(get&&path==='/health'){
-        await db.transaction(tx=>tx.query('SELECT revision FROM workspace'));
+        const ready=await db.transaction(tx=>one(tx,'SELECT revision FROM workspace WHERE id=1'));
+        requireThat(ready,503,'Workspace unavailable.');
         return reply(200,{ready:true});
+      }
+      if(adminOnly){
+        requireThat(editorPaths.has(path)||signInPaths.has(path),404,'Page unavailable.');
+        if(!auth){
+          if(get&&['/','/admin','/login'].includes(path))return reply(403,pages.locked,'text/html');
+          throw new Problem(403,'Administration is locked.');
+        }
+        if(get&&path==='/')return redirect('/admin');
       }
       if(get&&['/','/login','/invite'].includes(path))return reply(200,pages.login,'text/html');
       if(get&&path==='/login.js')return reply(200,pages.scripts.login,'text/javascript');
@@ -72,6 +87,7 @@ export function service({origin,db,auth,pages}){
         requireThat(++starts<=90,429,'Too many attempts. Try again in a minute.');
         const body=await bodyOf(req);
         const flow=flowFor(body);
+        requireThat(!adminOnly||flow.audience==='owner',403);
         if(auth.local)return reply(200,{url:await establish(auth.local(flow,body),flow)});
         const start=await auth.begin(flow);
         setCookie('flow-'+flow.audience,start.secret,600);
@@ -89,11 +105,12 @@ export function service({origin,db,auth,pages}){
       if(post&&path==='/auth/logout'){
         const {audience}=await bodyOf(req);
         requireThat(['owner','portal'].includes(audience));
+        requireThat(!adminOnly||audience==='owner',403);
         await db.transaction(tx=>logout(tx,digest(audience)));
         setCookie(audience,'',0);
         return reply(200,{ok:true});
       }
-      const owner=['/admin','/admin.js','/admin/revision','/draft','/admin/access','/admin/quotes'].includes(path);
+      const owner=editorPaths.has(path)||path==='/admin/access';
       const audience=owner?'owner':'portal';
       const page=owner?'admin':'portal';
       const member=path.match(/^\/api\/(client|vendor)(?:\/([a-zA-Z0-9_-]{1,100}))?$/);
@@ -103,6 +120,8 @@ export function service({origin,db,auth,pages}){
       const body=get?null:await bodyOf(req);
       const result=await db.transaction(async tx=>{
         const principal=await session(tx,digest(audience),audience);
+        if(adminOnly)requireThat(principal.audience==='owner'&&principal.email===ownerEmail&&
+          principal.issuer===auth.owner.issuer&&principal.subject===auth.owner.subject,401,'Please sign in again.');
         if(navigation||script)return;
         if(owner){
           if(get&&path==='/admin/revision')return one(tx,'SELECT revision FROM workspace');

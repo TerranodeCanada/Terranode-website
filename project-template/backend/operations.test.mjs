@@ -4,6 +4,8 @@ import {request} from 'node:http';
 import {once} from 'node:events';
 import {PGlite} from '@electric-sql/pglite';
 import {service} from './http.mjs';
+import {hosting} from './hosting.mjs';
+import {authentication} from './oidc.mjs';
 import {migrate,one,loadWorkspace} from './database.mjs';
 import {localAuth,seed} from './test-data.mjs';
 import {pages} from './pages.mjs';
@@ -36,10 +38,10 @@ beforeEach(async()=>{
   await reload();
 });
 
-function http(path,body,cookie='',extra={}){
+function http(path,body,cookie='',extra={},target=server){
   return new Promise((resolve,reject)=>{
     const headers={host:new URL(origin).host,origin,'content-type':'application/json',cookie,...extra};
-    const req=request({hostname:'127.0.0.1',port:server.address().port,path,headers,
+    const req=request({hostname:'127.0.0.1',port:target.address().port,path,headers,
       method:body===undefined?'GET':path==='/draft'?'PUT':'POST'},res=>{
       let text='';
       res.setEncoding('utf8');
@@ -324,4 +326,104 @@ test('restore the staging database with decisions and audit records, clearing pr
     assert.ok(await one(copy,"SELECT id FROM audit WHERE action='quote.Accepted'"));
     assert.equal(await one(copy,'SELECT digest FROM sessions'),undefined);
   }finally{await copy.close()}
+});
+
+const hostedOrigin='https://tn-example.onrender.com';
+const renderEnv={RENDER:'true',RENDER_SERVICE_TYPE:'web',OPERATIONS_MODE:'admin-staging',
+  RENDER_EXTERNAL_URL:hostedOrigin,DATABASE_URL:'postgresql://example:fake@dpg-example-a:5432/terranode_ops_staging'};
+
+test('migration and startup reject unrelated databases, insecure endpoints and ambiguous modes',async()=>{
+  const config=hosting(renderEnv);
+  assert.equal(config.adminOnly,true);
+  assert.equal(config.origin,hostedOrigin);
+  assert.equal(new URL(config.database).searchParams.get('sslmode'),'require');
+  for(const change of [
+    {OPERATIONS_MODE:''},{OPERATIONS_MODE:'typo'},{RENDER_SERVICE_TYPE:'static'},
+    {RENDER_EXTERNAL_URL:'https://terranode.ca'},{APP_ORIGIN:'https://terranode.ca'},
+    {RENDER_EXTERNAL_URL:'http://tn-example.onrender.com'},{DATABASE_URL:'invalid'},
+    {DATABASE_URL:renderEnv.DATABASE_URL.replace('dpg-example-a','dpg-example-a.ohio-postgres.render.com')},
+    {DATABASE_URL:renderEnv.DATABASE_URL.replace('staging','production')},
+    {DATABASE_URL:renderEnv.DATABASE_URL+'?sslmode=disable'}
+  ])assert.throws(()=>hosting({...renderEnv,...change}),/Expected/);
+  assert.equal(await authentication(db,hostedOrigin,renderEnv,true),null);
+  await assert.rejects(authentication(db,hostedOrigin,{...renderEnv,OWNER_OIDC_ID:'incomplete'},true),/Missing/);
+  await assert.rejects(authentication(db,hostedOrigin,renderEnv),/Missing/);
+  assert.throws(()=>service({origin:hostedOrigin,db,auth:localAuth,adminOnly:true}));
+  assert.throws(()=>service({origin,db,auth:localAuth,adminOnly:true}));
+});
+
+async function hosted(t,auth){
+  const content=await pages(false,true);
+  assert.equal(content.scripts.portal,undefined);
+  const target=service({db,origin:hostedOrigin,auth,pages:content,adminOnly:true});
+  target.listen(0,'127.0.0.1');
+  await once(target,'listening');
+  t.after(()=>target.close());
+  return (path,body,cookie,headers={})=>http(path,body,cookie,
+    {origin:hostedOrigin,host:new URL(hostedOrigin).host,...headers},target);
+}
+
+test('unconfigured hosting exposes only database readiness and a locked entry page',async t=>{
+  const visit=await hosted(t,null);
+  assert.deepEqual((await visit('/health')).body,{ready:true});
+  assert.equal((await visit('/health',undefined,'',{host:'terranode.ca'})).status,403);
+  for(const path of ['/','/admin','/login']){
+    const res=await visit(path);
+    assert.equal(res.status,403);
+    assert.match(res.body,/workspace is locked/);
+    assert.doesNotMatch(res.body,/<script|@terranode\.ca|Cedar House|<form/);
+    assert.match(res.headers['cache-control'],/no-store/);
+    assert.match(res.headers['strict-transport-security'],/max-age/);
+  }
+  for(const path of ['/draft','/admin.js','/admin/revision','/login.js','/auth/callback/owner'])
+    assert.equal((await visit(path,undefined,'__Host-'+owner)).status,403);
+  assert.equal((await visit('/auth/start',{next:'/admin'})).status,403);
+  assert.equal((await visit('/draft',draft,'__Host-'+owner)).status,403);
+  assert.equal((await visit('/api/vendor')).status,404);
+});
+
+test('owner-only hosting keeps portals, invitations and grants closed even for a signed-in owner',async t=>{
+  const identity={issuer:'https://issuer.example',subject:'workspace-owner'};
+  const visit=await hosted(t,{
+    owner:identity,
+    async begin(flow){
+      assert.equal(flow.audience,'owner');
+      return {secret:'mockflow',url:'https://issuer.example/login'};
+    },
+    async finish(url,digest,audience){
+      assert.equal(digest,hash('mockflow'));
+      const principal={...identity,email:'info@terranode.ca',audience,authTime:now()};
+      return {principal,flow:{audience,next:'/admin'}};
+    }
+  });
+  assert.equal((await visit('/')).headers.location,'/admin');
+  assert.equal((await visit('/admin')).status,303);
+  const login=await visit('/login?next=/client');
+  assert.match(login.body,/Sign in with Google Workspace/);
+  assert.doesNotMatch(login.body,/test workspace|portal|Cedar House|@terranode\.ca/i);
+  assert.equal((await visit('/draft')).status,401);
+  assert.equal((await visit('/admin.js')).status,401);
+  assert.equal((await visit('/auth/start',{next:'/client'})).status,403);
+  assert.equal((await visit('/auth/start',{next:'/vendor'})).status,403);
+  const begin=await visit('/auth/start',{next:'/admin'});
+  const callback=await visit('/auth/callback/owner',undefined,begin.cookie);
+  assert.equal(callback.headers.location,'/admin');
+  const [expired,session]=callback.headers['set-cookie'];
+  assert.match(expired,/^__Host-tn-flow-owner=;.*Max-Age=0/);
+  assert.match(session,/^__Host-tn-owner=.+; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
+  const signed=(path,body)=>visit(path,body,session.split(';')[0]);
+  assert.match((await signed('/admin')).body,/data-admin-only/);
+  assert.equal((await signed('/admin.js')).status,200);
+  assert.deepEqual((await signed('/draft')).body,draft);
+  for(const path of ['/invite','/client','/vendor','/portal.js','/auth/callback/portal','/api/client','/api/vendor'])
+    assert.equal((await signed(path)).status,404);
+  assert.equal((await signed('/admin/access',{action:'grant'})).status,404);
+  assert.equal((await signed('/api/decision',{})).status,404);
+  const saved=await signed('/draft',draft);
+  assert.equal(saved.status,200);
+  assert.equal(saved.body.revision,draft.revision+1);
+  identity.subject='different-owner';
+  assert.equal((await signed('/draft')).status,401);
+  assert.equal((await signed('/auth/logout',{audience:'owner'})).status,200);
+  assert.equal((await signed('/admin')).status,303);
 });

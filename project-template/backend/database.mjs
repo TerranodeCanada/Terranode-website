@@ -10,6 +10,7 @@ export async function migrate(db) {
 export async function postgres(url) {
   const {Pool}=await import('pg');
   const pool=new Pool({connectionString:url,max:5,connectionTimeoutMillis:5000});
+  pool.on('error',err=>console.error('Idle database connection lost',err.code||err.name));
   return {
     close:()=>pool.end(),
     async transaction(work) {
