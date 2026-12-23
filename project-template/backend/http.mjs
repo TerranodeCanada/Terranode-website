@@ -7,6 +7,8 @@ import {ownerEmail} from '../access-data.mjs';
 import {activity,browserFamily,endOtherSessions} from './security.mjs';
 import {portalPasskeys} from './portal-auth.mjs';
 import {invitationMail} from './invitation-mail.mjs';
+import {stagingDrive} from './drive.mjs';
+import {folderLink} from './drive-files.mjs';
 
 const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes']);
 const signInPaths=new Set(['/','/login','/login.js','/auth/start','/auth/logout','/auth/callback/owner']);
@@ -15,6 +17,8 @@ const googlePages=new Set(['/login','/login/passkey','/login/setup']);
 const portalSteps=new Set(['/auth/portal/options','/auth/portal/passkey']);
 const mailReads=new Set(['/admin/mail','/admin/mail.js','/admin/mail/status']);
 const mailWrites=new Set(['/admin/mail/connect','/admin/mail/disconnect','/admin/mail/test']);
+const driveReads=new Set(['/admin/drive','/admin/drive.js','/admin/drive/status','/admin/drive/folder']);
+const driveWrites=new Set(['/admin/drive/connect','/admin/drive/disconnect','/admin/drive/sync']);
 
 async function bodyOf(req){
   const chunks=[];
@@ -40,6 +44,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
   const portalAuth=portals?portalPasskeys(db,origin):null;
   const mail=portals?invitationMail(db,origin):null;
+  const drive=portals?stagingDrive(db,auth):null;
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
   // A pending check holds no database connection. A short timeout also covers
@@ -98,6 +103,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
       const navigation=get&&destination.test(path);
       const portalPage=navigation&&path!=='/admin';
       const mailRoute=portals&&(get&&mailReads.has(path)||post&&mailWrites.has(path));
+      const driveRoute=portals&&(get&&driveReads.has(path)||post&&driveWrites.has(path));
       const security=adminOnly&&auth?.google&&(
         get&&['/admin/security','/admin/security/activity'].includes(path)||
         post&&path==='/admin/security/end-others');
@@ -121,7 +127,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
         }
         // Only these isolated pages load Google. Keep the workspace, passkey
         // and invitation pages first-party only.
-        if(auth?.google&&get&&(path==='/login'||mailRoute&&path==='/admin/mail')){
+        if(auth?.google&&get&&(path==='/login'||mailRoute&&path==='/admin/mail'||driveRoute&&path==='/admin/drive')){
           res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
           res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
           res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
@@ -138,7 +144,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
         const portalRoute=portals&&(portalPage||get&&(path==='/portal.js'||member)||
           post&&(path==='/admin/access'||path==='/api/decision'));
-        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute,404,'Page unavailable.');
+        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute||driveRoute,404,'Page unavailable.');
         if(!auth){
           if(get&&['/','/admin','/login'].includes(path))return reply(403,pages.locked,'text/html');
           throw new Problem(403,'Administration is locked.');
@@ -173,11 +179,14 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
         requireThat(['owner','portal'].includes(audience));
         requireThat(!adminOnly||portals||audience==='owner',403);
         await db.transaction(tx=>logout(tx,digest(audience),audience));
-        if(audience==='owner')mail?.disconnect(digest(audience));
+        if(audience==='owner'){
+          mail?.disconnect(digest(audience));
+          drive?.disconnect(digest(audience));
+        }
         setCookie(audience,'',0);
         return reply(200,{ok:true});
       }
-      const owner=editorPaths.has(path)||path==='/admin/access'||security||mailRoute;
+      const owner=editorPaths.has(path)||path==='/admin/access'||security||mailRoute||driveRoute;
       const audience=owner?'owner':'portal';
       const page=owner?'admin':'portal';
       const script=get&&path==='/'+page+'.js';
@@ -189,7 +198,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
       const since=revisionCheck&&url.searchParams.has('since')?Number(url.searchParams.get('since')):null;
       let deliver;
       const result=await db.transaction(async tx=>{
-        const principal=await session(tx,digest(audience),audience,!watching&&!revisionCheck);
+        const principal=await session(tx,digest(audience),audience,!watching&&!revisionCheck&&path!=='/admin/drive/status');
         if(adminOnly&&!owner){
           requireThat(portalAuth?.accepts(principal),401,'Please sign in again.');
           if(portalPage)requireThat(path.split('/')[1]===principal.kind,401);
@@ -199,6 +208,10 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
           principal.subject===auth.owner.subject,401,'Please sign in again.');
         if(navigation||script)return;
         if(owner){
+          if(driveRoute){
+            if(path==='/admin/drive/folder')return folderLink(tx,url.searchParams.get('project'),url.searchParams.get('person'));
+            return principal;
+          }
           if(mailRoute){
             const id=digest('owner');
             if(path==='/admin/mail/connect')return mail.connect(id,principal,body);
@@ -228,6 +241,14 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
         if(post&&path==='/api/decision')return decision(tx,principal,body);
         throw new Problem(405,'Action unavailable.');
       });
+      if(driveRoute){
+        if(path==='/admin/drive')return reply(200,pages.drive,'text/html');
+        if(path==='/admin/drive.js')return reply(200,pages.scripts.drive,'text/javascript');
+        if(path==='/admin/drive/folder')return redirect(result||'/admin/drive?pending');
+        return reply(200,await drive.handle(path,digest('owner'),result,body));
+      }
+      // Enqueue only committed edits. No Drive outage can roll back a Hub save.
+      if(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes','/api/decision'].includes(path))drive?.schedule();
       if(post&&path==='/admin/access'){
         // Notify only after commit. A concurrent check must not miss the change.
         accessRevision++;
@@ -259,7 +280,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
       if(err instanceof Problem){
         if(err.status===401&&method==='GET'){
           const path=new URL(req.url,origin).pathname;
-          if(portals&&path==='/admin/mail')return redirect('/login?next=%2Fadmin');
+          if(portals&&['/admin/mail','/admin/drive','/admin/drive/folder'].includes(path))return redirect('/login?next=%2Fadmin');
           if(destination.test(path))return redirect((portals&&path!=='/admin'?'/portal':'')+'/login?next='+encodeURIComponent(path));
         }
         return reply(err.status,{error:err.message});

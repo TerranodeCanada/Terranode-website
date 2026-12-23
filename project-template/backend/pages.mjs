@@ -6,8 +6,8 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
   const files=['project.css',adminOnly?'backend/owner-login.mjs':'backend/login.mjs','app.mjs'];
   if(!adminOnly||portals)files.push('backend/portal.mjs');
-  if(portals)files.push('backend/portal-login.mjs','backend/mail-connect.mjs');
-  const [style,login,admin,portal,portalLogin,mail]=await Promise.all(files.map(file=>bundle(file,{minify:true})));
+  if(portals)files.push('backend/portal-login.mjs','backend/mail-connect.mjs','backend/drive-connect.mjs');
+  const [style,login,admin,portal,portalLogin,mail,drive]=await Promise.all(files.map(file=>bundle(file,{minify:true})));
   const licenses=['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt']
     .map(read).join('\n').replaceAll('--','- -');
   const head=`<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
@@ -55,7 +55,36 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   };
   const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
   const ownerLogin=entry('broker','<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button>');
-  if(portals)return {google,admin:html('admin'),portal:html('portal'),scripts:{login,admin,portal,portalLogin,mail},
+  if(portals)return {google,admin:html('admin'),portal:html('portal'),scripts:{login,admin,portal,portalLogin,mail,drive},
+    drive:`${head}<title>Google Drive · Operating Hub | Terranode</title><style>${read('backend/owner-login.css')}
+      main{grid-template-columns:minmax(0,540px);gap:18px}section{max-width:none;padding:clamp(20px,5vw,32px)}
+      h1{margin:8px 0 12px}p{font-size:15px}#summary{background:#eef2e9;border-radius:10px;padding:13px 16px;margin:18px 0 12px}
+      #summary b{font-size:16px}#summary small{font-size:13px;margin-top:3px}
+      #folders>div{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e5dc}
+      #folders b{display:block;font-size:15px}#folders a{margin:0;padding:8px 0;white-space:nowrap;font-weight:600}
+      #folders a[hidden],a[hidden]{display:none}#actions{display:flex;gap:10px;align-items:baseline;margin:16px 0 10px}
+      #actions>*{margin:0;text-align:center;line-height:1.3}#signin{width:100%;background:#26352f;color:white;padding:14px;border-radius:10px;text-decoration:none;font-weight:bold}
+      #disconnect{width:auto;white-space:nowrap}#back{margin:12px auto 0;width:fit-content;font-weight:600}
+      @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
+    </style></head><body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
+      <section><span>Private administration · Staging</span><h1>Google Drive</h1>
+      <p>File saved projects automatically in <strong>TN - PEOPLE</strong>. Only the owner can open these folders.</p>
+      <div id="summary" role="status"><b id="status">Checking Drive…</b><small id="detail"></small></div>
+      <div id="folders">
+        <div><div><b>TN - Clients</b><small>Schedules, documents, quotes and billing</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging client folder">Open ↗</a></div>
+        <div><div><b>TN - Vendors</b><small>Assigned work, invoices and payments</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open staging vendor folder">Open ↗</a></div>
+      </div>
+      <p role="alert"></p>
+      <div id="actions">
+        <a id="signin" href="/login?next=/admin" target="_blank" rel="noopener" hidden>Confirm sign-in ↗</a>
+        <button id="connect" hidden>Connect Google Drive</button>
+        <button id="sync" hidden>Sync now</button>
+        <button id="disconnect" class="secondary" hidden>Disconnect</button>
+      </div>
+      <small>info@terranode.ca · Access lasts up to an hour in this session. Reconnect to catch up on saved changes.</small>
+      <details><summary>What gets saved?</summary><p>Each profile has a folder for every assigned project. The Hub updates private text copies and a list of linked files. Existing originals, sharing and photos stay as they are.</p>
+      <p>On first connection, Drive creates two empty folders in My Drive. Move each to the matching folder under TN - PEOPLE, then check the folders here. The Hub checks both locations before filing records.</p></details>
+      <a id="back" href="/admin#operating-hub">Back to Operating Hub</a></section></main><script src="/admin/drive.js"></script></body></html>`,
     mail:`${head}<title>Invitation email · Terranode</title><style>${read('backend/owner-login.css')}
       #sender{display:block;margin:18px 0 6px;font-size:17px;overflow-wrap:anywhere}
       #status{color:#3d6044;margin:12px 0 4px;font-size:14px}

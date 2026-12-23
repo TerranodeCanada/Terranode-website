@@ -1,6 +1,8 @@
 import {iso,sum} from './model.mjs';
 import {balance,paidAmount,readAmount,validDate,issuedInvoices} from './billing.mjs';
 
+export const vendorBillTo='Life Build Canada';
+
 // Each project owns its assignments. IDs can be reused explicitly across jobs.
 // A matching supplier, responsible party or company name never grants a job.
 export const activeVendors=p=>(p.vendors||[]).filter(v=>v.active===true&&v.id);

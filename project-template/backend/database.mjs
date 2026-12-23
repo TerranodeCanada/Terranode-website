@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {directory} from '../access-data.mjs';
 
 export async function migrate(db) {
-  const scripts=await Promise.all(['001.sql','002.sql','003.sql','004.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
+  const scripts=await Promise.all(['001.sql','002.sql','003.sql','004.sql','005.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
   await db.transaction(async tx=>{
     for(const sql of scripts)await tx.exec(sql);
   });

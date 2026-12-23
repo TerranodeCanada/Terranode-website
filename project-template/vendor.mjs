@@ -5,8 +5,9 @@ import {balance,paidAmount} from './billing.mjs';
 import {clientProgress} from './client-data.mjs';
 import {heading,control,record,none,range,taskList} from './documents.mjs';
 
+import {vendorBillTo} from './vendor-data.mjs';
+export {vendorBillTo};
 const cash=n=>money(n,true);
-export const vendorBillTo='Life Build Canada';
 const picture=p=>Number.isInteger(p.cover)?'var(--site-'+p.cover+')':'none';
 const link=(sample,action,index,label,arrow='ArrowUpRight')=>
   control(sample,action,index,label+icon(arrow,16),'link');

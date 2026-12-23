@@ -22,6 +22,8 @@ import {saveProject} from '../hub-data.mjs';
 import {draftEntry} from '../intake-data.mjs';
 import {mergeDecisions} from './owner-updates.mjs';
 import {recordVendorEntry,vendorPortfolio,vendorTotals} from '../vendor-portfolio-data.mjs';
+import {itemKey,filingPlan} from './drive-plan.mjs';
+import {folderLink,syncFiles,roots,parents} from './drive-files.mjs';
 
 process.env.TZ='America/Toronto';
 const db=new PGlite();
@@ -39,6 +41,7 @@ after(async()=>{
   await db.close();
 });
 beforeEach(async()=>{
+  await db.exec('TRUNCATE drive_items; UPDATE drive_sync SET revision=NULL,synced_at=NULL,worker=NULL,lease_until=NULL');
   await db.exec('TRUNCATE contacts,projects,entries,accounts,grants,invitations,quotes,audit,sessions,logins,owner_passkey CASCADE; UPDATE workspace SET revision=0');
   await seed(db);
   owner=(await call('/auth/start',{next:'/admin'},'')).cookie;
@@ -1369,6 +1372,195 @@ test('staging requires a fresh owner session and rechecks access before finishin
   const waiting=await start({next:'/client'});
   await db.query("UPDATE logins SET expires=0 WHERE flow->>'audience'='portal'");
   assert.equal((await answer(waiting,replacement.key)).status,403);
+});
+
+function mockDrive(){
+  const files=new Map(),writes=[];
+  let serial=0;
+  const provider={files,writes,async request(path,init={},upload=false){
+    const url=new URL(path,'https://example.com/');
+    if(url.pathname==='/files/generateIds')return {ids:Array.from({length:+url.searchParams.get('count')},()=> 'synthetic-id-'+ ++serial)};
+    const id=url.pathname.split('/')[2];
+    if(!init.method)return files.get(id);
+    let info,content;
+    if(upload){
+      assert.equal(url.searchParams.get('uploadType'),'multipart');
+      const boundary=init.headers['Content-Type'].split('boundary=')[1];
+      const parts=init.body.split('--'+boundary);
+      info=JSON.parse(parts[1].split('\r\n\r\n')[1]);
+      content=parts[2].slice(parts[2].indexOf('\r\n\r\n')+4,-2);
+    }else info=JSON.parse(init.body);
+    if(init.method==='POST'&&files.has(info.id))throw Object.assign(Error('Already created'),{status:409});
+    const file={shared:false,trashed:false,ownedByMe:true,parents:['MyDrive'],capabilities:{canAddChildren:true},
+      ...files.get(id),...info,...(content?{content,sha256Checksum:hash(content)}:{})};
+    writes.push(file.name);
+    files.set(file.id,file);
+    if(provider.drop&&content){provider.drop=false;throw Error('Dropped upload response')}
+    return file;
+  }};
+  return provider;
+}
+
+test('Drive plan separates clients, trades and issued records and omits drafts, private notes and arbitrary links',()=>{
+  const q={...proposal(p),status:'Accepted'};
+  p.quotes=[q];
+  p.invoiceDrafts={Base:{label:'draft-only'}};
+  p.folder='untrusted-folder';
+  client.journal=[{text:'office-only'}];
+  client.documents=[{projectId:p.id,url:'https://drive.google.com/file/d/valid-id-of-document/view?access=discard',title:'Permit'},
+    {projectId:p.id,url:'https://example.org/untrusted',title:'Ignore'}];
+  draft.entries.push({type:'site',clientId:client.id,projectId:p.id,status:'Logged',fields:{author:'private-author'}});
+  const v=p.vendors[0];
+  v.invoices.push({ref:'AB-10',label:'Cabinet installation',date:iso(),total:10000,status:'Part paid',payments:[{date:iso(),amount:1234}]});
+  const plan=filingPlan(draft);
+  const all=JSON.stringify([...plan.values()]);
+  assert.doesNotMatch(all,/untrusted|discard|private-author|draft-only|office-only|example.com|Check in with/);
+  const records=(kind,who)=>[...plan.values()].filter(f=>plan.get(f.parent)?.parent===itemKey(kind,who.id,p.id))
+    .map(f=>f.content).join('\n');
+  const c=records('client',client),a=records('vendor',vendor),b=records('vendor',other);
+  assert.match(c,/Accepted/);
+  assert.match(c,/valid-id-of-document/);
+  assert.match(c,/Site log/);
+  assert.doesNotMatch(c,/AB-10|Life Build Canada/);
+  assert.match(a,/Life Build Canada/);
+  assert.match(a,/CAD 12.34/);
+  assert.match(a,/CAD 87.66/);
+  assert.doesNotMatch(a,/Finish interior walls|Accepted|Parker|Site log|valid-id-of-document/);
+  assert.doesNotMatch(b,/AB-10|cabinetry|Accepted|valid-id-of-document/);
+});
+
+test('Drive verifies both destinations, resumes a lost response, reuses IDs, and protects edits and shared paths',async()=>{
+  const remote=mockDrive();
+  const targets={client:hash('client-parent'),vendor:hash('vendor-parent')};
+  const sync=(full=true)=>syncFiles(db,draft,remote.request,full,targets);
+  const get=(...args)=>[...remote.files.values()].find(f=>f.appProperties.tn===itemKey(...args));
+  assert.equal(await sync(),false);
+  assert.equal(remote.files.size,2);
+  get('client').parents=['client-parent'];
+  assert.equal(await sync(),false);
+  assert.equal(remote.files.size,2);
+  get('vendor').parents=['vendor-parent'];
+  remote.drop=true;
+  await assert.rejects(sync(),/Dropped upload/);
+  assert.equal(await sync(),true);
+  const size=remote.files.size;
+  assert.equal(size,filingPlan(draft).size+2);
+  remote.writes.length=0;
+  await sync();
+  assert.equal(remote.writes.length,0);
+  const route=()=>db.transaction(tx=>folderLink(tx,p.id,client.id));
+  const link=await route();
+  assert.equal(link,'https://drive.google.com/drive/folders/'+get('client',client.id,p.id).id);
+  assert.equal(await db.transaction(tx=>folderLink(tx,p.id,draft.contacts[1].id)),undefined);
+  p.name='Revised name';
+  p.archivedOn=iso();
+  const profile=get('client',client.id);
+  profile.shared=true;
+  await assert.rejects(sync(false),{status:412});
+  profile.shared=false;
+  const ancestors=profile.parents;
+  profile.parents=get('vendor').parents;
+  await assert.rejects(sync(false),{status:412});
+  profile.parents=ancestors;
+  await sync(false);
+  assert.equal(await route(),link);
+  assert.equal(remote.files.size,size);
+  assert.match(get('client',client.id,p.id).name,/Revised name \(archived\)/);
+  get('client',client.id,p.id,'summary','').sha256Checksum=hash('outside edit');
+  p.phase='Complete';
+  await assert.rejects(sync(),{status:412});
+});
+
+test('Drive endpoints require the current owner, reject mismatches, isolate OAuth and stop on disconnect',async t=>{
+  const remote=mockDrive();
+  const connection={accessToken:'synthetic-owner-drive-token',expiresIn:3600};
+  let sub='other';
+  const {visit,session}=await recoveryFixture(t,true,async(url,init)=>{
+    assert.equal(init.redirect,'error');
+    assert.equal(init.headers.Authorization,'Bearer '+connection.accessToken);
+    if(url==='https://openidconnect.googleapis.com/v1/userinfo')
+      return Response.json({sub,email:'info@terranode.ca',hd:'terranode.ca',email_verified:true});
+    assert.match(url,/^https:\/\/www\.googleapis\.com\/drive\/v3\/files/);
+    return Response.json(await remote.request(url.split('/v3/')[1],init));
+  });
+  const signed=(part,body)=>visit('/admin/drive'+part,body,session);
+  for(const suffix of ['/status','.js','/connect','/sync','/disconnect','/folder']){
+    assert.equal((await visit('/admin/drive'+suffix,/connect|sync/.test(suffix)?{}:undefined)).status,suffix==='/folder'?303:401);
+  }
+  assert.equal((await visit('/admin/drive/connect',connection,session,{origin:'https://other.example'})).status,403);
+  assert.match((await signed('')).headers['content-security-policy'],/accounts\.google\.com/);
+  const js=(await signed('.js')).body;
+  assert.match(js,/auth\/drive\.file/);
+  assert.doesNotMatch(js,/localStorage|sessionStorage|gmail\.send|drive\.readonly/);
+  assert.equal((await signed('/sync',{})).status,412);
+  assert.equal((await signed('/connect',connection)).status,403);
+  sub='owner-001';
+  const result=await signed('/connect',connection);
+  assert.equal(result.body.connected,true);
+  assert.doesNotMatch(JSON.stringify(result.body),/synthetic-owner-drive-token/);
+  let state;
+  for(let i=0;i<60;i++){
+    state=(await signed('/status')).body;
+    if(!state.busy)break;
+    await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  assert.equal(state.problem,'');
+  assert.equal(state.pending,true);
+  assert.deepEqual(state.roots.map(f=>f.state),['move','move']);
+  assert.deepEqual(remote.writes,roots.map(r=>r.name));
+  assert.equal((await signed('/disconnect',{})).body.connected,false);
+  assert.equal((await signed('/sync',{})).status,412);
+});
+
+test('Drive automatically files a committed Hub edit, catches up after reconnect and stops at logout',{timeout:12000},async t=>{
+  const original={...parents};
+  t.after(()=>Object.assign(parents,original));
+  const remote=mockDrive();
+  const connection={accessToken:'synthetic-staging-drive-grant',expiresIn:3600};
+  const {visit,session}=await recoveryFixture(t,true,async(url,init)=>{
+    if(url==='https://openidconnect.googleapis.com/v1/userinfo')
+      return Response.json({sub:'owner-001',email:'info@terranode.ca',hd:'terranode.ca',email_verified:true});
+    assert.match(url,/^https:\/\/www\.googleapis\.com\/(upload\/)?drive\/v3\/files/);
+    return Response.json(await remote.request(url.split('/v3/')[1],init,url.includes('/upload/')));
+  });
+  const signed=(path,body)=>visit(path,body,session);
+  const settle=async()=>{
+    for(let i=0;i<120;i++){
+      const state=(await signed('/admin/drive/status')).body;
+      if(!state.busy){assert.equal(state.problem,'');return state}
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    assert.fail('Filing did not finish');
+  };
+  await signed('/admin/drive/connect',connection);
+  const state=await settle();
+  for(const [i,f] of state.roots.entries()){
+    const parent='synthetic-parent-'+i;
+    parents[roots[i].role]=hash(parent);
+    remote.files.get(f.id).parents=[parent];
+  }
+  await signed('/admin/drive/sync',{});
+  assert.equal((await settle()).pending,false);
+  const link=await signed('/admin/drive/folder?project='+p.id+'&person='+vendor.id);
+  assert.match(link.headers.location,/^https:\/\/drive\.google\.com\/drive\/folders\/synthetic-id-/);
+  remote.writes.length=0;
+  const before=await signed('/draft');
+  before.body.projects[0].tasks[0].name='Revised oak cabinetry';
+  assert.equal((await signed('/draft',before.body)).status,200);
+  assert.equal((await settle()).pending,false);
+  assert.deepEqual(remote.writes,['Project overview.txt','Scope and schedule.txt']);
+  await signed('/admin/drive/disconnect',{});
+  remote.writes.length=0;
+  const next=(await signed('/draft')).body;
+  next.projects[0].vendors[0].scope='New assigned work';
+  assert.equal((await signed('/draft',next)).status,200);
+  assert.equal((await signed('/admin/drive/status')).body.pending,true);
+  assert.deepEqual(remote.writes,[]);
+  await signed('/admin/drive/connect',connection);
+  assert.equal((await settle()).pending,false);
+  assert.deepEqual(remote.writes,['Scope and schedule.txt']);
+  await signed('/auth/logout',{audience:'owner'});
+  assert.equal((await signed('/admin/drive/status')).status,401);
 });
 
 async function mailFixture(t){

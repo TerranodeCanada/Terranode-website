@@ -9,6 +9,7 @@ import {intakeDesk} from './intake.mjs';
 import {portfolioArchive} from './portfolio.mjs';
 import {privateAdmin} from './access.mjs';
 import {securityDesk} from './backend/activity.mjs';
+import {driveControl,projectFolder,refreshDrive} from './backend/drive-controls.mjs';
 import {inScope,needsReview} from './intake-data.mjs';
 import {editor,panel,newProjectForm,profileForm,mountClientPicker} from './forms.mjs';
 import {clients,vendorContacts,nextCode,saveContact,saveProject,projectSummary,contactSummary,archiveProject,hubMatches,reconcileContacts} from './hub-data.mjs';
@@ -44,6 +45,7 @@ function shell(kind,projects,contacts,state,entries,review,security) {
       <img src="${e(logo)}" alt="Terranode"><h1 tabindex="-1">Operating Hub</h1>
       ${document.body.hasAttribute('data-backend')?'<span class="hub-sample">Staging</span>':document.body.dataset.start==='operating-hub'?'<span class="hub-sample">Sample data</span>':''}
       ${btn('saved','','','link','','id="saved"')}
+      ${driveControl()}
       ${btn('about','TN','','hub-user','',document.body.hasAttribute('data-backend')?'aria-label="Account and sign out" title="Account and sign out"':'aria-label="About this preview" title="Administrator · Local preview"')}
     </div></header>
     <main class="${ownerAdmin?'admin-main':''}">
@@ -145,7 +147,8 @@ function projectDetail(row,contacts) {
         return person(c,c.trade||v.scope.split('\n')[0],p.archivedOn?'':ib('hubAssignment','Edit assignment for '+c.name,'Pencil',v.id)+preview('Preview '+c.name,v.id));
       }).join('')||'<p class="hub-muted">No vendors assigned.</p>'}
       ${owing?`<p class="hub-muted">Owed to vendors · ${money(owing,true)}</p>`:''}
-      ${p.folder?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/folders/${encodeURIComponent(p.folder)}">${icon('FolderKanban',17)}Drive folder${icon('ArrowUpRight',14)}</a>`:''}
+      ${projectFolder(p.id,p.clientId)}
+      ${p.folder?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/folders/${encodeURIComponent(p.folder)}">${icon('FolderKanban',17)}Linked folder${icon('ArrowUpRight',14)}</a>`:''}
     </div>
     <div class="hub-bottom hub-record-actions">${formsLink(row)}
       ${!p.archivedOn?link('hubArchive','Archive','','History')+primary('hubOpen','Open project'+icon('ArrowUpRight',16),'','Overview'):''}</div>`;
@@ -223,6 +226,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     document.body.classList.remove('client');
     const s=selection();
     $('#app').innerHTML=shell(kind,projects,contacts,s,entries,desk.reviewCount(),showSecurity);
+    refreshDrive();
     const adminHash=showSecurity?'#security-activity':'#private-administration';
     if(session)history.replaceState(history.state,'',kind==='admin'?adminHash:kind==='form'?'#forms':portfolios[kind]?'#'+kind+'-portfolio':'#operating-hub');
     if(kind==='admin'&&showSecurity){

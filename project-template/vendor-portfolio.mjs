@@ -20,7 +20,7 @@ export function vendorCard({p,locked,status,type,progress}) {
   </div>`;
 }
 
-export function vendorJob(job,photo) {
+export function vendorJob(job,photo,folder='') {
   const {p,status,progress,locked}=job;
   const closed=p.archivedOn?'Archived '+date(p.archivedOn,true):status;
   return `<div class="pf-job">
@@ -30,6 +30,7 @@ export function vendorJob(job,photo) {
       ${link('pfScope','Scope of work','FileText')}
       ${progress.count?link('pfSchedule',`Schedule · ${progress.done}/${progress.count} complete`,'CalendarDays'):''}
       ${locked?'':link('hubManage','Edit assignment','Pencil',p.id)+link('hubPersonPreview','Vendor view','Eye',p.id)}
+      ${folder}
     </div></div>`;
 }
 

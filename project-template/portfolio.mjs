@@ -15,6 +15,7 @@ import {vendorBill,scopeDetail} from './vendor.mjs';
 import {invoiceForm} from './vendor-admin.mjs';
 import {arrow,cash,day,join,label,circle,link,address,heading,noRows} from './portfolio-parts.mjs';
 import {vendorCard,vendorJob,invoiceRow,paymentRow,vendorMetrics,vendorReceipt} from './vendor-portfolio.mjs';
+import {projectFolder} from './backend/drive-controls.mjs';
 
 const clientTabs={overview:'Overview',jobs:'Projects',documents:'Documents',history:'History'};
 const initial=()=>({tab:'overview',query:'',type:'',year:'',project:''});
@@ -116,7 +117,7 @@ export function portfolioArchive({dialog,show,commit,open,refresh,avatar,formsLi
 
   function byProject(job) {
     const {p,progress}=job;
-    const folder=/^[\w-]{10,150}$/.test(p.folder)?external('https://drive.google.com/drive/folders/'+p.folder,'Drive folder'):'';
+    const folder=projectFolder(p.id,owner.id)+(/^[\w-]{10,150}$/.test(p.folder)?external('https://drive.google.com/drive/folders/'+p.folder,'Linked folder'):'');
     return `<div class="pf-job">
       <div class="hub-sub">${link('pfClear','All projects','ArrowLeft')}${phase(p)}</div>
       <div class="pf-job-name">${photo(p)}${label(p.name,address(p))}
@@ -148,7 +149,7 @@ export function portfolioArchive({dialog,show,commit,open,refresh,avatar,formsLi
     const projects=vendor?heading(summary,more('jobs'))+grid:grid+(jobs.length>cards.length?heading(join(active.length+' current',past.length+' archived'),more('jobs')):'');
     const message=vendor?'Assign a project to set the scope and start recording invoices.':'Start a new project or record a conversation in Forms.';
     const activity=vendor?records('history').filter(item=>!['Payment','Invoice'].includes(item.type)).slice(0,3):[];
-    const lead=job?(vendor?vendorJob(job,photo):byProject(job)):jobs.length?projects:
+    const lead=job?(vendor?vendorJob(job,photo,projectFolder(job.p.id,owner.id)):byProject(job)):jobs.length?projects:
       `<div class="pf-first">${icon('FolderPlus',24)}<h3>${vendor?'No current projects':'No projects yet'}</h3><p>${message}</p></div>`;
     return lead+`<div class="pf-brief">${overviewRows}</div>
       <div class="pf-actions">

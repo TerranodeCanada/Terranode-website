@@ -34,7 +34,7 @@ export function newProjectForm(p,clients=[],editing=false) {
     field('Project lead','lead',p.lead,'maxlength="70" placeholder="Optional"')+
     `<fieldset class="full"><legend>Project cover</legend><div class="covers">${covers.map((url,i)=>`<label><input type="radio" name="cover" value="${i}" ${p.cover===i?'checked':''} aria-label="Cover ${i+1}"><img src="${url}" alt=""></label>`).join('')}</div></fieldset>`+
     `<details class="full measure"><summary>Drive folder &amp; quote settings</summary><div class="fields">`+
-    field('Google Drive folder (admin only)','folder',p.folder,'maxlength="500" placeholder="Paste folder link or ID"','full')+
+    field('Additional Drive folder (optional, admin only)','folder',p.folder,'maxlength="500" placeholder="Paste folder link or ID"','full')+
     field('Markup on cost (%)','markup',p.markup,'type="number" min="0" max="500" step="0.01" required')+
     field('HST (%)','tax',p.tax,'type="number" min="0" max="100" step="0.01" required')+
     field('Quote validity (days)','validity',p.validity,'type="number" min="1" max="365" required')+

@@ -2,8 +2,8 @@ import {randomUUID} from 'node:crypto';
 import {accessRecord,directory,ownerEmail,portalName} from '../access-data.mjs';
 import {one,audit} from './database.mjs';
 import {actor,invitationDigest,now,ownerFresh,requireThat,today} from './rules.mjs';
+import {verifyGrant} from './owner-grant.mjs';
 
-const userInfo='https://openidconnect.googleapis.com/v1/userinfo';
 const sendURL='https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 const reconnect='Connect Gmail as '+ownerEmail+' and try again, or create a link only.';
 const mailbox=/^[a-z0-9_+%-]+(?:[.'][a-z0-9_+%-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -49,16 +49,7 @@ export function invitationMail(db,origin){
     return {email:ownerEmail,clientId:p.googleClient,connected,expires:connected?entry.expires:null};
   }
   async function connect(id,p,{accessToken,expiresIn}){
-    ownerFresh(p);
-    const ttl=Math.min(Number(expiresIn),3600)-60;
-    requireThat(typeof accessToken==='string'&&/^[\x21-\x7e]{20,8192}$/.test(accessToken)&&Number.isInteger(ttl)&&ttl>0);
-    let identity;
-    try{
-      const r=await fetch(userInfo,{headers:headers(accessToken),signal:AbortSignal.timeout(6500),redirect:'error'});
-      if(r.ok)identity=await r.json();
-    }catch{/* Never relay provider errors or tokens to a browser or log. */}
-    requireThat(identity?.sub===p.subject&&identity.email_verified===true&&identity.email===ownerEmail&&
-      (!identity.hd||identity.hd==='terranode.ca'),403,'Google could not verify the staging owner. Connect '+ownerEmail+' again.');
+    const ttl=await verifyGrant(p,accessToken,expiresIn);
     disconnect(id);
     const timer=setTimeout(()=>disconnect(id),ttl*1000);
     timer.unref();

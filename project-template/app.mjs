@@ -23,10 +23,12 @@ import { settingsPage, mountSettings } from './settings.mjs';
 import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, newProjectForm, mountClientPicker, orderForm, paymentForm } from './forms.mjs';
 
 import {post,signOut} from './backend/request.mjs';
+import {refreshDrive} from './backend/drive-controls.mjs';
 import {changesSince,mergeDecisions,watchWorkspace} from './backend/owner-updates.mjs';
 import {ownerEmail} from './access-data.mjs';
 
 const backend=document.body.hasAttribute('data-backend');
+if(document.body.hasAttribute('data-google-owner'))addEventListener('focus',refreshDrive);
 const sections = [
   ['Overview','LayoutDashboard'],['Estimate','Calculator'],['Quotes','FileText'],
   ['Schedule','CalendarDays'],['Sourcing','Package'],['Invoices','ReceiptText'],['Actual costs','Wallet'],['Project settings','Settings']
@@ -76,6 +78,7 @@ async function writeDraft() {
         throw Error();
       }
       revision=(await r.json()).revision;
+      refreshDrive();
     }
     if(pendingNotice&&view===hubName&&!client&&!vendor)notify(pendingNotice);
     pendingNotice='';
@@ -106,7 +109,7 @@ async function accountPanel(recoveryHelp=false){
     <p>The dp and ms aliases forward to the owner mailbox. They have no separate sign-in. ${document.body.hasAttribute('data-staging-portals')?'Clients and vendors use separate, invitation-only portals.':'Client and vendor access is disabled.'}</p>`:
     '<p>Owner workspace · Staging</p>';
   show(panel('Terranode · Administration',owner+
-    `<p>Use fictional project details. Changes are stored in staging. ${document.body.hasAttribute('data-staging-portals')?'Invitation emails and self-tests send real mail. <a href="/admin/mail" target="_blank" rel="noopener">Manage invitation email</a>':'No emails are sent.'}</p>`,
+    `<p>Use fictional project details. Changes are stored in staging. ${document.body.hasAttribute('data-staging-portals')?'Invitation emails and self-tests send real mail. <a href="/admin/mail" target="_blank" rel="noopener">Manage invitation email</a> · <a href="/admin/drive" target="_blank" rel="noopener">Manage Google Drive</a>':'No emails are sent.'}</p>`,
     btn('close','Back')+btn('signOut','Sign out','ArrowLeft','btn primary')));
   if(!google)return;
   const status=dialog.querySelector('.owner-security [role=status]');
@@ -926,6 +929,7 @@ function editing(){
 function applyDecisions(update){
   if(!mergeDecisions(projects,revision,update))return false;
   revision=update.revision;
+  refreshDrive();
   // Older undo copies must never resurrect a pending quote.
   if(undo&&update.decisions.some(d=>d.project===undo.project.id))undo=null;
   const relevant=update.decisions.filter(d=>d.project===p.id);
