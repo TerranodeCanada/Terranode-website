@@ -96,6 +96,12 @@ test('staging accepts only the controlled owner mailbox',async()=>{
   await verify(draft('info@terranode.ca'),context({staging:true}));
   assert.equal(sent[0].to,'info@terranode.ca');
 });
+test('returning visitor sessions cannot bypass a controlled intake pause',async()=>{
+  const {ctx}=await verify(draft());
+  ctx.staging=true;
+  await assert.rejects(()=>action({step:'read'},ctx),{status:403});
+  await assert.rejects(()=>action({...draft(),step:'submit'},ctx),{status:403});
+});
 test('private inbox isolates submitters and excludes Hub profile fields',async()=>{
   const a=await verify(draft()),b=await verify(draft('second@example.invalid'));
   const w=await workspace();w.contacts[0].notes='Private internal note';

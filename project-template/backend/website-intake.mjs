@@ -134,6 +134,9 @@ async function reader(tx,ctx) {
     }catch(err){if(err.status!==401)throw err}
   }
   requireThat(s,401,denied);
+  // Reapplying the controlled switch also closes previously issued visitor
+  // sessions and prevents them from submitting or reading during a pause.
+  requireThat(!ctx.staging||s.email===ownerEmail,403,'Controlled enquiries are available for info@terranode.ca only.');
   const states=await rows(tx,'SELECT state FROM accounts WHERE email=$1',[s.email]);
   requireThat(!states.length||states.some(r=>['active','pending'].includes(r.state)),403,'This profile is unavailable. Please contact Terranode.');
   return s.email;
