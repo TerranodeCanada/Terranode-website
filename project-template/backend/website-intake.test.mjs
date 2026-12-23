@@ -252,8 +252,9 @@ test('production enquiry pages distinguish controlled setup from the client-faci
   assert.doesNotMatch(open.website,/Private staging|Controlled enquiries/);
   assert.match(open.admin,/data-production/);
   assert.match(open.portalLogin,/Project portal · By invitation/);
+  assert.ok(open.google['/login'].includes('href="/portal/login"'));
 });
-test('controlled production blocks outside enquiries and keeps staging Drive routes closed',async()=>{
+test('controlled production blocks outside enquiries and keeps Drive owner-only',async()=>{
   const prod='https://portal.terranode.ca',host=new URL(prod).host;
   const content=await pages(false,true,true,true,'Production',true);
   const auth={google:true,owner:{},accepts:async()=>true};
@@ -269,7 +270,8 @@ test('controlled production blocks outside enquiries and keeps staging Drive rou
     });req.on('error',reject);req.end(body?JSON.stringify(body):undefined);
   });
   try{
-    assert.equal((await visit('/admin/drive',undefined,cookie)).status,404);
+    assert.equal((await visit('/admin/drive',undefined,cookie)).status,200);
+    assert.equal((await visit('/admin/drive/status')).status,401);
     assert.equal((await visit('/admin/mail/status',undefined,cookie)).status,200);
     assert.equal((await visit('/admin/drive/callback?state=gmail.fixture',undefined,cookie)).location,'/admin/mail?authorization=failed');
     assert.equal((await visit('/api/enquiry',draft())).status,403);

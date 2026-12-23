@@ -22,10 +22,11 @@ import {saveProject,photoAlbum,albumError} from '../hub-data.mjs';
 import {draftEntry,reviewEntry} from '../intake-data.mjs';
 import {mergeDecisions} from './owner-updates.mjs';
 import {recordVendorEntry,vendorPortfolio,vendorTotals} from '../vendor-portfolio-data.mjs';
-import {itemKey,filingPlan} from './drive-plan.mjs';
-import {folderLink,syncFiles,roots,parents} from './drive-files.mjs';
+import {itemKey,productionItemKey,filingPlan} from './drive-plan.mjs';
+import {folderLink,syncFiles,roots,productionRoots,parents} from './drive-files.mjs';
 import {defaultInvoiceProfile,invoiceProfile} from '../invoice-profile.mjs';
 import {bundle} from '../bundle.mjs';
+import {ownerDestination,ownerForward} from './owner-return.mjs';
 
 process.env.TZ='America/Toronto';
 const db=new PGlite();
@@ -926,7 +927,11 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   await assert.rejects(authentication(db,hostedOrigin,env,false));
   const login=await visit('/login');
   assert.match(login.body,/data-step="google"/);
+  assert.ok(login.body.includes('Node login.'));
+  assert.ok(login.body.includes('Back to Terranode.ca'));
+  assert.ok(login.body.includes('data:image/webp;base64,'));
   assert.match(login.headers['content-security-policy'],/accounts\.google\.com/);
+  assert.match(login.headers['content-security-policy'],/font-src data:/);
   assert.doesNotMatch((await visit('/login/passkey')).headers['content-security-policy'],/accounts\.google\.com/);
   assert.equal((await visit('/auth/callback/owner')).status,404);
   assert.equal((await visit('/admin/security')).status,401);
@@ -980,6 +985,18 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   await db.query('DELETE FROM owner_passkey');
   assert.equal((await visit('/draft',undefined,session)).status,401);
   assert.equal((await options(prepare.cookie)).status,403);
+});
+
+test('owner reauthentication returns only to approved Drive and mail pages',()=>{
+  for(const path of ['/admin/drive','/admin/mail']){
+    const next=ownerDestination('?next='+encodeURIComponent(path));
+    assert.equal(next,path);
+    assert.equal(ownerForward('/login/passkey',next),'/login/passkey?next='+encodeURIComponent(path));
+    assert.equal(ownerForward('/admin',next),path);
+  }
+  for(const query of ['','?next=https%3A%2F%2Fevil.example','?next=%2F%2Fevil.example','?next=%2Fadmin%2Fdrive%2Fcallback'])
+    assert.equal(ownerDestination(query),'/admin');
+  assert.equal(ownerForward('/admin','/admin'),'/admin');
 });
 
 async function recoveryFixture(t,portals=false,mail){
@@ -1923,6 +1940,35 @@ test('Drive verifies three destinations, resumes lost responses, reuses IDs and 
   get('client',client.id,p.id,'summary','').sha256Checksum=hash('outside edit');
   p.phase='Complete';
   await assert.rejects(sync(),{status:412});
+});
+
+test('Production filing keeps its roots, records and links separate from staging',async()=>{
+  const remote=mockDrive();
+  const targets={client:hash('client-parent'),vendor:hash('vendor-parent'),project:hash('project-parent')};
+  const run=production=>syncFiles(db,draft,remote.request,true,targets,production);
+  const get=(key,...parts)=>[...remote.files.values()].find(f=>f.appProperties.tn===key(...parts));
+  assert.equal(await run(false),false);
+  for(const root of roots)get(itemKey,root.role).parents=[root.role+'-parent'];
+  assert.equal(await run(false),true);
+  const oldIds=new Set(remote.files.keys());
+  assert.equal(await run(true),false);
+  for(const root of productionRoots){
+    const folder=get(productionItemKey,root.role);
+    assert.equal(folder.name,root.name);
+    assert.equal(oldIds.has(folder.id),false);
+    folder.parents=[root.role+'-parent'];
+  }
+  assert.equal(await run(true),true);
+  for(const id of oldIds)assert.ok(remote.files.has(id));
+  assert.notEqual(get(itemKey,'project',p.id).id,get(productionItemKey,'project',p.id).id);
+  assert.equal(get(productionItemKey,'project',p.id).parents[0],get(productionItemKey,'project').id);
+  assert.match(JSON.stringify([...filingPlan(draft,true).values()]),/TERRANODE  \/  OPERATIONS/);
+  assert.doesNotMatch(JSON.stringify([...filingPlan(draft,true).values()]),/TERRANODE  \/  STAGING/);
+  const stage=await db.transaction(tx=>folderLink(tx,p.id,client.id));
+  const live=await db.transaction(tx=>folderLink(tx,p.id,client.id,true));
+  assert.equal(stage,'https://drive.google.com/drive/folders/'+get(itemKey,'client',client.id,p.id).id);
+  assert.equal(live,'https://drive.google.com/drive/folders/'+get(productionItemKey,'client',client.id,p.id).id);
+  assert.notEqual(stage,live);
 });
 
 async function driveFixture(t){

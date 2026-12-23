@@ -1,15 +1,19 @@
 import {startRegistration,startAuthentication} from '@simplewebauthn/browser';
 import {post} from './request.mjs';
+import {ownerDestination,ownerForward} from './owner-return.mjs';
 
 const step=document.body.dataset.step;
-// Carry just this fixed destination through Google and the passkey step.
-const returnToMail=new URLSearchParams(location.search).get('next')==='/admin/mail';
+// Carry only an approved owner destination through both authentication steps.
+const destination=ownerDestination(location.search);
 const button=document.querySelector('button');
 const error=document.querySelector('[role=alert]');
 const guide=document.querySelector('#guide');
 const recovery=document.querySelector('#recovery');
 const current=document.querySelector('#current');
 const begin=()=>post('/auth/start',{next:'/admin'});
+const loginAgain=()=>'/login'+(destination==='/admin'?'':'?next='+encodeURIComponent(destination));
+const restart=document.querySelector('#restart');
+if(restart)restart.href=loginAgain();
 
 function failed(err){
   if(button)button.hidden=true;
@@ -20,9 +24,10 @@ function failed(err){
   error.textContent=[403,429].includes(err?.status)?err.message:
     err?.name==='NotAllowedError'?'Passkey verification was cancelled or timed out.':
     'Sign-in could not finish. Please try again.';
-  if(!document.querySelector('a')){
+  if(!document.querySelector('#restart')){
     const retry=document.createElement('a');
-    retry.href='/login';
+    retry.id='restart';
+    retry.href=loginAgain();
     retry.textContent='Try again';
     error.after(retry);
   }
@@ -43,7 +48,7 @@ async function googleSignIn(){
       container.textContent='Verifying Google account…';
       try{
         const result=await post('/auth/google',{credential});
-        location.replace(returnToMail&&result.url==='/login/passkey'?'/login/passkey?next=%2Fadmin%2Fmail':result.url);
+        location.replace(ownerForward(result.url,destination));
       }catch(err){failed(err)}
     }
   });
@@ -76,7 +81,7 @@ function showRequest({fingerprint,expires}){
   };
   const until=new Date(expires*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   document.querySelector('#expiry').textContent=`This browser’s request expires at ${until} local time.`;
-  document.querySelector('a').textContent='Continue with Google';
+  document.querySelector('#restart').textContent='Continue with Google';
   guide.textContent=button.hidden?'Your current passkey stays active until you verify its replacement.':
     'Verifying your existing passkey cancels all pending recovery requests.';
   guide.hidden=false;
@@ -120,7 +125,7 @@ function showKey({step,options,canRecover,replacing,pending}){
       const action=create?startRegistration:startAuthentication;
       const response=await action({optionsJSON:options});
       const result=await post('/auth/passkey',{response});
-      if(result.url)location.replace(returnToMail&&result.url==='/admin'?'/admin/mail':result.url);
+      if(result.url)location.replace(ownerForward(result.url,destination));
       else showKey(result);
     }catch(err){recover.disabled=current.disabled=false;failed(err)}
   };

@@ -8,7 +8,7 @@ import {ownerEmail} from '../access-data.mjs';
 import {activity,browserFamily,endOtherSessions} from './security.mjs';
 import {portalPasskeys} from './portal-auth.mjs';
 import {invitationMail} from './invitation-mail.mjs';
-import {stagingDrive} from './drive.mjs';
+import {driveFiling} from './drive.mjs';
 import {folderLink} from './drive-files.mjs';
 import {websiteAction,ownerWebsite} from './website-intake.mjs';
 
@@ -49,9 +49,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
   const portalAuth=portals?portalPasskeys(db,origin,production):null;
   const mail=portals?invitationMail(db,auth,origin,driveEnv,production):null;
-  // Production filing is kept disabled until its own Drive roots and access
-  // have been reviewed. Never point production at the staging filing tree.
-  const drive=portals&&!production?stagingDrive(db,auth,origin,driveEnv):null;
+  // Each environment uses distinct app-owned folders and opaque keys.
+  const drive=portals?driveFiling(db,auth,origin,driveEnv,production):null;
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
   // A pending check holds no database connection. A short timeout also covers
@@ -172,7 +171,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(auth?.google&&get&&path==='/login'){
           res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
           res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
-          res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+          res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
         }
         if(auth?.google&&get&&googlePages.has(path)){
           return reply(200,pages.google[path],'text/html');
@@ -265,7 +264,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             return data;
           }
           if(driveRoute){
-            if(path==='/admin/drive/folder')return folderLink(tx,url.searchParams.get('project'),url.searchParams.get('person'));
+            if(path==='/admin/drive/folder')return folderLink(tx,url.searchParams.get('project'),url.searchParams.get('person'),production);
             return principal;
           }
           if(mailRoute){
