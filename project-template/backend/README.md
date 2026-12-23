@@ -2,12 +2,18 @@
 
 This service runs separately from the public site, the standalone design previews and the live Google Workspace scripts. It is for fictional records and non-binding financial tests. Only the Google owner on Render can initiate invitation, quote and test emails. Active recipients can request a viewing code for their own quote while the sender is connected. Local previews never send email.
 
+[Private launch checklist](LAUNCH.md) · [Open the staging Hub](https://terranode-admin-staging-rgsi.onrender.com/admin#operating-hub)
+
+**Projects** is the owner's home screen. On an empty workspace, enter the name, location and client directly on the page. **Project settings** contains the generated ID, phase, cover, pricing and Drive options. Selecting an existing profile preserves its address and permissions. Adding an email to a new profile does not send an invitation.
+
+Search by project, client, vendor, quote or invoice number. Select a project for its next action. Overdue tasks open on the corresponding schedule row. The Hub remembers the last project section in the current browser tab. Alerts take priority over the resume shortcut. The overview opens the saved pending or accepted quote with HST included. **Private administration** remains available from the main tabs.
+
 ## Try it on one computer
 
 Use Node 22 or newer. From the repository root run `npm ci`, then `npm run stage:operations`. Open the [local Operating Hub](http://127.0.0.1:4475/admin) and choose **Open test workspace**. Anyone with access to this computer can use the test owner. Use fictional names and addresses ending in `@example.com`.
 
 1. Open **Cedar House**. Choose **Quotes → Review & save → Save revision**. The example estimate has CAD 7,800.00 in costs, 10% markup and 13% HST. Its subtotal is 8,580.00 and its total is 9,695.40. Change the rates in Estimate and save another revision to see the previous one close.
-2. In **Operating Hub**, choose the project’s shield or **Private administration**. Choose Jamie Parker and **Invite**. Select **Issued quotes** and optionally **Allow accepting and declining quotes**. Invoice visibility is separate. Create the invitation and copy the one-time link. **New link** replaces it.
+2. In **Operating Hub**, choose the project’s **Access** button or **Private administration**. Choose Jamie Parker and **Invite**. Select **Issued quotes** and optionally **Allow accepting and declining quotes**. Invoice visibility is separate. Create the invitation and copy the one-time link. **New link** replaces it.
 3. Open the link in another tab on this computer. Enter `jamie@example.com` to test the client experience. Open the quote and confirm a decision. The project URL remains usable after sign-in while access is valid. Use **Remember me** only on a personal device.
 4. Repeat for Sam Foster at `sam@example.com` and Alex Hayes at `alex@example.com` in separate browser profiles. Each vendor sees a different task. One browser profile has one portal session and a separate owner session. Signing out of one leaves the other open.
 5. Return to the Hub. Check the decision and access history. Remove one vendor’s project or suspend that person. Reopen the bookmark as that vendor. The other vendor and client retain access.
@@ -159,6 +165,6 @@ Run `npm run migrate:operations` once against the isolated database, then `npm r
 4. **On the isolated copy only** clear `sessions`, `logins`, `invitations`, `quote_links`, `drive_grant` and `gmail_grant` before use. Confirm the owner binding and history remain intact. An older export may contain a retired passkey. Compare the last enrollment or replacement to the incident timeline and keep access locked until the current credential has been independently verified. Remove any stale recovery or enrollment approvals before reopening.
 5. For a drill, record the results, stop the disposable instance and remove its data and local archive. For an actual rollback, stop writes, reconcile later changes, verify the selected service revision and private database binding, and reissue necessary invitations after access checks. Never change public services, DNS or the external database allow list as part of this drill.
 
-Before real use, verify the hosted identity claims and recovery process, provider configuration, database permissions, backups, request limits and logging. Complete workbook parity for scope options and rounding, then dry-run the register migration and reconcile IDs, amounts and duplicates. Keep live intake, production Drive files, photo uploads, public project links, vendor uploads and community content separate from staging.
+Use the [private launch checklist](LAUNCH.md) to track the workbook comparison, register dry run, production setup, recovery and pilot.
 
 Implementation references include [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html), the [Google identity claims guide](https://developers.google.com/identity/openid-connect/openid-connect), [openid-client](https://github.com/panva/openid-client/blob/main/examples/oidc.ts) and [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).

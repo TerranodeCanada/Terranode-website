@@ -1,5 +1,5 @@
 import {materials} from './orders.mjs';
-import {buckets,iso,shift} from './model.mjs';
+import {buckets,iso,shift,signed} from './model.mjs';
 import {covers,e,money,date,icon,btn,ib,empty,card,metric,sortTasks,progress,go,dueLabel} from './ui.mjs';
 
 function hero(p) {
@@ -58,13 +58,25 @@ function ring(t) {
 }
 
 export function overview(p,t) {
+  if(!p.lines.length&&!p.tasks.length&&!p.quotes.length&&!p.invoices.length){
+    const action=(label,detail,ico,name,id='')=>btn(name,
+      `<span class="badge-icon">${icon(ico,20)}</span><span>${label}<small>${detail}</small></span>${icon('ChevronRight',18)}`,'','start-step',id);
+    return hero(p)+`<section class="card project-start">
+      <h2>Set up your project</h2>
+      ${action('Start estimate','Add work, quantities and rates. Choose what the client sees.','Calculator','go','Estimate')}
+      ${action('Schedule work','Add the first task and set its dates.','CalendarDays','task')}
+      ${action('Manage access','Choose which projects and documents each person can see.','ShieldCheck','projectAccess')}
+    </section>`;
+  }
+  const published=signed(p)||p.quotes.find(q=>q.status==='Pending');
   const done=p.tasks.filter(x=>x.status==='Complete').length;
   const tasks=sortTasks(p).filter(x=>x.status!=='Complete').map(x=>({id:x.id,label:x.name,when:x.end,what:'task',who:x.owner}));
   const orders=materials(t.plan.lines,p.tasks).filter(l=>l.order!=='Received'&&l.deadline).map(l=>({id:l.id,label:(l.order==='Ordered'?'Receive ':'Order ')+l.name,when:l.deadline,what:'order',who:l.supplier||'Choose supplier'}));
   const next=[...tasks,...orders].sort((a,b)=>a.when.localeCompare(b.when)).slice(0,4);
   return hero(p)+`<div class="metrics">
     ${metric('Estimated cost',money(t.cost),p.option+' · '+t.lines.length+' line items','Calculator','go','Estimate')}
-    ${metric('Quote value',money(t.sales),p.option+' scope · Excl. HST','FileText','go','Quotes')}
+    ${published?metric(published.status+' quote',money(published.total),e(published.option)+' · Incl. HST','FileCheck2','showVersion',published.ref):
+      metric('Draft quote',money(t.total),p.option+' · Incl. HST','FileText','go','Quotes')}
     ${metric('Est. profit',money(t.profit),t.estimateSales?(100*t.profit/t.estimateSales).toFixed(1)+'% of full estimate':t.pricingError?'Check fixed price':'No sales yet','TrendingUp','go','Estimate')}
     ${metric('Actual costs',money(t.actual),t.plan.option+' · '+t.recorded.length+' of '+t.plan.lines.length+' logged','Wallet','go','Actual costs')}
     </div><div class="dashboard">

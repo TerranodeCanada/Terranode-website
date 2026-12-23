@@ -45,7 +45,7 @@ function description(l,action) {
 }
 
 function estimateRow(l) {
-  const cell=(label,content,cls='')=>`<label class="entry ${cls}"><small>${label}</small>${content}</label>`;
+  const cell=(label,content,cls='')=>`<label class="estimate-field ${cls}"><small>${label}</small>${content}</label>`;
   return `<div class="work-row" data-item="${l.id}" data-cat="${l.cat}">
     <div class="line-lead">
       ${btn('move','','','grip',l.id,`aria-label="Move ${e(l.name)}" aria-haspopup="dialog" title="Drag to move, or click to choose a category and position"`)}
@@ -95,13 +95,22 @@ function bar(p,t) {
   return `<div class="totalbar quote-bar"><span class="included">${icon('CircleCheck')}<span data-sum="count">${t.quoted.length} of ${t.lines.length} included</span></span>
     <span class="tax">HST (${p.tax}%) <b data-sum="tax">${money(t.tax,true)}</b></span>
     <span class="grand-total">Quote incl. HST <b data-sum="total" aria-live="polite">${money(t.total,true)}</b></span>
-    ${btn('quote','Preview quote','Eye','btn primary','',t.pricingError?'disabled':'')}</div>`;
+    ${btn('quote','Preview quote','Eye','btn primary','',t.pricingError||!t.quoted.length?'disabled':'')}</div>`;
 }
 
 export function estimate(p,t,filter) {
   const header=`<div class="heading takeoff-heading"><h1 tabindex="-1">Estimate</h1>${scope(p)}
       <div class="actions">${btn('undo','<span>Undo</span>','Undo2','undo','','disabled title="Undo last estimate edit"')}
-      ${btn('line','<span>Add item</span>','Plus','btn primary','','aria-label="Add item"')}</div></div>`;
+      ${t.lines.length?btn('line','<span>Add item</span>','Plus','btn primary','','aria-label="Add item"'):''}</div></div>`;
+  if(!t.lines.length){
+    const detail=p.lines.length?'This scope is empty. Choose the other scope above or add work here.':
+      'Set quantities and rates here. You choose which details appear on the client quote.';
+    return header+summary(p,t)+`<section class="card estimate takeoff">
+      <div id="rows" class="estimate-start">
+        <h2>${e(p.option)} estimate</h2><p>${detail}</p>
+        ${btn('line','Add first item','Plus','btn primary')}
+      </div></section>`+bar(p,t);
+  }
   const choices = [['','All categories'],...categories.map((label,i)=>[i,label]).filter(([i])=>t.lines.some(l=>l.cat===i))];
   return header+summary(p,t)+`<section class="card estimate takeoff">
     <div class="toolbar"><label class="search">${icon('Search')}<input type="search" aria-label="Search items" placeholder="Search items or trades" value="${e(filter.search)}" id="search"></label>
@@ -163,7 +172,7 @@ export function updateAmounts(t,filter,modified) {
   $('#price-note').textContent=priceNote(t);
   $('#price-note').dataset.error=!!t.pricingError;
   $('#option-price').setAttribute('aria-invalid',!!t.pricingError);
-  $('.quote-bar [data-action=quote]').disabled=!!t.pricingError;
+  $('.quote-bar [data-action=quote]').disabled=!!t.pricingError||!t.quoted.length;
   const amounts={cost:money(t.cost),profit:money(t.profit),sales:money(t.sales),margin:share(t),
     tax:money(t.tax,true),total:money(t.total,true),count:`${t.quoted.length} of ${t.lines.length} included`};
   for(const el of document.querySelectorAll('[data-sum]')) {

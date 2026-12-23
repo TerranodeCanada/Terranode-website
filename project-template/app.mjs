@@ -246,6 +246,10 @@ function go(name,ref='') {
   if(restore)filter=restore.filter;
   if(name==='Quotes'||name==='Invoices')filter.ref=ref;
   if(name!=='Quotes')estimatePosition=null;
+  if(!offline&&name!==hubName&&!client&&!vendor){
+    sessionStorage.setItem('tn-section-'+p.id,name);
+    hub.remember(p);
+  }
   if(!offline)history.replaceState({project:p.id,ref,returnTo:name,vendor:vendor?.state},'',
     vendor?'#vendor-view':client?'#client-view':'#'+pageKey(name));
   render();
@@ -924,7 +928,10 @@ async function perform(b) {
 const pageKey=name=>name.toLowerCase().replace(' ','-');
 const portfolioKind=()=>location.hash==='#vendor-portfolio'?'vendor':location.hash==='#client-portfolio'?'client':!location.hash?document.body.dataset.portfolio:'';
 const securityPage=()=>location.hash==='#security-activity'&&document.body.hasAttribute('data-google-owner');
-const adminPage=()=>securityPage()||location.hash==='#private-administration'||(!location.hash&&document.body.hasAttribute('data-admin'));
+// The hosted owner starts with projects. Keep explicit admin links and the
+// standalone administration walkthrough on their own screens.
+const adminPage=()=>securityPage()||location.hash==='#private-administration'||
+  (!backend&&!location.hash&&document.body.hasAttribute('data-admin'));
 const linkedPage=()=>location.hash==='#forms'||portfolioKind()||adminPage()?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 window.addEventListener('hashchange',()=>{
   const target=linkedPage();
@@ -969,6 +976,10 @@ async function start(){
       command:backend?command:null,commandError,notify,startSecurity:securityPage(),
       startForms:location.hash==='#forms'||(!location.hash&&document.body.hasAttribute('data-forms')),
       startPortfolio:portfolioKind(),startAdmin:adminPage(),
+      resume:job=>{
+        const last=!offline&&sessionStorage.getItem('tn-section-'+job.id);
+        return sections.some(([page])=>page===last)?last:null;
+      },
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
     if(backend)watchWorkspace(()=>revision,syncWorkspace,()=>{
@@ -985,7 +996,7 @@ window.addEventListener('beforeunload',ev=>{if(settingsEditor?.pending||!offline
 if(backend)addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 function editing(){
   return dirty||saving||commanding||error||conflict||dialog.open||settingsEditor?.pending||
-    $('.popover,.intake-desk form,body.moving,.rescheduling,#app :active')||
+    $('.popover,.intake-desk form,.first-project form:focus-within,body.moving,.rescheduling,#app :active')||
     document.activeElement?.matches('input,textarea,select,[contenteditable=true]');
 }
 function applyDecisions(update){

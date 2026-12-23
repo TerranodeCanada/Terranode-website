@@ -12,7 +12,7 @@ import {securityDesk} from './backend/activity.mjs';
 import {driveControl,projectStorage,refreshDrive} from './backend/drive-controls.mjs';
 import {photoAlbum,albumError} from './hub-data.mjs';
 import {inScope,needsReview} from './intake-data.mjs';
-import {editor,panel,newProjectForm,profileForm,mountClientPicker} from './forms.mjs';
+import {editor,panel,newProjectForm,projectFields,profileForm,mountClientPicker} from './forms.mjs';
 import {clients,vendorContacts,nextCode,saveContact,saveProject,projectSummary,contactSummary,archiveProject,hubMatches,reconcileContacts} from './hub-data.mjs';
 
 const tabs={project:['Projects','FolderKanban'],client:['Clients','UsersRound'],vendor:['Vendors','Building2'],form:['Forms','FileText']};
@@ -37,6 +37,7 @@ function searchHint() {
 shortSearch.addEventListener('change',searchHint);
 
 function shell(kind,projects,contacts,state,entries,review,security) {
+  const first=kind==='project'&&!projects.length;
   const ownerAdmin=kind==='admin'&&document.body.hasAttribute('data-google-owner');
   const counts={project:projects.filter(p=>!p.archivedOn).length,client:clients(contacts).length,vendor:vendorContacts(contacts).length,form:entries.length};
   const title=tabs[kind]?.[0]||'Portal access';
@@ -54,7 +55,7 @@ function shell(kind,projects,contacts,state,entries,review,security) {
         <nav aria-label="Operating Hub">${Object.entries(tabs).map(([key,[name,ico]])=>
           btn('hubTab',`${name}<span>${counts[key]}</span>`,ico,'hub-tab',key,`aria-pressed="${kind===key}"`)).join('')}
           ${btn('hubTab','<b>Private administration</b><b>Admin</b>','ShieldCheck','hub-tab hub-admin','admin',`aria-label="Private administration" aria-pressed="${kind==='admin'}"`)}</nav>
-        ${ownerAdmin?'':kind==='admin'?primary('accessNew','Add contact'):kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
+        ${ownerAdmin||first?'':kind==='admin'?primary('accessNew','Add contact'):kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
       </div>
       ${ownerAdmin?`<div class="admin-tools">
         <div class="admin-switch" role="group" aria-label="Private administration sections">
@@ -68,7 +69,7 @@ function shell(kind,projects,contacts,state,entries,review,security) {
         <section class="card hub-index" aria-label="${title}">
           <div class="hub-tools">
             <label>${icon('Search',19)}<input type="search" id="hub-search" value="${e(state.query)}"
-              aria-label="Search ${title.toLowerCase()}" title="${kind==='project'?'Search projects, clients or vendors':kind==='vendor'?'Search vendors':'Search clients or projects'}"></label>
+              aria-label="Search ${title.toLowerCase()}" title="${kind==='project'?'Search projects, people or document numbers':kind==='vendor'?'Search vendors':'Search clients or projects'}"></label>
             ${filters.length?`<select id="hub-filter" aria-label="${kind==='project'?'Filter by phase':'Filter by trade'}">
               ${options([['',kind==='project'?'All phases':'All trades'],...filters],state.filter)}</select>`:''}
           </div>
@@ -80,6 +81,25 @@ function shell(kind,projects,contacts,state,entries,review,security) {
       </div>
     </main>
   </div>`;
+}
+
+function firstProject(people) {
+  const section=document.createElement('section');
+  section.className='card first-project';
+  section.innerHTML=`<div class="first-cover">
+    <span class="eyebrow">Master Project Template</span>
+    <h2>Start your first project</h2>
+    <p>Build your estimate, plan the work and track payments in one place.</p>
+  </div>
+  <form aria-label="Create project">
+    <h3>Project details</h3>
+    ${document.body.hasAttribute('data-backend')?'<p class="first-note">Staging · Use fictional details for this project.</p>':''}
+    <div class="fields">${projectFields({...blankProject(),code:nextCode([])},people)}</div>
+    <p role="alert"></p>
+    <button class="btn primary" type="submit">Create project${icon('ArrowRight')}</button>
+    <p class="first-privacy">${icon('ShieldCheck',16)}Private until you grant access.</p>
+  </form>`;
+  return section;
 }
 
 function projectRow(row) {
@@ -114,10 +134,21 @@ function archiveRecords({item:p,done,due}) {
 }
 
 const formsLink=row=>link('hubForms','Forms'+(row.entries.length?' · '+row.entries.length:''),'','FileText');
-function projectDetail(row,contacts) {
-  const {item:p,progress,done,quote,due,owing,vendors,alerts}=row;
+function projectActions({item:p,alerts},last) {
+  if(p.archivedOn)return '';
+  if(alerts.length)return `<div class="hub-alerts">${alerts.map((a,index)=>
+    btn('hubAttention',`<span><b>${e(a.title)}</b>${a.detail?`<small>${e(a.detail)}</small>`:''}</span>${a.when?date(a.when,true):''}${arrow}`,
+      'Clock3','hub-action',index)).join('')}</div>`;
+  const next=last&&last!=='Overview'?[last,'Resume '+last.toLowerCase(),'History']:
+    p.phase==='Complete'?null:!p.lines.length&&!p.quotes.length?['Estimate','Start estimate','Calculator']:
+    !p.quotes.length?['Quotes','Review draft quote','FileText']:
+    !p.tasks.length?['Schedule','Plan schedule','CalendarDays']:null;
+  return next?btn('hubOpen',`<b>${next[1]}</b>${arrow}`,next[2],'hub-action hub-next',next[0]):'';
+}
+
+function projectDetail(row,contacts,last) {
+  const {item:p,progress,done,quote,due,owing,vendors}=row;
   const client=contacts.find(c=>c.id===p.clientId);
-  const attention=alerts[0];
   const notes=p.archivedOn?
     `<div class="hub-closed">${heading('Archived '+date(p.archivedOn,true),link('hubRestore','Reopen project','','RotateCcw'))}<p>${e(p.closeout||'Project archived.')}</p></div>`:'';
   const preview=(label,id='')=>ib('hubPortal',label,'Eye',id);
@@ -129,11 +160,11 @@ function projectDetail(row,contacts) {
       <div class="eyebrow">${e(p.code)}<span class="phase"><i></i>${e(p.archivedOn?'Archived':p.phase)}</span></div>
       <h2 tabindex="-1">${e(p.name)}</h2>
       <div>${icon('MapPin',15)}${e(p.site)}${p.lead?`<span>${icon('UserRound',15)}${e(p.lead)}</span>`:''}</div>
-      ${p.archivedOn?'':ib('hubAccess','Manage access','ShieldCheck',p.id,'ib glass hub-access')+ib('hubEdit','Edit project','Pencil','','ib glass')}
+      ${p.archivedOn?'':btn('hubAccess','Access','ShieldCheck','glass hub-access',p.id,'aria-label="Manage access"')+ib('hubEdit','Edit project','Pencil','','ib glass')}
     </div>
     <div class="hub-inside">
       ${notes}
-      ${!p.archivedOn&&attention?btn('hubAttention',`<b>${e(attention.title)}</b>${attention.when?date(attention.when,true):''}${arrow}`,'Clock3','hub-action'):''}
+      ${projectActions(row,last)}
       ${!p.archivedOn?`<div class="hub-overview">
         ${btn('hubOpen',`<span>Schedule <small>${p.tasks.length?done+' of '+p.tasks.length+' tasks complete':'No tasks yet'}</small></span>
          ${progress!=null?`<b>${progress}%</b>`:''}${arrow}`,'CalendarDays','hub-schedule','Schedule')}
@@ -157,7 +188,7 @@ function projectDetail(row,contacts) {
 
 // One controller survives trips into the template. Only the list and selection
 // are replaced while typing, so the search box keeps its focus and caret.
-export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,command,commandError,notify,startForms,startPortfolio,startAdmin,startSecurity}) {
+export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,command,commandError,notify,startForms,startPortfolio,startAdmin,startSecurity,resume}) {
   const state={project:initial(),client:initial(),vendor:initial(),form:initial(),admin:initial()};
   const admin=privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,status,select,assign,command,commandError,refresh:render,create:c=>projectForm(null,c)});
   const security=document.body.hasAttribute('data-google-owner')?securityDesk({show,dialog,notify,commandError}):null;
@@ -165,11 +196,11 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
   const desk=intakeDesk(projects,contacts,entries,{dialog,show,commit,autosave,open,refresh:render,select});
   const portfolioTools={dialog,show,commit,open,refresh:render,avatar,formsLink,phase,photo};
   const portfolios={client:portfolioArchive(portfolioTools),vendor:portfolioArchive(portfolioTools,true)};
-  let kind='project',current,rows,assignment,editing,mode;
+  let kind='project',current,rows,assignment,editing,mode,first;
   const session=location.protocol==='file:'?null:sessionStorage;
   const lastId=session?.getItem('tn-hub-selection');
   const last=[...projects,...contacts].find(item=>item.id===lastId);
-  if(last){
+  if(last&&(!last.kind||last.kind===startPortfolio)){
     kind=last.kind||'project';
     state[kind].id=last.id;
     if(last.archivedOn)state[kind].group='archive';
@@ -193,7 +224,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     if(active)session?.setItem('tn-hub-selection',current.item.id);
     const name=tabs[kind][0];
     area.innerHTML=active?btn('hubBack',name,'ArrowLeft','link hub-back')+
-      (kind==='project'?projectDetail(current,contacts):portfolios[kind].profile(current)):
+      (kind==='project'?projectDetail(current,contacts,resume(current.item)):portfolios[kind].profile(current)):
       `<div class="empty">${icon(tabs[kind][1],32)}Select a ${kind} to see details.</div>`;
     if(active&&portfolios[kind])portfolios[kind].mount();
     area.scrollTop=0;
@@ -241,6 +272,35 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       return status();
     }
     document.title=(portfolios[kind]?roleLabel(kind)+' portfolio · ':'')+'Operating Hub | Terranode';
+    if(kind==='project'&&!projects.length){
+      const grid=$('.hub-grid');
+      grid.classList.add('is-first');
+      // Keep in-progress fields in this tab when visiting another Hub section.
+      const people=clients(contacts);
+      const key=JSON.stringify(people.map(c=>[c.id,c.name,c.contact]));
+      if(first?.key!==key){
+        const section=firstProject(people);
+        const form=$('form',section);
+        if(first){
+          // A client can be added from another tab of the Hub mid-setup.
+          for(const [name,value] of new FormData($('form',first.section))){
+            const field=form.elements.namedItem(name);
+            if(field&&(name!=='clientId'||people.some(c=>c.id===value)))field.value=value;
+          }
+        }
+        mountClientPicker(section);
+        form.onsubmit=event=>{
+          event.preventDefault();
+          const fields=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,v.trim()]));
+          const feedback=$('[role=alert]',form);
+          saveJob(fields,null,message=>{feedback.textContent=message;feedback.scrollIntoView({block:'nearest'})});
+        };
+        first={key,section};
+      }
+      grid.replaceChildren(first.section);
+      return status();
+    }
+    if(projects.length)first=null;
     const list=kind==='project'?projects:kind==='client'?clients(contacts):vendorContacts(contacts);
     if(kind!=='project')list.sort((a,b)=>a.name.localeCompare(b.name));
     rows=list.map(item=>{
@@ -364,7 +424,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       case 'hubPortal':return preview(x,id);
       case 'hubPersonPreview':return preview(job(),kind==='vendor'?x.id:'');
       case 'hubAttention':{
-        const {page,ref}=current.alerts[0];
+        const {page,ref}=current.alerts[id];
         if(page==='Forms')return perform('hubForms',ref);
         return page==='Vendor'?preview(x,ref):open(x,page,ref);
       }
@@ -390,6 +450,14 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       default:if(kind==='form')return desk.perform(action,id);
     }
   }
+  function saveJob(fields,existing,warn) {
+    const {item,error}=saveProject(projects,contacts,fields,existing);
+    if(error)return warn(error);
+    const label=existing?'Project updated':'Project created';
+    item.activity.unshift({date:iso(),label});
+    if(kind==='admin')return admin.assigned(label);
+    return finish('project',item,label);
+  }
   function submit(form,fields,warn) {
     if(mode==='album'){
       const p=current.item;
@@ -414,14 +482,11 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       if(error)return warn(error);
       return finish(kind,person,roleLabel(kind)+(editing?' updated':' added'));
     }
-    if(mode==='project'){
-      const {item,error}=saveProject(projects,contacts,fields,editing);
-      if(error)return warn(error);
-      const label=editing?'Project updated':'Project created';
-      item.activity.unshift({date:iso(),label});
-      if(kind==='admin')return admin.assigned(label);
-      return finish('project',item,label);
-    }
+    if(mode==='project')return saveJob(fields,editing,warn);
   }
-  return {render,perform,submit,projectForms(p){desk.start(p);kind='form'},projectAccess(p){showSecurity=false;admin.start(p.id,p);kind='admin'}};
+  function remember(job){
+    if(state.project.id!==job.id)state.project={...initial(),id:job.id};
+    if(kind==='project')session?.setItem('tn-hub-selection',job.id);
+  }
+  return {render,perform,submit,remember,projectForms(p){desk.start(p);kind='form'},projectAccess(p){showSecurity=false;admin.start(p.id,p);kind='admin'}};
 }

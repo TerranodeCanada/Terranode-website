@@ -742,6 +742,34 @@ test('Hub migration preserves separate clients with the same name and explicit v
   assert.deepEqual(linkedJobs(projects,contacts.find(c=>c.id===ids[1])),[projects[1]]);
 });
 
+test('creating a job with an email never overwrites a client or duplicates another contact',()=>{
+  const projects=[],contacts=[{id:'a',kind:'client',name:'First',email:'first@example.com',
+    people:[{id:'b',name:'Second',email:'second@example.com'}]}];
+  const before=structuredClone(contacts);
+  const fields={name:'Garden',client:'Reed',site:'Halton',code:'PRJ-0099'};
+  for(const clientEmail of ['FIRST@example.com',' second@example.com ','not-an-address']){
+    assert.match(saveProject(projects,contacts,{...fields,clientEmail}).error,/email/);
+    assert.equal(projects.length,0);
+    assert.deepEqual(contacts,before);
+  }
+  const {item}=saveProject(projects,contacts,fields);
+  assert.ok(item);
+  assert.equal(contacts.length,2);
+  assert.equal(contacts[1].email,undefined);
+});
+
+test('Hub search matches document numbers and an overdue task leads to its exact row',()=>{
+  const p=blankProject();
+  p.quotes=[{ref:'TN-R17-Q1',status:'Declined'}];
+  p.invoices=[{ref:'INV-0119',total:10000,paid:0,due:'2027-06-12',payments:[]}];
+  p.tasks=[{id:'finish',name:'Install hardware',status:'Planned',end:'2027-06-04'}];
+  const row=projectSummary(p,'2027-06-16');
+  assert.ok(hubMatches(row,'r17-q1'));
+  assert.ok(hubMatches(row,'inv-0119'));
+  assert.deepEqual(row.alerts.map(a=>[a.page,a.ref,a.detail]),
+    [['Schedule','finish','Install hardware'],['Invoices','INV-0119','INV-0119']]);
+});
+
 test('creating a project for a returning client starts with a clean template and its own code',()=>{
   const {projects,contacts}=hubSample();
   const original=projects[0],clientId=original.clientId,count=contacts.length;

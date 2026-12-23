@@ -1,7 +1,7 @@
 /* Private administration shares the Hub's directory and detail panes. */
 .hub-admin b:last-child{display:none}
-.hub-hero .glass.hub-access{right:61px}
-.hub-hero:has(.hub-access) .eyebrow{padding-right:84px}
+.hub-hero .glass.hub-access{right:60px;min-height:34px;font-size:13px;padding:0 10px;gap:6px;font-weight:700}
+.hub-hero:has(.hub-access) .eyebrow{padding-right:142px;min-height:36px;gap:6px 12px}
 .pf-controls{display:flex;gap:5px}
 .pf-contact>div{flex:1}
 .pf-contact .ib{border:1px solid var(--line);width:40px;height:40px}
@@ -24,7 +24,8 @@
 @media(max-width:620px){
   .hub-nav nav{gap:3px;justify-content:space-around}
   .hub-tab{font-size:14px}
-  .hub-hero .glass.hub-access{right:58px}
+  .hub-hero .glass.hub-access{right:58px;min-height:40px;padding-inline:8px}
+  .hub-hero:has(.hub-access) .eyebrow{min-height:40px;padding-right:132px}
 }
 @media(max-width:365px){.hub-tab{font-size:13px}}
 

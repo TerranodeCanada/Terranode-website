@@ -363,6 +363,31 @@ test('edits preserve grants, bind email changes, and never restore permissions o
   await login(client,null,403);
 });
 
+test('a first project and a repeat job reopen with one private client and no delivery or access',async()=>{
+  // Start with the same empty business tables as a new installation.
+  await db.exec('TRUNCATE projects,contacts,entries CASCADE');
+  await reload();
+  const create=(fields,code)=>saveProject(draft.projects,draft.contacts,{...fields,site:'Toronto',code});
+  const {item}=create({name:'Crescent House',client:'Taylor & Reed',clientEmail:' Taylor@example.com '},'PRJ-0001');
+  assert.ok(item);
+  await call('/draft',draft);
+  await reload();
+  assert.equal(p.clientId,client.id);
+  assert.equal(client.email,'taylor@example.com');
+  assert.deepEqual([p.phase,p.option,p.lines.length],['Planning','Base',0]);
+  const repeat=create({name:'Garden Room',clientId:client.id,clientEmail:'ignored@example.com'},'PRJ-0002');
+  assert.ok(repeat.item);
+  await call('/draft',draft);
+  await reload();
+  assert.equal(draft.contacts.length,1);
+  assert.equal(client.email,'taylor@example.com');
+  assert.deepEqual(draft.projects.map(job=>job.clientId),[client.id,client.id]);
+  assert.equal(client.portalAccount,undefined);
+  const counts=await one(db,`SELECT (SELECT count(*)::int FROM invitations) invitations,
+    (SELECT count(*)::int FROM grants) grants,(SELECT count(*)::int FROM audit WHERE action LIKE 'mail.%') mail`);
+  assert.deepEqual(counts,{invitations:0,grants:0,mail:0});
+});
+
 test('owner project creation, form drafts, duplicate IDs and conflicting saves',async()=>{
   const {item}=saveProject(draft.projects,draft.contacts,
     {name:'Garden Suite',code:'PRJ-0253',site:'Toronto',client:'Taylor Family'});

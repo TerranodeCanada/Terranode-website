@@ -20,34 +20,49 @@ export function editor(label,content,save,removable=false) {
   return `<form>${panel(label,`<div class="fields">${content}</div><p id="message" role="alert"></p>`,footer)}</form>`;
 }
 
-export function newProjectForm(p,clients=[],editing=false) {
+// The first project and the New project dialog use the same defaults and fields.
+export function projectFields(p,clients=[],editing=false) {
   const choices=clients.map(c=>[c.id,c.name+(c.contact?' · '+c.contact:'')]);
   const locked=editing&&(p.quotes.length||p.invoices.length);
-  return editor(editing?'Edit project':'Create project',
-    field('Project name','name',p.name,'required maxlength="70"','full')+
+  const person=locked?`<input type="hidden" name="clientId" value="${e(p.clientId)}"><p class="full hint">Client · ${e(p.client)} · Saved documents on file</p>`:
+    (clients.length?select('Client','clientId',p.clientId||'',[['','New client…'],...choices],'full'):'')+
+    field('Client name','client','','required maxlength="70" placeholder="Name or company"','full hub-client-name')+
+    field('Client email','clientEmail','','type="email" autocomplete="off" maxlength="160" placeholder="Optional"','full hub-client-name');
+  const settings=
     field('Project ID','code',p.code,'required maxlength="26" pattern="[A-Za-z0-9_\\-]+" title="Use letters, numbers, underscores or dashes"')+
     select('Phase','phase',p.phase,phases)+
-    (locked?`<input type="hidden" name="clientId" value="${e(p.clientId)}"><p class="full hint">Client · ${e(p.client)} · Saved documents on file</p>`:
-      (clients.length?select('Client','clientId',p.clientId||'',[['','New client…'],...choices],'full'):'')+
-      field('Client name','client','','required maxlength="70" placeholder="Name or company"','full hub-client-name'))+
-    field('Location','site',p.site,'required maxlength="100"')+
     field('Project lead','lead',p.lead,'maxlength="70" placeholder="Optional"')+
     `<fieldset class="full"><legend>Project cover</legend><div class="covers">${covers.map((url,i)=>`<label><input type="radio" name="cover" value="${i}" ${p.cover===i?'checked':''} aria-label="Cover ${i+1}"><img src="${url}" alt=""></label>`).join('')}</div></fieldset>`+
-    `<details class="full measure"><summary>Drive folder &amp; quote settings</summary><div class="fields">`+
     field('Additional Drive folder (optional, admin only)','folder',p.folder,'maxlength="500" placeholder="Paste folder link or ID"','full')+
     field('Markup on cost (%)','markup',p.markup,'type="number" min="0" max="500" step="0.01" required')+
     field('HST (%)','tax',p.tax,'type="number" min="0" max="100" step="0.01" required')+
     field('Quote validity (days)','validity',p.validity,'type="number" min="1" max="365" required')+
     select('Active scope','option',p.option,['Base','Extended'])+
-    area('Client-facing quote notes','terms',p.terms)+'</div></details>',editing?'Save changes':'Create project');
+    area('Client-facing quote notes','terms',p.terms);
+  return field('Project name','name',p.name,'required maxlength="70" placeholder="e.g. Lakeview Kitchen"','full')+
+    field('Location','site',p.site,'required maxlength="100" placeholder="Address or city"','full')+person+
+    `<details class="full measure job-defaults" ${editing?'open':''}>
+      <summary>Project settings <small></small></summary><div class="fields">${settings}</div></details>`;
 }
 
-export function mountClientPicker(dialog) {
-  const select=dialog.querySelector('select[name=clientId]');
-  if(!select)return;
-  const name=dialog.querySelector('[name=client]');
-  select.onchange=()=>{name.disabled=name.closest('label').hidden=!!select.value};
-  select.onchange();
+export function newProjectForm(p,clients=[],editing=false) {
+  return editor(editing?'Edit project':'Create project',projectFields(p,clients,editing),editing?'Save changes':'Create project');
+}
+
+export function mountClientPicker(root) {
+  const select=root.querySelector('select[name=clientId]');
+  if(select){
+    select.onchange=()=>{
+      for(const field of root.querySelectorAll('.hub-client-name')){
+        field.hidden=field.querySelector('input').disabled=!!select.value;
+      }
+    };
+    select.onchange();
+  }
+  const settings=root.querySelector('.job-defaults');
+  const summary=settings.querySelector('summary small');
+  settings.oninput=()=>summary.textContent=[...settings.querySelectorAll('[name=code],[name=phase]')].map(el=>el.value).join(' · ');
+  settings.oninput();
 }
 
 export function profileForm(kind,person={}) {
@@ -71,7 +86,7 @@ export function lineForm(l,fresh,p) {
   return editor(fresh?'New estimate item':'Edit estimate item',
     field('Description','name',l.name,'required maxlength="110"','full')+
     select('Category','cat',l.cat,categories.map((c,i)=>[i,c]),'full')+
-    field('Trade','trade',l.trade)+select('Supplied by','supply',l.supply,['Contractor','Client'])+
+    field('Trade','trade',l.trade,'placeholder="Optional"')+select('Supplied by','supply',l.supply,['Contractor','Client'])+
     field('Quantity','qty',filled(measured)?measured:l.qty,quantity+' required')+
     select('Unit','unit',l.unit,units)+
     `<details class="full measure" ${l.dimensions?.some(Boolean)?'open':''}><summary>Calculate quantity from measurements</summary>

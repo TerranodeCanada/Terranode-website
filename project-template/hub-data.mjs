@@ -1,7 +1,7 @@
 import {iso,uid,blankProject,projectEdits,sum} from './model.mjs';
 import {balance} from './billing.mjs';
 import {activeVendors,assignmentState} from './vendor-data.mjs';
-import {changeAddress,endGrants} from './access-data.mjs';
+import {changeAddress,directory,endGrants} from './access-data.mjs';
 
 export const normalize=value=>String(value||'').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
 export const clients=contacts=>contacts.filter(c=>c.kind==='client');
@@ -89,6 +89,13 @@ export function saveProject(projects,contacts,fields,current) {
   if(Object.keys(errors).length)return {error:Object.values(errors)[0]};
   if(!client&&clients(contacts).some(c=>normalize(c.name)===normalize(values.client)))
     return {error:'Select this existing client from the list to reuse their profile.'};
+  // Only a new profile can take an address here. Selecting an existing
+  // profile never changes its email, invitations or access.
+  const email=client?'':String(fields.clientEmail||'').trim().toLowerCase();
+  if(email&&(email.length>160||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)))
+    return {error:'Enter a valid client email or leave it blank.'};
+  if(email&&directory(clients(contacts)).some(u=>u.email===email))
+    return {error:'This email is already on a client profile. Select that client or check the address.'};
   const owner=contacts.find(c=>c.id===current?.clientId);
   const hasRecords=[...(owner?.documents||[]),...(owner?.journal||[])].some(r=>r.projectId===item.id);
   if(current?.clientId!==client?.id&&current&&(item.quotes.length||item.invoices.length||hasRecords))
@@ -100,6 +107,7 @@ export function saveProject(projects,contacts,fields,current) {
   Object.assign(item,values,{clientId:client?.id||uid(),lead:fields.lead??item.lead??'',folder:folderId||''});
   if(!current)projects.unshift(item);
   reconcileContacts([item],contacts);
+  if(email)contacts.find(c=>c.id===item.clientId).email=email;
   return {item};
 }
 
@@ -137,9 +145,9 @@ export function projectSummary(p,today=iso()) {
   const done=p.tasks.length-open.length;
   const progress=p.tasks.length?Math.min(open.length?99:100,Math.round(100*done/p.tasks.length)):null;
   const alerts=[];
-  if(next&&next.end<today)alerts.push({title:'Task overdue',when:next.end,page:'Schedule'});
-  if(invoices[0]?.due<today)alerts.push({title:'Invoice overdue',when:invoices[0].due,page:'Invoices',ref:invoices[0].ref});
-  if(vendorBills[0]?.bill.due<today)alerts.push({title:'Vendor payment due',when:vendorBills[0].bill.due,page:'Vendor',ref:vendorBills[0].id});
+  if(next&&next.end<today)alerts.push({title:'Task overdue',when:next.end,page:'Schedule',ref:next.id,detail:next.name});
+  if(invoices[0]?.due<today)alerts.push({title:'Invoice overdue',when:invoices[0].due,page:'Invoices',ref:invoices[0].ref,detail:invoices[0].ref});
+  if(vendorBills[0]?.bill.due<today)alerts.push({title:'Vendor payment due',when:vendorBills[0].bill.due,page:'Vendor',ref:vendorBills[0].id,detail:vendorBills[0].bill.ref});
   alerts.sort((a,b)=>a.when.localeCompare(b.when));
   if(p.phase==='On hold')alerts.push({title:'On hold',page:'Project settings'});
   if(pending)alerts.push({title:'Quote pending',page:'Quotes',ref:pending.ref});
@@ -167,9 +175,10 @@ export function hubMatches(row,query) {
     return [...base,p.archivedOn?'Archived':'Current',...p.tasks.flatMap(t=>[t.start,t.end]),
       ...p.activity.map(a=>a.date),...p.quotes.map(q=>q.ref),...p.invoices.map(i=>i.ref)];
   };
+  const refs=x.kind?[]:[...x.quotes,...x.invoices].map(doc=>doc.ref);
   const text=normalize([x.name,x.site,x.code,x.lead,x.phase,x.client,x.contact,x.trade,x.region,x.email,x.phone,x.next,
     ...(x.people||[]).flatMap(c=>[c.name,c.role,c.email,c.phone]),
-    ...(jobs||[]).flatMap(jobTerms),
+    ...refs,...(jobs||[]).flatMap(jobTerms),
     ...(vendors||[]).map(v=>v.name)].filter(Boolean).join(' '));
   return words.every(word=>text.includes(word));
 }
