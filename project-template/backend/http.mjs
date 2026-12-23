@@ -42,6 +42,23 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
   const mail=portals?invitationMail(db,origin):null;
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
+  // A pending check holds no database connection. A short timeout also covers
+  // edits on a different instance, expiry and changes outside the access panel.
+  const pending=new Set();
+  let accessRevision=0;
+  function waitForAccess(res,person){
+    if(res.destroyed)return;
+    const check={person,finish};
+    const timer=setTimeout(finish,8000);
+    function finish(){
+      clearTimeout(timer);
+      pending.delete(check);
+      res.off('close',finish);
+      if(!res.destroyed)res.writeHead(204).end();
+    }
+    pending.add(check);
+    res.once('close',finish);
+  }
   let minute=-1,starts=0,portalMinute=-1,portalStarts=0;
   const server=createServer(async(req,res)=>{
     const {method,headers}=req;
@@ -164,9 +181,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
       const script=get&&path==='/'+page+'.js';
       requireThat(owner||navigation||script||member||path==='/api/decision',404,'Page unavailable.');
       const body=get?null:await bodyOf(req);
+      const watching=get&&member&&url.searchParams.has('watch');
+      const observed=accessRevision;
       let deliver;
       const result=await db.transaction(async tx=>{
-        const principal=await session(tx,digest(audience),audience);
+        const principal=await session(tx,digest(audience),audience,!watching);
         if(adminOnly&&!owner){
           requireThat(portalAuth?.accepts(principal),401,'Please sign in again.');
           if(portalPage)requireThat(path.split('/')[1]===principal.kind,401);
@@ -202,6 +221,19 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
         if(post&&path==='/api/decision')return decision(tx,principal,body);
         throw new Problem(405,'Action unavailable.');
       });
+      if(post&&path==='/admin/access'){
+        // Notify only after commit. A concurrent check must not miss the change.
+        accessRevision++;
+        for(const check of pending)if(check.person===body.id)check.finish();
+      }
+      if(get&&member){
+        const {rows,person}=result;
+        const tag=hash(JSON.stringify(rows));
+        if(headers['x-portal-view']!==tag)return reply(200,{rows,tag});
+        // An empty response only tells a waiting client to check again.
+        if(watching&&observed===accessRevision)return waitForAccess(res,person);
+        return res.writeHead(204).end();
+      }
       if(deliver)result.delivery=await deliver();
       if(path==='/admin/mail')return reply(200,pages.mail,'text/html');
       if(path==='/admin/mail.js')return reply(200,pages.scripts.mail,'text/javascript');

@@ -11,9 +11,16 @@ const vendor=location.pathname.startsWith('/vendor');
 const kind=vendor?'vendor':'client';
 const done=btn('close','Done');
 let rows=[],index=-1,busy=false;
-let generation=0,ended=false;
-function clearProject(){
+let generation=0,ended=false,tag='',pending,watchTimer;
+function stopCheck(){
   generation++;
+  clearTimeout(watchTimer);
+  pending?.abort();
+  pending=null;
+}
+function clearProject(){
+  stopCheck();
+  tag='';
   rows=[];
   index=-1;
   dialog.close();
@@ -42,22 +49,44 @@ function unavailable(message){
     <p>${e(message)}</p><a href="/${kind}" class="btn">My projects</a>
     ${btn('signOut','Switch account','','btn primary')}</section></main>`;
 }
-async function openProject(path=location.pathname){
-  if(ended||document.hidden)return;
-  const request=++generation;
-  let response,result;
+const offline='Could not verify access. Check your connection and try again.';
+// One request per visible tab. A watch wakes on a permission change or
+// timeout. Actions interrupt it for an immediate, independent access check.
+async function openProject(path=location.pathname,mode='load'){
+  if(ended||document.hidden)return false;
+  stopCheck();
+  const request=generation;
+  const watch=mode==='watch';
+  const controller=pending=new AbortController();
+  const timeout=setTimeout(()=>{
+    if(request===generation)unavailable(offline);
+  },watch?13000:6000);
   try{
-    response=await fetch('/api'+path);
+    const response=await fetch('/api'+path+(watch?'?watch':''),{
+      cache:'no-store',signal:controller.signal,headers:mode==='load'?{}:{'X-Portal-View':tag}
+    });
     if(request!==generation)return;
     if(response.status===401)return requireLogin(path);
-    result=await response.json();
+    if(response.status===204)return mode==='check';
+    const result=await response.json();
+    if(request!==generation)return;
+    if(!response.ok)return unavailable(result.error||offline);
+    if(!result.tag||!Array.isArray(result.rows))return unavailable(offline);
+    // The permitted view changed. Never replay a click from the previous one.
+    tag=result.tag;
+    displayProject(path,result.rows);
   }catch{
-    if(request===generation)unavailable('Check your connection and try again.');
-    return;
+    if(request===generation)unavailable(offline);
+  }finally{
+    clearTimeout(timeout);
+    if(request===generation&&rows.length&&!ended&&!document.hidden){
+      pending=null;
+      watchTimer=setTimeout(()=>openProject(location.pathname,'watch'),0);
+    }
   }
-  if(request!==generation)return;
-  if(!response.ok)return unavailable(result.error);
-  rows=result.rows;
+}
+function displayProject(path,projects){
+  rows=projects;
   const id=path.split('/')[2];
   index=id?rows.findIndex(row=>row.id===id):0;
   const current=rows[index];
@@ -79,6 +108,7 @@ async function perform({action,id}){
   }
   if(action==='close')return dialog.close();
   if(action==='refresh')return openProject();
+  if(!rows.length||!(await openProject(location.pathname,'check')))return;
   const current=rows[index];
   if(!current)return;
   const view=current.view;
@@ -136,7 +166,8 @@ document.addEventListener('click',async event=>{
 // Other windows can stay visible while a different tab signs out or switches accounts.
 const events=portalEvents();
 if(events)events.onmessage=({data})=>{if(data==='changed')requireLogin('/'+kind)};
-else addEventListener('focus',()=>{if(!busy){clearProject();openProject()}});
+addEventListener('focus',()=>{if(!busy&&rows.length)return openProject(location.pathname,'check')});
+addEventListener('offline',()=>{if(!ended)unavailable(offline)});
 // Clear documents before a page is parked and ignore late responses on return.
 document.addEventListener('visibilitychange',()=>document.hidden?clearProject():openProject());
 addEventListener('pagehide',clearProject);

@@ -144,7 +144,8 @@ export async function portal(tx,principal,kind,id){
       quote.canDecide=job.grant.decide===true&&quote.status==='Pending'&&shift(quote.date,quote.validity)>=today();
     }
   }
-  return {rows};
+  // Used by the server to wake only this contact's open portal requests.
+  return {rows,person:user.id};
 }
 
 export async function decision(tx,principal,{project,ref,decision,total}){

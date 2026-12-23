@@ -28,10 +28,13 @@ export function verifiedPrincipal(claims,audience,config) {
 }
 
 export const ownerIdle=1800;
-export async function session(tx,digest,audience){
+export async function session(tx,digest,audience,touch=true){
   const idle=audience==='owner'?ownerIdle:7*86400;
-  const row=await one(tx,`UPDATE sessions SET last_seen=$3 WHERE digest=$1 AND audience=$2
-    AND expires>$3 AND last_seen>$4 RETURNING principal`,[digest,audience,now(),now()-idle]);
+  const active='WHERE digest=$1 AND audience=$2 AND expires>$3 AND last_seen>$4';
+  const sql=touch?'UPDATE sessions SET last_seen=$3 '+active+' RETURNING principal':
+    'SELECT principal FROM sessions '+active;
+  const time=now();
+  const row=await one(tx,sql,[digest,audience,time,time-idle]);
   requireThat(row,401,'Please sign in again.');
   return row.principal;
 }

@@ -905,6 +905,7 @@ test('a portal session change clears a second window, including open documents a
     let otherTab;
     runInNewContext(scripts.portal,{
       document,location:{pathname:'/'+kind,replace},addEventListener(){},fetch:()=>loading,
+      AbortController,setTimeout,clearTimeout,
       BroadcastChannel:class extends BroadcastChannel{constructor(name){super(name);otherTab=this}}
     });
     assert.ok(otherTab);
@@ -921,6 +922,116 @@ test('a portal session change clears a second window, including open documents a
     assert.equal(read,false);
     assert.equal(app.innerHTML,'');
   }
+});
+
+// Drive the actual portal bundle and HTTP service without sharing the owner's
+// browser or relying on BroadcastChannel. Advance only the page's timers.
+async function visiblePortal(visit,member,kind){
+  const {scripts}=await pages(false,true,true,true);
+  const app={replaceChildren(){this.innerHTML=''}};
+  const dialog={...app,close(){this.open=false},showModal(){this.open=true},
+    querySelector(){return {focus(){},setAttribute(){}}}};
+  const events={},path='/'+kind+'/'+p.id;
+  const location={pathname:path,replace(url){this.redirect=url}};
+  const document={body:{hasAttribute:()=>true,classList:{add(){}}},
+    querySelector:s=>s==='#app'?app:s==='dialog'?dialog:null,
+    addEventListener:(type,fn)=>events[type]=fn};
+  let timer,deadline,ready;
+  const loaded=new Promise(resolve=>ready=resolve);
+  const fetch=async(url,{headers})=>{
+    const res=await visit(url,undefined,member.session,headers);
+    return {ok:res.status===200,status:res.status,json:()=>res.body};
+  };
+  runInNewContext(scripts.portal,{document,location,fetch,AbortController,
+    history:{replaceState(){}},window:{scrollTo(){}},addEventListener:(type,fn)=>events[type]=fn,
+    setTimeout(fn,delay){
+      if(delay)deadline=fn;
+      else{timer=fn;ready()}
+      return fn;
+    },
+    clearTimeout(fn){if(fn===timer)timer=null;if(fn===deadline)deadline=null}
+  });
+  await loaded;
+  return {app,dialog,location,document,events,watch:()=>timer(),expire:()=>deadline(),
+    click:(action,id)=>events.click({target:{closest:()=>({dataset:{action,id}})}})};
+}
+
+test('open documents disappear on suspension without a refresh or a shared browser',{timeout:12000},async t=>{
+  const {visit,signed,change,enter}=await portalFixture(t);
+  p.vendors[0].invoices.push({ref:'QA-V-001',label:'Test invoice',total:1234,date:iso(),
+    due:shift(iso(),30),payments:[],status:'Unpaid'});
+  const {revision}=(await signed('/draft',draft)).body;
+  const reviewed=proposal(p);
+  assert.equal((await signed('/admin/quotes',{revision,project:p.id,reviewed})).status,200);
+  for(const [user,rights,action,id,content] of [
+    [client,{quotes:true},'revision',reviewed.ref,'Construction proposal'],
+    [vendor,{invoices:true},'vendorBill','0-0','QA-V-001']
+  ]){
+    const member=await enter(await change(user,'grant',rights));
+    const page=await visiblePortal(visit,member,user.kind);
+    await page.click(action,id);
+    assert.ok(page.dialog.open&&page.dialog.innerHTML.includes(content));
+    const watch=page.watch();
+    await change(user,'suspend');
+    await watch;
+    if(!page.location.redirect)await page.watch();
+    assert.equal(page.location.redirect,'/portal/login?next='+encodeURIComponent(page.location.pathname));
+    assert.equal(page.app.innerHTML,'');
+    assert.equal(page.dialog.open,false);
+    assert.equal(page.dialog.innerHTML,'');
+    assert.ok(!page.document.title.includes(p.name));
+    await page.click(action,id);
+    assert.equal(page.dialog.open,false);
+  }
+});
+
+test('passive checks respect idle expiry and a click cannot reopen stale details',{timeout:10000},async t=>{
+  const {visit,change,enter}=await portalFixture(t);
+  const member=await enter(await change(client,'grant',{quotes:true}));
+  const page=await visiblePortal(visit,member,'client');
+  await page.click('clientSchedule');
+  assert.equal(page.dialog.open,true);
+  const digest=hash(member.session.split('=')[1]);
+  const seen=now()-600;
+  await db.query('UPDATE sessions SET last_seen=$1 WHERE digest=$2',[seen,digest]);
+  await change(client,'grant',{quotes:false});
+  await page.watch();
+  assert.equal(page.dialog.open,false);
+  assert.ok(page.app.innerHTML.includes(p.name));
+  assert.equal(Number((await one(db,'SELECT last_seen FROM sessions WHERE digest=$1',[digest])).last_seen),seen);
+  await change(client,'remove');
+  await page.click('clientSchedule');
+  assert.equal(page.dialog.open,false);
+  assert.ok(!page.app.innerHTML.includes(p.name));
+  assert.match(page.app.innerHTML,/Project access/);
+  await db.query('UPDATE sessions SET last_seen=0 WHERE digest=$1',[digest]);
+  assert.equal((await visit('/api/client?watch',undefined,member.session)).status,401);
+});
+
+test('unrelated access changes preserve a document, but an unverified view clears even on a late response',{timeout:10000},async t=>{
+  const {visit,change,enter}=await portalFixture(t);
+  const member=await enter(await change(client));
+  await enter(await change(vendor));
+  let finish;
+  const page=await visiblePortal((url,...args)=>url.endsWith('?watch')?
+    new Promise(resolve=>finish=resolve):visit(url,...args),member,'client');
+  await page.click('clientSchedule');
+  const schedule=page.dialog.innerHTML;
+  assert.ok(page.dialog.open&&schedule.includes(p.tasks[0].name));
+  await change(vendor,'suspend');
+  await page.events.focus();
+  assert.equal(page.dialog.innerHTML,schedule);
+  assert.equal(page.dialog.open,true);
+  const previous=await visit('/api/client',undefined,member.session);
+  const stalled=page.watch();
+  page.expire();
+  assert.equal(page.dialog.innerHTML,'');
+  assert.equal(page.dialog.open,false);
+  assert.match(page.app.innerHTML,/Could not verify access/);
+  finish(previous);
+  await stalled;
+  assert.ok(!page.app.innerHTML.includes(p.name));
+  assert.ok(!page.document.title.includes(p.name));
 });
 
 test('staging portals isolate assignments, admin routes, role sign-ins and remembered sessions',async t=>{
@@ -972,6 +1083,99 @@ test('staging portals isolate assignments, admin routes, role sign-ins and remem
   assert.equal((await answer(await start({next:'/vendor'}),v.key)).status,403);
   assert.equal((await one(db,'SELECT count(*)::int AS n FROM portal_passkeys')).n,1);
 });
+
+for(const kind of ['client','vendor']){
+  test('staging '+kind+' access lifecycle pauses all sessions and replaces a lost passkey without restoring old grants',async t=>{
+    const {visit,signed,change,start,answer,enter,enroll}=await portalFixture(t);
+    const [user,peer]=kind==='client'?[client,vendor]:[vendor,client];
+    const {item}=saveProject(draft.projects,draft.contacts,
+      {name:'Second job',code:'PRJ-0202',site:'Toronto',clientId:client.id});
+    item.tasks=structuredClone(p.tasks);
+    item.vendors=structuredClone(p.vendors);
+    assert.equal((await signed('/draft',draft)).status,200);
+
+    const next='/'+kind+'/'+p.id;
+    const login=async key=>answer(await start({next}),key);
+    const read=(session,path=next)=>visit('/api'+path,undefined,session);
+    const sessionOf=result=>result.headers['set-cookie'].find(s=>s.startsWith('__Host-tn-portal=')).split(';')[0];
+    const neighbor=await enter(await change(peer));
+    const checkPeer=async()=>assert.equal((await read(neighbor.session,'/'+peer.kind+'/'+p.id)).status,200);
+    const rights=kind==='client'?{quotes:true,decide:true}:{invoices:true};
+    const original=await change(user,'grant',{...rights,end:iso()});
+    const member=await enter({...original,remember:true});
+    const secondSession=sessionOf(await login(member.key));
+    await change(user,'grant',{project:item.id});
+    assert.equal((await read(secondSession)).body.rows.length,2);
+    await change(user,'remove',{project:item.id});
+    assert.equal((await read(member.session,'/'+kind+'/'+item.id)).status,403);
+    const before=(await read(member.session)).body.rows;
+    assert.deepEqual(before.map(r=>r.id),[p.id]);
+    assert.ok(Array.isArray(before[0].view[kind==='client'?'quotes':'invoices']));
+    // Removing the last project blocks entry but keeps the enrolled passkey.
+    await change(user,'remove');
+    assert.equal((await read(member.session)).status,403);
+    assert.equal((await login(member.key)).status,403);
+    assert.equal((await change(user,'grant',{...rights,end:iso()})).invite,undefined);
+    assert.equal((await login(member.key)).status,200);
+    await change(user,'grant',{project:item.id});
+
+    const inProgress=await start({next});
+    await change(user,'suspend');
+    for(const session of [member.session,secondSession])assert.equal((await read(session)).status,401);
+    assert.equal((await answer(inProgress,member.key)).status,403);
+    assert.equal((await login(member.key)).status,403);
+    await checkPeer();
+    // The second grant lapses while the account is paused.
+    await db.query("UPDATE grants SET last_day='2001-01-01' WHERE project=$1",[item.id]);
+    await change(user,'resume');
+    for(const session of [member.session,secondSession])assert.equal((await read(session)).status,401);
+    const resumed=await login(member.key);
+    assert.equal(resumed.body.url,next);
+    const active=sessionOf(resumed);
+    assert.deepEqual((await read(active)).body.rows,before);
+    await change(user,'grant',{project:item.id});
+    assert.equal((await read(active)).body.rows.length,2);
+
+    const waiting=await start({next});
+    await change(user,'revoke');
+    assert.equal((await read(active)).status,401);
+    assert.equal((await answer(waiting,member.key)).status,403);
+    assert.equal((await login(member.key)).status,403);
+    await change(user,'resume',{},400);
+    await checkPeer();
+    const retired=await one(db,"SELECT id FROM accounts WHERE person=$1 AND state='revoked'",[user.id]);
+    for(const table of ['portal_passkeys','invitations','grants']){
+      assert.equal(await one(db,'SELECT 1 FROM '+table+' WHERE account=$1',[retired.id]),undefined);
+    }
+
+    const cancelled=await change(user,'grant',{end:iso()});
+    await change(user,'cancel');
+    assert.equal((await start(cancelled)).status,403);
+    const first=await change(user,'grant',{end:iso()});
+    const partial=await enroll(first);
+    const fresh=await change(user,'resend');
+    assert.equal((await answer(partial.check,partial.key)).status,403);
+    for(const link of [original,first,{...fresh,code:first.code}])assert.equal((await start(link)).status,403);
+    const recovered=await enter(fresh);
+    assert.equal((await start(fresh)).status,403);
+    assert.equal((await login(member.key)).status,403);
+    assert.equal((await read(active)).status,401);
+    const again=await login(recovered.key);
+    assert.equal(again.body.url,next);
+    const {rows}=(await read(sessionOf(again))).body;
+    assert.deepEqual(rows.map(r=>r.id),[p.id]);
+    assert.equal(rows[0].view.quotes,undefined);
+    assert.equal(rows[0].view.invoices,undefined);
+    assert.equal((await read(recovered.session,'/'+kind+'/'+item.id)).status,403);
+    assert.equal((await read(recovered.session,'/'+peer.kind)).status,403);
+    await checkPeer();
+    const history=(await signed('/admin/security/activity?filter=changes')).body.items.map(x=>x.title);
+    for(const label of ['Project access removed','Portal access suspended','Portal access resumed',
+      'Portal access revoked','Invitation cancelled','Portal invitation created','Invitation renewed']){
+      assert.ok(history.includes(label),label);
+    }
+  });
+}
 
 test('staging changes project access independently and expires invitations during enrollment',async t=>{
   const {visit,signed,change,start,answer,enroll,enter}=await portalFixture(t);
