@@ -289,6 +289,37 @@ test('only controlled production can remove a marked rehearsal and its disposabl
   assert.equal((await db.query('SELECT * FROM website_requests')).rows.length,0);
   assert.equal((await db.query('SELECT * FROM website_messages')).rows.length,0);
 });
+for(const kind of ['vendor','change'])test('controlled '+kind+' rehearsals remove their isolated form, messages and profile',async()=>{
+  const id=randomUUID(),marker='Rehearsal '+id;
+  const fields=kind==='vendor'?
+    {name:marker,email:'info@terranode.ca',company:marker,trade:'Fictional trade',consent:'on'}:
+    {name:marker,contact:'info@terranode.ca',reference:'Fictional site',detail:'Fictional change',consent:'on'};
+  const {ctx}=await verify({step:'start',id,kind,fields},context({staging:true}));
+  await action({step:'reply',id,message:randomUUID(),text:'Disposable message'},ctx);
+  const before=await workspace();
+  assert.equal(before.entries[0].status,kind==='change'?'Draft':'Review');
+  assert.equal(before.contacts[0].kind,kind==='vendor'?'vendor':'client');
+  await db.transaction(tx=>ownerWebsite(tx,owner,{step:'remove-test',id},context({production:true,controlled:true})));
+  const after=await workspace();
+  assert.equal(after.contacts.length,0);assert.equal(after.entries.length,0);
+  assert.equal((await db.query('SELECT * FROM website_requests')).rows.length,0);
+  assert.equal((await db.query('SELECT * FROM website_messages')).rows.length,0);
+  assert.equal((await db.query("SELECT * FROM audit WHERE action='website.rehearsal.removed'")).rows.length,1);
+});
+test('cleanup refuses unmarked or linked website requests',async()=>{
+  const input=draft('info@terranode.ca');
+  await verify(input);
+  const remove={step:'remove-test',id:input.id},controlled=context({production:true,controlled:true});
+  await assert.rejects(()=>db.transaction(tx=>ownerWebsite(tx,owner,remove,controlled)),{status:403});
+  const request=(await db.query('SELECT * FROM website_requests WHERE id=$1',[input.id])).rows[0];
+  request.fields.name='Rehearsal '+input.id;
+  await db.query('UPDATE website_requests SET fields=$1 WHERE id=$2',[JSON.stringify(request.fields),input.id]);
+  const entry=(await workspace()).entries[0];entry.projectId=randomUUID();
+  await db.query('UPDATE entries SET body=$1 WHERE id=$2',[JSON.stringify(entry),entry.id]);
+  await assert.rejects(()=>db.transaction(tx=>ownerWebsite(tx,owner,remove,controlled)),{status:409});
+  assert.equal((await db.query('SELECT * FROM website_requests')).rows.length,1);
+  assert.equal((await workspace()).contacts.length,1);
+});
 test('removing a rehearsal preserves an existing company profile and its earlier enquiry',async()=>{
   const original=draft('info@terranode.ca',{name:'Existing company contact'});
   const {ctx}=await verify(original);

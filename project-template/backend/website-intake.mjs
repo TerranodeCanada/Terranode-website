@@ -254,10 +254,12 @@ export async function ownerWebsite(tx,p,body,ctx) {
     // Only the owner can remove a specifically marked rehearsal while the
     // production intake is still restricted to the company mailbox.
     const marker='Rehearsal '+r.id;
-    requireThat(ctx.production&&ctx.controlled&&r.kind==='enquiry'&&r.email===ownerEmail&&r.fields.name===marker,403);
+    requireThat(ctx.production&&ctx.controlled&&['enquiry','vendor','change'].includes(r.kind)&&
+      r.email===ownerEmail&&r.fields.name===marker,403);
     const before=await loadWorkspace(tx,true),form=before.entries.find(e=>e.id===r.entry),
       profile=before.contacts.find(c=>c.id===r.profile);
-    requireThat(form&&form.websiteId===r.id&&form.status==='Review'&&!form.projectId&&form.clientId===r.profile,409,
+    const person=r.kind==='vendor'?'vendorId':'clientId',status=r.kind==='change'?'Draft':'Review';
+    requireThat(form&&form.type===r.kind&&form.websiteId===r.id&&form.status===status&&!form.projectId&&form[person]===r.profile,409,
       'This rehearsal is linked to other work and needs manual review.');
     const after=structuredClone(before);
     after.entries=after.entries.filter(e=>e.id!==form.id);
