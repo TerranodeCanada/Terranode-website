@@ -23,6 +23,7 @@ import { settingsPage, mountSettings } from './settings.mjs';
 import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, newProjectForm, mountClientPicker, orderForm, paymentForm } from './forms.mjs';
 
 import {post,signOut} from './backend/request.mjs';
+import {ownerEmail} from './access-data.mjs';
 
 const backend=document.body.hasAttribute('data-backend');
 const sections = [
@@ -80,6 +81,33 @@ function reauthenticate(){
   show(panel('Confirm your sign-in',
     '<p>Sign in again in another tab. Return here to retry the change without losing your work.</p>',
     btn('close','Back')+'<a class="btn primary" href="/login?next=/admin" target="_blank" rel="noopener">Sign in</a>'));
+}
+async function accountPanel(){
+  const google=document.body.hasAttribute('data-google-owner');
+  const security=google?`<section class="owner-security">
+    <strong>Google Workspace + passkey</strong>
+    <p role="status">Checking recovery status…</p>
+    <details><summary>How to recover a lost passkey</summary>
+      <ol><li>Sign in with the same Google account. Choose <b>Lost your passkey?</b> and request recovery.</li>
+      <li>Approve this browser in Render within one hour. Only approve a fingerprint you see on your own device.</li>
+      <li>Sign in again in that browser. Create and verify your new passkey to sign out other sessions.</li></ol>
+    </details></section>`:'';
+  const owner=google?`<p><b>${e(ownerEmail)}</b> · Staging owner</p>${security}
+    <p>The dp and ms aliases forward to the owner mailbox. They have no separate sign-in. Client and vendor access is disabled.</p>`:
+    '<p>Owner workspace · Staging</p>';
+  show(panel('Terranode · Administration',owner+
+    '<p>Use fictional records only. Changes are stored in the staging database. No emails are sent and no Google files are changed.</p>',
+    btn('close','Back')+btn('signOut','Sign out','ArrowLeft','btn primary')));
+  if(!google)return;
+  const status=dialog.querySelector('.owner-security [role=status]');
+  try{
+    const response=await fetch('/admin/security');
+    if(!response.ok)throw Error();
+    const {pending,replaced}=await response.json();
+    status.textContent=pending?'Recovery requested. Sign in with your current passkey to cancel pending requests.':
+      'No pending recovery requests.';
+    if(replaced)status.textContent+=' Passkey replaced on '+new Date(replaced).toLocaleString()+'.';
+  }catch{status.textContent='Unable to check recovery status. Reopen your account to retry.'}
 }
 async function command(path,body){
   clearTimeout(draftTimer);
@@ -646,6 +674,7 @@ async function perform(b) {
   const {action,id}=b?.dataset||{};
   if(!['projects','quick'].includes(action))hidePop();
   if(!b)return;
+  if(action==='accessInfo'&&document.body.hasAttribute('data-google-owner'))return accountPanel();
   if(backend&&action==='signOut'){
     await save();
     if(dirty||error||settingsEditor?.pending)return notify('Save your changes before signing out.');
@@ -796,9 +825,7 @@ async function perform(b) {
       if(settingsEditor?.pending)return settingsEditor.save();
       // The saved indicator also explains the scope of this preview.
     case 'about':
-      if(backend)return show(panel('Terranode · Administration',
-        '<p>Owner workspace · Staging</p><p>Use fictional records only. Changes are stored in the staging database. No emails are sent and no Google files are changed.</p>',
-        btn('close','Back')+btn('signOut','Sign out','ArrowLeft','btn primary')));
+      if(backend)return accountPanel();
       return show(panel(view===hubName?hubName:'Master Project Template',`<p>This is an internal preview. Use sample records only. No invitations are sent and Drive folders are links only.</p><p>${offline?'Changes last until this file is reloaded.':'Edits are saved on this Mac in temporary review storage.'}</p><p>${view===hubName?'Select a project to see its team and schedule. Use Clients and Vendors to see all the work linked to each profile.':'Choose New project to start with an empty template, or open Estimate to try a takeoff and preview a quote.'}</p>`,btn('close','Done')));
     case 'reload':dirty=false;settingsEditor=null;return location.reload();
   }

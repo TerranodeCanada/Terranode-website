@@ -2,7 +2,7 @@ import {bundle,read} from '../bundle.mjs';
 
 // No admin or project code is sent to the sign-in page. Each script is served
 // through its own audience check and never copied into the public site.
-export async function pages(local,adminOnly=false){
+export async function pages(local,adminOnly=false,googleOwner=false){
   const files=['project.css',adminOnly?'backend/owner-login.mjs':'backend/login.mjs','app.mjs'];
   if(!adminOnly)files.push('backend/portal.mjs');
   const [style,login,admin,portal]=await Promise.all(files.map(file=>bundle(file,{minify:true})));
@@ -13,7 +13,7 @@ export async function pages(local,adminOnly=false){
     <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,">`;
   function html(page){
     return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}</style></head>
-      <body data-backend data-start="operating-hub" ${local?'data-local':''} ${adminOnly?'data-admin data-admin-only':''} data-audience="${page}">
+      <body data-backend data-start="operating-hub" ${local?'data-local':''} ${adminOnly?'data-admin data-admin-only':''} ${googleOwner?'data-google-owner':''} data-audience="${page}">
       <!-- ${licenses} -->${read('icons.svg')}
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
       <div id="toast" role="status"></div><script src="/${page}.js"></script></body></html>`;
@@ -31,8 +31,22 @@ export async function pages(local,adminOnly=false){
     '/login':entry('google',`<p>Use your company Google account, then confirm your passkey to open the Operating Hub.</p>
       <div id="google" role="group" aria-label="Sign in with Google">Loading Google sign-in…</div>
       <small>Terranode uses your Google identity only to verify owner access.</small>`),
-    '/login/passkey':entry('passkey',`<p id="guide">Checking your sign-in…</p>
-      <button hidden></button><a href="/login">Start over</a>`),
+    '/login/passkey':entry('passkey',`<p id="guide" role="status">Checking your sign-in…</p>
+      <button hidden></button>
+      <button id="current" class="secondary" hidden>Use my current passkey instead</button>
+      <details id="recovery" hidden><summary>Lost your passkey?</summary>
+        <p>First try a synced copy or another device. If you need a new passkey, request approval for this browser. You’ll need access to the staging service in Render.</p>
+        <button id="recover" class="secondary">Request recovery</button>
+      </details>
+      <div id="approval" hidden>
+        <strong>Waiting for Render approval</strong>
+        <p id="expiry"></p>
+        <output hidden aria-label="Recovery request fingerprint"></output>
+        <button id="copy" class="secondary">Copy fingerprint</button>
+        <p>On the staging web service in Render, set <code>OWNER_RECOVERY</code> to the fingerprint above and deploy. Only approve a request you made on this device.</p>
+        <p>After deployment, sign in again here. Remove the setting after recovery.</p>
+      </div>
+      <a href="/login">Start over</a>`),
     '/login/setup':entry('setup',`<p id="guide">Prepare this browser for first-time passkey setup. Approval by the staging administrator is required.</p>
       <button>Prepare this browser</button><output hidden></output><a href="/login">Continue to sign in</a>`)
   };

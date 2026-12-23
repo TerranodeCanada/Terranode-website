@@ -6,7 +6,7 @@ import {googleOwner} from './google-owner.mjs';
 
 export async function authentication(db,origin,env,adminOnly=false){
   const ownerKeys=['OWNER_OIDC_ISSUER','OWNER_OIDC_ID','OWNER_OIDC_SECRET','OWNER_SUBJECT'];
-  if(env.GOOGLE_OWNER_CLIENT_ID||env.OWNER_ENROLLMENT){
+  if(env.GOOGLE_OWNER_CLIENT_ID||env.OWNER_ENROLLMENT||env.OWNER_RECOVERY){
     if(!adminOnly||ownerKeys.some(key=>env[key]))throw Error('Choose one owner identity provider for staging.');
     return googleOwner(db,origin,env);
   }

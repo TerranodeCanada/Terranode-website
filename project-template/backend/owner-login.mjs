@@ -5,13 +5,17 @@ const step=document.body.dataset.step;
 const button=document.querySelector('button');
 const error=document.querySelector('[role=alert]');
 const guide=document.querySelector('#guide');
+const recovery=document.querySelector('#recovery');
+const current=document.querySelector('#current');
 const begin=()=>post('/auth/start',{next:'/admin'});
 
 function failed(err){
   if(button)button.hidden=true;
   document.querySelector('#google')?.replaceChildren();
   if(guide)guide.hidden=true;
-  error.textContent=err?.status===403?err.message:
+  if(recovery&&err?.name!=='NotAllowedError')recovery.hidden=true;
+  if(current&&err?.name!=='NotAllowedError')current.hidden=true;
+  error.textContent=[403,429].includes(err?.status)?err.message:
     err?.name==='NotAllowedError'?'Passkey verification was cancelled or timed out.':
     'Sign-in could not finish. Please try again.';
   if(!document.querySelector('a')){
@@ -54,22 +58,69 @@ async function prepare(){
   output.textContent=fingerprint;
   guide.textContent='Browser fingerprint for staging approval. Setup expires in one hour. Continue here after approval.';
 }
-function showKey({step,options}){
+function showRequest({fingerprint,expires}){
+  recovery.hidden=true;
+  error.textContent='';
+  const box=document.querySelector('#approval');
+  const output=box.querySelector('output');
+  box.hidden=output.hidden=false;
+  output.textContent=fingerprint;
+  const copy=box.querySelector('#copy');
+  copy.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(fingerprint);
+      copy.textContent='Fingerprint copied';
+    }catch{copy.textContent='Select and copy the fingerprint above'}
+  };
+  const until=new Date(expires*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  document.querySelector('#expiry').textContent=`This browser’s request expires at ${until} local time.`;
+  document.querySelector('a').textContent='Continue with Google';
+  guide.textContent=button.hidden?'Your current passkey stays active until you verify its replacement.':
+    'Verifying your existing passkey cancels all pending recovery requests.';
+  guide.hidden=false;
+}
+function showKey({step,options,canRecover,replacing,pending}){
   const create=step==='register';
+  error.textContent='';
+  guide.hidden=false;
+  recovery.hidden=!canRecover;
+  current.hidden=!replacing;
+  current.disabled=false;
+  current.onclick=async()=>{
+    current.disabled=button.disabled=true;
+    try{
+      showKey(await post('/auth/options',{useCurrent:true}));
+      guide.textContent='Verify your existing passkey to cancel recovery and open the Operating Hub.';
+    }catch(err){failed(err)}
+  };
   guide.textContent=create?'Create a passkey for this staging site. Use your device screen lock or a security key.':
     'Use your passkey to verify your identity and open the Operating Hub.';
   button.textContent=create?'Create a passkey':'Verify and open';
+  if(replacing){
+    guide.textContent=create?'Request approved. Create a new passkey on a trusted device.':
+      'Verifying your new passkey will retire the old one and sign out your other sessions.';
+    button.textContent=create?'Create replacement passkey':'Verify and replace passkey';
+  }
   button.hidden=false;
   button.disabled=false;
+  if(pending)showRequest(pending);
+  const recover=document.querySelector('#recover');
+  recover.disabled=false;
+  recover.onclick=async()=>{
+    button.hidden=true;
+    recover.disabled=true;
+    try{showRequest(await post('/auth/recover',{}))}
+    catch(err){failed(err)}
+  };
   button.onclick=async()=>{
-    button.disabled=true;
+    button.disabled=recover.disabled=current.disabled=true;
     try{
       const action=create?startRegistration:startAuthentication;
       const response=await action({optionsJSON:options});
       const result=await post('/auth/passkey',{response});
       if(result.url)location.replace(result.url);
       else showKey(result);
-    }catch(err){failed(err)}
+    }catch(err){recover.disabled=current.disabled=false;failed(err)}
   };
 }
 if(step==='google')googleSignIn().catch(failed);

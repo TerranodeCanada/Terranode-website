@@ -7,7 +7,7 @@ import {ownerEmail} from '../access-data.mjs';
 
 const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes']);
 const signInPaths=new Set(['/','/login','/login.js','/auth/start','/auth/logout','/auth/callback/owner']);
-const googleSteps=new Set(['/auth/start','/auth/google','/auth/options','/auth/passkey','/auth/prepare']);
+const googleSteps=new Set(['/auth/start','/auth/google','/auth/options','/auth/passkey','/auth/prepare','/auth/recover']);
 const googlePages=new Set(['/login','/login/passkey','/login/setup']);
 
 async function bodyOf(req){
@@ -66,6 +66,7 @@ export function service({origin,db,auth,pages,adminOnly=false}){
       requireThat(url.origin===origin,403);
       const path=url.pathname;
       const get=method==='GET',post=method==='POST';
+      const security=adminOnly&&auth?.google&&get&&path==='/admin/security';
       if(!get)requireThat((post||method==='PUT')&&headers.origin===origin&&
         headers['content-type']==='application/json'&&(!headers['sec-fetch-site']||headers['sec-fetch-site']==='same-origin'),403);
       if(get&&path==='/health'){
@@ -91,7 +92,7 @@ export function service({origin,db,auth,pages,adminOnly=false}){
           return reply(200,await auth.step(path,await bodyOf(req),digest,setCookie));
         }
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
-        requireThat(editorPaths.has(path)||signInPaths.has(path),404,'Page unavailable.');
+        requireThat(editorPaths.has(path)||signInPaths.has(path)||security,404,'Page unavailable.');
         if(!auth){
           if(get&&['/','/admin','/login'].includes(path))return reply(403,pages.locked,'text/html');
           throw new Problem(403,'Administration is locked.');
@@ -129,7 +130,7 @@ export function service({origin,db,auth,pages,adminOnly=false}){
         setCookie(audience,'',0);
         return reply(200,{ok:true});
       }
-      const owner=editorPaths.has(path)||path==='/admin/access';
+      const owner=editorPaths.has(path)||path==='/admin/access'||security;
       const audience=owner?'owner':'portal';
       const page=owner?'admin':'portal';
       const member=path.match(/^\/api\/(client|vendor)(?:\/([a-zA-Z0-9_-]{1,100}))?$/);
@@ -144,6 +145,7 @@ export function service({origin,db,auth,pages,adminOnly=false}){
           principal.subject===auth.owner.subject,401,'Please sign in again.');
         if(navigation||script)return;
         if(owner){
+          if(security)return auth.security(tx,principal);
           if(get&&path==='/admin/revision')return one(tx,'SELECT revision FROM workspace');
           if(get&&path==='/draft')return loadWorkspace(tx,false);
           requireThat(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes'].includes(path),405);

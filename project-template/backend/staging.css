@@ -25,3 +25,14 @@ body[data-audience=login]{background:var(--chalk)}
 [data-backend] .portal-nav .portal-exit span{display:inline}
 [data-backend] .portal-nav .vendor-company{min-width:0}
 [data-backend] .hub-bar .hub-sample{white-space:nowrap}
+.owner-security{padding:16px;border-radius:12px;background:var(--chalk);color:var(--pine);font-size:14px;line-height:1.55}
+.owner-security p{margin:4px 0 12px}
+.owner-security summary{cursor:pointer;font-weight:600;padding-top:12px;border-top:1px solid var(--line)}
+.owner-security ol{margin:8px 0 0;padding-left:20px}
+.owner-security li+li{margin-top:8px}
+@media(max-width:620px){
+  [data-google-owner] .hub-user{display:grid;place-items:center;flex:none}
+  [data-google-owner] .hub-bar>div{gap:8px}
+  [data-google-owner] .hub-bar h1{padding-left:8px;font-size:clamp(17px,5.4vw,23px)}
+  [data-google-owner] .hub-bar img{width:clamp(74px,24vw,108px)}
+}

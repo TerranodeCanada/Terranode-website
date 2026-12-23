@@ -15,7 +15,7 @@ if(process.argv.includes('--migrate')){
 }else{
   const auth=await authentication(db,origin,process.env,adminOnly);
   await db.transaction(tx=>tx.query('SELECT revision FROM workspace'));
-  const server=service({origin,db,auth,adminOnly,pages:await pages(false,adminOnly)});
+  const server=service({origin,db,auth,adminOnly,pages:await pages(false,adminOnly,auth?.google)});
   server.listen(Number(process.env.PORT||10000),'0.0.0.0',()=>{
     console.log(auth?'Operations sign-in configured.':'Administration locked until owner sign-in is configured.');
   });

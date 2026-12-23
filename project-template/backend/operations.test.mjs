@@ -357,7 +357,7 @@ test('migration and startup reject unrelated databases, insecure endpoints and a
 });
 
 async function hosted(t,auth){
-  const content=await pages(false,true);
+  const content=await pages(false,true,auth?.google);
   assert.equal(content.scripts.portal,undefined);
   const target=service({db,origin:hostedOrigin,auth,pages:content,adminOnly:true});
   target.listen(0,'127.0.0.1');
@@ -480,26 +480,25 @@ function fixturePasskey(){
   };
 }
 
-test('Google Workspace requires approved enrollment, then the pinned owner and verified passkey',async t=>{
+// The Google key set is cached across sign-ins. Use one test issuer and a
+// separate owner credential and database state for every recovery scenario.
+const testIssuer=generateKeyPairSync('rsa',{modulusLength:2048});
+const getOwner=res=>res.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-owner=')).split(';')[0];
+
+async function googleFixture(t){
   const env={GOOGLE_OWNER_CLIENT_ID:'123-example.apps.googleusercontent.com'};
-  await assert.rejects(authentication(db,hostedOrigin,{...env,OWNER_SUBJECT:'conflict'},true));
-  await assert.rejects(authentication(db,hostedOrigin,{...env,OWNER_ENROLLMENT:'bad'},true));
-  await assert.rejects(authentication(db,hostedOrigin,env,false));
-  const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  const {publicKey,privateKey}=testIssuer;
   t.mock.method(globalThis,'fetch',async url=>{
     assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');
     return Response.json({keys:[{...publicKey.export({format:'jwk'}),kid:'test',alg:'RS256'}]});
   });
-  let visit=await hosted(t,await authentication(db,hostedOrigin,env,true));
-  const login=await visit('/login');
-  assert.match(login.body,/data-step="google"/);
-  assert.match(login.headers['content-security-policy'],/accounts\.google\.com/);
-  assert.doesNotMatch((await visit('/login/passkey')).headers['content-security-policy'],/accounts\.google\.com/);
-  assert.equal((await visit('/auth/callback/owner')).status,404);
-  assert.equal((await visit('/auth/start',{next:'/vendor'})).status,403);
-  assert.equal((await visit('/auth/prepare',{},'',{origin:'https://unrelated.example'})).status,403);
-  const prepare=await visit('/auth/prepare',{});
-  assert.match(prepare.body.fingerprint,/^[a-f0-9]{64}$/);
+  let target;
+  const visit=(...args)=>target(...args);
+  const configure=async settings=>{
+    Object.assign(env,settings);
+    target=await hosted(t,await authentication(db,hostedOrigin,env,true));
+  };
+  await configure({});
   const signedGoogle=async(change={})=>{
     const start=await visit('/auth/start',{next:'/admin'});
     const claims={iss:'https://accounts.google.com',aud:env.GOOGLE_OWNER_CLIENT_ID,sub:'owner-001',
@@ -508,26 +507,50 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
     const credential=await new SignJWT(claims).setProtectedHeader({alg:'RS256',kid:'test'}).sign(privateKey);
     return visit('/auth/google',{credential},start.cookie);
   };
+  const options=async(pairing='',change={})=>{
+    const result=await signedGoogle(change);
+    assert.equal(result.status,200);
+    assert.equal((await visit('/draft',undefined,result.cookie)).status,401);
+    return visit('/auth/options',{},[result.cookie,pairing].filter(Boolean).join('; '));
+  };
+  const key=fixturePasskey();
+  const prepare=await visit('/auth/prepare',{});
+  const respond=(r,cookie,device,changes={})=>visit('/auth/passkey',
+    {response:device(r.body.options,changes)},[r.cookie,cookie].filter(Boolean).join('; '));
+  const answer=(r,changes={},cookie=prepare.cookie)=>respond(r,cookie,key,changes);
+  const enroll=()=>configure({OWNER_ENROLLMENT:prepare.body.fingerprint});
+  return {env,visit,configure,signedGoogle,options,key,prepare,respond,answer,enroll};
+}
+
+test('Google Workspace requires approved enrollment, then the pinned owner and verified passkey',async t=>{
+  const {env,visit,signedGoogle,options,prepare,answer,enroll:approveSetup}=await googleFixture(t);
+  await assert.rejects(authentication(db,hostedOrigin,{...env,OWNER_SUBJECT:'conflict'},true));
+  await assert.rejects(authentication(db,hostedOrigin,{...env,OWNER_ENROLLMENT:'bad'},true));
+  await assert.rejects(authentication(db,hostedOrigin,{...env,OWNER_RECOVERY:'bad'},true));
+  await assert.rejects(authentication(db,hostedOrigin,{OWNER_RECOVERY:'f'.repeat(64)},true));
+  await assert.rejects(authentication(db,hostedOrigin,env,false));
+  const login=await visit('/login');
+  assert.match(login.body,/data-step="google"/);
+  assert.match(login.headers['content-security-policy'],/accounts\.google\.com/);
+  assert.doesNotMatch((await visit('/login/passkey')).headers['content-security-policy'],/accounts\.google\.com/);
+  assert.equal((await visit('/auth/callback/owner')).status,404);
+  assert.equal((await visit('/admin/security')).status,401);
+  assert.equal((await visit('/auth/recover',{})).status,403);
+  assert.equal((await visit('/auth/start',{next:'/vendor'})).status,403);
+  assert.equal((await visit('/auth/prepare',{},'',{origin:'https://unrelated.example'})).status,403);
+  assert.match(prepare.body.fingerprint,/^[a-f0-9]{64}$/);
   for(const change of [{email:'dp@terranode.ca'},{email:'ms@terranode.ca'},{hd:'elsewhere.ca'},
     {email_verified:false},{sub:''},{aud:'different-client'},{azp:'different-client'},
     {nonce:'stale'},{iat:now()-600},{exp:now()-100},{iss:'https://example.org'}])
     assert.equal((await signedGoogle(change)).status,403);
-  const options=async(enroll='',change={})=>{
-    const result=await signedGoogle(change);
-    assert.equal(result.status,200);
-    assert.equal((await visit('/draft',undefined,result.cookie)).status,401);
-    return visit('/auth/options',{},[result.cookie,enroll].filter(Boolean).join('; '));
-  };
   assert.equal((await options(prepare.cookie)).status,403);
-  env.OWNER_ENROLLMENT=prepare.body.fingerprint;
-  visit=await hosted(t,await authentication(db,hostedOrigin,env,true));
+  await approveSetup();
   assert.equal((await options()).status,403);
   assert.equal((await options('__Host-tn-enroll='+env.OWNER_ENROLLMENT)).status,403);
-  const key=fixturePasskey();
-  const answer=(r,changes={},cookie=prepare.cookie)=>visit('/auth/passkey',
-    {response:key(r.body.options,changes)},[r.cookie,cookie].filter(Boolean).join('; '));
   const enroll=await options(prepare.cookie);
   assert.equal(enroll.body.step,'register');
+  assert.equal(enroll.body.canRecover,false);
+  assert.equal((await visit('/auth/recover',{},(await options(prepare.cookie)).cookie)).status,403);
   assert.equal(enroll.body.options.authenticatorSelection.userVerification,'required');
   assert.equal((await answer(enroll,{verified:false})).status,403);
   const verify=await answer(await options(prepare.cookie));
@@ -536,7 +559,6 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   assert.equal((await visit('/admin',undefined,verify.cookie)).status,303);
   const success=await answer(verify);
   assert.equal(success.body.url,'/admin');
-  const getOwner=res=>res.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-owner=')).split(';')[0];
   const session=getOwner(success);
   assert.equal((await visit('/admin',undefined,session)).status,200);
   assert.equal((await visit('/draft',undefined,session)).status,200);
@@ -555,7 +577,121 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   assert.equal((await visit('/vendor',undefined,getOwner(second))).status,404);
   await visit('/auth/logout',{audience:'owner'},getOwner(second));
   assert.equal((await visit('/draft',undefined,getOwner(second))).status,401);
+  const security=async cookie=>(await visit('/admin/security',undefined,cookie)).body;
+  assert.deepEqual(await security(session),{pending:false,replaced:null});
+  assert.match((await visit('/admin',undefined,session)).body,/data-google-owner/);
+  assert.equal((await visit('/auth/recover',{},session)).status,403);
+
   await db.query('DELETE FROM owner_passkey');
   assert.equal((await visit('/draft',undefined,session)).status,401);
   assert.equal((await options(prepare.cookie)).status,403);
+});
+
+async function recoveryFixture(t){
+  const {visit,configure,options,key,prepare,respond,answer,enroll}=await googleFixture(t);
+  await enroll();
+  const verify=await answer(await options(prepare.cookie));
+  const session=getOwner(await answer(verify));
+  const security=async cookie=>(await visit('/admin/security',undefined,cookie)).body;
+  const requestRecovery=async()=>{
+    const ready=await options();
+    assert.equal(ready.body.canRecover,true);
+    const result=await visit('/auth/recover',{},ready.cookie);
+    assert.equal((await visit('/auth/recover',{},ready.cookie)).status,403);
+    return result;
+  };
+  const approve=request=>configure({OWNER_RECOVERY:request.body.fingerprint});
+  const replace=(r,request,device,changes)=>respond(r,request.cookie,device,changes);
+  return {visit,session,options,key,answer,requestRecovery,approve,replace,security};
+}
+
+test('requests expire, require separate approval and cannot authenticate on their own',async t=>{
+  const {visit,session,options,requestRecovery,approve,replace,security}=await recoveryFixture(t);
+  const request=await requestRecovery();
+  assert.match(request.cookie,/^__Host-tn-recover=/);
+  assert.match(request.headers['set-cookie'][0],/HttpOnly; SameSite=Lax; Secure; Max-Age=3600/);
+  assert.match(request.body.fingerprint,/^[a-f0-9]{64}$/);
+  assert.ok(request.body.expires>now()+3500);
+  assert.equal((await visit('/draft',undefined,request.cookie)).status,401);
+  assert.equal((await options(request.cookie)).body.step,'verify');
+  assert.deepEqual((await options(request.cookie)).body.pending,request.body);
+  assert.deepEqual(await security(session),{pending:true,replaced:null});
+  await approve(request);
+  assert.equal((await options('',{sub:'unrelated'})).status,403);
+  assert.equal((await options()).body.step,'verify');
+  assert.equal((await options('__Host-tn-recover='+request.body.fingerprint)).body.step,'verify');
+  const approved=await options(request.cookie);
+  assert.equal(approved.body.replacing,true);
+  await db.query('UPDATE logins SET expires=0 WHERE digest=$1',[request.body.fingerprint]);
+  assert.equal((await replace(approved,request,fixturePasskey())).status,403);
+  assert.equal((await options(request.cookie)).body.step,'verify');
+  assert.deepEqual(await security(session),{pending:false,replaced:null});
+});
+
+test('signing in with the current passkey cancels pending replacements',async t=>{
+  const {visit,session,options,answer,requestRecovery,approve,replace,security}=await recoveryFixture(t);
+  const request=await requestRecovery();
+  await approve(request);
+  const proposed=fixturePasskey();
+  const challenge=await replace(await options(request.cookie),request,proposed);
+  assert.equal(challenge.body.step,'verify');
+  const registration=await options(request.cookie);
+  const current=await visit('/auth/options',{useCurrent:true},registration.cookie+'; '+request.cookie);
+  assert.equal(current.body.step,'verify');
+  assert.equal(current.body.replacing,false);
+  const oldKeyLogin=await answer(current,{},request.cookie);
+  assert.equal(oldKeyLogin.body.url,'/admin');
+  assert.equal((await replace(challenge,request,proposed)).status,403);
+  assert.equal((await options(request.cookie)).body.step,'verify');
+  assert.deepEqual(await security(session),{pending:false,replaced:null});
+  assert.ok(await one(db,"SELECT id FROM audit WHERE action='owner.recovery.cancelled'"));
+});
+
+test('only verified replacements rotate the key and revoke all previous owner sessions',async t=>{
+  const {visit,session,options,key,answer,requestRecovery,approve,replace,security}=await recoveryFixture(t);
+  const otherSession=getOwner(await answer(await options(),{},''));
+  const request=await requestRecovery();
+  await approve(request);
+  const start=()=>options(request.cookie);
+  const approved=await start();
+  assert.equal(approved.body.step,'register');
+  assert.equal(approved.body.canRecover,false);
+  assert.equal(approved.body.options.excludeCredentials[0].id,(await options()).body.options.allowCredentials[0].id);
+  assert.equal((await replace(approved,request,key)).status,403);
+  const newKey=fixturePasskey();
+  const candidate=async()=>replace(await start(),request,newKey);
+  const invalid=await candidate();
+  assert.equal((await replace(invalid,request,newKey,{verified:false})).status,403);
+  assert.equal((await visit('/auth/recover',{},(await candidate()).cookie)).status,403);
+  const lostApproval=await candidate();
+  assert.equal((await replace(lostApproval,{cookie:''},newKey)).status,403);
+  const verified=await candidate();
+  const otherKey=fixturePasskey();
+  const stale=await replace(await start(),request,otherKey);
+  assert.equal(stale.body.step,'verify');
+  assert.equal((await visit('/draft',undefined,session)).status,200);
+  assert.equal((await visit('/draft',undefined,verified.cookie)).status,401);
+  const recovered=await replace(verified,request,newKey);
+  assert.equal(recovered.body.url,'/admin');
+  assert.equal((await visit('/draft',undefined,session)).status,401);
+  assert.equal((await visit('/draft',undefined,otherSession)).status,401);
+  assert.equal((await one(db,"SELECT count(*)::int AS n FROM sessions WHERE audience='owner'")).n,1);
+  assert.equal((await visit('/draft',undefined,getOwner(recovered))).status,200);
+  assert.equal((await replace(stale,request,otherKey)).status,403);
+  assert.equal((await start()).body.step,'verify');
+  assert.equal((await answer(await options(),{},'')).status,403);
+  assert.equal((await replace(await options(),{cookie:''},newKey)).body.url,'/admin');
+  assert.equal((await one(db,'SELECT subject FROM owner_passkey')).subject,'owner-001');
+  const status=await security(getOwner(recovered));
+  assert.equal(status.pending,false);
+  assert.ok(status.replaced);
+  assert.ok(await one(db,"SELECT id FROM audit WHERE action='owner.recovered'"));
+  assert.equal((await visit('/auth/prepare',{})).status,403);
+});
+
+test('recovery limits requests without locking out the original passkey',async t=>{
+  const {requestRecovery,answer,options}=await recoveryFixture(t);
+  for(let i=0;i<3;i++)assert.equal((await requestRecovery()).status,200);
+  assert.equal((await requestRecovery()).status,429);
+  assert.equal((await answer(await options(),{},'')).body.url,'/admin');
 });
