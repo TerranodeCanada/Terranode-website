@@ -1,0 +1,27 @@
+body[data-audience=login]{background:var(--chalk)}
+.entry{min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:26px;width:min(460px,92%);margin:auto;padding:24px 0}
+.entry>img{width:178px;align-self:center}
+.entry>.card{padding:clamp(24px,5vw,38px);border-radius:18px;box-shadow:0 18px 45px #23352c0a}
+.entry .role-label{font-size:12px;color:#914727;letter-spacing:.035em;font-weight:700}
+.entry h1{margin:14px 0 10px;font-size:clamp(34px,7vw,41px)}
+.entry p{margin:0 0 20px}
+.entry a{text-align:center;color:var(--pine);display:block;margin-top:16px}
+.entry .btn{width:100%;min-height:50px;display:flex;text-decoration:none}
+.entry .primary{color:white;background:var(--pine);border-color:var(--pine)}
+.entry .primary:hover{background:#405549}
+@media(max-width:540px){
+  [data-backend] .portal-nav .portal-exit{flex-shrink:0;padding-inline:10px}
+  [data-backend] .portal-nav .portal-exit svg{display:none}
+}
+.entry section>div{display:flex;gap:10px}
+.entry label{margin:16px 0;display:block}
+.entry .check{display:flex;align-items:center;gap:10px}
+.entry input[type=email],.invitation-link{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:6px;font-size:16px}
+.entry small{text-align:center;max-width:360px;align-self:center}
+.entry [role=alert]:not(:empty){color:#923919;margin:15px 0 0}
+.entry [role=alert]:empty{display:none}
+[data-backend] dialog footer{flex-wrap:wrap}
+[data-backend] .portal-nav .portal-exit{white-space:nowrap}
+[data-backend] .portal-nav .portal-exit span{display:inline}
+[data-backend] .portal-nav .vendor-company{min-width:0}
+[data-backend] .hub-bar .hub-sample{white-space:nowrap}

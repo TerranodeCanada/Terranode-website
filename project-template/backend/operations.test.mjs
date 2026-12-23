@@ -1,0 +1,327 @@
+import {test,before,after,beforeEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {request} from 'node:http';
+import {once} from 'node:events';
+import {PGlite} from '@electric-sql/pglite';
+import {service} from './http.mjs';
+import {migrate,one,loadWorkspace} from './database.mjs';
+import {localAuth,seed} from './test-data.mjs';
+import {pages} from './pages.mjs';
+import {verifiedPrincipal,cookie} from './auth.mjs';
+import {now,hash} from './rules.mjs';
+import {proposal,shift,iso} from '../model.mjs';
+import {billing,initialDraft,invoiceDraft,saveInvoice,recordPayment} from '../billing.mjs';
+import {saveProject} from '../hub-data.mjs';
+import {draftEntry} from '../intake-data.mjs';
+
+process.env.TZ='America/Toronto';
+const db=new PGlite();
+const origin='http://127.0.0.1:4475';
+let server,owner,draft,p,client,vendor,other;
+before(async()=>{
+  await migrate(db);
+  await migrate(db);
+  server=service({db,origin,auth:localAuth,pages:await pages(true)});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+});
+after(async()=>{
+  server?.close();
+  await db.close();
+});
+beforeEach(async()=>{
+  await db.exec('TRUNCATE contacts,projects,entries,accounts,grants,invitations,quotes,audit,sessions,logins CASCADE; UPDATE workspace SET revision=0');
+  await seed(db);
+  owner=(await call('/auth/start',{next:'/admin'},'')).cookie;
+  await reload();
+});
+
+function http(path,body,cookie='',extra={}){
+  return new Promise((resolve,reject)=>{
+    const headers={host:new URL(origin).host,origin,'content-type':'application/json',cookie,...extra};
+    const req=request({hostname:'127.0.0.1',port:server.address().port,path,headers,
+      method:body===undefined?'GET':path==='/draft'?'PUT':'POST'},res=>{
+      let text='';
+      res.setEncoding('utf8');
+      res.on('data',chunk=>text+=chunk);
+      res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,cookie:res.headers['set-cookie']?.[0].split(';')[0],
+        body:text&&res.headers['content-type']?.includes('json')?JSON.parse(text):text}));
+    });
+    req.on('error',reject);
+    req.end(JSON.stringify(body));
+  });
+}
+async function call(path,body,cookie=owner,expected=200){
+  const response=await http(path,body,cookie);
+  assert.equal(response.status,expected,path+' '+JSON.stringify(response.body).slice(0,200));
+  return response;
+}
+async function reload(){
+  draft=(await call('/draft')).body;
+  [p]=draft.projects;
+  [client,,vendor,other]=draft.contacts;
+}
+async function access(who,action='grant',values={},status=200){
+  const result=await call('/admin/access',{revision:draft.revision,id:who.id,action,values:{project:p.id,...values}},owner,status);
+  await reload();
+  return result.body.invite;
+}
+async function login(who,invite,status=200){
+  return (await call('/auth/start',{next:'/'+who.kind,email:who.email,invite},'',status)).cookie;
+}
+async function enroll(who,values){
+  const session=await login(who,await access(who,'grant',values));
+  await reload();
+  return session;
+}
+async function issue(){
+  const reviewed=proposal(p);
+  await call('/admin/quotes',{revision:draft.revision,project:p.id,reviewed});
+  await reload();
+  return {project:p.id,ref:reviewed.ref,total:reviewed.total,decision:'Accepted'};
+}
+
+test('routes require the right audience, same-origin JSON writes and a live session',async()=>{
+  const res=await call('/admin',undefined,'',303);
+  assert.match(res.headers.location,/login/);
+  assert.match(res.headers['cache-control'],/no-store/);
+  await call('/admin.js',undefined,'',401);
+  await call('/draft',undefined,'',401);
+  await call('/api/client',undefined,owner,401);
+  assert.equal((await http('/draft',draft,owner,{origin:'https://wrong.example'})).status,403);
+  assert.equal((await http('/draft',draft,owner,{'content-type':'text/plain'})).status,403);
+  assert.equal((await http('/draft',undefined,owner,{host:'wrong.example'})).status,403);
+  await call('/auth/start',{next:'//host',email:client.email},'',400);
+  await call('/auth/start',{next:'/client',email:'info@terranode.ca'},'',400);
+  await call('/auth/logout',{audience:'owner'});
+  await call('/draft',undefined,owner,401);
+});
+
+test('invites are private, single-use, bound to a verified contact, and replaceable',async()=>{
+  const first=await access(client),second=await access(client,'resend');
+  assert.notEqual(first,second);
+  assert.equal((await one(db,'SELECT digest FROM invitations')).digest,hash(second));
+  assert.ok(!JSON.stringify(draft).includes(second));
+  await login(client,first,403);
+  await login(draft.contacts[1],second,403);
+  await login(client,second);
+  await login(client,second,403);
+  await login(client);
+  assert.equal(draft.revision+1,(await call('/draft')).body.revision);
+  await reload();
+  await access(client,'accept',{},400);
+  await access(client,'revoke');
+  await login(client,null,403);
+  const third=await access(client);
+  await access(client,'cancel');
+  await login(client,third,403);
+});
+
+test('one client and two vendors receive different projections and cannot open another project',async()=>{
+  p.folder='private-drive-id';
+  p.internal='secret-internal';
+  p.lines[0].actual[0]='922';
+  p.tasks[0].owner='staff-only';
+  p.vendors[1].notes='other-vendor-notes';
+  await call('/draft',draft);
+  await reload();
+  const c=await enroll(client),v=await enroll(vendor),v2=await enroll(other);
+  const clientData=(await call('/api/client/'+p.id,undefined,c)).body;
+  assert.equal(clientData.rows.length,1);
+  assert.equal(clientData.rows[0].view.tasks.length,2);
+  assert.equal(clientData.rows[0].view.quotes,undefined);
+  const vData=(await call('/api/vendor',undefined,v)).body;
+  assert.deepEqual(vData.rows[0].view.tasks.map(t=>t.name),[p.tasks[0].name]);
+  for(const body of [clientData,vData])assert.doesNotMatch(JSON.stringify(body),
+    /private-drive|secret-internal|actual|rates|markup|other-vendor|staff-only|invoices|@example|portalGrants|photos\.google/);
+  await call('/draft',undefined,v,401);
+  await call('/admin.js',undefined,c,401);
+  await call('/api/vendor',undefined,c,403);
+  await call('/api/client',undefined,v,403);
+  await call('/api/vendor/'+draft.projects[1].id,undefined,v,403);
+  await call('/api/client/'+draft.projects[1].id,undefined,c,403);
+  await access(vendor,'remove');
+  await call('/api/vendor',undefined,v,403);
+  await call('/api/vendor',undefined,v2);
+  await call('/api/client',undefined,c);
+  await access(other,'suspend');
+  await call('/api/vendor',undefined,v2,401);
+  await access(other,'resume');
+  await call('/api/vendor',undefined,v2,401);
+  await login(other);
+});
+
+test('edits preserve grants, bind email changes, and never restore permissions on reopening',async()=>{
+  const c=await enroll(client);
+  await reload();
+  p.portalGrants[0].quotes=true;
+  p.portalGrants[0].decide=true;
+  client.portalAccount.email='fake@example.com';
+  p.name='Edited project';
+  await call('/draft',draft);
+  await reload();
+  assert.equal(p.name,'Edited project');
+  assert.equal(p.portalGrants[0].quotes,false);
+  assert.equal(client.portalAccount.email,client.email);
+  p.archivedOn=iso();
+  await call('/draft',draft);
+  await call('/api/client',undefined,c,403);
+  await reload();
+  delete p.archivedOn;
+  await call('/draft',draft);
+  await call('/api/client',undefined,c,403);
+  await reload();
+  await access(client);
+  await call('/api/client',undefined,c);
+  client.email='different@example.com';
+  await call('/draft',draft);
+  await call('/api/client',undefined,c,401);
+  await reload();
+  assert.equal(client.portalAccount,undefined);
+  await login(client,null,403);
+});
+
+test('owner project creation, form drafts, duplicate IDs and conflicting saves',async()=>{
+  const {item}=saveProject(draft.projects,draft.contacts,
+    {name:'Garden Suite',code:'PRJ-0253',site:'Toronto',client:'Taylor Family'});
+  assert.ok(item);
+  draft.entries.push(draftEntry('site',{projectId:item.id,work:'Layout'}));
+  await call('/draft',draft);
+  await call('/draft',draft,owner,409);
+  await reload();
+  assert.equal(p.name,'Garden Suite');
+  assert.equal(draft.entries[0].fields.work,'Layout');
+  draft.projects.find(job=>job.lines.length).lines[0].rates[0]=-10;
+  await call('/draft',draft,owner,400);
+  await reload();
+  draft.contacts.push(client);
+  await call('/draft',draft,owner,400);
+  await reload();
+  assert.equal(draft.projects.length,3);
+});
+
+test('reviewed quote, scoped decision, replay protection and accepted invoice stay consistent',async()=>{
+  const c=await enroll(client,{quotes:true,invoices:true});
+  await reload();
+  const reviewed=proposal(p);
+  assert.equal(reviewed.sales,858000);
+  assert.equal(reviewed.tax,111540);
+  assert.equal(reviewed.total,969540);
+  await call('/admin/quotes',{revision:draft.revision,project:p.id,reviewed:{...reviewed,total:1}},owner,409);
+  const old=await issue();
+  await call('/api/decision',old,c,403);
+  await access(client,'grant',{quotes:true,decide:true,invoices:true});
+  const current=await issue();
+  await call('/api/decision',old,c,409);
+  await call('/api/decision',{...current,total:1},c,409);
+  const view=(await call('/api/client',undefined,c)).body.rows[0].view;
+  assert.equal(view.quotes[0].canDecide,true);
+  const results=await Promise.all(['Accepted','Declined'].map(decision=>http('/api/decision',{...current,decision},c)));
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+  await reload();
+  const winner=p.quotes[0].status;
+  await call('/api/decision',{...current,decision:winner},c);
+  assert.equal((await one(db,`SELECT count(*)::int AS n FROM audit WHERE action LIKE 'quote.%'`)).n,1);
+  if(winner==='Declined'){
+    const next=await issue();
+    await call('/api/decision',next,c);
+    await reload();
+  }
+  p.quotes[0].total=2;
+  await call('/draft',draft,owner,409);
+  await reload();
+  const account=billing(p),invoice=invoiceDraft(account,initialDraft(p,account)).bill;
+  assert.ok(saveInvoice(p,invoice));
+  assert.ok(recordPayment(p.invoices[0],{id:'pay-1',amount:1200,date:iso()}));
+  await call('/draft',draft);
+  assert.equal((await call('/api/client',undefined,c)).body.rows[0].view.due,invoice.total-1200);
+  await reload();
+  p.invoices[0].status='Paid';
+  await call('/draft',draft,owner,400);
+  await reload();
+  p.invoices[0].payments[0].amount=10000;
+  await call('/draft',draft,owner,400);
+});
+
+test('expired invitations, project rights and decisions are rejected at the server',async()=>{
+  const invite=await access(client);
+  await db.query('UPDATE accounts SET until_day=$1',[shift(iso(),-1)]);
+  await login(client,invite,403);
+  await reload();
+  const c=await login(client,await access(client,'resend'));
+  await reload();
+  await access(client,'grant',{quotes:true,decide:true});
+  const body=await issue();
+  await db.query(`UPDATE quotes SET snapshot=jsonb_set(snapshot,'{date}','"2001-01-01"')`);
+  await call('/api/decision',body,c,409);
+  await db.query("UPDATE grants SET last_day='2001-01-01'");
+  await call('/api/client',undefined,c,403);
+  await call('/api/decision',body,c,403);
+});
+
+test('owner identity needs pinned Workspace identity, MFA and recent authentication',async()=>{
+  const claims={iss:'https://broker.example',sub:'owner-sub',hd:'terranode.ca',idp:'https://accounts.google.com',
+    amr:['mfa'],email:'info@terranode.ca',email_verified:true,auth_time:now()};
+  const config={issuer:claims.iss,ownerSubject:claims.sub};
+  assert.equal(verifiedPrincipal(claims,'owner',config).audience,'owner');
+  for(const change of [{email:'dp@terranode.ca'},{email:'ms@terranode.ca'},{sub:'another'},
+    {hd:'other'},{idp:'other'},{amr:[]},{email_verified:false},{auth_time:now()-360}])
+    assert.throws(()=>verifiedPrincipal({...claims,...change},'owner',config));
+  assert.throws(()=>verifiedPrincipal(claims,'portal',config));
+  assert.match(cookie(true,'owner','secret'),/^__Host-tn-owner=secret; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
+  assert.throws(()=>service({db,origin:'https://staging.example',auth:localAuth}));
+  await db.query(`UPDATE sessions SET principal=jsonb_set(principal,'{authTime}','0')`);
+  await access(client,'grant',{},428);
+  await db.query('UPDATE sessions SET expires=0');
+  await call('/draft',undefined,owner,401);
+});
+
+test('a verified email cannot substitute for the bound issuer and subject',async()=>{
+  const c=await enroll(client);
+  const cookieDigest=hash(c.split('=')[1]);
+  await db.query(`UPDATE sessions SET principal=jsonb_set(principal,'{subject}','"different"') WHERE digest=$1`,[cookieDigest]);
+  await call('/api/client',undefined,c,403);
+  const v=await enroll(vendor);
+  await db.query(`UPDATE sessions SET principal=jsonb_set(principal,'{issuer}','"different"') WHERE digest=$1`,[hash(v.split('=')[1])]);
+  await call('/api/vendor',undefined,v,403);
+});
+
+test('one person can hold two distinct memberships and a second approved project',async()=>{
+  vendor.email=client.email;
+  const {item}=saveProject(draft.projects,draft.contacts,
+    {name:'Deck',code:'PRJ-0254',site:'Toronto',clientId:client.id});
+  assert.ok(item);
+  await call('/draft',draft);
+  await reload();
+  p=draft.projects.find(job=>job.name==='Cedar House');
+  const session=await enroll(client);
+  await call('/api/vendor',undefined,session,403);
+  await access(client,'grant',{project:item.id});
+  assert.equal((await call('/api/client',undefined,session)).body.rows.length,2);
+  p=draft.projects.find(job=>job.name==='Cedar House');
+  await enroll(vendor);
+  assert.equal((await call('/api/vendor',undefined,session)).body.rows.length,1);
+  await access(client,'remove',{project:item.id});
+  await call('/api/client/'+item.id,undefined,session,403);
+  assert.equal((await call('/api/client',undefined,session)).body.rows.length,1);
+});
+
+test('restore the staging database with decisions and audit records, clearing prior sessions',async()=>{
+  const c=await enroll(client,{quotes:true,decide:true});
+  const issued=await issue();
+  await call('/api/decision',issued,c);
+  await reload();
+  const backup=await db.dumpDataDir('gzip');
+  const copy=new PGlite({loadDataDir:backup});
+  try{
+    await migrate(copy);
+    await copy.exec('TRUNCATE sessions,logins,invitations');
+    const restored=await copy.transaction(tx=>loadWorkspace(tx,false));
+    assert.equal(restored.revision,draft.revision);
+    assert.equal(restored.projects[0].quotes[0].status,'Accepted');
+    assert.equal(restored.projects[0].quotes[0].total,issued.total);
+    assert.equal(restored.projects[0].portalGrants[0].account,client.portalAccount.id);
+    assert.ok(await one(copy,"SELECT id FROM audit WHERE action='quote.Accepted'"));
+    assert.equal(await one(copy,'SELECT digest FROM sessions'),undefined);
+  }finally{await copy.close()}
+});

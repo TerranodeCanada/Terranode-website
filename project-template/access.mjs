@@ -10,7 +10,8 @@ const kindName=kind=>kind==='vendor'?'Vendor':'Client';
 const link=(key,label,ico='',id='')=>btn(key,label,ico,'link',id);
 const primary=(key,label,ico='',id='')=>btn(key,label,ico,'btn primary',id);
 const badge=state=>`<span class="hub-badge ${{active:'running',pending:'planning',suspended:'hold',expired:'hold'}[state]||''}">${states[state]}</span>`;
-const disclaimer='Local preview only. No emails are sent or live accounts changed.';
+const backend=typeof document!=='undefined'&&document.body.hasAttribute('data-backend');
+const disclaimer=backend?'Staging only. Share the link manually. No email is sent.':'Local preview only. No emails are sent or live accounts changed.';
 const fresh=()=>({query:'',kind:'',state:'',project:null,id:'',expanded:false,top:0});
 const narrow=()=>matchMedia('(max-width:900px)').matches;
 const historyLine=({day,label,detail,actor},full=false)=>`<div class="access-event">
@@ -23,7 +24,7 @@ function actionBar({state,shared}) {
   if(state==='active'||state==='suspended')return action('revoke','Revoke all','','link danger')+
     (state==='suspended'?action('resume','Restore access','RotateCcw','btn primary'):action('suspend','Suspend','Pause'));
   if(state==='pending'||state==='expired')return action('cancel','Cancel invite','','link danger')+
-    (shared.length?action('resend','Resend','RotateCcw',state==='expired'?'btn primary':'btn'):'');
+    (shared.length?action('resend',backend?'New link':'Resend','RotateCcw',state==='expired'?'btn primary':'btn'):'');
   return '';
 }
 
@@ -38,7 +39,7 @@ function notice({state,account,user,shared,jobs}) {
     none:'Choose a project to invite this contact.'
   }[state];
   if(!description||(!jobs.length&&!['suspended','expired'].includes(state)))return '';
-  return `<div class="access-note">${description}${state==='pending'?link('accessAction','Simulate acceptance','Check','accept'):''}</div>`;
+  return `<div class="access-note">${description}${!backend&&state==='pending'?link('accessAction','Simulate acceptance','Check','accept'):''}</div>`;
 }
 
 function grantForm(row,{p,target,grant,expired}) {
@@ -55,9 +56,10 @@ function grantForm(row,{p,target,grant,expired}) {
       <b>${e(user.name)}</b><span>${e(user.email)}</span></div>
     <div class="full access-job-name"><b>${e(p.name)}</b><small>${e(p.code)} · ${e(p.site)}</small></div>
     ${context}
-    <fieldset class="full access-rights"><legend>What they can view</legend>
+    <fieldset class="full access-rights"><legend>What they can ${backend?'access':'view'}</legend>
       <div>${icon('Check',18)}${vendor?'Scope, site instructions & assigned tasks':'Progress, schedule & shared updates'}</div>
       ${vendor?'':check('quotes','Issued quotes',grant?.quotes)}
+      ${backend&&!vendor?check('decide','Allow accepting and declining quotes',grant?.decide):''}
       ${check('invoices',vendor?'Their invoices & payments':'Issued invoices & payments',grant?.invoices)}
     </fieldset>
     <label class="full">Last day of access (optional)<input name="end" type="date" min="${iso()}" value="${expired?'':e(grant?.end)}"></label>
@@ -73,7 +75,7 @@ function confirmation(row,action,job) {
     suspend:['Suspend access?',`${name} will lose access to all projects until you restore this account. Assignments and records stay intact.`,'Suspend access'],
     resume:['Restore access?',`${name} will regain access to ${count}. Expired grants stay closed.`,'Restore access'],
     revoke:['Revoke all access?',`Remove all ${portalName(user.kind).toLowerCase()} permissions for ${name}. A new invitation will be required. Other contacts keep their access.`,'Revoke all'],
-    resend:['Resend invitation?',`Renew the invitation for ${e(user.email)} for seven days. It covers ${count}.`,'Resend invitation'],
+    resend:backend?['Replace invitation link?',`Create a fresh link for ${e(user.email)}. The previous link will stop working immediately.`,'Create new link']:['Resend invitation?',`Renew the invitation for ${e(user.email)} for seven days. It covers ${count}.`,'Resend invitation'],
     accept:['Simulate acceptance?',`Preview what happens when ${name} accepts the invitation to ${count}.`,'Simulate acceptance'],
     cancel:['Cancel invitation?',`Cancel the invitation to ${e(user.email)} and clear all pending projects for this contact.`,'Cancel invitation'],
     remove:['Remove project access?',`Remove ${e(job?.p.name)} from ${name}’s portal. Other projects and the underlying assignment stay unchanged.`,'Remove access']
@@ -81,7 +83,7 @@ function confirmation(row,action,job) {
   return editor(title,`<p class="full">${body}</p><p class="hint full">${disclaimer}</p>`,save);
 }
 
-export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,status,select,assign,create,refresh}) {
+export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,status,select,assign,create,refresh,command,commandError}) {
   let filter=fresh(),records,current,edit,preview;
   const activeRow=()=>$('.access-list [aria-current=true]');
   const projectJobs=row=>row.jobs.filter(j=>!filter.project||j.p===filter.project);
@@ -133,7 +135,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         <div class="hub-sub"><h3>Access history</h3>${history.length?link('accessHistory','View all','History'):''}</div>
         ${history.slice(0,3).map(event=>historyLine(event)).join('')||'<p class="hub-muted">No invitations or access changes yet.</p>'}
       </div>
-      <div class="hub-bottom access-foot">${btn('accessInfo','<span>Preview only</span>','Info','link','','aria-label="About preview access"')}${action}</div>`;
+      <div class="hub-bottom access-foot">${btn('accessInfo',backend?'<span>Access help</span>':'<span>Preview only</span>','Info','link','','aria-label="About preview access"')}${action}</div>`;
   }
 
   function detail(focus=false) {
@@ -271,12 +273,20 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
   }
   function perform(action,id) {
     if(preview)return preview(action,id);
+    if(action==='copyInvite'){
+      const input=$('.invitation-link',dialog);
+      input.select();
+      const note=$('[role=status]',dialog);
+      note.textContent='Select and copy the link above.';
+      navigator.clipboard?.writeText(input.value).then(()=>{note.textContent='Link copied.'}).catch(()=>{});
+      return;
+    }
     if(action==='accessNew')return contactForm();
     if(action==='accessInfo')return show(panel('Private administration',
       `<div class="access-info"><b>${ownerEmail} · Company owner</b>
         <p>dp@terranode.ca and ms@terranode.ca forward to the owner mailbox. They do not have separate administrator accounts or individual activity records.</p>
         <p>Invite each person to a specific project. Suspend blocks every project temporarily. Revoke all clears this person’s grants.</p>
-        <p>${disclaimer} Use fictional data only. Preview access history is stored with the local sample.</p></div>`,btn('close','Done')));
+        <p>${disclaimer} Use fictional data only.</p></div>`,btn('close','Done')));
     if(action==='accessKind'){
       filter.kind=id;filter.top=0;filter.expanded=false;
       return display();
@@ -311,7 +321,13 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         if(!user.email)return contactForm(user);
         if(!job)return;
         edit={action:'grant',job};
-        return show(grantForm(current,job));
+        show(grantForm(current,job));
+        if(backend&&user.kind==='client'){
+          const quotes=$('[name=quotes]',dialog),decide=$('[name=decide]',dialog);
+          quotes.onchange=()=>{if(!quotes.checked)decide.checked=false};
+          decide.onchange=()=>{if(decide.checked)quotes.checked=true};
+        }
+        return;
       case 'accessRemove':
         edit={action:'remove',job};
         return show(confirmation(current,'remove',job));
@@ -326,10 +342,43 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
           preview=previewAccess(projects,user,id,{dialog,show,status,exit:refresh});
     }
   }
-  function submit(values,warn) {
+  async function submit(values,warn) {
     if(!edit)return;
     if(['new','contact'].includes(edit.action))return savePerson(values,warn);
     const fields={project:edit.job?.p.id,quotes:values.quotes==='on',invoices:values.invoices==='on',end:values.end};
+    if(command){
+      const submit=$('button[type=submit]',dialog);
+      if(submit.disabled)return;
+      submit.disabled=true;
+      const id=current.user.id,action=edit.action,email=current.user.email;
+      try{
+        const result=await command('access',{id,action,values:{...fields,decide:values.decide==='on'}});
+        dialog.close();
+        filter={...filter,id,expanded:true,project:projects.find(p=>p.id===filter.project?.id)||null};
+        refresh();
+        if(current?.user.id!==id){start(id);render()}
+        if(result.invite){
+          const link=location.origin+'/invite#'+result.invite;
+          show(panel('Your invitation is ready',
+            `<p>For <b>${e(email)}</b> only. Open this link to test the invitation with that address.</p>
+             <input class="invitation-link" aria-label="Invitation link" readonly value="${e(link)}">
+             <p role="status">Copy it now. Creating another link will invalidate this one.</p>`,
+            btn('close','Done')+btn('copyInvite','Copy link','','btn primary')));
+          const field=$('.invitation-link',dialog);
+          field.select();
+          function clearLink(){
+            if(dialog.open&&field.isConnected)return;
+            field.remove();
+            dialog.removeEventListener('close',clearLink);
+          }
+          dialog.addEventListener('close',clearLink);
+        }
+      }catch(error){
+        if(error.status===400&&$('#message',dialog))warn(error.message);
+        else commandError(error);
+      }finally{submit.disabled=false}
+      return;
+    }
     const result=updateAccess(projects,contacts,current.user.id,edit.action,fields);
     if(result.error)return warn(result.error);
     finish(result.message);

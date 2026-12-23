@@ -1,4 +1,8 @@
-# Master Project Template | design review
+# Master Project Template
+
+For the database-backed Operating Hub and the client and vendor portals, see [Operations staging](backend/README.md). Run `npm run stage:operations` for a local workspace with fictional records.
+
+## Standalone design review
 
 This interactive prototype is part of the Terranode website repository. It uses Terranode's existing photography, display type, sans serif and marks. It sits outside the public build. The fictional Cedar Ridge project is for trying the controls. It makes no calls to Workspace, Drive, Photos, suppliers or clients.
 

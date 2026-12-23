@@ -1,0 +1,114 @@
+import {$,e,btn,money,icon} from '../ui.mjs';
+import {panel} from '../forms.mjs';
+import {clientView,scheduleList} from '../documents.mjs';
+import {vendorView,vendorPhotos,projectList,scopeDetail,vendorBill} from '../vendor.mjs';
+import {proposalView} from '../quotes.mjs';
+import {invoiceView} from '../invoices.mjs';
+import {post,signOut} from './request.mjs';
+
+const app=$('#app'),dialog=$('dialog');
+const vendor=location.pathname.startsWith('/vendor');
+const kind=vendor?'vendor':'client';
+const done=btn('close','Done');
+let rows=[],index=-1,busy=false;
+function show(title,html,actions=done,wide=false){
+  dialog.innerHTML=panel(title,html,actions,wide);
+  if(!dialog.open)dialog.showModal();
+  $('.scroll',dialog).scrollTop=0;
+  $('h2',dialog).setAttribute('tabindex','-1');
+  $('h2',dialog).focus({preventScroll:true});
+}
+function unavailable(message){
+  dialog.close();
+  dialog.replaceChildren();
+  rows=[];
+  app.innerHTML=`<main class="entry"><section class="card"><h1>Project access</h1>
+    <p>${e(message)}</p><a href="/${kind}" class="btn">My projects</a>
+    ${btn('signOut','Switch account','','btn primary')}</section></main>`;
+}
+async function openProject(path=location.pathname){
+  const response=await fetch('/api'+path);
+  if(response.status===401)return location.replace('/login?next='+encodeURIComponent(path));
+  const result=await response.json();
+  if(!response.ok)return unavailable(result.error);
+  rows=result.rows;
+  const id=path.split('/')[2];
+  index=id?rows.findIndex(row=>row.id===id):0;
+  const current=rows[index];
+  if(!current)return unavailable('Your project is unavailable.');
+  const list=rows.map(row=>row.view);
+  history.replaceState(null,'','/'+kind+'/'+current.id);
+  document.body.classList.add('client');
+  document.title=current.view.name+' · '+(vendor?'Vendor':'Client')+' portal | Terranode';
+  dialog.close();
+  dialog.replaceChildren();
+  app.innerHTML=vendor?vendorPhotos(list)+vendorView(list,index,'portal'):clientView(current.view,false,list.length,true);
+  $('main h1')?.focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+async function perform({action,id}){
+  if(action==='signOut')return signOut('portal');
+  if(action==='close')return dialog.close();
+  if(action==='refresh')return openProject();
+  const current=rows[index];
+  if(!current)return;
+  const view=current.view;
+  const read=(title,content)=>show(title,content,done,true);
+  if(action==='clientSchedule'||action==='vendorSchedule')return read('Full schedule',scheduleList(view));
+  if(action==='vendorProjects'||action==='clientProjects'){
+    const list=vendor?projectList(rows.map(r=>r.view),index,false):
+      rows.map(r=>btn('clientProject',`<span class="hub-label"><b>${e(r.view.name)}</b><small>${e(r.view.site)}</small></span>${icon(r===current?'Check':'ChevronRight')}`,'','hub-jump',r.id)).join('');
+    return show('My projects',list);
+  }
+  if(action==='vendorProject'||action==='clientProject'){
+    const project=vendor?rows[+id]?.id:id;
+    if(project)return openProject('/'+kind+'/'+project);
+  }
+  if(vendor){
+    if(action==='vendorScope')return read('Assignment details',scopeDetail(view));
+    const bill=view.invoices?.[+id.split('-')[1]];
+    if(action==='vendorBill'&&bill)return read('Invoice',vendorBill(view,bill));
+    return;
+  }
+  const invoice=view.invoices?.find(i=>i.ref===id);
+  if(invoice&&action==='bill')return read('Invoice',invoiceView(invoice));
+  const q=view.quotes?.find(item=>item.ref===id);
+  if(!q)return;
+  const button=(key,label,style='btn')=>btn(key,label,'',style,q.ref);
+  if(action==='revision')return show(q.canDecide?'Review quote':'Quote · Read only',proposalView(q),
+    q.canDecide?button('decline','Decline')+button('accept','Accept quote','btn primary'):done,true);
+  if(!q.canDecide)return;
+  if(action==='accept'||action==='decline'){
+    const accept=action==='accept';
+    return show(accept?'Accept this quote?':'Decline this quote?',
+      `<p>${e(q.ref)} · ${e(q.option)} scope</p><h3>${money(q.total,true)} CAD including HST</h3>
+      <p>${accept?'This closes other open options for this project.':'This closes this revision only.'} Your decision will be recorded. This is a staging test.</p>`,
+      button('revision','Back to quote')+button(accept?'Accepted':'Declined','Confirm '+(accept?'acceptance':'decline'),'btn primary'));
+  }
+  if(['Accepted','Declined'].includes(action)){
+    const result=await post('/api/decision',{project:current.id,ref:q.ref,total:q.total,decision:action});
+    await openProject();
+    if(rows.length)show(result.message,`<p>${e(q.ref)} · ${action}</p>`);
+  }
+}
+
+document.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-action]');
+  if(!button||busy)return;
+  busy=true;
+  try{await perform(button.dataset)}
+  catch(error){show('Unable to continue',`<p>${e(error.message)}</p>`,btn('refresh','Refresh project','RotateCcw','btn primary'))}
+  finally{busy=false}
+});
+// Recheck access on return before redisplaying previously viewed documents.
+document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden){
+    if(!busy){dialog.close();app.hidden=true}
+    return;
+  }
+  if(!app.hidden)return;
+  try{await openProject()}catch{unavailable('Check your connection and try again.')}
+  finally{app.hidden=false}
+});
+addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
+openProject().catch(()=>unavailable('Check your connection and try again.'));

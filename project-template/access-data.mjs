@@ -70,11 +70,10 @@ export function accessRecord(projects,user,day=iso()) {
 
 export function permissions(kind,g) {
   return [kind==='client'?'Progress & schedule':'Scope & assigned tasks',
-    kind==='client'&&g.quotes?'Quotes':'',g.invoices?'Invoices & payments':''].filter(Boolean).join(' · ');
+    kind==='client'&&g.quotes?(g.decide?'Quote decisions':'Quotes'):'',g.invoices?'Invoices & payments':''].filter(Boolean).join(' · ');
 }
 
-// Local review only. Keep portal projections separate from editable admin
-// records and recompute from the current assignments on every preview action.
+// Use the same field selection for admin previews and authorized server reads.
 export function portalViews(projects,user,day=iso()) {
   return accessRecord(projects,user,day).allowed.map(({p,target,grant})=>{
     const view=user.kind==='client'?clientProject(p):assignmentView(p,target);
@@ -114,6 +113,7 @@ export function updateAccess(projects,contacts,id,action,values={},day=iso()) {
     if(end&&(!validDate(end)||end<day))return {error:'Choose today or a later date.'};
     if(newAccount)person.portalAccount={id:uid(),kind,profile:user.profile.id,email,state:'pending',until:shift(day,6)};
     const grant={account:person.portalAccount.id,person:id,end,quotes:kind==='client'&&values.quotes===true,invoices:values.invoices===true};
+    if(grant.quotes&&values.decide===true)grant.decide=true;
     const {target,p}=job;
     target.portalGrants=[...(target.portalGrants||[]).filter(g=>g.person!==id),grant];
     const detail=[p.name,permissions(kind,grant),end?'Through '+end:'No expiry'].join(' · ');
@@ -135,7 +135,7 @@ export function updateAccess(projects,contacts,id,action,values={},day=iso()) {
   }
   if(action==='accept'&&state==='pending'&&shared.length){
     account.state='active';
-    return done('Invitation accepted',portalName(kind)+' · Simulation',email);
+    return done('Invitation accepted',portalName(kind)+(values.verified?'':' · Simulation'),email);
   }
   if(action==='suspend'&&state==='active'){
     account.state='suspended';

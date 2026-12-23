@@ -128,6 +128,6 @@ export function reviewQuote(p,q) {
       ${last?amount((change>0?'Increase from ':change<0?'Decrease from ':'Change from ')+e(version(last)),Math.abs(change)):''}
       ${amount('Total incl. HST (CAD)',q.total)}</div>
     ${last?.status==='Pending'?`<p>This replaces ${e(last.ref)} for review. The previous version stays in the history.</p>`:''}
-    <p>This copy will appear in the sample client view. No email will be sent.</p>
+    <p>${document.body.hasAttribute('data-backend')?'Clients with quote access will see this revision in staging.':'This copy will appear in the sample client view.'} No email will be sent.</p>
   </div>`;
 }

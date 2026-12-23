@@ -22,6 +22,9 @@ import { enableLineDrag } from './move.mjs';
 import { settingsPage, mountSettings } from './settings.mjs';
 import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, newProjectForm, mountClientPicker, orderForm, paymentForm } from './forms.mjs';
 
+import {post,signOut} from './backend/request.mjs';
+
+const backend=document.body.hasAttribute('data-backend');
 const sections = [
   ['Overview','LayoutDashboard'],['Estimate','Calculator'],['Quotes','FileText'],
   ['Schedule','CalendarDays'],['Sourcing','Package'],['Invoices','ReceiptText'],['Actual costs','Wallet'],['Project settings','Settings']
@@ -33,7 +36,7 @@ let projects, contacts, entries, hub, p, revision=0, view='Overview', client=fal
 let saving=false, dirty=false, conflict=false, error=false, pendingNotice='';
 let edit=null, draftInvoice, reviewedQuote, estimatePosition, settingsEditor;
 const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false}};
-const saveStatus=()=>conflict?'Reload changes':error?'Retry save':settingsEditor?.pending?'Unsaved changes':offline?'Session preview':dirty||saving?'Saving…':'Saved locally';
+const saveStatus=()=>conflict?'Reload changes':error?'Retry save':settingsEditor?.pending?'Unsaved changes':offline?'Session preview':dirty||saving?'Saving…':backend?'Saved':'Saved locally';
 function status() {
   const el=$('#saved');
   if (!el) return;
@@ -42,8 +45,13 @@ function status() {
   el.title=saveStatus();
   el.setAttribute('aria-label',el.title);
 }
-async function save() {
-  if(offline||saving||conflict)return;
+let writing;
+function save(){
+  if(!writing)writing=writeDraft().finally(()=>{writing=null});
+  return writing;
+}
+async function writeDraft() {
+  if(offline||conflict)return;
   saving=true;
   error=false;
   status();
@@ -51,16 +59,48 @@ async function save() {
     while(dirty) {
       dirty=false;
       const r=await fetch('/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,projects,contacts,entries})});
-      if(!r.ok){conflict=r.status===409;throw Error();}
+      if(!r.ok){
+        conflict=r.status===409;
+        if(backend)throw Object.assign(new Error((await r.json()).error),{status:r.status});
+        throw Error();
+      }
       revision=(await r.json()).revision;
     }
     if(pendingNotice&&view===hubName&&!client&&!vendor)notify(pendingNotice);
     pendingNotice='';
-  } catch {
+  } catch (err) {
     dirty=true;
     error=true;
+    if(backend&&[401,428].includes(err.status))return reauthenticate();
+    if(backend&&err.status)return notify(err.message);
     notify(conflict?'Another tab has saved changes. Reload to review.':'Save failed. Choose Retry save to try again.');
   } finally {saving=false;status()}
+}
+function reauthenticate(){
+  show(panel('Confirm your sign-in',
+    '<p>Sign in again in another tab. Return here to retry the change without losing your work.</p>',
+    btn('close','Back')+'<a class="btn primary" href="/login?next=/admin" target="_blank" rel="noopener">Sign in</a>'));
+}
+async function command(path,body){
+  clearTimeout(draftTimer);
+  await save();
+  if(dirty||conflict||error)throw Error('Resolve unsaved changes before continuing.');
+  const result=await post('/admin/'+path,{revision,...body});
+  revision=result.revision;
+  undo=null;
+  const projectId=p.id;
+  projects.splice(0,projects.length,...result.projects);
+  contacts.splice(0,contacts.length,...result.contacts);
+  entries.splice(0,entries.length,...result.entries);
+  p=projects.find(job=>job.id===projectId)||projects[0]||blankProject();
+  status();
+  return result;
+}
+function commandError(err){
+  if(err.status===409){conflict=true;status()}
+  if([401,428].includes(err.status))return reauthenticate();
+  show(panel('Change not saved','<p>'+e(err.message)+'</p>',btn('close','Back')+
+    (conflict?btn('reload','Reload saved copy','RotateCcw','btn primary'):'')));
 }
 function change(label,fn,full=true) {
   undo={project:structuredClone(p),view:client?null:view};
@@ -78,7 +118,8 @@ function notify(message,canUndo=false) {
   timer=setTimeout(()=>toast.classList.remove('show'),4500);
 }
 function selectProject(id,initialView='Overview',ref) {
-  p=projects.find(x=>x.id===id&&!x.archivedOn)||projects.find(x=>!x.archivedOn)||projects[0];
+  p=projects.find(x=>x.id===id&&!x.archivedOn)||projects.find(x=>!x.archivedOn)||projects[0]||blankProject();
+  if(!projects.length)initialView=hubName;
   if(!offline)sessionStorage.setItem('tn-project',p.id);
   undo=null;
   estimatePosition=null;
@@ -137,7 +178,7 @@ function previewVendor(saved) {
   }},saved);
 }
 function go(name,ref='') {
-  if(p.archivedOn){name=hubName;client=false;vendor=null}
+  if(p.archivedOn||!projects.length){name=hubName;client=false;vendor=null}
   $('#toast').classList.remove('show');
   if(view==='Estimate'&&name==='Quotes'&&$('.takeoff')){
     estimatePosition={filter,option:p.option,scroll:$('.grid-scroll')?.scrollTop||0,y:window.scrollY};
@@ -169,7 +210,7 @@ function nav() {
     </nav>
     <div class="spacer"></div>
     <div class="side-bottom">
-      ${btn('about','<span>Template preview</span>','Info','nav-item','','title="About this preview"')}
+      ${btn('about',backend?'<span>Account & sign out</span>':'<span>Template preview</span>','Info','nav-item','','title="About this preview"')}
       <div class="user"><span class="avatar">TN</span><span>Terranode<small>Administrator</small></span>
         ${ib('collapse','Collapse sidebar','PanelLeftClose','','ib desktop')}</div>
     </div>
@@ -285,8 +326,8 @@ function reviewInvoice(bill) {
   draftInvoice=bill;
   const ready=signed(p);
   const footer=ib('print','Print or save as PDF','Printer')+btn('close','Back to edit')+
-    (ready?btn('saveBill','Save sample invoice','Save','btn primary',bill.ref):'');
-  const note=ready?'<p class="invoice-note">Saving adds this invoice to the sample client view. No email will be sent.</p>':'';
+    (ready?btn('saveBill',backend?'Save invoice':'Save sample invoice','Save','btn primary',bill.ref):'');
+  const note=ready?'<p class="invoice-note">Saving adds this invoice to the client view for anyone with invoice access. No email will be sent.</p>':'';
   show(panel(ready?'Review invoice':'Preview invoice',invoiceView(bill,true)+note,footer,true));
 }
 
@@ -583,7 +624,7 @@ document.addEventListener('keydown',ev=>{
 
 
 function openRevision(q) {
-  const buttons=client&&q.status==='Pending'?btn('decline','Decline','','btn',q.ref)+btn('accept','Accept quote','Check','btn primary',q.ref):btn('close','Close');
+  const buttons=!backend&&client&&q.status==='Pending'?btn('decline','Decline','','btn',q.ref)+btn('accept','Accept quote','Check','btn primary',q.ref):btn('close','Close');
   const total=`<div class="decision-total">${ib('print','Print or save as PDF','Printer')}
     <span>Total incl. HST</span><b>${money(q.total,true)}</b></div>`;
   show(panel('Quote revision',proposalView(q),total+buttons,true));
@@ -601,10 +642,17 @@ document.addEventListener('click',ev=>{
   perform(button);
 });
 
-function perform(b) {
+async function perform(b) {
   const {action,id}=b?.dataset||{};
   if(!['projects','quick'].includes(action))hidePop();
   if(!b)return;
+  if(backend&&action==='signOut'){
+    await save();
+    if(dirty||error||settingsEditor?.pending)return notify('Save your changes before signing out.');
+    try{await signOut('owner')}catch(err){commandError(err)}
+    return;
+  }
+  if(backend&&['accept','decline','accepted','declined'].includes(action))return;
   if(vendor&&!['close','print','vendor','saved','reload'].includes(action))return vendor.perform(action,id);
   if(view===hubName&&!client&&!vendor&&!['close','saved','reload','about'].includes(action))return hub.perform(action,id);
   const source=clientData||p;
@@ -686,6 +734,18 @@ function perform(b) {
     case 'saveQuote':{
       const draft=reviewedQuote;
       if(!draft||draft.ref!==id||signed(p)||q)return;
+      if(backend){
+        b.disabled=true;
+        try{
+          const result=await command('quotes',{project:p.id,reviewed:draft});
+          reviewedQuote=null;
+          dialog.close();
+          go('Quotes',id);
+          notify(result.message);
+        }catch(err){commandError(err)}
+        finally{b.disabled=false}
+        return;
+      }
       reviewedQuote=null;
       dialog.close();
       change('Saved '+id,()=>saveRevision(p,draft),false);
@@ -714,7 +774,7 @@ function perform(b) {
       dirty=true;
       save();
       go('Invoices',id);
-      return notify('Invoice saved to sample client view');
+      return notify(backend?'Invoice added to the staging workspace.':'Invoice saved to sample client view');
     case 'invoice':return go('Invoices');
     case 'selectBill':{
       const list=b.closest('.bill-records');
@@ -735,7 +795,11 @@ function perform(b) {
       if(error)return save();
       if(settingsEditor?.pending)return settingsEditor.save();
       // The saved indicator also explains the scope of this preview.
-    case 'about':return show(panel(view===hubName?hubName:'Master Project Template',`<p>This is an internal preview. Use sample records only. No invitations are sent and Drive folders are links only.</p><p>${offline?'Changes last until this file is reloaded.':'Edits are saved on this Mac in temporary review storage.'}</p><p>${view===hubName?'Select a project to see its team and schedule. Use Clients and Vendors to see all the work linked to each profile.':'Choose New project to start with an empty template, or open Estimate to try a takeoff and preview a quote.'}</p>`,btn('close','Done')));
+    case 'about':
+      if(backend)return show(panel('Terranode · Administration',
+        '<p>Owner workspace · Staging</p><p>Use fictional records only. Changes are stored in the staging database. No emails are sent and no Google files are changed.</p>',
+        btn('close','Back')+btn('signOut','Sign out','ArrowLeft','btn primary')));
+      return show(panel(view===hubName?hubName:'Master Project Template',`<p>This is an internal preview. Use sample records only. No invitations are sent and Drive folders are links only.</p><p>${offline?'Changes last until this file is reloaded.':'Edits are saved on this Mac in temporary review storage.'}</p><p>${view===hubName?'Select a project to see its team and schedule. Use Clients and Vendors to see all the work linked to each profile.':'Choose New project to start with an empty template, or open Estimate to try a takeoff and preview a quote.'}</p>`,btn('close','Done')));
     case 'reload':dirty=false;settingsEditor=null;return location.reload();
   }
 }
@@ -768,18 +832,23 @@ window.addEventListener('hashchange',()=>{
 });
 async function start(){
   try{
-    const data=offline?{}:await (await fetch('/draft')).json();
+    const response=offline?null:await fetch('/draft');
+    if(backend&&response.status===401)return location.replace('/login?next=/admin');
+    if(response&&!response.ok)throw Error('Workspace unavailable.');
+    const data=offline?{}:await response.json();
+    if(backend&&![data.projects,data.contacts,data.entries].every(Array.isArray))throw Error('Incomplete workspace.');
     revision=data.revision||0;
     const seed=!data.projects&&document.body.dataset.start==='operating-hub'?hubSample():data;
     projects=seed.projects||[offline&&document.body.dataset.start==='invoices'?invoiceSample():sample()];
     contacts=seed.contacts||[];
     reconcileContacts(projects,contacts);
-    if(document.body.dataset.start==='operating-hub'&&revision<=1){
+    if(!backend&&document.body.dataset.start==='operating-hub'&&revision<=1){
       portfolioExample(projects,contacts);
       accessExample(projects,contacts);
     }
     entries=seed.entries||(document.body.dataset.start==='operating-hub'&&revision<=1?sampleEntries(projects,contacts):[]);
     hub=operatingHub(projects,contacts,entries,{dialog,show,status,commit:hubCommit,autosave,
+      command:backend?command:null,commandError,
       startForms:location.hash==='#forms'||(!location.hash&&document.body.hasAttribute('data-forms')),
       startPortfolio:portfolioKind(),startAdmin:adminPage(),
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
@@ -787,8 +856,29 @@ async function start(){
     if(!offline&&!data.projects){dirty=true;save()}
   }catch(error){
     console.error(error);
-    $('#app').innerHTML=empty('Could not load the preview.',btn('reload','Try again'));
+    $('#app').innerHTML=empty(backend?'Could not load the workspace.':'Could not load the preview.',btn('reload','Try again'));
   }
 }
 window.addEventListener('beforeunload',ev=>{if(settingsEditor?.pending||!offline&&(dirty||saving)){ev.preventDefault();ev.returnValue=true}});
+if(backend){
+  addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
+  // A client can accept an invitation or a quote while the owner is away.
+  // Never refresh over a form, a dialog, or changes queued for the server.
+  addEventListener('focus',async()=>{
+    if(!hub||saving||dirty)return;
+    try{
+      const result=await fetch('/admin/revision');
+      if(result.status===401&&!dirty&&!dialog.open)return reauthenticate();
+      if(!result.ok)return;
+      const latest=await result.json();
+      if(latest.revision<=revision||saving||dirty)return;
+      if(dialog.open||settingsEditor?.pending||$('.intake-desk form')||document.activeElement?.matches('input,textarea,select')){
+        conflict=true;
+        status();
+        return notify('The workspace changed. Review the saved copy before continuing.');
+      }
+      location.reload();
+    }catch{notify('Could not check for workspace updates.')}
+  });
+}
 start();

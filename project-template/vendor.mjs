@@ -20,13 +20,13 @@ export function vendorPhotos(list) {
 }
 
 function header(name,mode) {
-  const sample=mode==='sample';
+  const sample=mode==='sample',portal=mode==='portal';
   const company=`<div class="vendor-company">${icon('Building2',18)}<div><b>${e(name)}</b>
-    ${mode!=='preview'?'<small>Read-only sample</small>':''}</div></div>`;
+    ${!portal&&mode!=='preview'?'<small>Read-only sample</small>':''}</div></div>`;
   return `<header class="portal-nav"><div>
-    <img src="${e(wordmark)}" alt="Terranode"><span>Vendor ${sample?'portal':'preview'}</span>
+    <img src="${e(wordmark)}" alt="Terranode"><span>Vendor ${portal||sample?'portal':'preview'}</span>
     ${name?company:''}
-    ${sample?'':btn('saved','','','link','','id="saved"')+
+    ${portal?btn('signOut','Sign out','ArrowLeft','btn portal-exit'):sample?'':btn('saved','','','link','','id="saved"')+
       (mode==='preview'&&name?btn('manageVendors','<span>Manage</span>','UsersRound','btn vendor-manage','','aria-label="Manage vendors" title="Manage vendors"'):'')+
       btn('vendor','<span>Exit preview</span>','ArrowLeft','btn portal-exit','','aria-label="Exit vendor view" title="Exit vendor view"')}
   </div></header>`;

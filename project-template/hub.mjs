@@ -40,9 +40,9 @@ function shell(kind,projects,contacts,state,entries,review) {
   return `<div class="hub" style="${covers.map((url,i)=>`--hub-cover-${i}:url('${url}')`).join(';')}">
     <header class="hub-bar"><div>
       <img src="${e(logo)}" alt="Terranode"><h1 tabindex="-1">Operating Hub</h1>
-      ${document.body.dataset.start==='operating-hub'?'<span class="hub-sample">Sample data</span>':''}
+      ${document.body.hasAttribute('data-backend')?'<span class="hub-sample">Staging</span>':document.body.dataset.start==='operating-hub'?'<span class="hub-sample">Sample data</span>':''}
       ${btn('saved','','','link','','id="saved"')}
-      ${btn('about','TN','','hub-user','','aria-label="About this preview" title="Administrator · Local preview"')}
+      ${btn('about','TN','','hub-user','',document.body.hasAttribute('data-backend')?'aria-label="Account and sign out" title="Account and sign out"':'aria-label="About this preview" title="Administrator · Local preview"')}
     </div></header>
     <main>
       <div class="hub-nav">
@@ -143,9 +143,9 @@ function projectDetail(row,contacts) {
 
 // One controller survives trips into the template. Only the list and selection
 // are replaced while typing, so the search box keeps its focus and caret.
-export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,startForms,startPortfolio,startAdmin}) {
+export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,command,commandError,startForms,startPortfolio,startAdmin}) {
   const state={project:initial(),client:initial(),vendor:initial(),form:initial(),admin:initial()};
-  const admin=privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,status,select,assign,refresh:render,create:c=>projectForm(null,c)});
+  const admin=privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,status,select,assign,command,commandError,refresh:render,create:c=>projectForm(null,c)});
   const desk=intakeDesk(projects,contacts,entries,{dialog,show,commit,autosave,open,refresh:render,select});
   const portfolioTools={dialog,show,commit,open,refresh:render,avatar,formsLink,phase,photo};
   const portfolios={client:portfolioArchive(portfolioTools),vendor:portfolioArchive(portfolioTools,true)};

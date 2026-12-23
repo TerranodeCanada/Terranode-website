@@ -1,0 +1,107 @@
+import {readFile} from 'node:fs/promises';
+import {isDeepStrictEqual} from 'node:util';
+import {directory} from '../access-data.mjs';
+
+export async function migrate(db) {
+  const sql=await readFile(new URL('./001.sql',import.meta.url),'utf8');
+  await db.transaction(tx=>tx.exec(sql));
+}
+
+export async function postgres(url) {
+  const {Pool}=await import('pg');
+  const pool=new Pool({connectionString:url,max:5,connectionTimeoutMillis:5000});
+  return {
+    close:()=>pool.end(),
+    async transaction(work) {
+      const client=await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const result=await work({query:client.query.bind(client),exec:sql=>client.query(sql)});
+        await client.query('COMMIT');
+        return result;
+      } catch(error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {client.release()}
+    }
+  };
+}
+
+export const rows=async(tx,sql,params=[])=>(await tx.query(sql,params)).rows;
+export const one=async(...args)=>(await rows(...args))[0];
+export const audit=(tx,actor,action,resource,revision)=>tx.query(
+  'INSERT INTO audit(actor,action,resource,revision) VALUES ($1,$2,$3,$4)',[actor,action,resource,revision]);
+
+// Internal editor shapes are assembled from the authoritative tables. Only the
+// owner can receive this object. External requests go through portalViews.
+export async function loadWorkspace(tx,write,accountId) {
+  const {revision}=await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR '+(write?'UPDATE':'SHARE'));
+  const data={revision};
+  const args=accountId?[accountId]:[];
+  if(accountId){
+    data.contacts=(await rows(tx,`SELECT body FROM contacts WHERE id IN
+      (SELECT profile FROM accounts WHERE id=$1 AND state='active')`,args)).map(r=>r.body);
+    data.projects=(await rows(tx,`SELECT body FROM projects JOIN grants ON project=projects.id
+      WHERE account=$1 ORDER BY position`,args)).map(r=>r.body);
+  }else{
+    for(const table of ['contacts','projects','entries']){
+      data[table]=(await rows(tx,'SELECT body FROM '+table+' ORDER BY position')).map(r=>r.body);
+    }
+  }
+  const projects=new Map(data.projects.map(p=>[p.id,p]));
+  const people=new Map(directory(data.contacts).map(u=>[u.id,u]));
+  const accounts=await rows(tx,`SELECT id,person,profile,kind,email,state,until_day AS until FROM accounts
+    ${accountId?'WHERE id=$1':''} ORDER BY (state='revoked') DESC,id`,args);
+  for(const {person,...account} of accounts){
+    const u=people.get(person);
+    if(u&&u.email===account.email&&u.profile.id===account.profile)u.person.portalAccount=account;
+  }
+  for(const {project,profile,kind,...grant} of await rows(tx,`SELECT project,account,person,profile,kind,
+    last_day AS end,quotes,invoices,decide FROM grants JOIN accounts ON account=accounts.id WHERE state<>'revoked'
+    ${accountId?'AND account=$1':''}`,args)){
+    const p=projects.get(project);
+    const target=kind==='client'?(p.clientId===profile?p:null):p.vendors?.find(v=>v.id===profile&&v.active);
+    if(target&&!p.archivedOn)(target.portalGrants??=[]).push(grant);
+  }
+  for(const p of data.projects)p.quotes=[];
+  for(const q of await rows(tx,`SELECT project,snapshot,status,decided_at,decided_day,decided_by
+    FROM quotes ${accountId?'WHERE project IN (SELECT project FROM grants WHERE account=$1 AND quotes)':''}
+    ORDER BY issued_at DESC,ref DESC`,args)){
+    const decision=q.decided_by?{decided:q.decided_day,decidedAt:new Date(q.decided_at).toISOString(),decidedBy:q.decided_by}:{};
+    projects.get(q.project).quotes.push({...q.snapshot,status:q.status,...decision});
+  }
+  return data;
+}
+
+// Never store authorization or quote snapshots in editable JSON. Write only
+// records touched by this transaction. Identifiers below are fixed table names.
+function records(data) {
+  const {contacts,projects,entries}=structuredClone(data);
+  for(const u of directory(contacts))delete u.person.portalAccount;
+  for(const p of projects){
+    delete p.quotes;
+    delete p.portalGrants;
+    for(const v of p.vendors||[])delete v.portalGrants;
+  }
+  return {contacts,projects,entries};
+}
+export async function persist(tx,before,after) {
+  const previous=records(before);
+  const next=records(after);
+  for(const table of ['contacts','projects','entries']){
+    const project=table==='projects';
+    for(const [i,item] of next[table].entries()){
+      if(isDeepStrictEqual(item,previous[table][i]))continue;
+      const sql=project?
+        `INSERT INTO projects(id,position,body,client_id) VALUES($1,$2,$3,$4)
+        ON CONFLICT(id) DO UPDATE SET position=$2,body=$3,client_id=$4`:
+        `INSERT INTO ${table}(id,position,body) VALUES($1,$2,$3)
+        ON CONFLICT(id) DO UPDATE SET position=$2,body=$3`;
+      await tx.query(sql,[item.id,i,JSON.stringify(item),...(project?[item.clientId]:[])]);
+    }
+  }
+  const ids=new Set(next.entries.map(r=>r.id));
+  for(const r of previous.entries)if(!ids.has(r.id))await tx.query('DELETE FROM entries WHERE id=$1',[r.id]);
+  await tx.query('UPDATE workspace SET revision=revision+1');
+  after.revision=before.revision+1;
+}

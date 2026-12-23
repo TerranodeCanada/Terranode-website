@@ -1,18 +1,9 @@
-import { build } from 'esbuild';
+import {bundle,read} from './bundle.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const here = fileURLToPath(new URL('.',import.meta.url));
-const read = path => readFileSync(join(here,path),'utf8');
-const inline = ['.jpg','.svg','.woff2'];
-async function bundle(entry,options={}) {
-  const result = await build({entryPoints:[join(here,entry)],bundle:true,write:false,...options,
-    loader:Object.fromEntries(inline.map(ext=>[ext,'dataurl']))});
-  return result.outputFiles[0].text;
-}
 async function example() {
   // Run the local sample renderer here so a reader never receives the project
   // generator, editable data or admin bundle. Only build from this fixed entry.

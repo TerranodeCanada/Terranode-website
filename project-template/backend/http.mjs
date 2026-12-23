@@ -1,0 +1,132 @@
+import {createServer} from 'node:http';
+import {hash,Problem,requireThat,now} from './rules.mjs';
+import {session,logout,signIn,cookie,cookieName,flowFor,destination} from './auth.mjs';
+import {loadWorkspace,one} from './database.mjs';
+import {ownerChange,portal,decision} from './operations.mjs';
+
+async function bodyOf(req){
+  const chunks=[];
+  let size=0;
+  const limit=req.url==='/draft'?4_000_000:500_000;
+  for await(const chunk of req){
+    size+=chunk.length;
+    requireThat(size<=limit,413,'This change is too large.');
+    chunks.push(chunk);
+  }
+  try{
+    const body=JSON.parse(Buffer.concat(chunks).toString());
+    requireThat(body&&typeof body==='object'&&!Array.isArray(body));
+    return body;
+  }catch{throw new Problem(400,'Invalid request.')}
+}
+
+export function service({origin,db,auth,pages}){
+  const secure=origin.startsWith('https://');
+  const host=new URL(origin).host;
+  if(secure===!!auth.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
+    throw Error('The local identity chooser can only run on loopback with an isolated database.');
+  let minute=-1,starts=0;
+  const server=createServer(async(req,res)=>{
+    const {method,headers}=req;
+    res.setHeader('Cache-Control','private, no-store');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('X-Frame-Options','DENY');
+    res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+    res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
+    res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+    if(secure)res.setHeader('Strict-Transport-Security','max-age=31536000');
+    const reply=(code,body,type='application/json')=>{
+      res.writeHead(code,{'Content-Type':type+'; charset=utf-8'});
+      res.end(type==='application/json'?JSON.stringify(body):body);
+    };
+    const redirect=path=>{res.writeHead(303,{Location:path});res.end()};
+    const digest=key=>{
+      const prefix=cookieName(secure,key)+'=';
+      return hash(headers.cookie?.split(/; */).find(c=>c.startsWith(prefix))?.slice(prefix.length)||'');
+    };
+    const setCookie=(key,value,age)=>res.appendHeader('Set-Cookie',cookie(secure,key,value,age));
+    const establish=async(principal,flow)=>{
+      const s=await db.transaction(tx=>signIn(tx,principal,flow,digest(principal.audience)));
+      setCookie(principal.audience,s.secret,s.age);
+      return s.path;
+    };
+    try{
+      requireThat(headers.host===host&&req.url.startsWith('/')&&!req.url.startsWith('//'),403);
+      const url=new URL(req.url,origin);
+      requireThat(url.origin===origin,403);
+      const path=url.pathname;
+      const get=method==='GET',post=method==='POST';
+      if(!get)requireThat((post||method==='PUT')&&headers.origin===origin&&
+        headers['content-type']==='application/json'&&(!headers['sec-fetch-site']||headers['sec-fetch-site']==='same-origin'),403);
+      if(get&&path==='/health'){
+        await db.transaction(tx=>tx.query('SELECT revision FROM workspace'));
+        return reply(200,{ready:true});
+      }
+      if(get&&['/','/login','/invite'].includes(path))return reply(200,pages.login,'text/html');
+      if(get&&path==='/login.js')return reply(200,pages.scripts.login,'text/javascript');
+      if(post&&path==='/auth/start'){
+        const current=Math.floor(now()/60);
+        if(current!==minute){minute=current;starts=0}
+        requireThat(++starts<=90,429,'Too many attempts. Try again in a minute.');
+        const body=await bodyOf(req);
+        const flow=flowFor(body);
+        if(auth.local)return reply(200,{url:await establish(auth.local(flow,body),flow)});
+        const start=await auth.begin(flow);
+        setCookie('flow-'+flow.audience,start.secret,600);
+        return reply(200,{url:start.url});
+      }
+      const callback=path.match(/^\/auth\/callback\/(owner|portal)$/);
+      if(get&&callback&&secure){
+        const audience=callback[1],key='flow-'+audience;
+        setCookie(key,'',0);
+        try{
+          const {principal,flow}=await auth.finish(url,digest(key),audience);
+          return redirect(await establish(principal,flow));
+        }catch{return redirect('/login?failed=1&next='+(audience==='owner'?'/admin':'/client'))}
+      }
+      if(post&&path==='/auth/logout'){
+        const {audience}=await bodyOf(req);
+        requireThat(['owner','portal'].includes(audience));
+        await db.transaction(tx=>logout(tx,digest(audience)));
+        setCookie(audience,'',0);
+        return reply(200,{ok:true});
+      }
+      const owner=['/admin','/admin.js','/admin/revision','/draft','/admin/access','/admin/quotes'].includes(path);
+      const audience=owner?'owner':'portal';
+      const page=owner?'admin':'portal';
+      const member=path.match(/^\/api\/(client|vendor)(?:\/([a-zA-Z0-9_-]{1,100}))?$/);
+      const navigation=get&&destination.test(path);
+      const script=get&&path==='/'+page+'.js';
+      requireThat(owner||navigation||script||member||path==='/api/decision',404,'Page unavailable.');
+      const body=get?null:await bodyOf(req);
+      const result=await db.transaction(async tx=>{
+        const principal=await session(tx,digest(audience),audience);
+        if(navigation||script)return;
+        if(owner){
+          if(get&&path==='/admin/revision')return one(tx,'SELECT revision FROM workspace');
+          if(get&&path==='/draft')return loadWorkspace(tx,false);
+          requireThat(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes'].includes(path),405);
+          return ownerChange(tx,principal,path.split('/').at(-1),body);
+        }
+        if(get&&member)return portal(tx,principal,member[1],member[2]);
+        if(post&&path==='/api/decision')return decision(tx,principal,body);
+        throw new Problem(405,'Action unavailable.');
+      });
+      if(navigation)return reply(200,pages[page],'text/html');
+      if(script)return reply(200,pages.scripts[page],'text/javascript');
+      return reply(200,result);
+    }catch(err){
+      if(err instanceof Problem){
+        if(err.status===401&&method==='GET'&&destination.test(req.url))return redirect('/login?next='+encodeURIComponent(req.url));
+        return reply(err.status,{error:err.message});
+      }
+      if(err.code==='23505')return reply(409,{error:'This record already exists. Reload and review it.'});
+      console.error('Workspace request failed',err.code||err.name);
+      return reply(500,{error:'Unable to complete this request.'});
+    }
+  });
+  server.requestTimeout=15000;
+  return server;
+}

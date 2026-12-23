@@ -16,10 +16,10 @@ export function control(sample,action,id,content,cls) {
   return sample?`<a class="${cls}" href="#${action}-${e(id)}">${content}</a>`:btn(action,content,'',cls,id);
 }
 
-function portalHeader(sample) {
+function portalHeader(sample,portal) {
   return `<header class="portal-nav"><div>
-    <img src="${e(wordmark)}" alt="Terranode"><span>${sample?'Client portal':'Client preview'}</span>
-    ${sample?`<small>${icon('Eye',16)}Read-only sample</small>`:
+    <img src="${e(wordmark)}" alt="Terranode"><span>${sample||portal?'Client portal':'Client preview'}</span>
+    ${portal?btn('signOut','Sign out','ArrowLeft','btn portal-exit'):sample?`<small>${icon('Eye',16)}Read-only sample</small>`:
       btn('saved','','','link','','id="saved"')+btn('client','Exit preview','ArrowLeft','btn portal-exit','','aria-label="Exit client view"')}
   </div></header>`;
 }
@@ -145,9 +145,9 @@ function documents(p,plan,sample) {
   </div>`;
 }
 
-export function clientView(p,sample=false,projectCount=1) {
+export function clientView(p,sample=false,projectCount=1,portal=false) {
   const plan=clientProgress(p.tasks);
-  return `<div class="portal">${portalHeader(sample)}
+  return `<div class="portal">${portalHeader(sample,portal)}
     <main>${banner(p,plan,projectCount)}
       <div class="portal-grid">${schedule(p,plan,sample)}${documents(p,plan,sample)}</div>
     </main></div>`;
