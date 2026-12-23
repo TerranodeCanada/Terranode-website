@@ -44,7 +44,7 @@ function shell(kind,projects,contacts,state,entries,review,security) {
   const filters=kind==='project'?phases:kind==='vendor'?[...new Set(vendorContacts(contacts).map(c=>c.trade).filter(Boolean))].sort():[];
   return `<div class="hub" style="${covers.map((url,i)=>`--hub-cover-${i}:url('${url}')`).join(';')}">
     <header class="hub-bar"><div>
-      <img src="${e(logo)}" alt="Terranode"><h1 tabindex="-1">Operating Hub</h1>
+      <img src="${e(logo)}" alt="Terranode"><h1 tabindex="-1">Operating <em>Hub</em></h1>
       ${document.body.hasAttribute('data-backend')?(document.body.hasAttribute('data-production')?'':'<span class="hub-sample">Staging</span>'):document.body.dataset.start==='operating-hub'?'<span class="hub-sample">Sample data</span>':''}
       ${btn('saved','','','link','','id="saved"')}
       ${driveControl()}

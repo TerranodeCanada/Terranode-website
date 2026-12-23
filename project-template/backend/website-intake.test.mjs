@@ -8,6 +8,7 @@ import {hash,now} from './rules.mjs';
 import {reviewEntry} from '../intake-data.mjs';
 import {service} from './http.mjs';
 import {pages} from './pages.mjs';
+import {contactDefaults} from './website-view.mjs';
 import {localAuth} from './test-data.mjs';
 import {request} from 'node:http';
 import {once} from 'node:events';
@@ -192,6 +193,14 @@ test('HTTP endpoints preserve owner authentication, same-origin writes and a val
   }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}
 });
 
+test('returning visitors can reuse contact details without copying project notes or consent',()=>{
+  const fields={name:'Jo',company:'New Build',reply:'Email',phone:'555',idea:'Private note',consent:'on'};
+  const profile={email:'jo@example.com',requests:[{kind:'enquiry',fields}]};
+  assert.deepEqual(contactDefaults(profile,'enquiry'),{email:profile.email,name:'Jo',company:'New Build',reply:'Email',phone:'555'});
+  assert.deepEqual(contactDefaults(profile,'vendor'),{email:profile.email,name:'Jo'});
+  assert.deepEqual(contactDefaults(null,'enquiry'),{email:'',name:''});
+});
+
 test('a remembered verified visitor can send another enquiry without another code',async()=>{
   const {ctx}=await verify(draft());
   const next=draft();
@@ -252,7 +261,7 @@ test('production enquiry pages distinguish controlled setup from the client-faci
   assert.doesNotMatch(open.website,/Private staging|Controlled enquiries/);
   assert.match(open.admin,/data-production/);
   assert.match(open.portalLogin,/Project portal · By invitation/);
-  assert.ok(open.google['/login'].includes('href="/portal/login"'));
+  for(const role of ['client','vendor'])assert.ok(open.google['/login'].includes('href="/'+role+'"'));
 });
 test('controlled production blocks outside enquiries and keeps Drive owner-only',async()=>{
   const prod='https://portal.terranode.ca',host=new URL(prod).host;
@@ -271,6 +280,9 @@ test('controlled production blocks outside enquiries and keeps Drive owner-only'
   });
   try{
     assert.equal((await visit('/admin/drive',undefined,cookie)).status,200);
+    const thread='/admin/enquiries?request='+randomUUID();
+    assert.equal((await visit(thread)).location,'/login?next='+encodeURIComponent(thread));
+    assert.equal((await visit('/admin/enquiries?request=bad')).location,'/login?next=%2Fadmin%2Fenquiries');
     assert.equal((await visit('/admin/drive')).location,'/login?next=%2Fadmin%2Fdrive');
     assert.equal((await visit('/admin/drive/status')).status,401);
     assert.equal((await visit('/admin/mail/status',undefined,cookie)).status,200);

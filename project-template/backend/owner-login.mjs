@@ -5,13 +5,27 @@ import {ownerDestination,ownerForward} from './owner-return.mjs';
 const step=document.body.dataset.step;
 // Carry only an approved owner destination through both authentication steps.
 const destination=ownerDestination(location.search);
-const button=document.querySelector('button');
+const button=document.querySelector('.node-content > button');
+const light=document.querySelector('.wall-switch');
+function setTheme(dark){
+  document.body.dataset.theme=dark?'dark':'light';
+  light.setAttribute('aria-checked',String(dark));
+}
+if(light){
+  try{setTheme(localStorage.getItem('tn-light')!=='day')}catch{}
+  light.hidden=false;
+  light.onclick=()=>{
+    const dark=document.body.dataset.theme!=='dark';
+    setTheme(dark);
+    try{localStorage.setItem('tn-light',dark?'night':'day')}catch{}
+  };
+}
 const error=document.querySelector('[role=alert]');
 const guide=document.querySelector('#guide');
 const recovery=document.querySelector('#recovery');
 const current=document.querySelector('#current');
 const begin=()=>post('/auth/start',{next:'/admin'});
-const loginAgain=()=>'/login'+(destination==='/admin'?'':'?next='+encodeURIComponent(destination));
+const loginAgain=()=>'/login?next='+encodeURIComponent(destination);
 const restart=document.querySelector('#restart');
 if(restart)restart.href=loginAgain();
 
@@ -42,9 +56,11 @@ async function googleSignIn(){
     script.addEventListener('error',reject);
     document.head.append(script);
   });
+  let observer,width;
   google.accounts.id.initialize({
     client_id:clientId,hd:'terranode.ca',nonce,auto_select:false,
     async callback({credential}){
+      observer?.disconnect();
       container.textContent='Verifying Google account…';
       try{
         const result=await post('/auth/google',{credential});
@@ -52,11 +68,20 @@ async function googleSignIn(){
       }catch(err){failed(err)}
     }
   });
-  // Measure before clearing: the empty container is hidden by CSS.
-  const width=Math.min(360,container.clientWidth||360);
-  container.replaceChildren();
-  google.accounts.id.renderButton(container,{type:'standard',size:'large',theme:'outline',
-    text:'signin_with',shape:'pill',width});
+  // Resizing must not begin a second Google authentication flow.
+  function render(){
+    const next=Math.min(360,container.clientWidth);
+    if(!next||next===width)return;
+    width=next;
+    container.replaceChildren();
+    google.accounts.id.renderButton(container,{type:'standard',size:'large',theme:'outline',
+      text:'signin_with',shape:'rectangular',width});
+  }
+  render();
+  if('ResizeObserver' in window){
+    observer=new ResizeObserver(render);
+    observer.observe(container);
+  }
 }
 async function prepare(){
   button.disabled=true;

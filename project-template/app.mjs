@@ -329,10 +329,21 @@ function positionTabs(){
     if(document.body.classList.contains('nav-open'))toggleNavigation(false);
     return;
   }
-  tabs.scrollLeft=$('[aria-current]',tabs).parentElement.offsetLeft;
+  const active=$('[aria-current]',tabs);
+  // Phones paginate in two groups. On tablets the same links form one row.
+  tabs.scrollLeft=active.parentElement.offsetWidth?active.parentElement.offsetLeft:
+    active.offsetLeft-(tabs.clientWidth-active.offsetWidth)/2;
   sectionArrows(tabs);
 }
-addEventListener('resize',positionTabs);
+// Mobile browser controls and keyboards change the viewport height mid-task.
+// Let scroll snapping keep the chosen group until the layout changes.
+for(const breakpoint of ['(max-width:760px)','(max-width:1239px)']){
+  matchMedia(breakpoint).addEventListener('change',positionTabs);
+}
+addEventListener('resize',()=>{
+  const tabs=$('.project-tabs');
+  if(tabs?.clientWidth)sectionArrows(tabs);
+});
 
 function focusTask(id,part) {
   const row=$(`[data-task="${CSS.escape(id)}"]`);
@@ -845,7 +856,8 @@ async function perform(b) {
     case 'hide':return toggleNavigation(false);
     case 'scrollSections':{
       const tabs=$('.project-tabs');
-      return tabs.scrollBy({left:Number(id)*tabs.clientWidth});
+      const group=id==='1'?tabs.lastElementChild:tabs.firstElementChild;
+      return tabs.scrollTo({left:group.offsetWidth?group.offsetLeft:tabs.scrollLeft+Number(id)*tabs.clientWidth});
     }
     case 'collapse':return document.body.classList.toggle('collapsed');
     case 'go':return go(id);

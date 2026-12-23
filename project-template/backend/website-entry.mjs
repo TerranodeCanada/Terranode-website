@@ -1,6 +1,6 @@
-import {e} from '../ui.mjs';
+import {e} from '../escape.mjs';
 import {post} from './request.mjs';
-import {titles,summary,list,messageList} from './website-view.mjs';
+import {contactDefaults,titles,summary,list,messageList} from './website-view.mjs';
 const area=document.querySelector('#website-content'),params=new URLSearchParams(location.search);
 let data,selected,challenge,draft,id=crypto.randomUUID(),busy=false;
 const api=body=>post('/api/enquiry',body);
@@ -18,16 +18,23 @@ function bind(form,run){
   };
 }
 function controls(){
-  document.querySelector('#website-inbox').onclick=event=>{event.preventDefault();data?inbox():login()};
-  document.querySelector('#website-new').onclick=event=>{event.preventDefault();requestForm()};
+  document.querySelector('#website-inbox').onclick=event=>{event.preventDefault();if(!busy)data?inbox():login()};
+  document.querySelector('#website-new').onclick=event=>{event.preventDefault();if(!busy)requestForm()};
+}
+function activeLink(name){
+  for(const link of document.querySelectorAll('.web-top nav a')){
+    if(link.id==='website-'+name)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
 }
 function requestForm(){
+  activeLink('new');
   challenge=null;
   const kind=['vendor','change'].includes(params.get('type'))?params.get('type'):'enquiry';
   const marker='Rehearsal '+id;
   const f=draft?.kind===kind?draft.fields:document.body.hasAttribute('data-controlled')?
     {name:marker,email:'info@terranode.ca',...(kind==='vendor'?{company:marker}:{})}:
-    {name:data?.requests?.[0]?.fields.name||'',email:data?.email||''};
+    contactDefaults(data,kind);
   const nameEmail='<div class="web-fields">'+field('name','Your name','text',f.name,true)+field(kind==='change'?'contact':'email','Email','email',f.email||f.contact,true)+'</div>';
   let fields=kind==='enquiry'?nameEmail+'<div class="web-fields">'+select('reply','Reply by',['Phone','Email'],f.reply)+field('phone','Phone number','tel',f.phone,true)+'</div>'+textarea('idea','What do you have in mind?',f.idea)+
     '<details><summary>More project details · Optional</summary><div class="web-fields">'+field('location','City or region','text',f.location)+field('callTime','Best time to call','text',f.callTime)+'</div>'+
@@ -36,9 +43,17 @@ function requestForm(){
     kind==='vendor'?field('company','Business name','text',f.company,true)+nameEmail+
     '<div class="web-fields">'+field('trade','Trade or service','text',f.trade,true)+field('region','Regions served','text',f.region)+'</div>'+field('phone','Phone number','tel',f.phone)+textarea('credentials','Licences and insurance · Optional',f.credentials,false):
     nameEmail+field('reference','Project reference or site address','text',f.reference,true)+textarea('detail','What would you like to change?',f.detail)+textarea('timing','Timing or budget · Optional',f.timing,false);
-  area.innerHTML=`<div class="web-hero"><div><span class="web-kicker">${titles[kind]}</span><h1>${kind==='enquiry'?'Request a call.':kind==='vendor'?'Work with us.':'Request a change.'}</h1><p>${kind==='enquiry'?'A rough idea is enough. Tell us about your space and we’ll be in touch.':kind==='vendor'?'Introduce your work. We’ll follow up when a project fits.':'We’ll review the impact together before any work changes.'}</p><p>Verify your email once to send this request and keep the conversation in your private profile.</p><a href="mailto:info@terranode.ca">Email Terranode</a></div>
+  area.innerHTML=`<div class="web-hero"><div><span class="web-kicker">${titles[kind]}</span><h1>${kind==='enquiry'?'Request a <em>call.</em>':kind==='vendor'?'Work with <em>us.</em>':'Request a <em>change.</em>'}</h1><p>${kind==='enquiry'?'A rough idea is enough. Tell us about your space and we’ll be in touch.':kind==='vendor'?'Introduce your work. We’ll follow up when a project fits.':'We’ll review the impact together before any work changes.'}</p><p>${data?.email?'You can follow the conversation in My enquiries.':'Verify your email once to follow the conversation in My enquiries.'}</p><a href="mailto:info@terranode.ca">Email Terranode</a></div>
     <form class="web-form">${fields}<label class="web-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label><label class="web-check"><input type="checkbox" name="consent" required ${f.consent?'checked':''}>I agree that Terranode may contact me about this request.</label><p class="web-error" role="alert" tabindex="-1"></p>${button('Continue')}</form></div>`;
   const form=area.querySelector('form');
+  const address=form.elements.email||form.elements.contact;
+  const action=form.querySelector('[type=submit]');
+  function updateLabel(){
+    const verified=data?.email===address.value.trim().toLowerCase();
+    action.textContent=verified?'Send request':'Continue';
+  }
+  address.oninput=updateLabel;
+  updateLabel();
   const method=form.elements.reply,phone=form.elements.phone;
   if(method){const update=()=>{phone.required=method.value==='Phone';phone.closest('label').firstChild.textContent=phone.required?'Phone number':'Phone number · Optional'};method.onchange=update;update()}
   bind(form,async values=>{
@@ -54,6 +69,7 @@ function requestForm(){
   });
 }
 function login(){
+  activeLink('inbox');
   area.innerHTML='<section class="web-auth"><div class="web-card"><span class="web-kicker">Your private profile</span><h1>Welcome back.</h1><p>We’ll email a code to open your enquiries.</p><form class="web-form">'+field('email','Email','email',data?.email||'',true)+'<p class="web-error" role="alert" tabindex="-1"></p>'+button('Email my code')+'</form></div></section>';
   bind(area.querySelector('form'),async values=>{const result=await api({step:'login',email:values.email});challenge=result.challenge;verify(result.delivery)});
 }
@@ -68,6 +84,7 @@ function verify(delivery){
   });
 }
 function inbox(){
+  activeLink('inbox');
   selected=data.requests.some(r=>r.id===selected)?selected:data.requests[0]?.id;
   const r=data.requests.find(r=>r.id===selected);
   area.innerHTML='<span class="web-kicker">Your private profile</span><h1>Your enquiries.</h1><div class="web-actions"><span>'+e(data.email)+'</span><button class="btn" id="refresh">Refresh</button><button class="btn" id="leave">Sign out</button></div>'+
@@ -76,12 +93,18 @@ function inbox(){
   area.querySelectorAll('[data-request]').forEach(b=>b.onclick=()=>{selected=b.dataset.request;inbox()});
   document.querySelector('#back')?.addEventListener('click',()=>area.querySelector('.web-inbox').removeAttribute('data-open'));
   document.querySelector('#refresh').onclick=async()=>{try{data=await api({step:'read'});inbox()}catch{data=null;login()}};
-  document.querySelector('#leave').onclick=async()=>{await api({step:'leave'});data=null;selected=null;login()};
+  document.querySelector('#leave').onclick=async()=>{
+    if(busy)return;
+    await api({step:'leave'});
+    data=selected=draft=challenge=null;
+    id=crypto.randomUUID();
+    login();
+  };
   if(r){const message=crypto.randomUUID();bind(area.querySelector('form'),async values=>{data=await api({step:'reply',id:r.id,message,text:values.text});inbox()})}
 }
 async function start(){
-  controls();
   try{data=await api({step:'read'})}catch{}
+  controls();
   if(params.has('inbox'))data?inbox():login();else requestForm();
 }
 start();

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 1152" preserveAspectRatio="none">
+  <defs>
+    <filter id="contact" x="-20%" y="-80%" width="150%" height="270%">
+      <feGaussianBlur stdDeviation="1.8 1.3"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-80%" width="160%" height="290%">
+      <feGaussianBlur stdDeviation="8 4.5"/>
+    </filter>
+    <filter id="cast" x="-25%" y="-85%" width="160%" height="300%">
+      <feGaussianBlur stdDeviation="21 12"/>
+    </filter>
+    <!-- Each toe, arch and heel meets the floor at its own angle. -->
+    <path id="soles" d="M65 853 C75 839 131 830 174 825 L173 837 Q160 844 139 847 L121 854 Q98 868 66 859Z
+      M371 863 L431 867 L446 899 Q446 910 415 909 Q399 907 391 879 L376 876Z
+      M465 812 L550 802 L553 811 Q544 815 532 818 C506 829 493 834 463 818Z
+      M590 831 L638 835 L649 858 Q647 863 621 864 Q597 864 598 858Z"/>
+    <path id="stool" d="M246 791 H370 V813 Q326 842 251 823Z"/>
+  </defs>
+  <g fill="#23180f">
+    <path filter="url(#cast)" opacity=".31" d="M94 850 L282 799 Q493 786 577 803 L697 854 Q644 873 510 861 L406 887 L280 834Z"/>
+    <g filter="url(#soft)">
+      <use href="#stool" opacity=".58" transform="translate(5 3)"/>
+      <use href="#soles" opacity=".47" transform="translate(5 3)"/>
+    </g>
+    <g fill="#100d09" filter="url(#contact)">
+      <use href="#stool" opacity=".76"/>
+      <use href="#soles" opacity=".86"/>
+    </g>
+  </g>
+</svg>

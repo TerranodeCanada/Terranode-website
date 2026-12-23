@@ -149,8 +149,16 @@ async function visible(tx,email) {
       ELSE 'With Terranode' END AS status
     FROM website_requests r LEFT JOIN entries e ON e.id=r.entry
     WHERE r.email=$1 ORDER BY r.created_at DESC LIMIT 100`,[email]);
-  for(const r of requests)r.messages=await rows(tx,`SELECT id,author,body,created_at AS created
-    FROM website_messages WHERE request=$1 ORDER BY created_at,id LIMIT 200`,[r.id]);
+  // Fetch each thread in one round trip, limited to the requests above.
+  const threads=new Map(requests.map(r=>[r.id,r]));
+  for(const r of requests)r.messages=[];
+  if(threads.size){
+    const messages=await rows(tx,`SELECT request,id,author,body,created_at AS created FROM (
+      SELECT *,row_number() OVER(PARTITION BY request ORDER BY created_at,id) AS seq
+      FROM website_messages WHERE request=ANY($1::text[])
+    ) m WHERE seq<=200 ORDER BY request,seq`,[[...threads.keys()]]);
+    for(const {request,...message} of messages)threads.get(request).messages.push(message);
+  }
   return {email,requests};
 }
 

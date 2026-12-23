@@ -928,6 +928,16 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   const login=await visit('/login');
   assert.match(login.body,/data-step="google"/);
   assert.ok(login.body.includes('Node login.'));
+  assert.ok(login.body.includes('role="switch"'));
+  const sheet=login.body.match(/href="(\/assets\/terranode-[a-f0-9]{16}\.css)"/)[1];
+  const brand=await visit(sheet);
+  assert.equal(brand.status,200);
+  assert.match(brand.headers['content-type'],/text\/css/);
+  assert.match(brand.headers['cache-control'],/immutable/);
+  assert.match(brand.body,/data:image\/webp/);
+  assert.doesNotMatch(brand.body,/admin\.js|@terranode\.ca/);
+  assert.equal((await visit(sheet+'-unknown')).status,404);
+  assert.equal(login.headers['cache-control'],'private, no-store');
   assert.ok(login.body.includes('Back to Terranode.ca'));
   assert.ok(login.body.includes('data:image/webp;base64,'));
   assert.match(login.headers['content-security-policy'],/accounts\.google\.com/);
@@ -974,9 +984,12 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   assert.equal((await answer(expired,{},'')).status,403);
   const second=await answer(await options(),{},'');
   assert.equal(second.body.url,'/admin');
+  assert.equal((await visit('/login',undefined,getOwner(second))).headers.location,'/admin');
+  assert.equal((await visit('/login?next=/admin',undefined,getOwner(second))).status,200);
   assert.equal((await visit('/vendor',undefined,getOwner(second))).status,404);
   await visit('/auth/logout',{audience:'owner'},getOwner(second));
   assert.equal((await visit('/draft',undefined,getOwner(second))).status,401);
+  assert.equal((await visit('/login',undefined,getOwner(second))).status,200);
   const security=async cookie=>(await visit('/admin/security',undefined,cookie)).body;
   assert.deepEqual(await security(session),{pending:false,replaced:null});
   assert.match((await visit('/admin',undefined,session)).body,/data-google-owner/);
@@ -987,14 +1000,14 @@ test('Google Workspace requires approved enrollment, then the pinned owner and v
   assert.equal((await options(prepare.cookie)).status,403);
 });
 
-test('owner reauthentication returns only to approved Drive and mail pages',()=>{
-  for(const path of ['/admin/drive','/admin/mail']){
+test('owner sign-in can return only to approved screens and validated enquiry links',()=>{
+  for(const path of ['/admin/drive','/admin/mail','/admin/enquiries','/admin/enquiries?request=00000000-aaaa-abcd-5555-000000000000']){
     const next=ownerDestination('?next='+encodeURIComponent(path));
     assert.equal(next,path);
     assert.equal(ownerForward('/login/passkey',next),'/login/passkey?next='+encodeURIComponent(path));
     assert.equal(ownerForward('/admin',next),path);
   }
-  for(const query of ['','?next=https%3A%2F%2Fevil.example','?next=%2F%2Fevil.example','?next=%2Fadmin%2Fdrive%2Fcallback'])
+  for(const query of ['','?next=https%3A%2F%2Fevil.example','?next=%2F%2Fevil.example','?next=%2Fadmin%2Fdrive%2Fcallback','?next=/admin/enquiries?request=evil','?next=/admin/enquiries?request=00000000-aaaa-abcd-5555-000000000000%26to=other'])
     assert.equal(ownerDestination(query),'/admin');
   assert.equal(ownerForward('/admin','/admin'),'/admin');
 });
@@ -1299,6 +1312,9 @@ test('staging invitation requires both secrets, the right address and a verified
   assert.ok(!stored.includes(replacement.invite)&&!stored.includes(replacement.code));
   const member=await enter({...replacement,code:replacement.code.toLowerCase().replaceAll('-',''),remember:true});
   assert.equal(member.result.body.url,'/client');
+  assert.equal((await visit('/portal/login',undefined,member.session)).headers.location,'/client');
+  assert.equal((await visit('/portal/login?next=/vendor',undefined,member.session)).status,200);
+  assert.equal((await visit('/login',undefined,member.session)).status,200);
   assert.match(member.cookie,/HttpOnly; SameSite=Lax; Secure; Max-Age=2592000/);
   assert.equal((await start(replacement)).status,403);
   assert.equal((await visit('/api/client',undefined,member.session)).status,200);
