@@ -50,7 +50,7 @@ beforeEach(async()=>{
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   await db.query('UPDATE invoice_settings SET body=$1 WHERE id=1',[JSON.stringify(defaultInvoiceProfile)]);
-  await db.exec('TRUNCATE drive_items,drive_grant,gmail_grant; UPDATE drive_sync SET revision=NULL,synced_at=NULL,worker=NULL,lease_until=NULL');
+  await db.exec('TRUNCATE drive_items,drive_grant,gmail_grant,website_challenges,website_sessions; UPDATE drive_sync SET revision=NULL,synced_at=NULL,worker=NULL,lease_until=NULL');
   await db.exec('TRUNCATE contacts,projects,entries,accounts,grants,invitations,quotes,audit,sessions,logins,owner_passkey CASCADE; UPDATE workspace SET revision=0');
   await seed(db);
   owner=(await call('/auth/start',{next:'/admin'},'')).cookie;
@@ -750,7 +750,7 @@ test('migration and startup reject unrelated databases, insecure endpoints and a
 async function hosted(t,auth,portals=false,driveEnv={}){
   const content=await pages(false,true,auth?.google,portals);
   assert.equal(!!content.scripts.portal,portals);
-  const target=service({db,origin:hostedOrigin,auth,pages:content,adminOnly:true,portals,driveEnv});
+  const target=service({db,origin:hostedOrigin,auth,pages:content,adminOnly:true,portals,driveEnv,intake:portals?{}:null});
   target.listen(0,'127.0.0.1');
   await once(target,'listening');
   t.after(()=>target.close());
@@ -2534,3 +2534,36 @@ test('staging email limits leave manual sharing available and external sessions 
   assert.ok(manual.body.invite&&manual.body.setupCode);
   assert.equal(accepted.length,0);
 });
+
+test('native enquiries use the saved Gmail sender for codes, owner receipts and profile notifications',async t=>{
+  const {visit,signed,connect,accepted}=await mailFixture(t);
+  await connect();
+  const id='12345678-1234-1234-1234-123456789012';
+  const input={step:'start',kind:'enquiry',id,fields:{name:'Fictional website contact',email:'info@terranode.ca',
+    idea:'A disposable enquiry with a private detail',consent:'on',reply:'Email'}};
+  const start=await visit('/api/enquiry',input);
+  assert.equal(start.status,200);
+  assert.equal(start.body.delivery,'sent');
+  assert.equal(accepted.length,1);
+  const code=/Your code is (\d{6})/.exec(accepted[0].plain)?.[1];
+  assert.ok(code);
+  assert.match(accepted[0].raw,/To: info@terranode.ca\r\n/);
+  assert.doesNotMatch(accepted[0].plain,/private detail/);
+  assert.equal((await db.query('SELECT id FROM website_requests WHERE id=$1',[id])).rows.length,0);
+  const received=await visit('/api/enquiry',{step:'verify',challenge:start.body.challenge,code});
+  assert.equal(received.status,200);
+  assert.equal(received.body.requests.length,1);
+  assert.equal(accepted.length,2);
+  assert.match(accepted[1].plain,/verified website request/);
+  assert.ok(accepted[1].plain.includes('/admin/enquiries?request='+id));
+  assert.doesNotMatch(accepted[1].plain,/private detail|Your code is/);
+  assert.match(received.headers['set-cookie'].join(';'),/__Host-tn-website=.*HttpOnly.*Secure/);
+  await db.exec("UPDATE audit SET at=now()-interval '2 minutes'");
+  const response=await signed('/admin/enquiries',{step:'reply',id,message:'12345678-1234-1234-1234-123456789013',
+    text:'A private published reply',email:true});
+  assert.equal(response.status,200);assert.equal(response.body.delivery,'sent');
+  assert.equal(accepted.length,3);
+  assert.ok(accepted[2].plain.includes('/connect?inbox=1'));
+  assert.doesNotMatch(accepted[2].plain,/private published reply|private detail/);
+});
+
