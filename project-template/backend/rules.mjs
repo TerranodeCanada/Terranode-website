@@ -1,6 +1,6 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {projectEdits,categories,filled,totals} from '../model.mjs';
+import {projectEdits,categories,filled,quantityFromDimensions,totals} from '../model.mjs';
 import {templates} from '../intake-data.mjs';
 import {billing,invoiceDraft,recordPayment,signed} from '../billing.mjs';
 import {vendorInvoice} from '../vendor-data.mjs';
@@ -26,18 +26,34 @@ export const stale='This record changed. Reload the saved copy before continuing
 export const invalidInvite='This invitation is unavailable for this sign-in. Check the account or request a new link.';
 
 function checkEstimate(p){
+  const prices=p.optionPrices??{};
+  requireThat(typeof prices==='object'&&!Array.isArray(prices)&&Object.keys(prices).every(k=>k==='Base'||k==='Extended'),
+    400,'Check the Base and Extended prices.');
   const number=(value,max=1_000_000,places=4)=>!filled(value)||
-    (['number','string'].includes(typeof value)&&Number.isFinite(+value)&&+value>=0&&+value<=max&&+value===Number((+value).toFixed(places)));
+    (['number','string'].includes(typeof value)&&String(value).trim()!==''&&Number.isFinite(+value)&&+value>=0&&+value<=max&&+value===Number((+value).toFixed(places)));
+  const order=new Set();
   for(const l of p.lines){
+    if(l.priceOrder!==undefined){
+      requireThat(Number.isSafeInteger(l.priceOrder)&&l.priceOrder>=0&&!order.has(l.priceOrder),400,'Check the estimate order.');
+      order.add(l.priceOrder);
+    }
+    const dims=l.dimensions??[];
+    requireThat(Array.isArray(dims)&&dims.length<=4&&dims.every(v=>!filled(v)||number(v)&&+v>0),400,'Check the measurements.');
+    const measured=quantityFromDimensions(dims);
+    // The field on an older measured line may contain a four-place preview.
+    // Canonicalize from the source dimensions instead of trusting that value.
+    if(filled(measured))l.qty=measured;
     requireThat(Array.isArray(l.rates)&&l.rates.length===5&&Array.isArray(l.actual)&&l.actual.length===5&&
       typeof l.name==='string'&&typeof l.unit==='string'&&Number.isInteger(l.cat)&&categories[l.cat]&&
       ['Both','Base','Extended'].includes(l.scope)&&typeof l.quote==='boolean'&&
-      number(l.qty)&&+l.qty>0&&number(l.waste,100)&&number(l.pack)&&number(l.fixed,1_000_000,2)&&
+      (filled(measured)||number(l.qty))&&+l.qty>0&&+l.qty<=1_000_000&&number(l.waste,100)&&number(l.pack)&&number(l.fixed,1_000_000,2)&&
       [...l.rates,...l.actual].every(value=>number(value)),400,'Check item quantities, rates and amounts.');
   }
   try{
-    requireThat(Number.isSafeInteger(totals(p).total));
-  }catch{throw new Problem(400,'Check the estimate totals.')}
+    // Validate the inactive option too. Incomplete allocations can be saved
+    // as work in progress, but can never become an issued quote.
+    for(const option of ['Base','Extended'])totals({...p,option});
+  }catch{throw new Problem(400,'Check the option prices, measurements and estimate totals.')}
 }
 
 function index(items) {

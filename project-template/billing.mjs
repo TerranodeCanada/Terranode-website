@@ -26,7 +26,7 @@ export function initialDraft(p,account) {
   const {quote,left,number}=account;
   const last=p.invoiceDrafts?.[quote.option];
   if(last?.quote===quote.ref)return last;
-  const amount=Math.min(left,Math.max(1,percent(quote.sales,20)));
+  const amount=quote.sales==null?0:Math.min(left,Math.max(1,percent(quote.sales,20)));
   return {quote:quote.ref,label:'Progress payment '+Number(number),amount:(amount/100).toFixed(2),due:shift(iso(),28)};
 }
 

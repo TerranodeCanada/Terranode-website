@@ -213,6 +213,53 @@ test('owner project creation, form drafts, duplicate IDs and conflicting saves',
   assert.equal(draft.projects.length,3);
 });
 
+test('owner saves measured work and both prices, while the client sees only the issued option',async()=>{
+  const c=await enroll(client,{quotes:true,decide:true,invoices:true});
+  await reload();
+  Object.assign(p.lines[0],{qty:10,dimensions:['1.78','5.618'],pack:10,rates:[10,0,0,0,0]});
+  p.lines[1].fixed=100;
+  p.optionPrices={Base:1000.01,Extended:1450.02};
+  await call('/draft',draft);
+  await reload();
+  assert.equal(p.lines[0].qty,10.00004);
+  assert.equal(proposal({...p,option:'Extended'}).sales,145002);
+  const q=proposal(p);
+  assert.equal(q.sales,100001);
+  const altered=structuredClone(q);
+  altered.groups[0].amount++;
+  await call('/admin/quotes',{revision:draft.revision,project:p.id,reviewed:altered},owner,409);
+  const decision=await issue();
+  const view=(await call('/api/client',undefined,c)).body.rows[0].view;
+  assert.equal(view.quotes[0].total,113001);
+  assert.doesNotMatch(JSON.stringify(view),/optionPrices|priceOrder|dimensions|1450\.02/);
+  await call('/api/decision',decision,c);
+  await reload();
+  p.optionPrices.Base=500;
+  await call('/draft',draft);
+  await reload();
+  assert.equal(billing(p).left,100001);
+  assert.equal(proposal(p).sales,50000);
+});
+
+test('invalid option amounts and measurements fail validation, incomplete allocations block issue',async()=>{
+  for(const optionPrices of [{Extended:-1},{Base:'0.001'},{Base:true},{other:19},[]]){
+    p.optionPrices=optionPrices;
+    await call('/draft',draft,owner,400);
+  }
+  p.optionPrices={Base:20};
+  for(const dims of [[1,2,3,4,5],[1,-2],[0],['0.00001'],[10000,2000],'12']){
+    p.lines[0].dimensions=dims;
+    await call('/draft',draft,owner,400);
+  }
+  p.lines[0].dimensions=[];
+  p.lines[1].fixed=50;
+  await call('/draft',draft);
+  await reload();
+  await call('/admin/quotes',{revision:draft.revision,project:p.id,reviewed:proposal(p)},owner,400);
+  await reload();
+  assert.equal(p.quotes.length,0);
+});
+
 test('reviewed quote, scoped decision, replay protection and accepted invoice stay consistent',async()=>{
   const c=await enroll(client,{quotes:true,invoices:true});
   await reload();

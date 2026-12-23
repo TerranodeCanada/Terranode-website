@@ -110,7 +110,7 @@ export function invoices(p,t,filter) {
   const print=btn('print','<span>Print / PDF</span>','Printer','btn','','aria-label="Print or save as PDF" title="Print or save as PDF"');
   const header=`<div class="heading bill-heading"><h1 tabindex="-1">Invoices</h1>${source}
     <div class="actions">${archive}${q.sales?print:''}${back}</div></div>`;
-  if(!q.sales)return header+`<div class="card">${empty(q.status==='Accepted'?'This contract has no billable amount.':'Add priced work to your estimate to start invoicing.',source||btn('editEstimate','Open estimate','Calculator','btn primary'))}</div>`;
+  if(!q.sales)return header+`<div class="card">${empty(q.status==='Accepted'?'This contract has no billable amount.':t.pricingError||'Add priced work to your estimate to start invoicing.',source||btn('editEstimate','Open estimate','Calculator','btn primary'))}</div>`;
   return header+summary(account)+`<div class="billing">
     <section class="card bill-preview" aria-label="Client invoice" tabindex="0">
       ${selected?invoiceView(selected):''}

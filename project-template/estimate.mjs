@@ -24,7 +24,9 @@ function quotePicker(l) {
 }
 
 function numeric(l,key,label,value,attrs='') {
-  return `<input type="number" inputmode="decimal" min="${key==='qty'?0.0001:0}" max="${key==='waste'?100:1000000}" step="${key==='fixed'?0.01:0.0001}"
+  const measured=key==='qty'&&l.dimensions?.some(Boolean);
+  return `<input type="number" inputmode="decimal" min="${key==='qty'&&!measured?0.0001:0}" max="${key==='waste'?100:1000000}" step="${measured?'any':key==='fixed'?0.01:0.0001}"
+    ${measured?'title="Measured quantity '+e(l.qty)+'. Typing a quantity replaces the measurements."':''}
     aria-label="${e(label+' for '+l.name)}" data-line="${l.id}" data-field="${key}" value="${e(value)}" ${attrs}>`;
 }
 
@@ -47,21 +49,37 @@ function estimateRow(l) {
     ${buckets.map((name,i)=>cell(name,!i&&l.supply==='Client'?'<span class="supplied">Client</span>':
       numeric(l,'rate'+i,name+' rate',l.rates[i],'placeholder="—"'),'rate')).join('')}
     <div class="item-cost"><small>Est. cost</small><span>${money(l.cost)}</span></div>
-    ${cell('Sell price',numeric(l,'fixed','Sell price override',l.fixed,`placeholder="${money(l.sell)}" title="Enter a fixed line price. Clear to use markup."`),'selling')}
+    ${cell('Sell price',numeric(l,'fixed','Sell price override',l.fixed,`placeholder="${money(l.sell)}" title="Set a fixed line price. Clear to calculate automatically."`),'selling')}
     <div class="visibility"><small>Client quote</small>${quotePicker(l)}</div>
   </div>`;
 }
 
-const share = t=>t.sales?(100*t.profit/t.sales).toFixed(1)+'% margin':'—';
+const share = t=>t.estimateSales?(100*t.profit/t.estimateSales).toFixed(1)+'% margin':'—';
+function priceNote(t){
+  if(t.pricingError)return t.pricingError;
+  const notes=[];
+  if(t.target!==null)notes.push('Fixed lines keep their price. Other lines split the balance by cost.');
+  if(t.sales!==t.estimateSales)notes.push('Full estimate '+money(t.estimateSales,true)+' · Excluded '+money(t.estimateSales-t.sales,true)+' · Profit on quote '+money(t.quoteProfit,true));
+  return notes.join(' ');
+}
 function summary(p,t) {
-  return `<section class="estimate-summary card" aria-label="Estimate totals">
+  return `<section class="estimate-summary estimate-pricing card" aria-label="Estimate totals">
     <div><span>${icon('Calculator',16)}Estimated cost</span><strong data-sum="cost">${money(t.cost)}</strong></div>
     <label><span>${icon('Pencil',15)}Markup on cost</span>
-      <span class="markup"><input id="markup" aria-label="Markup on cost (%)" value="${e(p.markup)}" type="number" required min="0" max="500" step="0.01" inputmode="decimal">%</span>
+      <span class="markup"><input id="markup" aria-label="Markup on cost (%)" value="${e(p.markup)}" type="number" required min="0" max="500" step="0.01" inputmode="decimal" ${t.target===null?'':'disabled'}>%</span>
     </label>
+    <div class="option-field">
+      <label for="option-price">${e(p.option)} fixed price <small>excl. HST</small></label>
+      <span><input id="option-price" type="number" min="0" max="999999999.99" step="0.01" inputmode="decimal"
+        value="${e(p.optionPrices?.[p.option])}" placeholder="Use markup" aria-label="${e(p.option)} fixed price before HST (CAD)"
+        aria-describedby="price-note" aria-invalid="${!!t.pricingError}" title="Set the full scope price in CAD. Leave blank for markup.">
+        <button type="button" id="clear-price" aria-label="Clear fixed price and use markup" title="Clear and use markup" ${t.target===null?'hidden':''}>${icon('X',15)}</button>
+      </span>
+    </div>
     <div><span>${icon('TrendingUp',16)}Est. profit</span>
       <span class="profit"><strong data-sum="profit">${money(t.profit)}</strong><small data-sum="margin">${share(t)}</small></span></div>
     <div><span>${icon('FileText',16)}Quote before HST</span><strong data-sum="sales">${money(t.sales)}</strong></div>
+    <p id="price-note" data-error="${!!t.pricingError}" role="status">${e(priceNote(t))}</p>
   </section>`;
 }
 
@@ -69,13 +87,13 @@ function bar(p,t) {
   return `<div class="totalbar quote-bar"><span class="included">${icon('CircleCheck')}<span data-sum="count">${t.quoted.length} of ${t.lines.length} included</span></span>
     <span class="tax">HST (${p.tax}%) <b data-sum="tax">${money(t.tax,true)}</b></span>
     <span class="grand-total">Quote incl. HST <b data-sum="total" aria-live="polite">${money(t.total,true)}</b></span>
-    ${btn('quote','Preview quote','Eye','btn primary')}</div>`;
+    ${btn('quote','Preview quote','Eye','btn primary','',t.pricingError?'disabled':'')}</div>`;
 }
 
 export function estimate(p,t,filter) {
   const header=`<div class="heading takeoff-heading"><h1 tabindex="-1">Estimate</h1>${scope(p)}
       <div class="actions">${btn('undo','<span>Undo</span>','Undo2','undo','','disabled title="Undo last estimate edit"')}
-      ${btn('line','Add item','Plus','btn primary')}</div></div>`;
+      ${btn('line','<span>Add item</span>','Plus','btn primary','','aria-label="Add item"')}</div></div>`;
   const choices = [['','All categories'],...categories.map((label,i)=>[i,label]).filter(([i])=>t.lines.some(l=>l.cat===i))];
   return header+summary(p,t)+`<section class="card estimate takeoff">
     <div class="toolbar"><label class="search">${icon('Search')}<input type="search" aria-label="Search items" placeholder="Search items or trades" value="${e(filter.search)}" id="search"></label>
@@ -93,7 +111,7 @@ export function categoryHeader(i,t,filter) {
 }
 function groupHeader(label,i,group,fold) {
   const cost=sum(group,l=>l.cost);
-  const quote=sum(group,l=>l.quote?l.sell:0);
+  const quote=group[0].sell===null?null:sum(group,l=>l.quote?l.sell:0);
   return `<div class="group-row" data-category="${i}">${btn('toggle',`<span>${e(label)}</span><small>${group.length}</small>`,fold?'ChevronRight':'ChevronDown','group',i,`aria-expanded="${!fold}"`)}
       ${ib('line','Add to '+label,'Plus',i)}
       <span class="category-money">Cost <b>${money(cost)}</b></span>
@@ -132,6 +150,12 @@ export function rows(t,filter) {
 
 // Reprice in place so typing and tabbing never replace a focused input.
 export function updateAmounts(t,filter,modified) {
+  $('#markup').disabled=t.target!==null;
+  $('#clear-price').hidden=t.target===null;
+  $('#price-note').textContent=priceNote(t);
+  $('#price-note').dataset.error=!!t.pricingError;
+  $('#option-price').setAttribute('aria-invalid',!!t.pricingError);
+  $('.quote-bar [data-action=quote]').disabled=!!t.pricingError;
   const amounts={cost:money(t.cost),profit:money(t.profit),sales:money(t.sales),margin:share(t),
     tax:money(t.tax,true),total:money(t.total,true),count:`${t.quoted.length} of ${t.lines.length} included`};
   for(const el of document.querySelectorAll('[data-sum]')) {
@@ -140,7 +164,7 @@ export function updateAmounts(t,filter,modified) {
   }
   const byID=new Map(t.lines.map(l=>[l.id,l]));
   for(const row of document.querySelectorAll('[data-item]')){
-    if(modified && row.dataset.item!==modified)continue;
+    if(modified && t.target===null && row.dataset.item!==modified)continue;
     const item=byID.get(row.dataset.item);
     $('.item-cost span',row).textContent=money(item.cost);
     $('[data-field=fixed]',row).placeholder=money(item.sell);
@@ -150,7 +174,7 @@ export function updateAmounts(t,filter,modified) {
     const group=shown.filter(l=>l.cat===+el.dataset.category);
     const [cost,quote]=el.querySelectorAll('.category-money b');
     cost.textContent=money(sum(group,l=>l.cost));
-    quote.textContent=money(sum(group,l=>l.quote?l.sell:0));
+    quote.textContent=money(t.pricingError?null:sum(group,l=>l.quote?l.sell:0));
   }
 }
 

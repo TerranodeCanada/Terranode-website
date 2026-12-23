@@ -2,7 +2,7 @@ import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, empty } from './ui.mjs';
 import { sample,invoiceSample } from './sample.mjs';
-import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, proposal, filled, price, editItem, categories, moveLine, saveRevision, decideRevision } from './model.mjs';
+import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, proposal, filled, editItem, categories, moveLine, keepPriceOrder, saveRevision, decideRevision } from './model.mjs';
 import { overview } from './overview.mjs';
 import { schedule, mountPlan } from './schedule.mjs';
 import { sourcing, mountOrders } from './sourcing.mjs';
@@ -422,7 +422,9 @@ function openForm(action,id) {
     case 'move':
       show(moveForm(l,totals(p).lines));
       return $('[name=moveCat]',dialog).focus();
-    case 'line':return show(lineForm(l||blankLine(+(id||filter.cat||0)),!l,p.markup));
+    case 'line':
+      edit.line=l||blankLine(+(id||filter.cat||0));
+      return show(lineForm(edit.line,!l,p));
     case 'order':return show(orderForm(l,p.tasks));
     case 'task':return show(taskForm(t));
     case 'paid':{
@@ -457,7 +459,7 @@ function moveItem(id,drop) {
   const label=item.cat===drop.cat?'Reordered '+item.name:'Moved '+item.name+' to '+categories[drop.cat];
   const previous=structuredClone(filter);
   updated(label,()=>{
-    p.lines=lines;
+    p.lines=keepPriceOrder(p.lines,lines);
     if(filter.cat!=='')filter.cat=String(drop.cat);
     if(filter.search&&!visibleLines(totals(p),filter).some(l=>l.id===id))filter.search='';
     filter.closed.delete(drop.cat);
@@ -492,8 +494,11 @@ dialog.addEventListener('submit',event=>{
     case 'line':{
       const next=getLine(f);
       if(!next.rates.some(filled)&&!filled(next.fixed))return warn('Enter a rate or a fixed sell price.');
-      const item={...(l||blankLine()),...next};
-      try {price(item,p.markup)} catch {return warn('Amount too large. Check rates and quantity.')}
+      const item={...edit.line,...next};
+      const lines=l?p.lines.map(x=>x===l?item:x):[...p.lines,item];
+      try {
+        for(const option of ['Base','Extended'])totals({...p,option,lines});
+      } catch {return warn('Amount too large. Check rates and quantity.')}
       if(!l)resetFilter();
       updated((l?'Edited ':'Added ')+item.name,()=>{
         if(l)Object.assign(l,item);else p.lines.push(item);
@@ -535,13 +540,16 @@ dialog.addEventListener('input',({target})=>{
   if(calc){
     const form=$('form',dialog);
     if(target.name==='qty')for(const field of form.querySelectorAll('[name^=dim]'))field.value='';
-    const item=getLine(Object.fromEntries(new FormData(form)));
+    const item={...edit.line,...getLine(Object.fromEntries(new FormData(form)))};
     try{
-      if(target.name.startsWith('dim')){
-        item.qty=quantityFromDimensions(item.dimensions);
-        form.elements.qty.value=item.qty;
+      if(target.name.startsWith('dim')||target.name==='qty'){
+        const qty=form.elements.qty;
+        const measured=quantityFromDimensions(item.dimensions);
+        qty.step=filled(measured)?'any':'0.0001';
+        qty.min=filled(measured)?'0':'0.0001';
+        if(target.name!=='qty')qty.value=item.qty=measured;
       }
-      calc.innerHTML=lineCalc(item,p.markup)
+      calc.innerHTML=lineCalc(item,p)
     }catch{calc.textContent='Check rates and quantities.'}
   }
 });
@@ -556,29 +564,41 @@ function refreshRows() {
 function editEstimate(el,commit) {
   const key=el.dataset.field;
   const markup=el.id==='markup';
-  const line=markup?null:p.lines.find(l=>l.id===el.dataset.line);
+  const fixed=el.id==='option-price';
+  const line=markup||fixed?null:p.lines.find(l=>l.id===el.dataset.line);
   const value=el.value;
   let next,t;
   try {
     if(!el.validity.valid)throw Error(el.validationMessage);
-    if(markup) t=totals({...p,markup:+value});
+    if(fixed){
+      next={...p.optionPrices};
+      if(value==='')delete next[p.option];
+      else next[p.option]=el.valueAsNumber;
+      t=totals({...p,optionPrices:next});
+    }else if(markup) t=totals({...p,markup:+value});
     else {
       next=editItem(line,key,value);
-      t=totals({...p,lines:p.lines.map(l=>l===line?next:l)});
+      const lines=p.lines.map(l=>l===line?next:l);
+      t=totals({...p,lines});
+      if(commit&&line.scope==='Both')totals({...p,lines,option:p.option==='Base'?'Extended':'Base'});
     }
   } catch(err) {
     updateAmounts(totals(p),filter,line?.id);
     if(commit){
-      el.value=markup?p.markup:key.startsWith('rate')?line.rates[+key.slice(-1)]:line[key];
+      el.value=fixed?p.optionPrices?.[p.option]??'':markup?p.markup:key.startsWith('rate')?line.rates[+key.slice(-1)]:line[key];
       notify(err.message);
     }
     return;
   }
   if(commit){
-    if(markup)change('Updated estimate markup',()=>p.markup=+value,false);
+    if(fixed){
+      if(next[p.option]!==p.optionPrices?.[p.option])
+        change((value?'Set ':'Cleared ')+p.option+' fixed price',()=>p.optionPrices=next,false);
+    }else if(markup)change('Updated estimate markup',()=>p.markup=+value,false);
     else {
       change('Updated '+line.name,()=>Object.assign(line,next),false);
       if(key==='display')syncQuotePicker(el,line);
+      if(key==='qty'){el.step='0.0001';el.min='0.0001';el.removeAttribute('title')}
       if(key.startsWith('rate')||key==='waste')el.defaultValue=value;
       // Remove a non-matching row after the edit, without rebuilding the other inputs.
       if(filter.bucket!==''&&!t.lines.find(l=>l.id===line.id).costs[filter.bucket]){
@@ -611,6 +631,14 @@ function groupDisplay(el) {
   updateAmounts(totals(p),filter);
 }
 
+const estimateField=el=>el.dataset.line||el.id==='markup'||el.id==='option-price';
+document.addEventListener('click',({target})=>{
+  if(!target.closest('#clear-price'))return;
+  const input=$('#option-price');
+  input.value='';
+  editEstimate(input,true);
+  input.focus();
+});
 document.addEventListener('change',({target:el})=>{
   if(el.dataset.quote){
     const key=el.dataset.quote;
@@ -636,7 +664,7 @@ document.addEventListener('change',({target:el})=>{
     $('[name=before]',dialog).innerHTML=movePositions(totals(p).lines,item,+el.value);
     return;
   }
-  if(el.dataset.line||el.id==='markup')return editEstimate(el,true);
+  if(estimateField(el))return editEstimate(el,true);
   if(el.dataset.group!=null)return groupDisplay(el);
   if(el.id==='scope'){
     resetFilter();
@@ -650,10 +678,10 @@ document.addEventListener('change',({target:el})=>{
 document.addEventListener('input',({target:el})=>{
   if(el.dataset.quote)return previewField(el);
   if(el.id==='search'){filter.search=el.value;refreshRows()}
-  if(el.type==='number'&&(el.dataset.line||el.id==='markup'))editEstimate(el,false);
+  if(el.type==='number'&&estimateField(el))editEstimate(el,false);
 });
 document.addEventListener('focusin',({target})=>{
-  if(target.matches('.work-row input[type=number], #markup, .bill-form input[type=number], input[name=amount]'))target.select();
+  if(target.matches('.work-row input[type=number], #markup, #option-price, .bill-form input[type=number], input[name=amount]'))target.select();
 });
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'){
@@ -661,7 +689,7 @@ document.addEventListener('keydown',ev=>{
     hidePop();
     document.body.classList.remove('nav-open');
   }
-  if(ev.key==='Enter'&&ev.target.id==='markup'){ev.preventDefault();ev.target.blur()}
+  if(ev.key==='Enter'&&ev.target.matches('#markup,#option-price')){ev.preventDefault();ev.target.blur()}
   if(ev.key==='Enter'&&ev.target.matches('input[type=number][data-field]')){
     ev.preventDefault();
     const inputs=[...document.querySelectorAll('[data-field="'+ev.target.dataset.field+'"]')];

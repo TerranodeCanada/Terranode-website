@@ -99,7 +99,7 @@ export function quotes(p,t,filter) {
     </div></div>
     <div class="quote-work" data-date="${e(q.date)}">
       <section class="card quote-page" tabindex="0" aria-label="Client proposal">
-        ${q.groups.length?proposalView(q):empty(t.lines.length?'All items are excluded from this quote.':'Add work to the estimate to build a quote.',btn('editEstimate','Edit estimate','Calculator','btn primary'))}
+        ${q.groups.length?proposalView(q):empty(t.pricingError||(t.lines.length?'All items are excluded from this quote.':'Add work to the estimate to build a quote.'),btn('editEstimate','Edit estimate','Calculator','btn primary'))}
       </section>
       <div class="quote-tools">
         ${quoteTotal(q,signed(p))}${quoteDetails(q,open)}${history(p,saved,open)}

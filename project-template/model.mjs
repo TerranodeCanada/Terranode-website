@@ -20,22 +20,35 @@ export const uid = () => crypto.randomUUID();
 export const filled = value => value !== '' && value != null;
 export const sum = (items, fn) => items.reduce((n, item) => n + fn(item),0);
 
-// Inputs have at most four decimal places. Normalize scientific notation first.
+// Individual inputs have four decimal places. A product of four dimensions
+// can have sixteen, so keep a numerator and denominator until pricing is done.
 const scale = 10000n;
 function decimal(input) {
   const [whole, fraction=''] = Number(input || 0).toFixed(4).split('.');
   return BigInt(whole) * scale + BigInt(fraction.padEnd(4,'0').slice(0,4));
 }
-function round(n, d) {
-  const result = Number((n + d/2n)/d);
+const rounded = (n,d) => (n+d/2n)/d;
+function safe(result) {
   if (!Number.isSafeInteger(result)) throw new RangeError('Amount exceeds preview limit');
   return result;
 }
-export function quantityFromDimensions(dimensions) {
+const round = (n,d) => safe(Number(rounded(n,d)));
+// All measurement denominators are powers of ten. Convert only once, after
+// forming the decimal, so large numerators do not lose their low digits.
+function decimalText(units,divisor) {
+  const fraction=String(units%divisor).padStart(String(divisor).length-1,'0').replace(/0+$/,'');
+  return String(units/divisor)+(fraction?'.'+fraction:'');
+}
+function measurement(dimensions=[]) {
   const terms=dimensions.filter(filled);
-  if(!terms.length)return '';
-  const product=terms.reduce((n,term)=>n*decimal(term),1n);
-  return round(product,scale**BigInt(terms.length-1))/Number(scale);
+  if(!terms.length)return null;
+  const units=terms.reduce((n,v)=>n*decimal(v),1n);
+  const divisor=scale**BigInt(terms.length);
+  const text=decimalText(units,divisor);
+  return {units,divisor,qty:String(Number(text))===text?Number(text):text};
+}
+export function quantityFromDimensions(dimensions) {
+  return measurement(dimensions)?.qty??'';
 }
 export const cents = n => round(decimal(n)*100n,scale);
 export const percent = (n,p) => round(BigInt(n)*decimal(p),100n*scale);
@@ -66,36 +79,80 @@ export function compareCosts(lines) {
 }
 
 export function price(line, markup) {
-  const qty = decimal(line.qty);
-  const pack = decimal(line.pack);
-  const withWaste = qty*(100n*scale + decimal(line.waste));
-  const divisor = 100n*scale;
-  const planned = pack ? ((withWaste + divisor*pack - 1n)/(divisor*pack))*pack*divisor : withWaste;
+  const {units,divisor,qty}=measurement(line.dimensions)??{units:decimal(line.qty),divisor:scale,qty:line.qty};
+  const pack=decimal(line.pack);
+  let material=units*(100n*scale+decimal(line.waste)),basis=divisor*100n*scale;
+  let packs=null;
+  if(pack){
+    // Takeoff AE: ROUNDUP(ROUND(net * (1 + waste) / pack, 9), 0).
+    const precision=1000000000n;
+    const ratio=rounded(material*scale*precision,basis*pack);
+    const count=(ratio+precision-1n)/precision;
+    packs=safe(Number(count));
+    material=count*pack;
+    basis=scale;
+  }
   const costs = buckets.map((_,i) => {
     const rate = decimal(line.rates[i])*100n;
-    if (i === 0) return line.supply === 'Client' ? 0 : round(planned*rate,divisor*scale*scale);
-    return round(qty*rate,scale*scale);
+    if (i === 0) return line.supply === 'Client' ? 0 : round(material*rate,basis*scale);
+    return round(units*rate,divisor*scale);
   });
-  const cost = sum(costs, v => v);
-  const sell = filled(line.fixed) ? cents(line.fixed) : cost+percent(cost,markup);
-  return {...line,costs,cost,sell,planned:Number(planned)/Number(divisor*scale),...actualAmounts(line.actual)};
+  const cost=safe(sum(costs,v=>v));
+  const sell=filled(line.fixed)?cents(line.fixed):safe(cost+percent(cost,markup));
+  return {...line,qty,costs,cost,sell,packs,planned:Number(decimalText(material,basis)),...actualAmounts(line.actual)};
+}
+
+// Settings C42 / F42. Blank uses markup. Zero is an explicit fixed amount.
+export function optionPrice(project) {
+  const value=project.optionPrices?.[project.option];
+  if(!filled(value))return null;
+  if(!['number','string'].includes(typeof value)||!/^\d+(?:\.\d{1,2})?$/.test(String(value))||+value>999999999.99)
+    throw new RangeError('Enter a price from $0 to $999,999,999.99 with up to two decimal places.');
+  return cents(value);
+}
+
+// AK and BN use the original line order, even after a visual move. Distribute
+// the difference of rounded running totals so cents always reconcile.
+function allocate(lines,target) {
+  const flexible=lines.filter(l=>!filled(l.fixed));
+  const reserve=safe(sum(lines,l=>filled(l.fixed)?l.sell:0));
+  const weight=safe(sum(flexible,l=>l.cost));
+  if(target<reserve)return 'The option price is below the fixed line total of $'+(reserve/100).toFixed(2)+'. Raise it or clear it.';
+  if(!weight&&target!==reserve)return 'Add a cost to an unfixed line or match the fixed line total of $'+(reserve/100).toFixed(2)+'.';
+  if(!weight)return '';
+  const remaining=BigInt(target-reserve);
+  let running=0n,previous=0;
+  flexible.sort((a,b)=>(a.priceOrder??Infinity)-(b.priceOrder??Infinity));
+  for(const l of flexible){
+    running+=BigInt(l.cost);
+    const amount=round(remaining*running,BigInt(weight));
+    l.sell=amount-previous;
+    previous=amount;
+  }
+  return '';
 }
 export function totals(project) {
+  const target=optionPrice(project);
   const lines = project.lines.filter(l => l.scope === 'Both' || l.scope === project.option)
-    .map(l => price(l,project.markup));
-  const quoted = lines.filter(l => l.quote);
-  const cost = sum(lines,l => l.cost);
-  const sales = sum(quoted,l => l.sell);
-  const tax = percent(sales,project.tax);
+    .map(l => price(l,target===null?project.markup:0));
+  const pricingError=target===null?'':allocate(lines,target);
+  if(pricingError)for(const l of lines)l.sell=null;
+  const quoted=lines.filter(l=>l.quote);
+  const cost=safe(sum(lines,l=>l.cost));
+  const estimateSales=pricingError?null:safe(sum(lines,l=>l.sell));
+  const sales=pricingError?null:sum(quoted,l=>l.sell);
+  const tax=pricingError?null:percent(sales,project.tax);
+  const total=pricingError?null:safe(sales+tax);
   const breakdown = buckets.map((_,i) => sum(lines,l => l.costs[i]));
-  return {lines,quoted,cost,sales,tax,total:sales+tax,profit:sales-cost,breakdown,...compareCosts(lines)};
+  return {lines,quoted,cost,sales,tax,total,target,pricingError,estimateSales,
+    profit:pricingError?null:estimateSales-cost,quoteProfit:pricingError?null:sales-cost,breakdown,...compareCosts(lines)};
 }
 
 export function proposal(p) {
-  const {quoted,sales,tax,total} = totals(p);
+  const {quoted,sales,tax,total,pricingError} = totals(p);
   const rev = p.quotes.filter(q => q.option===p.option).length + 1;
   const ref = 'TN-'+p.code+'-Q'+(p.option==='Base'?1:2)+'-R'+String(rev).padStart(2,'0');
-  const groups = categories.map((name,i) => {
+  const groups = pricingError?[]:categories.map((name,i) => {
     const rows = quoted.filter(l=>l.cat===i);
     return {name, amount: sum(rows,l=>l.sell), items:rows.filter(l=>l.detail!=='Hide line')
       .map(l=>({name:l.name,qty:l.qty,unit:l.unit,amount:l.detail==='Hide price'?null:l.sell}))};
@@ -105,7 +162,7 @@ export function proposal(p) {
 }
 export function blankProject() {
   return {id:uid(), name:'',code:'',client:'',site:'',phase:'Planning',cover:0,markup:10,tax:13,
-    option:'Base',validity:7,terms:'',lines:[],tasks:[],quotes:[],invoices:[],activity:[]};
+    option:'Base',optionPrices:{},validity:7,terms:'',lines:[],tasks:[],quotes:[],invoices:[],activity:[]};
 }
 export const phases=['Planning','In progress','On hold','Complete'];
 
@@ -158,8 +215,20 @@ export function editItem(line,key,value) {
     return {...line,rates};
   }
   if(key==='fixed'&&!filled(value)&&!line.rates.some(filled))throw Error('Enter a rate before removing the fixed price.');
-  if(key==='qty')return {...line,qty:value,dimensions:[]};
+  if(key==='qty'){
+    if(!(+value>0)||+value>1000000||Number((+value).toFixed(4))!==+value)
+      throw Error('Enter a positive quantity with up to four decimal places.');
+    return {...line,qty:value,dimensions:[]};
+  }
   return {...line,[key]:value};
+}
+
+// Assign sequence numbers lazily, just before the first visual reorder.
+// New work always follows the numbered rows in the pricing calculation.
+export function keepPriceOrder(before,moved){
+  let next=before.reduce((n,l)=>Math.max(n,(l.priceOrder??-1)+1),0);
+  const order=new Map(before.map(l=>[l.id,l.priceOrder??next++]));
+  return moved.map(l=>({...l,priceOrder:order.get(l.id)}));
 }
 
 // Anchor to an item ID, never to an index in the filtered worksheet.

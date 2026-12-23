@@ -5,7 +5,7 @@ import {materialOrder,materials} from './orders.mjs';
 
 const filters=['All','Due now',...orderStatuses];
 const matches=(l,f)=>f==='All'||(f==='Due now'?l.due:l.order===f);
-const planned=l=>+l.planned.toFixed(4)+' '+e(l.unit);
+const planned=l=>(l.packs==null?'':l.packs+(l.packs===1?' pack':' packs')+' · ')+(+l.planned.toFixed(8))+' '+e(l.unit);
 const eta=l=>l.task?
   btn('scheduleTask',date(l.need)+icon('ArrowUpRight',14),'','linked-need',l.task.id,`title="Open ${e(l.task.name)} on the schedule"`):
   `<input type="date" aria-label="Needed by for ${e(l.name)}" data-order="need" value="${e(l.need)}">`;

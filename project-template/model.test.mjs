@@ -12,7 +12,7 @@ import {vendorPortfolio,vendorTotals,openInvoices,recordVendorEntry} from './ven
 import {draftEntry,linkDraft,prefill,possibleMatches,submitEntry,reviewEntry,validateEntry,recordExpense,setSiteSummary,inScope} from './intake-data.mjs';
 import {reconcileContacts,saveContact,saveProject,archiveProject,linkedJobs,nextCode,projectSummary,contactSummary,hubMatches} from './hub-data.mjs';
 import assert from 'node:assert/strict';
-import { blankLine, blankProject, compareCosts, decideRevision, editActual, editItem, iso, moveLine, price, projectEdits, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
+import { blankLine, blankProject, compareCosts, decideRevision, editActual, editItem, iso, moveLine, keepPriceOrder, price, projectEdits, saveRevision, shift, proposal, quantityFromDimensions, totals } from './model.mjs';
 
 test('settings trim text and compare project IDs without changing the current project',()=>{
   const p=sample();
@@ -90,6 +90,88 @@ test('each rate rounds before addition and exact packs do not get an extra pack'
   const line={...blankLine(),qty:'0.5',rates:[1.01,1.01,0,0,0]};
   assert.equal(price(line,0).cost,102);
   assert.equal(price({...line,qty:'1.2',waste:'25',pack:'0.3'},10).planned,1.5);
+});
+
+test('Takeoff AX and AE keep measured precision through material and net rate calculations',()=>{
+  const l={...blankLine(),qty:10,dimensions:['','1.78','5.618',''],pack:10,rates:[10,500,0,0,0]};
+  assert.equal(quantityFromDimensions(l.dimensions),10.00004);
+  const {qty,planned,packs,costs}=price(l,10);
+  assert.deepEqual([qty,planned,packs,costs],[10.00004,20,2,[20000,500002,0,0,0]]);
+  const p={...blankProject(),lines:[l]};
+  assert.equal(proposal(p).groups[0].items[0].qty,10.00004);
+  assert.equal(price(editItem(l,'qty','10'),10).packs,1);
+  assert.deepEqual(editItem(l,'qty','10').dimensions,[]);
+  assert.throws(()=>editItem(l,'qty','10.00004'),/four decimal/);
+  assert.equal(price({...l,pack:'',rates:[10,0,0,0,0]},10).planned,10.00004);
+  assert.equal(quantityFromDimensions(['','','','']),'');
+  assert.equal(quantityFromDimensions(['1.0001','1.0001','1.0001','1.0001']),'1.0004000600040001');
+});
+
+test('pack ratio rounds to nine decimal places before rounding up',()=>{
+  const l={...blankLine(),qty:'9.7378',waste:'2.6926',pack:10,rates:[10,0,0,0,0]};
+  assert.deepEqual([price(l,10).packs,price(l,10).sell],[1,11000]);
+  const exact={...l,qty:1,waste:0,dimensions:['1.0001','1.0001'],pack:1};
+  assert.equal(price(exact,0).packs,2);
+  assert.equal(price({...l,dimensions:['1.78','5.618'],waste:0},10).sell,22000);
+  assert.equal(price({...l,supply:'Client'},10).cost,0);
+});
+
+test('option prices reserve fixed charges, allocate by cost and exclude the correct share after allocation',()=>{
+  const p=blankProject();
+  const item=(amount,props)=>({...blankLine(),rates:[amount,0,0,0,0],...props});
+  p.lines=[item(100),item(300,{scope:'Base'}),item(115,{fixed:'100'}),item(100,{scope:'Extended'})];
+  p.optionPrices={Base:1000,Extended:520.01};
+  const all=totals(p);
+  assert.deepEqual(all.lines.map(l=>l.sell),[22500,67500,10000]);
+  assert.equal(all.total,113000);
+  p.lines[1].quote=false;
+  const t=totals(p);
+  assert.deepEqual([t.estimateSales,t.sales,t.tax,t.profit,t.quoteProfit],[100000,32500,4225,48500,-19000]);
+  const draft=proposal(p);
+  assert.equal(draft.groups[0].amount,32500);
+  assert.ok(saveRevision(p,draft));
+  p.option='Extended';
+  assert.deepEqual(totals(p).lines.map(l=>l.sell),[21001,10000,21000]);
+  assert.equal(proposal(p).sales,52001);
+  p.optionPrices.Extended='';
+  assert.equal(totals(p).sales,32000);
+  assert.equal(p.quotes[0].sales,32500);
+  assert.equal(p.lines[0].fixed,'');
+});
+
+test('allocation follows original order across reordering, including hidden and zero-value lines',()=>{
+  const p={...blankProject(),optionPrices:{Base:'100.00'}};
+  const [a,b,c]=p.lines=['Tile','Glass','Trim'].map(name=>({...blankLine(),name,rates:[1,0,0,0,0]}));
+  b.quote=false;
+  assert.deepEqual(totals(p).lines.map(l=>l.sell),[3333,3334,3333]);
+  p.lines=keepPriceOrder(p.lines,moveLine(p.lines,b.id,{cat:6}));
+  assert.deepEqual(totals(p).lines.map(l=>l.sell),[3333,3333,3334]);
+  assert.equal(proposal(p).sales,6666);
+  p.lines.push({...blankLine(),rates:[0,0,0,0,0]});
+  p.lines=keepPriceOrder(p.lines,moveLine(p.lines,c.id,{cat:0,anchor:a.id}));
+  assert.deepEqual(totals(p).lines.map(l=>l.sell),[3333,3333,3334,0]);
+  assert.equal(proposal(p).sales,6666);
+});
+
+test('an unallocatable price cannot produce a quote or invoice preview and never falls back to markup',()=>{
+  const p={...blankProject(),optionPrices:{Base:100},lines:[{...blankLine(),fixed:125}]};
+  for(const target of [100,126]){
+    p.optionPrices.Base=target;
+    const t=totals(p);
+    assert.ok(t.pricingError);
+    assert.deepEqual([t.sales,t.total,t.lines[0].sell],[null,null,null]);
+    assert.equal(saveRevision(p,proposal(p)),false);
+    assert.equal(initialDraft(p,billing(p)).amount,'0.00');
+  }
+  p.optionPrices.Base=125;
+  assert.equal(totals(p).sales,12500);
+  p.lines[0].fixed=0;
+  p.optionPrices.Base=0;
+  assert.equal(totals(p).sales,0);
+  for(const bad of [true,-1,'123.456',Infinity,{},'12.3x']) {
+    p.optionPrices.Base=bad;
+    assert.throws(()=>totals(p),/Enter a price/);
+  }
 });
 
 test('quotes exclude internal fields and preserve their original price and audience',()=>{

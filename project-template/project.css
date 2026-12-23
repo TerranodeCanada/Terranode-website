@@ -409,6 +409,34 @@ main:has(.takeoff){--edge:clamp(16px,1.55vw,30px);max-width:1910px;gap:12px}
 .profit small{font-size:12px;color:#446343;white-space:nowrap}
 .estimate-summary .markup{font-size:16px;font-weight:700;gap:0;width:fit-content}
 #markup{height:30px;font-size:18px;font-weight:700;padding:1px 5px;width:76px;background:#f8f9f4;margin-right:6px}
+.estimate-pricing{grid-template-columns:1fr .91fr 1.32fr 1.18fr 1.1fr}
+.estimate-pricing>div,.estimate-pricing>label{padding-inline:clamp(10px,1.15vw,20px)}
+.estimate-pricing strong{overflow-wrap:anywhere}
+.estimate-pricing label:has(#markup:disabled){opacity:.62}
+.option-field label{display:block;color:var(--quiet);font-size:12px;font-weight:700}
+.option-field small{display:inline;font-size:11px;font-weight:400;white-space:nowrap}
+.option-field span{position:relative}
+#option-price{height:31px;width:100%;min-width:0;padding:2px 29px 2px 8px;font-size:16px;font-weight:700;color:#91472d;background:#fff6ec;border-color:#dbb99b}
+#option-price:placeholder-shown{background:var(--wash);border-color:var(--line);padding-right:5px}
+#option-price::placeholder{font-size:13px;color:var(--quiet);font-weight:400}
+#option-price[aria-invalid=true]{border-color:#ac422b}
+#clear-price{position:absolute;right:0;width:29px;height:100%;color:var(--clay)}
+#clear-price[hidden],#price-note:empty{display:none}
+#price-note{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:10px 0 -10px;padding:6px 14px;color:#465b4c;font-size:12px}
+#price-note[data-error=true]{color:#943c26;font-weight:700;background:#fff1e4}
+.quote-bar .primary:disabled{opacity:.55;cursor:default}
+@media(max-width:980px){
+  .estimate-pricing .option-field small,.estimate-pricing .profit small{display:none}
+  .estimate-pricing strong{font-size:18px}
+}
+@media(max-width:760px){
+  .estimate-pricing .option-field{grid-row:3;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;border:0}
+  .estimate-pricing .option-field span{width:50%;padding-left:10px}
+  .estimate-pricing .option-field small{display:block}
+  .estimate-pricing>:nth-child(4){border-left:0}
+  #option-price{height:36px}
+  #price-note{margin:0 0 -7px}
+}
 .takeoff{container-type:inline-size}
 .takeoff .toolbar{padding:10px 14px;gap:10px}
 .takeoff .toolbar :is(select,input){height:35px}
@@ -603,8 +631,18 @@ body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) #toast .link{flex
   .quote-bar b{padding:0;font-size:17px}
 }
 @media(max-width:400px){
-  .takeoff-heading .choice select{width:109px;padding:0 2px}
+  .takeoff-heading .choice select{width:121px;padding:0 2px;font-size:12px}
   .takeoff-heading .actions{gap:3px}
   .takeoff-heading .btn{padding:0 7px;gap:3px}
-  .estimate-summary svg{display:none}
+  .estimate-summary span:first-child svg{display:none}
+}
+@media(max-width:378px){
+  main:has(.estimate) .takeoff-heading h1{font-size:26px}
+  .takeoff-heading .actions .btn{font-size:12px}
+  main:has(.estimate) .takeoff-heading{gap:4px}
+}
+@media(max-width:355px){
+  .takeoff-heading .actions .btn span{display:none}
+  .takeoff-heading .actions .btn{width:38px;height:38px}
+  .estimate-pricing strong{font-size:16px}
 }

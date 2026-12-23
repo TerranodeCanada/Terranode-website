@@ -65,7 +65,7 @@ export function overview(p,t) {
   return hero(p)+`<div class="metrics">
     ${metric('Estimated cost',money(t.cost),t.lines.length+' line items','Calculator','go','Estimate')}
     ${metric('Quote value',money(t.sales),p.option+' scope · Excl. HST','FileText','go','Quotes')}
-    ${metric('Est. profit',money(t.profit),t.sales?(100*t.profit/t.sales).toFixed(1)+'% margin':'No quote yet','TrendingUp','go','Estimate')}
+    ${metric('Est. profit',money(t.profit),t.estimateSales?(100*t.profit/t.estimateSales).toFixed(1)+'% of full estimate':t.pricingError?'Check fixed price':'No sales yet','TrendingUp','go','Estimate')}
     ${metric('Actual costs',money(t.actual),t.recorded.length+' of '+t.lines.length+' items logged','Wallet','go','Actual costs')}
     </div><div class="dashboard">
     ${card('Project schedule',timeline(p)+ (p.tasks.length?`<div class="progress"><div><i style="width:${progress(p)}%"></i></div><span>${done} of ${p.tasks.length} complete</span></div>`:''),go('View schedule','Schedule'),'schedule')}

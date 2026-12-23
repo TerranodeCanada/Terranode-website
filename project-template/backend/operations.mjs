@@ -79,6 +79,7 @@ async function issue(tx,data,{project,reviewed},principal){
   const p=data.projects.find(p=>p.id===project&&!p.archivedOn);
   requireThat(p,404);
   const draft=proposal(p);
+  requireThat(draft.total!==null,400,'Resolve the fixed option price in Estimate before issuing this quote.');
   requireThat(isDeepStrictEqual(draft,reviewed)&&draft.date===today(),409,'Estimate or date changed. Review the quote again.');
   requireThat(draft.total>0&&Number.isSafeInteger(draft.total)&&saveRevision(p,draft),400,'Check the amount and current quote status.');
   await tx.query(`UPDATE quotes SET status='Superseded' WHERE project=$1 AND status='Pending'

@@ -85,11 +85,12 @@ export function settingsPage(p) {
 
 function breakdown(t,draft,previous) {
   if(!t)return '<p>Check the pricing fields to see the draft total.</p>';
+  if(t.pricingError)return '<p>'+e(t.pricingError)+' Open Estimate to adjust the price.</p>';
   if(!t.quoted.length)return `<p>${t.lines.length?'No items included in this quote.':'Add items to the estimate to see a quote.'}</p>`;
   const diff=t.total-previous;
   const count=t.quoted.length;
   const expiry=date(shift(iso(),draft.validity),true);
-  return `<small>${count} quoted item${count===1?'':'s'} · Valid through ${expiry}</small>
+  return `<small>${t.target===null?'':e(draft.option)+' fixed at '+money(t.target,true)+' · '}${count} quoted item${count===1?'':'s'} · Valid through ${expiry}</small>
     <div class="split">Subtotal<b>${money(t.sales,true)}</b></div>
     <div class="split">HST (${draft.tax}%)<b>${money(t.tax,true)}</b></div>
     <div class="split setting-total"><span>Total (CAD)${diff?`<small>${money(Math.abs(diff),true)} ${diff>0?'more':'less'} than before</small>`:''}</span>
@@ -156,7 +157,7 @@ export function mountSettings(form,p,projects,filter,{save,preview,status,canUnd
     }
     const html=breakdown(t,draft,amounts.total);
     if(summary.innerHTML!==html)summary.innerHTML=html;
-    previewButton.hidden=!t?.quoted.length;
+    previewButton.hidden=!t?.quoted.length||!!t.pricingError;
     return {draft,errors,values,changed};
   }
   function apply(openPreview=false) {

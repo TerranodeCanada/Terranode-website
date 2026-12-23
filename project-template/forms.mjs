@@ -1,4 +1,4 @@
-import {categories,buckets,units,price,iso,shift,phases} from './model.mjs';
+import {categories,buckets,units,price,iso,shift,phases,totals,quantityFromDimensions,filled} from './model.mjs';
 import {statuses,orderStatuses,covers,options,e,money,btn,ib} from './ui.mjs';
 import {materialOrder} from './orders.mjs';
 import {balance} from './billing.mjs';
@@ -65,12 +65,14 @@ export function profileForm(kind,person={}) {
     area('Internal notes','notes',person.notes),person.id?'Save changes':'Add '+label);
 }
 
-export function lineForm(l,fresh,markup) {
+export function lineForm(l,fresh,p) {
+  const measured=quantityFromDimensions(l.dimensions);
+  const quantity=filled(measured)?number.replace('step="0.0001"','step="any"'):number.replace('min="0"','min="0.0001"');
   return editor(fresh?'New estimate item':'Edit estimate item',
     field('Description','name',l.name,'required maxlength="110"','full')+
     select('Category','cat',l.cat,categories.map((c,i)=>[i,c]),'full')+
     field('Trade','trade',l.trade)+select('Supplied by','supply',l.supply,['Contractor','Client'])+
-    field('Quantity','qty',l.qty,number.replace('min="0"','min="0.0001"')+' required')+
+    field('Quantity','qty',filled(measured)?measured:l.qty,quantity+' required')+
     select('Unit','unit',l.unit,units)+
     `<details class="full measure" ${l.dimensions?.some(Boolean)?'open':''}><summary>Calculate quantity from measurements</summary>
       <div class="fields">${['Repeats','Length','Width','Height'].map((label,i)=>field(label,'dim'+i,l.dimensions?.[i],number.replace('min="0"','min="0.0001"'))).join('')}
@@ -80,15 +82,22 @@ export function lineForm(l,fresh,markup) {
     field('Pack size','pack',l.pack,number.replace('min="0"','min="0.0001"')+' placeholder="Optional"')+
     `<h3 class="full">Unit rates · CAD</h3>${rates(l.rates)}`+
     field('Fixed sell price','fixed',l.fixed,number.replace('0.0001','0.01')+' placeholder="Auto"')+
-    `<output class="full" id="calc">${lineCalc(l,markup)}</output>`+
+    `<output class="full" id="calc">${lineCalc(l,p)}</output>`+
     select('Scope','scope',l.scope,['Both','Base','Extended'])+
     select('Client display','detail',l.detail,['Show price','Hide price','Hide line'])+
     `<label class="check full"><input name="quote" type="checkbox" ${l.quote?'checked':''}>Include in quote</label>`+
     hint('Hiding a line or price keeps its value in the category total. Uncheck to exclude it entirely.'),fresh?'Add item':'Save item',!fresh);
 }
-export function lineCalc(l,markup) {
-  const r=price(l,markup);
-  return `<span>Planned <b>${+r.planned.toFixed(4)} ${e(l.unit)}</b></span><span>Cost <b>${money(r.cost,true)}</b></span><span>Sell <b>${money(r.sell,true)}</b></span>`;
+export function lineCalc(l,p) {
+  const option=l.scope==='Both'?p.option:l.scope;
+  const fixed=filled(p.optionPrices?.[option]);
+  let r;
+  if(fixed){
+    const lines=p.lines.some(x=>x.id===l.id)?p.lines.map(x=>x.id===l.id?l:x):[...p.lines,l];
+    r=totals({...p,option,lines}).lines.find(x=>x.id===l.id);
+  }else r=price(l,p.markup);
+  const packs=r.packs==null?'':` · ${r.packs} pack${r.packs===1?'':'s'}`;
+  return `<span>Planned${packs} <b>${+r.planned.toFixed(8)} ${e(l.unit)}</b></span><span>Cost <b>${money(r.cost,true)}</b></span><span>${fixed?e(option)+' share':'Sell'} <b>${r.sell===null?'Check fixed price':money(r.sell,true)}</b></span>`;
 }
 function getRates(f) {
   return buckets.map((_,i)=>f['rate'+i]);
