@@ -1,5 +1,5 @@
 import {buckets,categories,cents,compareCosts,editActual,filled,sum} from './model.mjs';
-import {$,btn,e,empty,icon,money,options} from './ui.mjs';
+import {$,btn,e,empty,icon,money,options,firstStep} from './ui.mjs';
 import {planningScope} from './estimate.mjs';
 
 const filters={
@@ -70,9 +70,11 @@ export function actualCosts(p,{plan:t},f) {
     <h1 tabindex="-1">Actual costs</h1>${planningScope(p)}
     <div class="actions">
       ${btn('undo','<span>Undo</span>','Undo2','undo cost-undo','','disabled title="Undo last cost edit" aria-label="Undo last cost edit"')}
-      ${btn('go','<span>Estimate</span>','Calculator','btn','Estimate','aria-label="Open estimate" title="Open estimate"')}
+      ${t.lines.length?btn('go','<span>Estimate</span>','Calculator','btn','Estimate','aria-label="Open estimate" title="Open estimate"'):''}
     </div></div>`;
-  if(!t.lines.length)return heading+`<div class="card">${reviewCosts(t)}${empty('Add an estimate item in '+e(t.option)+' scope to start tracking costs.',btn('line','Add estimate item','Plus','btn primary'))}</div>`;
+  if(!t.lines.length)return heading+`<section class="card">${reviewCosts(t)}${firstStep('Wallet','Track actual costs',
+    'Add an item to the '+t.option+' estimate to compare your spending with the budget.',
+    btn('line','Add estimate item','Plus','btn primary'))}</section>`;
   const groups=categories.map((name,i)=>({name,i,lines:t.lines.filter(l=>l.cat===i)})).filter(g=>g.lines.length);
   return heading+`<section class="card estimate-summary cost-summary" aria-label="Costs for the whole scope">
     <div><span>${icon('Calculator',16)}Full estimate</span><strong>${money(t.cost)}</strong></div>

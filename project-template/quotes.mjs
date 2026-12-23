@@ -1,5 +1,5 @@
 import logo from '../dist/terranode-logo-horizontal.svg';
-import {$,btn,icon,e,empty,money,date,tag} from './ui.mjs';
+import {$,btn,icon,e,empty,money,date,tag,firstStep} from './ui.mjs';
 import {editor} from './forms.mjs';
 import {proposal,shift,defaultPlan} from './model.mjs';
 import {scope} from './estimate.mjs';
@@ -117,6 +117,12 @@ export function quotes(p,t,filter) {
   const saved=p.quotes.find(q=>q.ref===filter.ref);
   const q=saved||proposal(p);
   const open=wide?.matches?'open':'';
+  if(!q.groups.length&&!p.quotes.length){
+    const note=t.pricingError||(t.lines.length?'Include at least one item in the client quote.':'Start with the work and pricing you want your client to see.');
+    return `<div class="heading quote-heading"><h1 tabindex="-1">Quotes</h1>${scope(p)}</div>
+      <section class="card">${firstStep('FileText','Build a quote from your estimate',note,
+        btn('editEstimate','Open estimate','Calculator','btn primary'))}</section>`;
+  }
   return `<div class="heading quote-heading">
     <h1 tabindex="-1">Quotes</h1>
     ${saved?btn('showVersion','Working draft','ArrowLeft','btn'):scope(p)}

@@ -10,6 +10,12 @@ Run `npm ci` and `npm run preview:project` from the repository root with Node 20
 
 For a single-file review copy run `node project-template/preview.mjs --export /tmp/Terranode-review.html`. Append `--estimate`, `--quotes`, `--schedule`, `--sourcing`, `--invoices`, `--actual-costs` or `--project-settings` to start on that page. The invoice export includes a fictional accepted quote, a paid invoice and a partial payment. This embeds the sample, local brand assets and styles. Open it directly in a browser. Changes in this version last until reload. Never distribute a copy with actual project information.
 
+## Project navigation
+
+On a computer, use the sidebar and collapse it for more room. On narrower screens the same eight sections appear below the project name. On a phone, swipe the section names or use the arrow to switch between the two groups of four. The menu opens the complete list. Client and Vendor preview the project without granting access.
+
+For layout changes, check a new project and a populated one at 320, 390, 768, 1024, 1280 and 1440 pixels. Check both scope options, long totals, the saved quote actions and partial payments. Confirm that navigating away from unsaved settings still prompts for a decision. Use the sample preview for edits. The shared project layout is in [workspace.css](workspace.css), with the detailed table, document and form styles kept alongside their respective sections.
+
 ## Operating Hub
 
 Choose **Operating Hub** in the sidebar or project switcher, or open http://127.0.0.1:4471/#operating-hub to use the existing local projects. To try a fuller fictional portfolio without changing that workspace, run `node project-template/preview.mjs --operating-hub` from the repository root and open http://127.0.0.1:4474/#operating-hub. To create a self-contained review copy, run `node project-template/preview.mjs --export /tmp/Terranode-Operating-Hub.html --operating-hub`. The file version resets on reload.

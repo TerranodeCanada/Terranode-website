@@ -15,6 +15,9 @@ export const ib = (action,label,ico,id='',cls='ib') =>
   btn(action,'',ico,cls,id,`title="${e(label)}" aria-label="${e(label)}"`);
 export const tag = name => `<span class="tag ${['Complete','Received','Accepted','Paid'].includes(name)?'green':['In progress','Ordered','Pending','Unpaid'].includes(name)?'clay':''}">${e(name)}</span>`;
 export const empty = (title,action='')=>`<div class="empty">${e(title)}${action}</div>`;
+export const firstStep = (symbol,label,detail,action)=>`<div class="first-step">
+  <span class="badge-icon">${icon(symbol,21)}</span>
+  <h2>${e(label)}</h2><p>${e(detail)}</p>${action}</div>`;
 export const title = (label,subtitle,actions='')=>`<div class="heading"><div><h1 tabindex="-1">${label}</h1><p>${e(subtitle)}</p></div><div class="actions">${actions}</div></div>`;
 export const metric = (label,value,hint,ico,action,id) =>
   btn(action,`<span class="metric-name">${icon(ico,17)}${label}</span><strong class="${String(value).startsWith('−')?'negative':''}">${value}</strong><small>${hint}</small>`,'','metric',id);

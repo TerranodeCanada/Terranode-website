@@ -188,15 +188,7 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
 @media(min-width:901px){
   .hub-row:has(.hub-avatar){min-height:clamp(68px,9.2vh,100px);padding-block:9px}
 }
-#sidebar .hub-home{background:#ffffff0c;color:#f3f2e7}
-#sidebar .hub-home:hover{background:#ffffff1f}
-.crumb .popover{max-height:70vh;overflow:auto}
 @media(max-height:820px){
-  #sidebar .hub-home{min-height:36px}
-  #sidebar .section-title{margin-block:14px 6px}
-  #sidebar .rule{margin-block:10px}
-  #sidebar .brand{padding-block:17px}
-  #sidebar .nav-item{min-height:38px}
   .hub{--bar:60px;--space:13px;--row:clamp(72px,11.4vh,90px);--unit:17px}
   .hub-nav{min-height:63px}
   .hub-hero{min-height:135px;gap:6px;padding-block:13px}

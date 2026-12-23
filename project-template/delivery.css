@@ -1,7 +1,4 @@
 /* Project delivery */
-main:has(.planner,.supply-board){--edge:clamp(14px,1.55vw,30px);padding-block:15px;gap:14px}
-.heading:is(.plan-heading,.supply-heading){justify-content:flex-start;gap:20px}
-:is(.plan-heading,.supply-heading) .actions{margin-left:auto;gap:16px}
 .plan-progress,.plan-base,.plan-key,.plan-key span,.plan-tools,.period,.zoom,.task-meta,.task-label,.axis-label{display:flex;align-items:center}
 .plan-progress{gap:10px;font-size:13px;color:var(--quiet)}
 .plan-progress progress{width:88px;height:6px;border-radius:4px;background:#e4e6dd;border:0;overflow:hidden}
@@ -28,9 +25,11 @@ main:has(.planner,.supply-board){--edge:clamp(14px,1.55vw,30px);padding-block:15
 .axis-label{padding:0 16px 0 21px}
 .axis-label,.task-meta{justify-content:space-between;border-right:1px solid #dfe2d8}
 .scale-days,.lane{position:relative;margin-inline:var(--rail)}
-.ticks{position:absolute;inset:0;overflow:hidden}
+.ticks{position:absolute;inset:0}
 .tick{position:absolute;top:0;height:100%;padding:9px 0 0 6px;white-space:nowrap}
 .tick:before{content:"";position:absolute;left:0;bottom:0;height:9px;border-left:1px solid #c0c8b9}
+.planner:not(.daily) .tick{width:max-content;transform:translateX(-50%);padding-left:0}
+.planner:not(.daily) .tick:before{left:50%}
 .tick small{font-size:10px}
 .daily .tick{padding:3px 0 0;text-align:center;width:var(--day);line-height:1.25}
 .scale-days>b{display:none;position:absolute;left:clamp(1px,var(--today),100%);transform:translateX(-50%);bottom:0;background:var(--today-color);border-radius:5px 5px 0 0;color:white;font-size:11px;padding:1px 7px 2px}
@@ -97,10 +96,7 @@ main:has(.planner,.supply-board){--edge:clamp(14px,1.55vw,30px);padding-block:15
 .plan-key span{gap:5px}
 .plan-key .icon{width:15px}
 @media(min-width:761px){
-  main:has(.planner,.supply-board){height:calc(100dvh - 72px);grid-template-rows:auto minmax(0,1fr);min-height:430px}
-}
-@media(min-width:761px) and (max-height:850px){
-  main:has(.planner,.supply-board){height:calc(100dvh - 62px);padding-block:12px;gap:12px}
+  main:has(.planner,.supply-board){height:var(--room);grid-template-rows:auto minmax(0,1fr);min-height:430px}
 }
 @media(max-width:960px){
   .planner.dense .tick:nth-child(even){visibility:hidden}
@@ -110,18 +106,14 @@ main:has(.planner,.supply-board){--edge:clamp(14px,1.55vw,30px);padding-block:15
   .plan-base{padding-inline:12px}
 }
 @media(max-width:760px){
-  main:has(.planner,.supply-board){padding:10px 12px;gap:10px}
-  .heading:is(.plan-heading,.supply-heading){gap:8px}
-  :is(.plan-heading,.supply-heading) h1{font-size:32px}
-  :is(.plan-heading,.supply-heading) .actions{gap:6px}
   .delivery-undo span,.plan-progress,.axis-label{display:none}
   .plan-tools{flex-wrap:wrap;padding:8px;gap:5px;justify-content:center}
   .period{gap:2px;justify-content:space-between}
-  .period b{font-size:14px}
+  .period b{font-size:14px;letter-spacing:-.03em}
   .plan-tools .btn{padding:0 10px}
   .plan-axis,.plan-row{display:flex;flex-direction:column;min-height:unset}
   .plan-scroll{overflow:visible}
-  .plan-axis{top:62px}
+  .plan-axis{top:var(--bar-height)}
   .scale-days{height:100%}
   .task-meta{border:0;padding:10px 12px 4px}
   .task-label{font-size:14px}
@@ -135,7 +127,8 @@ main:has(.planner,.supply-board){--edge:clamp(14px,1.55vw,30px);padding-block:15
 @media(max-width:600px){
   .period{width:100%}
   .plan-tools{padding:6px 11px 10px}
-  .tick{font-size:11px;padding-left:2px}
+  .tick{font-size:11px}
+  .daily .tick small{font-size:9px}
   .planner:not(.daily) .tick:nth-child(even){visibility:hidden}
   .planner .zoom{margin-left:auto}
 }
@@ -235,7 +228,6 @@ main:has(.planner,.supply-board){--edge:clamp(14px,1.55vw,30px);padding-block:15
   .order-by{grid-column:span 3}
   .supply-row .order-by div small{font-size:11px}
   .supply-foot>span:nth-child(2){display:none}
-  .supply-foot{position:sticky;bottom:0;background:var(--paper);border-radius:0 0 14px 14px}
   .supply-row [data-order]{scroll-margin-block:80px}
 }
 @container(max-width:510px){
@@ -245,11 +237,6 @@ main:has(.planner,.supply-board){--edge:clamp(14px,1.55vw,30px);padding-block:15
 }
 @media(max-width:760px){
   .supply-heading .btn span{display:none}
-  .supply-heading .choice select{font-size:13px;max-width:120px;padding:0 3px}
   .supply-board .supply-scroll{overflow:visible}
-}
-@media(max-width:390px){
-  .supply-heading .choice select{max-width:100px}
-  .heading.supply-heading h1{font-size:27px}
-  .supply-heading .actions .btn{padding:0 6px}
+  .supply-foot{position:sticky;background:var(--paper);border-radius:0 0 var(--radius) var(--radius)}
 }

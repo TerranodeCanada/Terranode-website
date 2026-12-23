@@ -1,8 +1,9 @@
 import {buckets,categories,sum,units,signed} from './model.mjs';
-import {$,e,money,icon,btn,ib,empty,options} from './ui.mjs';
+import {$,e,money,icon,btn,ib,empty,options,firstStep} from './ui.mjs';
 
 export function scope(p) {
-  return `<label class="choice"><span class="sr">Quote scope</span><select id="scope">${options([['Base','Base scope'],['Extended','Extended scope']],p.option)}</select></label>`;
+  return `<label class="choice"><small>Scope</small>
+    <select id="scope" aria-label="Quote scope">${options(['Base','Extended'],p.option)}</select>${icon('ChevronDown',15)}</label>`;
 }
 
 export function planningScope(p) {
@@ -72,12 +73,12 @@ function priceNote(t){
 }
 function summary(p,t) {
   return `<section class="estimate-summary estimate-pricing card" aria-label="Estimate totals">
-    <div><span>${icon('Calculator',16)}Estimated cost</span><strong data-sum="cost">${money(t.cost)}</strong></div>
+    <div><span>${icon('Calculator',16)}Est. cost</span><strong data-sum="cost">${money(t.cost)}</strong></div>
     <label><span>${icon('Pencil',15)}Markup on cost</span>
       <span class="markup"><input id="markup" aria-label="Markup on cost (%)" value="${e(p.markup)}" type="number" required min="0" max="500" step="0.01" inputmode="decimal" ${t.target===null?'':'disabled'}>%</span>
     </label>
     <div class="option-field">
-      <label for="option-price">${e(p.option)} fixed price <small>excl. HST</small></label>
+      <label for="option-price">Fixed price <small>excl. HST</small></label>
       <span><input id="option-price" type="number" min="0" max="999999999.99" step="0.01" inputmode="decimal"
         value="${e(p.optionPrices?.[p.option])}" placeholder="Use markup" aria-label="${e(p.option)} fixed price before HST (CAD)"
         aria-describedby="price-note" aria-invalid="${!!t.pricingError}" title="Set the full scope price in CAD. Leave blank for markup.">
@@ -86,7 +87,7 @@ function summary(p,t) {
     </div>
     <div><span>${icon('TrendingUp',16)}Est. profit</span>
       <span class="profit"><strong data-sum="profit">${money(t.profit)}</strong><small data-sum="margin">${share(t)}</small></span></div>
-    <div><span>${icon('FileText',16)}Quote before HST</span><strong data-sum="sales">${money(t.sales)}</strong></div>
+    <div><span>${icon('FileText',16)}Pre-tax quote</span><strong data-sum="sales">${money(t.sales)}</strong></div>
     <p id="price-note" data-error="${!!t.pricingError}" role="status">${e(priceNote(t))}</p>
   </section>`;
 }
@@ -100,16 +101,14 @@ function bar(p,t) {
 
 export function estimate(p,t,filter) {
   const header=`<div class="heading takeoff-heading"><h1 tabindex="-1">Estimate</h1>${scope(p)}
-      <div class="actions">${btn('undo','<span>Undo</span>','Undo2','undo','','disabled title="Undo last estimate edit"')}
+      <div class="actions">${btn('undo','<span>Undo</span>','Undo2','undo','','disabled title="Undo last estimate edit" aria-label="Undo last estimate edit"')}
       ${t.lines.length?btn('line','<span>Add item</span>','Plus','btn primary','','aria-label="Add item"'):''}</div></div>`;
   if(!t.lines.length){
     const detail=p.lines.length?'This scope is empty. Choose the other scope above or add work here.':
       'Set quantities and rates here. You choose which details appear on the client quote.';
     return header+summary(p,t)+`<section class="card estimate takeoff">
-      <div id="rows" class="estimate-start">
-        <h2>${e(p.option)} estimate</h2><p>${detail}</p>
-        ${btn('line','Add first item','Plus','btn primary')}
-      </div></section>`+bar(p,t);
+      <div id="rows" class="estimate-start">${firstStep('Calculator',p.option+' estimate',detail,
+        btn('line','Add first item','Plus','btn primary'))}</div></section>`+bar(p,t);
   }
   const choices = [['','All categories'],...categories.map((label,i)=>[i,label]).filter(([i])=>t.lines.some(l=>l.cat===i))];
   return header+summary(p,t)+`<section class="card estimate takeoff">

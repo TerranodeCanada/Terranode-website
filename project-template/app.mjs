@@ -257,9 +257,14 @@ function go(name,ref='') {
   window.scrollTo(0,restore?.y||0);
   $('#app h1')?.focus({preventScroll:true});
 }
+function sectionLink([name,ico],compact=false) {
+  const label=compact&&name==='Project settings'?'Settings':name;
+  return btn('go',`<span>${label}</span>`,compact?'':ico,compact?'section-link':'nav-item',name,
+    `aria-label="${name}" title="${name}" ${view===name?'aria-current="page"':''}`);
+}
+
 function nav() {
-  const link=([name,ico])=>btn('go',`<span>${name}</span>`,ico,'nav-item',name,`title="${name}" ${view===name?'aria-current="page"':''}`);
-  const group=(label,items)=>`<div class="section-title">${label}</div>${items.map(link).join('')}`;
+  const group=(label,items)=>`<div class="section-title">${label}</div>${items.map(item=>sectionLink(item)).join('')}`;
   return `<div class="shade" data-action="hide"></div><aside id="sidebar">
     <div class="brand"><img src="${e(logo)}" alt="Terranode"><img src="${e(symbol)}" alt="Terranode">${ib('hide','Close navigation','X','','ib mobile')}</div>
     <nav aria-label="Project">
@@ -267,11 +272,11 @@ function nav() {
       ${group('Project',sections.slice(0,5))}
       ${group('Financials',sections.slice(5,7))}
       <div class="rule"></div>
-      ${link(sections[7])}
+      ${sectionLink(sections[7])}
     </nav>
     <div class="spacer"></div>
     <div class="side-bottom">
-      ${btn('about',backend?'<span>Account & sign out</span>':'<span>Template preview</span>','Info','nav-item','','title="About this preview"')}
+      ${btn('about',backend?'<span>Account & sign out</span>':'<span>Template preview</span>','Info','nav-item','',backend?'title="Account & sign out"':'title="Template preview"')}
       <div class="user"><span class="avatar">TN</span><span>Terranode<small>Administrator</small></span>
         ${ib('collapse','Collapse sidebar','PanelLeftClose','','ib desktop')}</div>
     </div>
@@ -279,17 +284,50 @@ function nav() {
 }
 
 function header() {
+  const tabs=items=>`<div class="section-set">${items.map(item=>sectionLink(item,true)).join('')}</div>`;
+  const preview=(action,label,ico)=>btn(action,`<span>${label}<span> view</span></span>`,ico,'client-button','',
+    `aria-label="${label} view" title="Preview ${label.toLowerCase()} view"`);
   return `<header id="top">
-    ${ib('nav','Open navigation','Menu','','ib mobile')+ib('collapse','Expand sidebar','PanelLeftOpen','','ib expand')}
-    <div class="crumb"><div class="anchored">${btn('projects',`<span>${e(p.name)}</span>`+icon('ChevronDown',15),'FolderKanban','switch','','aria-expanded="false"')}</div>
-      <span class="trail">${icon('ChevronRight',14)} ${view}</span></div>
-    <div class="spacer"></div>
+    ${btn('nav','','Menu','ib mobile','','aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"')+ib('collapse','Expand sidebar','PanelLeftOpen','','ib expand')}
+    <div class="crumb"><div class="anchored">${btn('projects',`<span>${e(p.name)}</span>`+icon('ChevronDown',15),'FolderKanban','switch','',
+      `aria-expanded="false" title="${e(p.name)} · Switch project"`)}</div></div>
     ${btn('saved','','','link','','id="saved"')}
-    ${btn('client','<span>Client view</span>','Eye','btn client-button','','aria-label="Client view"')}
-    ${btn('vendor','<span>Vendor view</span>','Building2','btn client-button','','aria-label="Vendor view" title="Vendor view"')}
-    <div class="anchored">${btn('quick',`<span>Quick add</span>`+icon('ChevronDown',14),'Plus','btn primary quick','','aria-label="Quick add" aria-expanded="false"')}</div>
-  </header>`;
+    <div class="preview-switch" role="group" aria-label="Portal previews">
+      ${preview('client','Client','Eye')}${preview('vendor','Vendor','Building2')}
+    </div>
+    <div class="anchored">${btn('quick',`<span>Quick add</span>`+icon('ChevronDown',14),'Plus','btn quick','','aria-label="Quick add" title="Quick add" aria-expanded="false"')}</div>
+  </header>
+  <nav class="project-strip" aria-label="Project sections">
+    ${ib('scrollSections','Previous sections','ChevronLeft','-1','section-arrow')}
+    <div class="project-tabs">${tabs(sections.slice(0,4))}${tabs(sections.slice(4))}</div>
+    ${ib('scrollSections','More sections','ChevronRight','1','section-arrow')}
+  </nav>`;
 }
+
+function toggleNavigation(open) {
+  const trigger=$('#top [data-action="nav"]');
+  if(!trigger)return;
+  document.body.classList.toggle('nav-open',open);
+  trigger.setAttribute('aria-expanded',String(open));
+  $('#work').inert=open;
+  (open?$('#sidebar [data-action="hide"]'):trigger).focus({preventScroll:true});
+}
+
+function sectionArrows(tabs){
+  tabs.previousElementSibling.hidden=tabs.scrollLeft<2;
+  tabs.nextElementSibling.hidden=tabs.scrollWidth-tabs.clientWidth-tabs.scrollLeft<2;
+}
+function positionTabs(){
+  const tabs=$('.project-tabs');
+  if(!tabs)return;
+  if(!tabs.clientWidth){
+    if(document.body.classList.contains('nav-open'))toggleNavigation(false);
+    return;
+  }
+  tabs.scrollLeft=$('[aria-current]',tabs).parentElement.offsetLeft;
+  sectionArrows(tabs);
+}
+addEventListener('resize',positionTabs);
 
 function focusTask(id,part) {
   const row=$(`[data-task="${CSS.escape(id)}"]`);
@@ -337,6 +375,8 @@ function render() {
   }
   const amounts=totals(p);
   $('#app').innerHTML=nav()+`<div id="work">${header()}<main>${pages[view](p,amounts,filter)}</main></div>`;
+  $('.project-tabs').addEventListener('scroll',ev=>sectionArrows(ev.currentTarget));
+  positionTabs();
   if($('.settings-page')){
     settingsEditor=mountSettings($('.settings-page'),p,projects,filter,{
       status,amounts,canUndo:undo?.settings,clients:clients(contacts),
@@ -419,7 +459,7 @@ function confirmAction(label,detail,action,id,ok) {
 // Keep the draft on screen until the user chooses how to leave it.
 function leaveSettings(next) {
   if(!settingsEditor?.pending)return next();
-  document.body.classList.remove('nav-open');
+  if(document.body.classList.contains('nav-open'))toggleNavigation(false);
   show(panel('Save changes before leaving?','<p>Your project settings have unsaved changes.</p>',
     btn('close','Keep editing')+btn('leave','Discard')+btn('apply','Save changes','Save','btn primary')));
   $('[data-action=leave]',dialog).onclick=()=>{dialog.close();settingsEditor.reset();next()};
@@ -717,7 +757,7 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'){
     $('.popover')?.previousElementSibling.focus();
     hidePop();
-    document.body.classList.remove('nav-open');
+    if(document.body.classList.contains('nav-open'))toggleNavigation(false);
   }
   if(ev.key==='Enter'&&ev.target.matches('#markup,#option-price')){ev.preventDefault();ev.target.blur()}
   if(ev.key==='Enter'&&ev.target.matches('input[type=number][data-field]')){
@@ -740,7 +780,7 @@ document.addEventListener('click',ev=>{
   const button=ev.target.closest('[data-action]');
   if(settingsEditor?.pending&&!dialog.open&&['go','client','vendor','selectProject','new','line','task','projectForms','projectAccess'].includes(button?.dataset.action)){
     if(button.dataset.action==='go'&&button.dataset.id===view){
-      document.body.classList.remove('nav-open');
+      if(document.body.classList.contains('nav-open'))toggleNavigation(false);
       return;
     }
     return leaveSettings(()=>perform(button));
@@ -776,8 +816,12 @@ async function perform(b) {
   const print=ib('print','Print or save as PDF','Printer');
   switch(action) {
     case 'close':return dialog.close();
-    case 'nav':document.body.classList.add('nav-open');return $('#sidebar button').focus();
-    case 'hide':document.body.classList.remove('nav-open');return $('#top button').focus();
+    case 'nav':return toggleNavigation(true);
+    case 'hide':return toggleNavigation(false);
+    case 'scrollSections':{
+      const tabs=$('.project-tabs');
+      return tabs.scrollBy({left:Number(id)*tabs.clientWidth});
+    }
     case 'collapse':return document.body.classList.toggle('collapsed');
     case 'go':return go(id);
     case 'client':client=!client;return go(view,filter.ref);

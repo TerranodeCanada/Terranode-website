@@ -1,4 +1,4 @@
-import {$,e,icon,btn,empty,options,orderStatuses,sortTasks,date,money} from './ui.mjs';
+import {$,e,icon,btn,empty,options,orderStatuses,sortTasks,date,money,firstStep} from './ui.mjs';
 import {planningScope} from './estimate.mjs';
 import {iso} from './model.mjs';
 import {materialOrder,materials} from './orders.mjs';
@@ -33,8 +33,10 @@ export function sourcing(p,{plan},filter) {
   const suppliers=[...new Set(list.map(l=>l.supplier).filter(Boolean))];
   const header=`<div class="heading supply-heading"><h1 tabindex="-1">Sourcing</h1>${planningScope(p)}
     <div class="actions">${btn('undo','<span>Undo</span>','Undo2','undo delivery-undo','','disabled aria-label="Undo last sourcing edit"')}
-    ${btn('go','<span>Estimate</span>','Calculator','btn','Estimate','aria-label="Open estimate"')}</div></div>`;
-  if(!list.length)return header+`<section class="card">${empty('Add a material rate to the '+e(plan.option)+' scope in Estimate to start sourcing.',btn('go','Open estimate','Calculator','btn primary','Estimate'))}</section>`;
+    ${list.length?btn('go','<span>Estimate</span>','Calculator','btn','Estimate','aria-label="Open estimate" title="Open estimate"'):''}</div></div>`;
+  if(!list.length)return header+`<section class="card">${firstStep('Package','Plan your material orders',
+    'Add a material rate to an item in the '+plan.option+' estimate to see it here.',
+    btn('go','Open estimate','Calculator','btn primary','Estimate'))}</section>`;
   // Keep the initial order steady while the user edits or changes filters.
   filter.materialIds??=list.slice().sort((a,b)=>Number(a.order==='Received')-Number(b.order==='Received')||
     (a.deadline||'9999').localeCompare(b.deadline||'9999')).map(l=>l.id);

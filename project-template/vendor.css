@@ -240,9 +240,3 @@ dialog .vendor-detail,.vendor-detail .vendor-lines{line-height:1.55}
 .vendor-tasks .check{min-height:48px;gap:12px;border-top:1px solid var(--line);padding-block:6px;cursor:pointer;overflow-wrap:anywhere}
 .vendor-tasks .check input{flex:none}
 .fields:has(.vendor-tasks) label[hidden]{display:none}
-@media(min-width:1101px) and (max-width:1290px){
-  #top #saved span{display:none}
-}
-@media(min-width:551px) and (max-width:640px),(min-width:961px) and (max-width:1030px){
-  #top .client-button span{display:none}
-}

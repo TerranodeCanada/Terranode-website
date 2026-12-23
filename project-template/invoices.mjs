@@ -1,5 +1,5 @@
 import logo from '../dist/terranode-logo-horizontal.svg';
-import {$,e,money,date,btn,icon,tag,empty,options,sortTasks} from './ui.mjs';
+import {$,e,money,date,btn,icon,tag,empty,options,sortTasks,firstStep} from './ui.mjs';
 import {iso,shift,percent} from './model.mjs';
 import {billing,initialDraft,invoiceDraft,paidAmount,balance,readAmount} from './billing.mjs';
 
@@ -123,7 +123,9 @@ export function invoices(p,t,filter) {
   const print=btn('print','<span>Print / PDF</span>','Printer','btn','','aria-label="Print or save as PDF" title="Print or save as PDF"');
   const header=`<div class="heading bill-heading"><h1 tabindex="-1">Invoices</h1>${source}
     <div class="actions">${archive}${q.sales?print:''}${back}</div></div>`;
-  if(!q.sales)return header+`<div class="card">${empty(q.status==='Accepted'?'This contract has no billable amount.':t.pricingError||'Add priced work to your estimate to start invoicing.',source||btn('editEstimate','Open estimate','Calculator','btn primary'))}</div>`;
+  if(!q.sales)return header+`<section class="card">${firstStep('ReceiptText','Prepare your first invoice',
+    q.status==='Accepted'?'This contract has no billable amount.':t.pricingError||'Add priced work to your estimate. You can issue an invoice once the client approves the quote.',
+    source||btn('editEstimate','Open estimate','Calculator','btn primary'))}</section>`;
   if(!left&&!selected)return header+summary(account)+`<div class="card">${empty('Approved credits cover the contract. There is no balance to invoice.',source)}</div>`;
   return header+summary(account)+`<div class="billing">
     <section class="card bill-preview" aria-label="Client invoice" tabindex="0">

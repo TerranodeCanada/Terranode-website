@@ -1,5 +1,5 @@
 import {iso,shift} from './model.mjs';
-import {$,btn,ib,icon,e,date,options,empty,sortTasks,statuses} from './ui.mjs';
+import {$,btn,ib,icon,e,date,options,firstStep,sortTasks,statuses} from './ui.mjs';
 import {adjustTask,daysBetween,duration,projectRange,centerRange,rangeFor} from './calendar.mjs';
 
 const span=t=>t.start===t.end?date(t.start):date(t.start)+' – '+date(t.end);
@@ -46,8 +46,10 @@ export function schedule(p,t,filter) {
     <h1 tabindex="-1">Schedule</h1>
     ${tasks.length?`<div class="plan-progress"><progress max="${tasks.length}" value="${complete}" aria-label="Completed tasks"></progress>${complete} of ${tasks.length} complete</div>`:''}
     <div class="actions">${btn('undo','<span>Undo</span>','Undo2','undo delivery-undo','','disabled aria-label="Undo last schedule edit"')}
-    ${btn('task','New task','Plus','btn primary')}</div></div>`;
-  if(!tasks.length)return heading+`<section class="card">${empty('Add your first task to start the timeline.',btn('task','Add a task','Plus'))}</section>`;
+    ${tasks.length?btn('task','New task','Plus','btn primary'):''}</div></div>`;
+  if(!tasks.length)return heading+`<section class="card">${firstStep('CalendarDays','Plan your timeline',
+    'Add a task with start and finish dates. Drag it on the timeline to adjust the schedule.',
+    btn('task','Add first task','Plus','btn primary'))}</section>`;
   return heading+`<section class="card planner" aria-label="Project timeline">
     <div class="plan-tools">
       <div class="period">${ib('window','Earlier dates','ChevronLeft','prev')}<b></b>${ib('window','Later dates','ChevronRight','next')}</div>

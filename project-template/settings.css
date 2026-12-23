@@ -1,16 +1,11 @@
 /* One draft, with side-by-side sections where there is room for both. */
-main:has(.settings-page){
-  --edge:clamp(16px,1.8vw,32px);--settings-top:72px;--outer:clamp(16px,2.5vh,30px);
-  padding-block:var(--outer);max-width:1420px;
-}
 .settings-page{
   --spacing:clamp(13px,1.9vh,22px);--inset:clamp(17px,1.7vw,28px);--field:41px;
-  display:grid;gap:var(--spacing);grid-template-rows:auto 1fr;min-width:0;
-  min-height:min(800px,calc(100dvh - var(--settings-top) - 2 * var(--outer)));
+  display:grid;gap:var(--gap);grid-template-rows:auto 1fr;min-width:0;
+  min-height:min(800px,calc(var(--room) - 2 * var(--inset-y)));
 }
 .settings-page [hidden]{display:none}
-.settings-top{position:sticky;top:var(--settings-top);z-index:2;background:var(--wash);box-shadow:0 -8px var(--wash),0 6px var(--wash)}
-.settings-top .actions{gap:18px}
+.settings-top{position:sticky;top:var(--bar-height);z-index:2;background:var(--wash);box-shadow:0 -8px var(--wash),0 6px var(--wash)}
 .settings-top .btn:disabled{cursor:default;background:#e8eae2;color:#687268;border-color:#dce0d6}
 .settings-top .discard-settings{color:#813f25;font-weight:700;font-size:13px;min-height:38px}
 .discard-settings:hover{text-decoration:underline;text-underline-offset:4px}
@@ -29,7 +24,7 @@ main:has(.settings-page){
 .setting-input span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--quiet);font-weight:400;pointer-events:none}
 .settings-page :is(input:not([type=radio]),textarea){
   display:block;width:100%;height:var(--field);background:white;font-weight:400;font-size:15px;border-color:#d5d9cf;
-  scroll-margin-block:calc(var(--settings-top) + 112px) 40px;
+  scroll-margin-block:calc(var(--bar-height) + 112px) 40px;
 }
 .settings-page :is(input,textarea):hover{border-color:#96a797}
 .settings-page :is(input:not([type=radio]),textarea):focus{outline:2px solid var(--clay);outline-offset:0;border-color:transparent}
@@ -96,12 +91,9 @@ main:has(.settings-page){
 .setting-hint svg{color:#657963}
 body:has(.settings-page) #toast{pointer-events:none}
 @media(max-height:850px),(max-width:960px){
-  main:has(.settings-page){--settings-top:62px;--outer:15px}
   .settings-page{--field:39px;--spacing:14px;--inset:clamp(16px,1.5vw,22px)}
-  .settings-top h1{font-size:37px}
 }
 @media(min-width:761px) and (max-height:745px){
-  main:has(.settings-page){--outer:11px}
   .settings-page{--spacing:11px;--inset:15px;--field:36px}
   .settings-page h2{margin-bottom:0;font-size:18px}
   .setting-pictures label{height:51px}
@@ -110,13 +102,12 @@ body:has(.settings-page) #toast{pointer-events:none}
   .setting-totals{padding-block:12px}
 }
 @media(min-width:761px) and (max-width:1120px){
-  .settings-page{--inset:15px;--spacing:12px;min-height:min(720px,calc(100dvh - var(--settings-top) - 2 * var(--outer)))}
+  .settings-page{--inset:15px;--spacing:12px;min-height:min(720px,calc(var(--room) - 2 * var(--inset-y)))}
   .setting-choices span,.setting-terms small,.setting-cover small,.setting-hint{font-size:12px}
   .setting-numbers{gap:9px}
   .setting-numbers label{font-size:12px}
 }
 @media(min-width:761px) and (max-height:680px){
-  main:has(.settings-page){--outer:8px}
   .settings-page{--field:34px;--spacing:8px;--inset:11px}
   .settings-page h2{font-size:17px}
   .setting-totals{padding:9px 13px}
@@ -132,10 +123,7 @@ body:has(.settings-page) #toast{pointer-events:none}
   .setting-choices [name=phase]:not(:checked)+span{font-weight:400}
 }
 @media(max-width:760px){
-  main:has(.settings-page){--edge:12px;--outer:12px}
   .settings-page{--field:43px;--spacing:13px;--inset:15px;min-height:0}
-  .settings-top .heading,.settings-top .actions{gap:10px}
-  .settings-top h1{font-size:clamp(27px,7.5vw,33px)}
   .settings-top .btn{gap:5px}
   .settings-top .btn span span{display:none}
   .setting-tabs{display:flex;margin-top:11px}
@@ -167,8 +155,6 @@ body:has(.settings-page) #toast{pointer-events:none}
 @media(max-width:370px){
   .settings-page{--spacing:11px;--inset:12px}
   .settings-top .btn svg,.setting-cover small{display:none}
-  .settings-top .heading,.settings-top .actions{gap:6px}
-  .settings-top h1{font-size:25px}
   .setting-numbers label{font-size:11px}
   .setting-numbers{gap:6px;grid-template-columns:1.27fr .8fr 1.16fr}
   .setting-input span{right:5px;font-size:12px}
@@ -182,7 +168,6 @@ body:has(.settings-page) #toast{pointer-events:none}
   .settings-top .btn{padding-inline:9px}
 }
 @media(max-width:760px) and (max-height:740px){
-  main:has(.settings-page){--outer:9px}
   .settings-page{--inset:12px;--spacing:10px;--field:41px}
   .setting-pictures label{height:52px}
   .setting-totals{padding-block:9px}
