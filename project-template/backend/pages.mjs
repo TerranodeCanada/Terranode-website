@@ -45,15 +45,22 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const nodeStyle=await bundle('backend/node-login.css',{minify:true});
   const reverse=Buffer.from(read('../dist/terranode-logo-reverse.svg')).toString('base64');
   const welcome=readFileSync(new URL('./node-welcome.webp',import.meta.url)).toString('base64');
+  const access=portals?`<fieldset class="node-roles" aria-label="Choose access">
+    ${['Client','Vendor','Team'].map(label=>`<label><input type="radio" name="access" value="${label.toLowerCase()}"><span>${label}</span></label>`).join('')}
+    </fieldset>`:'';
+  const team=`<p>Use your company Google account, then confirm your passkey.</p>
+    <div id="google" role="group" aria-label="Sign in with Google">Loading Google sign-in…</div>
+    <small>Your Google identity is used only to verify owner access.</small>`;
   function entry(step,content){
-    return `${head}<title>Node login · Terranode</title><style>${read('backend/owner-login.css')}${nodeStyle}</style></head>
+    const shared=portals&&step==='google';
+    const member=shared||step==='invite';
+    return `${head}<title>Node login · Terranode</title><style>${read('backend/owner-login.css')}${nodeStyle}${member?read('backend/portal-login.css'):''}</style></head>
       <body class="node-login" data-theme="dark" ${production?'data-production':''} data-step="${step}">
       <header class="node-top">
         <a class="node-brand" href="https://terranode.ca/" aria-label="Terranode home">
           <img class="day" src="data:image/svg+xml;base64,${logo}" alt="Terranode">
           <img class="night" src="data:image/svg+xml;base64,${reverse}" alt="Terranode">
         </a>
-        ${portals?'<nav aria-label="Workspaces"><a href="/login" aria-current="page">Operating Hub</a><a href="/client">Client portal</a><a href="/vendor">Vendor portal</a></nav>':''}
         <button class="wall-switch" type="button" hidden role="switch" aria-checked="true" aria-label="Night mode"><span class="switch-dial" aria-hidden="true">
   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>
   <span class="toggle-seat"><span class="lever"></span></span>
@@ -65,21 +72,22 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <div class="founder-stage" aria-hidden="true">
           <div class="founder-architecture"><div class="founder-light"></div><div class="founder-floor"></div></div>
           <div class="founder-portrait"><img src="data:image/webp;base64,${welcome}" alt=""></div>
-          <div class="team-word">team.</div>
+          <div class="team-word">${step==='invite'?'project.':'team.'}</div>
         </div>
-        <div class="node-title"><span>${production?'':phase+' · '}Private team access</span><div aria-hidden="true">For the</div></div>
+        <div class="node-title"><span>${production?'':phase+' · '}${step==='invite'?'By invitation':shared?'Private access':'Private team access'}</span><div aria-hidden="true">For the</div></div>
         <section class="node-content" aria-labelledby="node-heading">
-          <h1 id="node-heading">Node login.</h1>
-          ${content}<p role="alert"></p>
+          <h1 id="node-heading">${step==='invite'?'Your invitation.':'Node login.'}</h1>
+          ${shared?access:''}
+          ${content}${member?'':'<p role="alert"></p>'}
         ${step==='locked'?'':'<noscript>Enable JavaScript to sign in.</noscript>'}
         </section>
         <footer class="node-caption"><span>Dipesh Patel &amp; Manjil Sathavara</span> Founders, Terranode</footer>
-      </main>${step==='locked'?'':'<script src="/login.js"></script>'}</body></html>`;
+      </main>${step==='locked'?'':member?'<script src="/portal-login.js"></script>':'<script src="/login.js"></script>'}</body></html>`;
   }
   const google={
-    '/login':entry('google',`<p>Sign in with your company Google account, then confirm your passkey.</p>
-      <div id="google" role="group" aria-label="Sign in with Google">Loading Google sign-in…</div>
-      <small>Your Google identity is used only to verify owner access.</small>`),
+    '/login':entry('google',portals?`<div class="node-panels">
+      <div id="team-access" hidden>${team}<p role="alert"></p></div>
+      <div id="entry" hidden></div></div>`:team),
     '/login/passkey':entry('passkey',`<p id="guide" role="status">Checking your sign-in…</p>
       <button hidden></button>
       <button id="current" class="secondary" hidden>Use my current passkey instead</button>
@@ -165,10 +173,6 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       </details>
       <p role="alert"></p><a id="back" href="/admin#private-administration">Back to portal access</a>
       </section></main><script src="/admin/mail.js"></script></body></html>`,
-    portalLogin:`${head}<title>Project portal · Terranode</title><style>${read('backend/owner-login.css')}${read('backend/portal-login.css')}</style></head>
-      <body class="member-login"><main><a class="member-brand" href="https://terranode.ca/"><img src="data:image/svg+xml;base64,${logo}" alt="Terranode"></a>
-      <section><span>${production?'Project portal':'Staging'} · By invitation</span><div id="entry"><noscript>Enable JavaScript to sign in.</noscript></div><p role="alert"></p></section>
-      <a class="member-back" href="https://terranode.ca/">← Back to Terranode.ca</a>
-      </main><script src="/portal-login.js"></script></body></html>`};
+    portalLogin:google['/login'],invite:entry('invite','<div id="entry"></div>')};
   return {brand,login:ownerLogin,google,locked,admin:html('admin'),scripts:{login,admin}};
 }

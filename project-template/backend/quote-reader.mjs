@@ -96,9 +96,9 @@ app.addEventListener('click',event=>{
   if(action==='leave'){finish();send('leave').catch(()=>{})}
   if(action==='passkey'){
     closed=true;
-    const login=document.body.hasAttribute('data-local')?'/login':'/portal/login';
+    const login=document.body.hasAttribute('data-local')?'/login?next=/client':'/portal/login?next=/client&quote=1';
     clear();
-    location.replace(login+'?next=/client#proposal='+secret+(selected?'&pick='+encodeURIComponent(selected):''));
+    location.replace(login+'#proposal='+secret+(selected?'&pick='+encodeURIComponent(selected):''));
   }
 });
 const events=portalEvents();
