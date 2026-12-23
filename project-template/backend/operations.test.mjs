@@ -20,6 +20,8 @@ import {proposal,shift,iso} from '../model.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,recordPayment} from '../billing.mjs';
 import {saveProject} from '../hub-data.mjs';
 import {draftEntry} from '../intake-data.mjs';
+import {mergeDecisions} from './owner-updates.mjs';
+import {recordVendorEntry,vendorPortfolio,vendorTotals} from '../vendor-portfolio-data.mjs';
 
 process.env.TZ='America/Toronto';
 const db=new PGlite();
@@ -955,6 +957,142 @@ async function visiblePortal(visit,member,kind){
   return {app,dialog,location,document,events,watch:()=>timer(),expire:()=>deadline(),
     click:(action,id)=>events.click({target:{closest:()=>({dataset:{action,id}})}})};
 }
+
+test('a client decision wakes open owner screens and merges without erasing edits',{timeout:7000},async t=>{
+  const {visit,signed,change,enter,session}=await portalFixture(t);
+  const c=await enter(await change(client,'grant',{quotes:true,decide:true}));
+  const state=(await signed('/draft')).body;
+  const job=state.projects[0],reviewed=proposal(job);
+  const pending=(await signed('/admin/quotes',{revision:state.revision,project:job.id,reviewed})).body;
+  const since='/admin/revision?since='+pending.revision;
+  const watch=since+'&watch';
+  assert.equal((await visit(watch,undefined,c.session)).status,401);
+  assert.equal((await visit(watch)).status,401);
+  assert.equal((await signed('/admin/revision?since=bad')).status,400);
+  const digest=hash(session.split('=')[1]);
+  const seen=now()-900;
+  await db.query('UPDATE sessions SET last_seen=$1 WHERE digest=$2',[seen,digest]);
+  const waiting=[signed(watch),signed(watch)];
+  const body={project:job.id,ref:reviewed.ref,total:reviewed.total,decision:'Accepted'};
+  assert.equal((await visit('/api/decision',body,c.session)).status,200);
+  for(const response of await Promise.all(waiting)){
+    // A racing request can already contain the decision. Waiting ones are woken without data.
+    assert.ok(response.status===204||response.body.decisions?.[0].status==='Accepted');
+  }
+  const update=(await signed(watch)).body;
+  assert.equal(update.revision,pending.revision+1);
+  assert.equal(update.decisions.length,1);
+  assert.equal(update.projects,undefined);
+  const edited=pending.projects[0];
+  edited.lines[0].qty=9;
+  assert.equal(mergeDecisions(pending.projects,pending.revision,update),true);
+  assert.equal(billing(edited).quote.status,'Accepted');
+  assert.equal(edited.lines[0].qty,9);
+  assert.ok(!mergeDecisions(pending.projects,update.revision,update));
+  const fresh=(await signed('/draft?watch')).body;
+  assert.deepEqual(edited.quotes,fresh.projects[0].quotes);
+  assert.deepEqual(edited.activity,fresh.projects[0].activity);
+  assert.equal(Number((await one(db,'SELECT last_seen FROM sessions WHERE digest=$1',[digest])).last_seen),seen);
+  assert.equal((await signed('/draft',{...pending,revision:update.revision})).status,200);
+  assert.equal((await signed(since)).body.decisions,undefined);
+  assert.equal((await signed('/draft',pending)).status,409);
+  await db.query('UPDATE sessions SET last_seen=$1 WHERE digest=$2',[now()-1801,digest]);
+  assert.equal((await signed(watch)).status,401);
+});
+
+test('catch-up applies declined and accepted options atomically, including superseded quotes',async()=>{
+  const c=await enroll(client,{quotes:true,decide:true});
+  const base=await issue();
+  p.option='Extended';
+  await call('/draft',draft);
+  await reload();
+  const extended=await issue();
+  const pending=structuredClone(draft);
+  await call('/api/decision',{...base,decision:'Declined'},c);
+  await call('/api/decision',extended,c);
+  const update=(await call('/admin/revision?since='+pending.revision)).body;
+  assert.deepEqual(update.decisions.map(d=>d.status),['Declined','Accepted']);
+  const broken=structuredClone(update);
+  broken.decisions[1].ref='missing';
+  assert.equal(mergeDecisions(pending.projects,pending.revision,broken),false);
+  assert.deepEqual(pending,draft);
+  assert.equal(mergeDecisions(pending.projects,pending.revision,update),true);
+  await reload();
+  assert.deepEqual(pending.projects,draft.projects);
+  const first=structuredClone(update.decisions[0]);
+  first.status='Accepted';
+  const copy=structuredClone(p);
+  for(const q of copy.quotes)q.status='Pending';
+  assert.ok(mergeDecisions([copy],first.revision-1,{decisions:[first],revision:first.revision}));
+  assert.deepEqual(copy.quotes.map(q=>q.status),['Superseded','Accepted']);
+});
+
+test('vendor invoice and two payments reconcile in the portfolio and assigned staging portal',async t=>{
+  const {visit,signed,enter,change}=await portalFixture(t);
+  const recipient=await enter(await change(vendor,'grant',{invoices:true}));
+  const second=await enter(await change(other,'grant',{invoices:true}));
+  const customer=await enter(await change(client,'grant',{invoices:true}));
+  const path='/api/vendor/'+p.id;
+  const page=await visiblePortal(visit,recipient,'vendor');
+  assert.match(page.app.innerHTML,/No invoices yet/);
+  assert.match(page.app.innerHTML,/Address invoices to Life Build Canada/);
+  const fields={ref:'TRADE-42',label:'Cabinet installation',amount:'1234.56',date:iso(),due:shift(iso(),14)};
+  const read=async()=>(await signed('/draft')).body;
+  const save=async entry=>{
+    const state=await read();
+    const job=state.projects[0];
+    const result=recordVendorEntry(job,vendor.id,entry||fields,entry?fields.ref:undefined);
+    assert.equal(result.error,undefined);
+    assert.equal((await signed('/draft',state)).status,200);
+    assert.equal((await signed('/draft',state)).status,409);
+  };
+  const verify=async(status,paid,amounts)=>{
+    const state=await read();
+    const portfolio=vendorPortfolio(vendor,state.projects,state.entries);
+    const due=123456-paid;
+    assert.deepEqual(vendorTotals(portfolio.invoices),{invoiced:123456,paid,due});
+    assert.equal(portfolio.payments.length,amounts.length);
+    const view=(await visit(path,undefined,recipient.session)).body.rows[0].view;
+    assert.equal(view.invoices.length,1);
+    assert.equal(view.invoices[0].status,status);
+    assert.equal(view.paid,paid);
+    assert.equal(view.due,due);
+    assert.deepEqual(view.invoices[0].payments,amounts.map(amount=>({amount,date:iso()})));
+    await page.watch();
+    assert.match(page.app.innerHTML,/TRADE-42/);
+    assert.ok(page.app.innerHTML.includes(status));
+    for(const [role,person] of [['vendor',second],['client',customer]]){
+      const otherView=(await visit('/api/'+role+'/'+p.id,undefined,person.session)).body.rows[0].view;
+      assert.deepEqual(otherView.invoices,[]);
+      assert.equal(otherView.due,0);
+      assert.doesNotMatch(JSON.stringify(otherView),/TRADE-42|123456/);
+    }
+    assert.equal((await visit('/draft',state,recipient.session)).status,401);
+    return state;
+  };
+  await save();
+  const open=await verify('Unpaid',0,[]);
+  const job=open.projects[0];
+  assert.match(recordVendorEntry(job,vendor.id,{...fields,ref:'trade-42'}).error,/already recorded/);
+  assert.match(recordVendorEntry(job,vendor.id,{amount:'1234.57',date:iso()},fields.ref).error,/exceeds/);
+  const bill=job.vendors[0].invoices[0];
+  bill.total++;
+  assert.equal((await signed('/draft',open)).status,400);
+  await save({amount:'500.00',date:iso()});
+  const partial=await verify('Part paid',50000,[50000]);
+  partial.projects[0].vendors[0].invoices[0].payments[0].amount++;
+  assert.equal((await signed('/draft',partial)).status,400);
+  await save({amount:'734.56',date:iso()});
+  const paid=await verify('Paid',123456,[50000,73456]);
+  assert.match(recordVendorEntry(paid.projects[0],vendor.id,{amount:'0.01',date:iso()},fields.ref).error,/no longer open/);
+  await page.click('vendorBill','0-0');
+  assert.match(page.dialog.innerHTML,/<dt>Bill to<\/dt><dd>Life Build Canada<\/dd>/);
+  assert.match(page.dialog.innerHTML,/alt="Terranode"/);
+  assert.match(page.dialog.innerHTML,/734\.56/);
+  assert.match(page.dialog.innerHTML,/500\.00/);
+  assert.deepEqual((await db.query("SELECT action FROM audit WHERE resource='TRADE-42' ORDER BY id")).rows
+    .map(r=>r.action),['invoice.create','payment.record','payment.record']);
+});
 
 test('open documents disappear on suspension without a refresh or a shared browser',{timeout:12000},async t=>{
   const {visit,signed,change,enter}=await portalFixture(t);

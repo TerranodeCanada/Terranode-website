@@ -23,6 +23,7 @@ import { settingsPage, mountSettings } from './settings.mjs';
 import { panel, moveForm, movePositions, lineForm, getLine, lineCalc, taskForm, newProjectForm, mountClientPicker, orderForm, paymentForm } from './forms.mjs';
 
 import {post,signOut} from './backend/request.mjs';
+import {changesSince,mergeDecisions,watchWorkspace} from './backend/owner-updates.mjs';
 import {ownerEmail} from './access-data.mjs';
 
 const backend=document.body.hasAttribute('data-backend');
@@ -35,6 +36,7 @@ const dialog=$('dialog');
 const offline=location.protocol==='file:';
 let projects, contacts, entries, hub, p, revision=0, view='Overview', client=false, clientData, vendor, filter, undo, timer, draftTimer;
 let saving=false, dirty=false, conflict=false, error=false, pendingNotice='';
+let commanding=false,redrawTimer;
 let edit=null, draftInvoice, reviewedQuote, estimatePosition, settingsEditor;
 const resetFilter=()=>{filter={cat:'',bucket:'',search:'',closed:new Set(),fold:false}};
 const saveStatus=()=>conflict?'Reload changes':error?'Retry save':settingsEditor?.pending?'Unsaved changes':offline?'Session preview':dirty||saving?'Saving…':backend?'Saved':'Saved locally';
@@ -57,10 +59,18 @@ async function writeDraft() {
   error=false;
   status();
   try {
+    let retried=false;
     while(dirty) {
       dirty=false;
       const r=await fetch('/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,projects,contacts,entries})});
       if(!r.ok){
+        // A decision may win the lock just before an autosave. Retry once
+        // only if the entire gap is covered by server-owned quote decisions.
+        if(backend&&r.status===409&&!retried){
+          retried=true;
+          const update=await changesSince(revision,AbortSignal.timeout(6000)).catch(()=>null);
+          if(update&&applyDecisions(update)){dirty=true;continue}
+        }
         conflict=r.status===409;
         if(backend)throw Object.assign(new Error((await r.json()).error),{status:r.status});
         throw Error();
@@ -113,7 +123,14 @@ async function command(path,body){
   clearTimeout(draftTimer);
   await save();
   if(dirty||conflict||error)throw Error('Resolve unsaved changes before continuing.');
-  const result=await post('/admin/'+path,{revision,...body});
+  commanding=true;
+  try{
+    const result=await post('/admin/'+path,{revision,...body});
+    replaceWorkspace(result);
+    return result;
+  }finally{commanding=false}
+}
+function replaceWorkspace(result){
   revision=result.revision;
   undo=null;
   const projectId=p.id;
@@ -122,7 +139,6 @@ async function command(path,body){
   entries.splice(0,entries.length,...result.entries);
   p=projects.find(job=>job.id===projectId)||projects[0]||blankProject();
   status();
-  return result;
 }
 function commandError(err){
   if(err.status===409){conflict=true;status()}
@@ -282,6 +298,7 @@ function editTask(id,patch,part,range) {
 }
 
 function render() {
+  clearTimeout(redrawTimer);
   settingsEditor=null;
   document.body.classList.toggle('client',!!(client||vendor));
   document.body.classList.remove('nav-open');
@@ -889,6 +906,10 @@ async function start(){
       startPortfolio:portfolioKind(),startAdmin:adminPage(),
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
+    if(backend)watchWorkspace(()=>revision,syncWorkspace,()=>{
+      if(editing())notify('Sign in again to resume live updates.');
+      else reauthenticate();
+    });
     if(!offline&&!data.projects){dirty=true;save()}
   }catch(error){
     console.error(error);
@@ -896,25 +917,45 @@ async function start(){
   }
 }
 window.addEventListener('beforeunload',ev=>{if(settingsEditor?.pending||!offline&&(dirty||saving)){ev.preventDefault();ev.returnValue=true}});
-if(backend){
-  addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
-  // A client can accept an invitation or a quote while the owner is away.
-  // Never refresh over a form, a dialog, or changes queued for the server.
-  addEventListener('focus',async()=>{
-    if(!hub||saving||dirty)return;
-    try{
-      const result=await fetch('/admin/revision');
-      if(result.status===401&&!dirty&&!dialog.open)return reauthenticate();
-      if(!result.ok)return;
-      const latest=await result.json();
-      if(latest.revision<=revision||saving||dirty)return;
-      if(dialog.open||settingsEditor?.pending||$('.intake-desk form')||document.activeElement?.matches('input,textarea,select')){
-        conflict=true;
-        status();
-        return notify('The workspace changed. Review the saved copy before continuing.');
-      }
-      location.reload();
-    }catch{notify('Could not check for workspace updates.')}
-  });
+if(backend)addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
+function editing(){
+  return dirty||saving||commanding||error||conflict||dialog.open||settingsEditor?.pending||
+    $('.popover,.intake-desk form,body.moving,.rescheduling,#app :active')||
+    document.activeElement?.matches('input,textarea,select,[contenteditable=true]');
+}
+function applyDecisions(update){
+  if(!mergeDecisions(projects,revision,update))return false;
+  revision=update.revision;
+  // Older undo copies must never resurrect a pending quote.
+  if(undo&&update.decisions.some(d=>d.project===undo.project.id))undo=null;
+  const relevant=update.decisions.filter(d=>d.project===p.id);
+  const hubSummary=view===hubName&&!['#forms','#private-administration','#security-activity','#vendor-portfolio'].includes(location.hash);
+  if(!vendor&&(hubSummary||relevant.length&&(client||['Overview','Quotes','Invoices'].includes(view)))){
+    clearTimeout(redrawTimer);
+    function redraw(){
+      if(document.hidden)document.addEventListener('visibilitychange',redraw,{once:true});
+      else if(editing())redrawTimer=setTimeout(redraw,400);
+      else render();
+    }
+    redraw();
+  }
+  const d=relevant.at(-1)||update.decisions.at(-1);
+  if(!vendor&&!client)notify(update.decisions.length===1?'Quote '+d.status.toLowerCase()+' · '+d.ref:'Client quote decisions updated');
+  return true;
+}
+async function syncWorkspace(update,signal){
+  if(saving||commanding||conflict)return false;
+  if(applyDecisions(update))return true;
+  if(editing())return false;
+  const since=revision;
+  const response=await fetch('/draft?watch',{signal});
+  if(!response.ok)throw Object.assign(Error('Workspace unavailable'),{status:response.status});
+  const fresh=await response.json();
+  if(signal.aborted||since!==revision||editing()||fresh.revision<update.revision)return false;
+  replaceWorkspace(fresh);
+  if(vendor)vendor=previewVendor(vendor.state);
+  if(p.archivedOn||!projects.length){client=false;vendor=null;go(hubName)}
+  else render();
+  return true;
 }
 start();

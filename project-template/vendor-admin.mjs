@@ -8,7 +8,7 @@ import {endGrants} from './access-data.mjs';
 import {scheduleList,range} from './documents.mjs';
 import {activeVendors,assignedTasks,vendorDirectory,vendorProjects} from './vendor-data.mjs';
 import {recordVendorEntry} from './vendor-portfolio-data.mjs';
-import {vendorView,noVendors,vendorPhotos,vendorBill,projectList,scopeDetail} from './vendor.mjs';
+import {vendorView,noVendors,vendorPhotos,vendorBill,vendorBillTo,projectList,scopeDetail} from './vendor.mjs';
 
 const primary=(action,label,ico)=>btn(action,label,ico,'btn primary');
 const done=btn('close','Done');
@@ -61,7 +61,7 @@ export function invoiceForm(p,v,choices) {
     <label class="full">Description<input name="label" maxlength="85" required></label>
     <label>Invoice date<input name="date" type="date" max="${iso()}" value="${iso()}" required></label>
     <label>Due date<input name="due" type="date" value="${shift(iso(),30)}" required></label>
-    <p class="full hint">${staging?'Only contacts with invoice access for this vendor can see it in their portal.':'Only this vendor’s preview will show the invoice.'} Client billing and actual costs stay unchanged.</p>`,'Record invoice');
+    <p class="full hint">Bill to <b>${e(vendorBillTo)}</b>. ${staging?'Only contacts with invoice access for this vendor can see it in their portal.':'Only this vendor’s preview will show the invoice.'} Client billing and actual costs stay unchanged.</p>`,'Record invoice');
 }
 
 // Stay on the administrator's original project when leaving a multi-project preview.

@@ -6,6 +6,7 @@ import {clientProgress} from './client-data.mjs';
 import {heading,control,record,none,range,taskList} from './documents.mjs';
 
 const cash=n=>money(n,true);
+export const vendorBillTo='Life Build Canada';
 const picture=p=>Number.isInteger(p.cover)?'var(--site-'+p.cover+')':'none';
 const link=(sample,action,index,label,arrow='ArrowUpRight')=>
   control(sample,action,index,label+icon(arrow,16),'link');
@@ -109,7 +110,7 @@ function invoices(p,index,sample) {
       ${bills.length===3?`<div class="vendor-third">${bills[2]}</div>`:''}
       ${bills.length>2?`<details class="portal-more"><summary>${icon('ChevronDown',16)}<span>Show ${bills.length-2} more</span><span>Show fewer</span></summary>${bills.slice(2).join('')}</details>`:''}
       <div class="vendor-total"><span>Total invoiced · CAD</span><b>${cash(p.paid+p.due)}</b></div>`:
-      `<div class="vendor-none">${icon('ReceiptText',30)}<b>No invoices yet</b><p>No invoices recorded for this project.</p></div>`}
+      `<div class="vendor-none">${icon('ReceiptText',30)}<b>No invoices yet</b><p>Address invoices to ${e(vendorBillTo)}.</p></div>`}
   </section>`;
 }
 
@@ -121,7 +122,7 @@ export function vendorBill(p,i,admin=false) {
     <div class="proposal-title"><h2>${e(p.name)}</h2>${tag(invoiceStatus(i))}</div>
     <div class="proposal-place">${e(p.code)} · ${e(p.site)}</div>
     <dl class="proposal-info"><div><dt>From</dt><dd>${e(p.vendor)}</dd></div>
-      <div><dt>Bill to</dt><dd>Terranode</dd></div>
+      <div><dt>Bill to</dt><dd>${e(vendorBillTo)}</dd></div>
       <div><dt>Invoice date</dt><dd>${date(i.date,true)}</dd></div>
       <div><dt>Due date</dt><dd>${date(i.due,true)}</dd></div></dl>
     <div class="bill-work"><span>${e(i.label)}</span><b>${cash(i.total)}</b></div>

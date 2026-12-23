@@ -27,7 +27,9 @@ The local service binds to loopback. Its untracked PGlite database lives under `
 | Invoices and payments | Owner inputs live with the project or vendor assignment. The service checks new bills against the signed quote or vendor submission and checks payment history before saving. No payment is processed. |
 | Drive, Photos, originals, public stories | Unchanged. Only the owner has project Drive folder links. No media, raw folder IDs, source files, credentials or internal pricing fields are supplied by the portal APIs. |
 
-The Hub still saves the whole editor state under one workspace revision. Competing changes are rejected and require a refresh. Preserve unsaved edits before reloading. Server-side permission tables, issued quote snapshots and audit events are outside that editable state. For larger teams, split draft writes by project before scaling.
+Visible admin screens follow client decisions automatically. An accepted quote unlocks billing. When a field or dialog is open, finish the edit to see the updated screen. The owner check pauses in hidden tabs and never extends the idle session. If a decision races an autosave, the Hub can retry once when every intervening change was a quote decision. Competing editor changes still require review. Preserve unsaved work before reloading.
+
+Vendor invoices are addressed to Life Build Canada. Terranode remains the portal brand. Client invoices address the project client. Vendor amounts include tax as submitted and do not use the client quote's tax rate or markup.
 
 ## Private staging on Render
 

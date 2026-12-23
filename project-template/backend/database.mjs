@@ -35,6 +35,21 @@ export const one=async(...args)=>(await rows(...args))[0];
 export const audit=(tx,actor,action,resource,revision)=>tx.query(
   'INSERT INTO audit(actor,action,resource,revision) VALUES ($1,$2,$3,$4)',[actor,action,resource,revision]);
 
+// A decision changes only quote state and adds one activity row. Only send a
+// patch when every intervening workspace revision is accounted for. An owner
+// edit, a missing event or an older tab needs a fresh workspace instead.
+export async function ownerRevision(tx,since){
+  const {revision}=await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR SHARE');
+  if(since===null||revision<=since||revision-since>32)return {revision};
+  const decisions=await rows(tx,`SELECT a.revision, q.project, q.ref, q.status,
+    q.decided_day AS decided, q.decided_at AS "decidedAt", q.decided_by AS "decidedBy"
+    FROM audit a JOIN quotes q ON a.resource = q.project || '/' || q.ref
+    WHERE a.revision > $1 AND a.revision <= $2 AND a.action IN ('quote.Accepted','quote.Declined')
+    AND a.action = 'quote.' || q.status ORDER BY a.revision`,[since,revision]);
+  if(decisions.length!==revision-since||decisions.some((d,i)=>d.revision!==since+i+1))return {revision};
+  return {revision,decisions};
+}
+
 // Internal editor shapes are assembled from the authoritative tables. Only the
 // owner can receive this object. External requests go through portalViews.
 export async function loadWorkspace(tx,write,accountId) {

@@ -1,7 +1,7 @@
 import {createServer} from 'node:http';
 import {hash,Problem,requireThat,now} from './rules.mjs';
 import {session,logout,signIn,cookie,cookieName,flowFor,destination} from './auth.mjs';
-import {loadWorkspace,one} from './database.mjs';
+import {loadWorkspace,one,ownerRevision} from './database.mjs';
 import {ownerChange,portal,decision} from './operations.mjs';
 import {ownerEmail} from '../access-data.mjs';
 import {activity,browserFamily,endOtherSessions} from './security.mjs';
@@ -46,7 +46,9 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
   // edits on a different instance, expiry and changes outside the access panel.
   const pending=new Set();
   let accessRevision=0;
-  function waitForAccess(res,person){
+  const ownerWatch=Symbol('owner');
+  let decisionRevision=0;
+  function waitForChange(res,person){
     if(res.destroyed)return;
     const check={person,finish};
     const timer=setTimeout(finish,8000);
@@ -181,11 +183,13 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
       const script=get&&path==='/'+page+'.js';
       requireThat(owner||navigation||script||member||path==='/api/decision',404,'Page unavailable.');
       const body=get?null:await bodyOf(req);
-      const watching=get&&member&&url.searchParams.has('watch');
-      const observed=accessRevision;
+      const revisionCheck=get&&path==='/admin/revision';
+      const watching=get&&url.searchParams.has('watch')&&(member||revisionCheck||path==='/draft');
+      const observed=revisionCheck?decisionRevision:accessRevision;
+      const since=revisionCheck&&url.searchParams.has('since')?Number(url.searchParams.get('since')):null;
       let deliver;
       const result=await db.transaction(async tx=>{
-        const principal=await session(tx,digest(audience),audience,!watching);
+        const principal=await session(tx,digest(audience),audience,!watching&&!revisionCheck);
         if(adminOnly&&!owner){
           requireThat(portalAuth?.accepts(principal),401,'Please sign in again.');
           if(portalPage)requireThat(path.split('/')[1]===principal.kind,401);
@@ -207,7 +211,10 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
             if(path==='/admin/security/activity')return activity(tx,principal,digest('owner'),url.searchParams);
             return auth.security(tx,principal);
           }
-          if(get&&path==='/admin/revision')return one(tx,'SELECT revision FROM workspace');
+          if(revisionCheck){
+            requireThat(since===null||Number.isSafeInteger(since)&&since>=0);
+            return ownerRevision(tx,since);
+          }
           if(get&&path==='/draft')return loadWorkspace(tx,false);
           requireThat(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes'].includes(path),405);
           const changed=await ownerChange(tx,principal,path.split('/').at(-1),body);
@@ -226,12 +233,20 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false}){
         accessRevision++;
         for(const check of pending)if(check.person===body.id)check.finish();
       }
+      if(post&&path==='/api/decision'){
+        decisionRevision++;
+        for(const check of pending)if(check.person===ownerWatch)check.finish();
+      }
+      if(revisionCheck&&watching&&result.revision===since){
+        if(observed===decisionRevision)return waitForChange(res,ownerWatch);
+        return res.writeHead(204).end();
+      }
       if(get&&member){
         const {rows,person}=result;
         const tag=hash(JSON.stringify(rows));
         if(headers['x-portal-view']!==tag)return reply(200,{rows,tag});
         // An empty response only tells a waiting client to check again.
-        if(watching&&observed===accessRevision)return waitForAccess(res,person);
+        if(watching&&observed===accessRevision)return waitForChange(res,person);
         return res.writeHead(204).end();
       }
       if(deliver)result.delivery=await deliver();
