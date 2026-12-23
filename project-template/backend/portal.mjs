@@ -99,6 +99,8 @@ function displayProject(path,projects){
   dialog.close();
   dialog.replaceChildren();
   app.innerHTML=vendor?vendorPhotos(list)+vendorView(list,index,'portal'):clientView(current.view,false,list.length,true);
+  if(document.body.hasAttribute('data-staging-portals'))
+    $('.portal-exit')?.insertAdjacentHTML('beforebegin','<a class="btn" href="/connect?inbox=1">My enquiries</a>');
   $('main h1')?.focus({preventScroll:true});
   window.scrollTo(0,0);
   const q=!vendor&&requested&&current.view.quotes?.find(item=>encodeURIComponent(item.ref)===requested);

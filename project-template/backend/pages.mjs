@@ -2,7 +2,7 @@ import {bundle,read} from '../bundle.mjs';
 
 // No admin or project code is sent to the sign-in page. Each script is served
 // through its own audience check and never copied into the public site.
-export async function pages(local,adminOnly=false,googleOwner=false,portals=false){
+export async function pages(local,adminOnly=false,googleOwner=false,portals=false,phase='Staging'){
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
   const files=['project.css',adminOnly?'backend/owner-login.mjs':'backend/login.mjs','app.mjs'];
   if(!adminOnly||portals)files.push('backend/portal.mjs');
@@ -22,13 +22,23 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <div id="toast" role="status"></div><script src="/${page}.js"></script></body></html>`;
   }
   const proposal=local||portals?await bundle('backend/quote-reader.mjs',{minify:true}):null;
-  if(!adminOnly)return {login:html('login'),admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,proposal}};
-
   const logo=Buffer.from(read('../dist/terranode-logo-horizontal.svg')).toString('base64');
+  const [website,websiteAdmin]=await Promise.all(['website-entry','website-admin'].map(name=>bundle('backend/'+name+'.mjs',{minify:true})));
+  function websitePage(owner=false){
+    return `${head}<title>${owner?'Website inbox':'Your enquiry'} · Terranode</title><style>${style}${read('backend/website.css')}</style></head>
+      <body data-audience="${owner?'websiteAdmin':'website'}"><main class="web-shell"><header class="web-top">
+      <a href="${owner?'/admin#forms':'https://terranode.ca/'}"><img src="data:image/svg+xml;base64,${logo}" alt="Terranode"></a>
+      <nav aria-label="Enquiries">${owner?'<a href="/admin#forms">Back to Operating Hub</a>':'<a href="/connect" id="website-new">New enquiry</a><a href="/connect?inbox=1" id="website-inbox">My enquiries</a><a href="/portal/login">Project portal</a>'}</nav></header>
+      <div class="web-stage">${local?'Local preview · Fictional enquiries only':'Private staging · Controlled enquiries for info@terranode.ca only'}</div>
+      <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
+  }
+  const websitePages={website:websitePage(),websiteAdmin:websitePage(true)};
+  if(!adminOnly)return {...websitePages,login:html('login'),admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,proposal,website,websiteAdmin}};
+
   function entry(step,content){
     return `${head}<title>Private administration · Terranode</title><style>${read('backend/owner-login.css')}</style></head>
       <body data-step="${step}"><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
-        <section><span>Staging · Owner only</span><h1>Private administration</h1>
+        <section><span>${phase} · Owner only</span><h1>Private administration</h1>
         ${content}<p role="alert"></p></section></main>${step==='locked'?'':'<script src="/login.js"></script>'}</body></html>`;
   }
   const google={
@@ -56,7 +66,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   };
   const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
   const ownerLogin=entry('broker','<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button>');
-  if(portals)return {google,admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,portalLogin,mail,drive,proposal},
+  if(portals)return {...websitePages,google,admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,portalLogin,mail,drive,proposal,website,websiteAdmin},
     drive:`${head}<title>Google Drive · Operating Hub | Terranode</title><style>${read('backend/owner-login.css')}
       main{grid-template-columns:minmax(0,540px);gap:18px}section{max-width:none;padding:clamp(20px,5vw,32px)}
       h1{margin:8px 0 12px}p{font-size:15px}#summary{background:#eef2e9;border-radius:10px;padding:13px 16px;margin:18px 0 12px}

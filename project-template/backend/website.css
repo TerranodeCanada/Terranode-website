@@ -1,0 +1,35 @@
+body[data-audience=website],body[data-audience=websiteAdmin]{height:auto;overflow:auto;background:var(--chalk)}
+[data-audience^=website] #app{display:block;height:auto;overflow:visible}
+.web-shell{width:min(1120px,100%);margin:auto;padding:24px clamp(16px,4vw,42px) 48px}
+.web-top{display:flex;gap:18px;align-items:center;justify-content:space-between;margin-bottom:32px;flex-wrap:wrap}
+.web-top img{width:170px;height:auto}.web-top nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.web-top a{color:var(--pine);font-size:14px}.web-hero{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,6vw,80px);align-items:start}
+.web-kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--clay)}
+.web-shell h1{font-size:clamp(36px,5vw,54px);line-height:1.04;margin:12px 0 20px;font-weight:500}
+.web-shell h2{font-size:24px;margin:0 0 12px}.web-shell p{line-height:1.6;overflow-wrap:anywhere}
+.web-form,.web-card{padding:clamp(20px,3.5vw,32px);border:1px solid var(--line);border-radius:16px;background:var(--paper);min-width:0}
+.web-form label{display:block;font-size:14px;font-weight:550;line-height:1.5}
+.web-form input,.web-form textarea,.web-form select{font:400 16px/1.5 var(--sans,Arial,sans-serif);display:block;width:100%;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:11px 12px;border-radius:8px;margin:6px 0 18px;min-height:46px;box-sizing:border-box}
+.web-form textarea{resize:vertical;min-height:90px}.web-form input[type=checkbox]{display:inline-block;width:18px;min-height:18px;margin:2px 9px 0 0;flex:none}
+.web-card>.web-form{border:0;padding:0;border-radius:0}
+.web-shell a{color:var(--pine)}
+.web-shell input[type=search]{padding:10px 12px;font:inherit;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.web-form .web-check{display:flex;align-items:start;font-size:13px;font-weight:400;margin:16px 0}
+.web-form small{font-size:12px;color:var(--muted);font-weight:400}.web-form details{margin:2px 0 18px}
+.web-form summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:7px;font-size:14px}
+.web-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.web-form .btn{min-height:48px;white-space:normal;justify-content:center}
+.web-error{color:#914727;min-height:1.5em;font-size:14px}.web-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.web-stage{font-size:12px;padding:8px 12px;background:#f1e9df;border-radius:7px;margin-bottom:24px}
+.web-auth{width:min(470px,100%);margin:40px auto}.web-auth input[name=code]{font-size:28px;letter-spacing:.25em;text-align:center}
+.web-inbox{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.web-list{display:flex;flex-direction:column;gap:8px}.web-select{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:15px;background:var(--paper);color:var(--pine);cursor:pointer;min-width:0}
+.web-select[aria-current=true]{background:#e7ede3;border-color:#6d8067}.web-select b,.web-select small{display:block;overflow-wrap:anywhere}
+.web-select small{font-size:12px;margin-top:5px;line-height:1.5;color:var(--muted)}
+.web-thread{display:flex;flex-direction:column;gap:12px;margin:20px 0}.web-message{background:#f0f2eb;border-radius:10px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.6}
+.web-message[data-owner]{background:#e4ede1}.web-message small{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+.web-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.web-summary{display:grid;grid-template-columns:max-content 1fr;gap:7px 15px;font-size:14px;line-height:1.5}.web-summary dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.web-summary dt{color:var(--muted)}
+.web-back{display:none}
+@media(max-width:760px){.web-hero{grid-template-columns:1fr;gap:16px}.web-hero>div:first-child p{margin-bottom:8px}.web-top{margin-bottom:24px}.web-top img{width:145px}.web-top nav{gap:12px}.web-inbox{grid-template-columns:1fr}.web-inbox[data-open]>.web-list{display:none}.web-inbox:not([data-open])>.web-card{display:none}.web-back{display:inline-flex}.web-summary{grid-template-columns:1fr;gap:3px}.web-summary dd{margin-bottom:10px}}
+@media(max-width:380px){.web-fields{grid-template-columns:1fr}.web-shell{padding-inline:12px}.web-form,.web-card{padding:18px}}
+@media(prefers-reduced-motion:reduce){.web-shell *{scroll-behavior:auto}}

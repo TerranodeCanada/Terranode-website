@@ -30,8 +30,7 @@ export async function viewed(tx,p,{project,ref}){
   return {ok:true};
 }
 async function reserve(tx,p,project,ref){
-  const {n}=await one(tx,`SELECT count(*)::int AS n FROM audit WHERE action IN
-    ('mail.test.request','mail.invite.request','mail.proposal.request') AND at>now()-interval '1 hour'`);
+  const {n}=await one(tx,`SELECT count(*)::int AS n FROM audit WHERE action LIKE 'mail.%.request' AND at>now()-interval '1 hour'`);
   requireThat(n<30,429,'Email limit reached. Use a passkey or try later.');
   await audit(tx,actor(p),'mail.proposal.request',key(project,ref),0);
 }

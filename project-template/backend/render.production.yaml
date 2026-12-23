@@ -1,0 +1,41 @@
+# Production provisioning only. Starts locked; approval does not switch public forms.
+previews:
+  generation: 'off'
+projects:
+  - name: Terranode Production
+    environments:
+      - name: production
+        permissions:
+          protection: enabled
+        databases:
+          - name: terranode-ops-production-db
+            databaseName: terranode_ops_production
+            region: ohio
+            plan: 0.1c-256mb
+            diskSizeGB: 1
+            storageAutoscalingEnabled: false
+            postgresMajorVersion: '18'
+            ipAllowList: []
+        services:
+          - type: web
+            name: terranode-admin-production
+            runtime: node
+            region: ohio
+            plan: 0.5c-512mb
+            branch: codex/master-project-template-ui
+            autoDeployTrigger: 'off'
+            buildCommand: npm ci --include=dev && npm run check:operations
+            preDeployCommand: npm run migrate:operations
+            startCommand: node project-template/backend/server.mjs
+            healthCheckPath: /health
+            envVars:
+              - key: NODE_VERSION
+                value: '22'
+              - key: NODE_ENV
+                value: production
+              - key: OPERATIONS_MODE
+                value: production-setup
+              - key: DATABASE_URL
+                fromDatabase:
+                  name: terranode-ops-production-db
+                  property: connectionString

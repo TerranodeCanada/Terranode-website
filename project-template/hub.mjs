@@ -206,6 +206,9 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     if(last.archivedOn)state[kind].group='archive';
   }
   if(startForms)kind='form';
+  const websiteEntry=new URLSearchParams(location.search).get('entry');
+  const requestedEntry=entries.find(r=>r.id===websiteEntry);
+  if(requestedEntry){kind='form';desk.start(null,requestedEntry)}
   if(startAdmin)kind='admin';
   if(startPortfolio){kind=startPortfolio;state[kind].expanded=true}
   const narrow=()=>matchMedia('(max-width:900px)').matches;

@@ -11,7 +11,8 @@ const headers=token=>({Authorization:'Bearer '+token});
 const encode=text=>Buffer.from(text).toString('base64').match(/.{1,76}/g).join('\r\n');
 
 // No free-form headers, message text, project data or setup code enter the MIME template.
-function message({to,kind,link,until,proposal,code}){
+function message({to,kind,link,until,proposal,code,website,received}){
+  if(website)return websiteMessage(to,{link,code,received});
   const role=proposal?'Private quote':kind?portalName(kind):'';
   const subject=code?'Your viewing code (staging)':proposal?'Your private quote (staging)':kind?role+' invitation (staging)':'Staging email test';
   const title=code?'Your viewing code is '+code:proposal?'Your proposal is ready':kind?'Your '+role.toLowerCase()+' is ready':'Invitation email test';
@@ -34,6 +35,17 @@ function message({to,kind,link,until,proposal,code}){
   return Buffer.from(['From: Terranode <'+ownerEmail+'>','To: '+to,'Subject: Terranode | '+subject,
     'MIME-Version: 1.0','Content-Type: multipart/alternative; boundary="'+boundary+'"','',
     ...part('plain',plain),...part('html',html),'--'+boundary+'--',''].join('\r\n')).toString('base64url');
+}
+
+function websiteMessage(to,{link,code,received}){
+  const subject=code?'Your verification code (staging)':received?'New website enquiry (staging)':'An update from Terranode (staging)';
+  const body=code?'Your code is '+code+'. It expires in 10 minutes. Use it only on the Terranode page where you requested it.':
+    received?'A verified website request is ready in the Operating Hub: '+received:
+    'You have a reply from Terranode. View it in your private enquiry profile: '+link;
+  return Buffer.from(['From: Terranode <'+ownerEmail+'>','To: '+to,'Reply-To: '+ownerEmail,
+    'Subject: Terranode | '+subject,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64','',encode('TERRANODE / STAGING\r\n\r\n'+body+
+      '\r\n\r\nIf you did not request this email, you can ignore it. Contact info@terranode.ca for help.')].join('\r\n')).toString('base64url');
 }
 
 export function invitationMail(db,auth,origin,env){
@@ -76,7 +88,7 @@ export function invitationMail(db,auth,origin,env){
     }
     const ref=account?.id||'owner';
     const who=actor(p),revision=result?.revision||0;
-    const limit=await one(tx,`SELECT count(*)::int AS n FROM audit WHERE action IN ('mail.test.request','mail.invite.request','mail.proposal.request')
+    const limit=await one(tx,`SELECT count(*)::int AS n FROM audit WHERE action LIKE 'mail.%.request'
       AND at>now()-interval '1 hour'`);
     requireThat(limit.n<30,429,'Staging allows 30 email attempts per hour. Create a link only or try again later.');
     await audit(tx,who,action+'.request',ref,revision);
@@ -101,6 +113,13 @@ export function invitationMail(db,auth,origin,env){
     requireThat(mailbox.test(to)&&to.length<=160);
     return ()=>send(sender.version,{to,proposal:true,link,code});
   }
+  function website(sender,to,{link,code,received}){
+    requireThat(sender?.version,412,reconnect);
+    requireThat(mailbox.test(to)&&to.length<=160);
+    requireThat(code?typeof code==='string'&&/^\d{6}$/.test(code):received?
+      to===ownerEmail&&received.startsWith(origin+'/admin/enquiries?request=')&&/^[a-f0-9-]{36}$/.test(received.split('=').at(-1)):link===origin+'/connect?inbox=1');
+    return ()=>send(sender.version,{to,website:true,link,code,received});
+  }
   const {start,begin,finish,check,sender,status,disconnect}=authorization;
-  return {start,begin,finish,check,sender,status,disconnect,prepare,proposal};
+  return {start,begin,finish,check,sender,status,disconnect,prepare,proposal,website};
 }
