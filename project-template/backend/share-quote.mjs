@@ -17,7 +17,7 @@ export async function shareQuote(project,ref,dialog,show,onError){
   show(panel('Share private quote',`<div class="share-quote">${stats}
     <label>Client<select>${options(people.map(a=>[a.id,a.email]),people[0].id)}</select></label>
     <small id="link-rights"></small>
-    <p>${connected?'Clients can use a passkey or request a viewing code while this Gmail session is connected.':'Clients can use their passkey. <a target="_blank" rel="noopener" href="/admin/mail">Connect Gmail</a> and reopen to enable email and viewing codes.'}</p>
+    <p>${connected?'Clients can use a passkey or request a viewing code by email, even after you sign out.':'Clients can use their passkey. <a target="_blank" rel="noopener" href="/admin/mail">Connect Gmail</a> and reopen to enable email and viewing codes.'}</p>
     <small id="replace-note">Creating a new link replaces the current one for this client and revision.</small>
     </div>`,
     `<button type="button" class="link" data-mode="disable">Disable link</button>

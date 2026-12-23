@@ -17,7 +17,7 @@ const googleSteps=new Set(['/auth/start','/auth/google','/auth/options','/auth/p
 const googlePages=new Set(['/login','/login/passkey','/login/setup']);
 const portalSteps=new Set(['/auth/portal/options','/auth/portal/passkey']);
 const mailReads=new Set(['/admin/mail','/admin/mail.js','/admin/mail/status']);
-const mailWrites=new Set(['/admin/mail/connect','/admin/mail/disconnect','/admin/mail/test']);
+const mailWrites=new Set(['/admin/mail/connect','/admin/mail/disconnect','/admin/mail/test','/admin/mail/check']);
 const driveReads=new Set(['/admin/drive','/admin/drive.js','/admin/drive/status','/admin/drive/folder','/admin/drive/callback']);
 const driveWrites=new Set(['/admin/drive/connect','/admin/drive/disconnect','/admin/drive/sync']);
 
@@ -44,7 +44,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
   if(!adminOnly&&(!auth||auth.google))throw Error('Invalid sign-in configuration.');
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
   const portalAuth=portals?portalPasskeys(db,origin):null;
-  const mail=portals?invitationMail(db,origin):null;
+  const mail=portals?invitationMail(db,auth,origin,driveEnv):null;
   const drive=portals?stagingDrive(db,auth,origin,driveEnv):null;
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
@@ -94,6 +94,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       setCookie(principal.audience,s.secret,s.age);
       return s.path;
     };
+    let mailCallback=false;
     try{
       requireThat(headers.host===host&&req.url.startsWith('/')&&!req.url.startsWith('//'),403);
       const url=new URL(req.url,origin);
@@ -104,6 +105,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const navigation=get&&destination.test(path);
       const portalPage=navigation&&path!=='/admin';
       const mailRoute=portals&&(get&&mailReads.has(path)||post&&mailWrites.has(path));
+      mailCallback=portals&&get&&path==='/admin/drive/callback'&&url.searchParams.get('state')?.startsWith('gmail.');
       const driveRoute=portals&&(get&&driveReads.has(path)||post&&driveWrites.has(path));
       const security=adminOnly&&auth?.google&&(
         get&&['/admin/security','/admin/security/activity'].includes(path)||
@@ -141,9 +143,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             return reply(200,await portalAuth.step(path,await bodyOf(req),digest,setCookie));
           }
         }
-        // Only these isolated pages load Google. Keep the workspace, passkey
-        // and invitation pages first-party only.
-        if(auth?.google&&get&&(path==='/login'||mailRoute&&path==='/admin/mail')){
+        // Only the owner sign-in page needs the Google browser script.
+        if(auth?.google&&get&&path==='/login'){
           res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
           res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
           res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
@@ -195,7 +196,6 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         requireThat(['owner','portal'].includes(audience));
         requireThat(!adminOnly||portals||audience==='owner',403);
         await db.transaction(tx=>logout(tx,digest(audience),audience));
-        if(audience==='owner')mail?.disconnect(digest(audience));
         setCookie(audience,'',0);
         if(proposals&&audience==='portal')setCookie('proposal','',0);
         return reply(200,{ok:true});
@@ -212,7 +212,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const since=revisionCheck&&url.searchParams.has('since')?Number(url.searchParams.get('since')):null;
       let deliver;
       const result=await db.transaction(async tx=>{
-        const principal=await session(tx,digest(audience),audience,!watching&&!revisionCheck&&path!=='/admin/drive/status');
+        const principal=await session(tx,digest(audience),audience,!watching&&!revisionCheck&&path!=='/admin/drive/status'&&path!=='/admin/mail/status');
         if(adminOnly&&!owner){
           requireThat(portalAuth?.accepts(principal),401,'Please sign in again.');
           if(portalPage)requireThat(path.split('/')[1]===principal.kind,401);
@@ -222,7 +222,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           principal.subject===auth.owner.subject,401,'Please sign in again.');
         if(navigation||script)return;
         if(managing){
-          const ctx={mail,origin,sender:digest('owner')};
+          const ctx={mail,origin};
           const data=await manageQuote(tx,principal,body,ctx);
           deliver=ctx.deliver;
           return data;
@@ -234,11 +234,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             return principal;
           }
           if(mailRoute){
-            const id=digest('owner');
-            if(path==='/admin/mail/connect')return mail.connect(id,principal,body);
-            if(path==='/admin/mail/disconnect')mail.disconnect(id);
-            if(path==='/admin/mail/test')deliver=await mail.prepare(tx,id,principal);
-            return mail.status(id,principal);
+            if(post&&path!=='/admin/mail/test')requireThat(Object.keys(body).length===0);
+            if(path==='/admin/mail/connect'||path==='/admin/mail/check')return principal;
+            if(path==='/admin/mail/disconnect')await mail.disconnect(tx,principal);
+            if(path==='/admin/mail/test')deliver=await mail.prepare(tx,principal);
+            return mail.status(tx,principal);
           }
           if(security){
             if(post)return endOtherSessions(tx,principal,digest('owner'));
@@ -254,7 +254,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           const changed=await ownerChange(tx,principal,path.split('/').at(-1),body);
           if(path==='/admin/access'&&body.delivery==='email'){
             requireThat(mail,403,'Invitation email is unavailable.');
-            deliver=await mail.prepare(tx,digest('owner'),principal,changed,body);
+            deliver=await mail.prepare(tx,principal,changed,body);
           }
           return changed;
         }
@@ -262,6 +262,12 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(post&&path==='/api/decision')return decision(tx,principal,body);
         throw new Problem(405,'Action unavailable.');
       });
+      if(mailCallback){
+        await mail.finish(digest('owner'),url);
+        return redirect('/admin/mail');
+      }
+      if(mailRoute&&path==='/admin/mail/connect')return reply(200,await mail.begin(digest('owner')));
+      if(mailRoute&&path==='/admin/mail/check')return reply(200,await mail.check(result));
       if(driveRoute){
         if(path==='/admin/drive')return reply(200,pages.drive,'text/html');
         if(path==='/admin/drive.js')return reply(200,pages.scripts.drive,'text/javascript');
@@ -306,11 +312,12 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       // Strip the code and state on all callback outcomes. Never reflect or
       // log an authorization server response, even on a late or denied grant.
       if(portals&&method==='GET'&&req.url.split('?')[0]==='/admin/drive/callback')
-        return redirect('/admin/drive?authorization=failed');
+        return redirect(mailCallback?'/admin/mail?authorization=failed':'/admin/drive?authorization=failed');
       if(err instanceof Problem){
         if(err.status===401&&method==='GET'){
           const path=new URL(req.url,origin).pathname;
-          if(portals&&['/admin/mail','/admin/drive','/admin/drive/folder'].includes(path))return redirect('/login?next=%2Fadmin');
+          if(portals&&path==='/admin/mail')return redirect('/login?next=%2Fadmin%2Fmail');
+          if(portals&&['/admin/drive','/admin/drive/folder'].includes(path))return redirect('/login?next=%2Fadmin');
           if(destination.test(path))return redirect((portals&&path!=='/admin'?'/portal':'')+'/login?next='+encodeURIComponent(path));
         }
         return reply(err.status,{error:err.message});
@@ -322,6 +329,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
   });
   if(drive){
     server.once('listening',drive.start);
+    server.once('listening',mail.start);
     server.once('close',drive.close);
   }
   server.requestTimeout=15000;

@@ -1,8 +1,8 @@
 import {randomUUID} from 'node:crypto';
 import {accessRecord,directory,ownerEmail,portalName} from '../access-data.mjs';
 import {one,audit} from './database.mjs';
-import {actor,invitationDigest,now,ownerFresh,requireThat,today} from './rules.mjs';
-import {verifyGrant} from './owner-grant.mjs';
+import {actor,invitationDigest,ownerFresh,requireThat,today} from './rules.mjs';
+import {mailAuthorization} from './mail-authorization.mjs';
 
 const sendURL='https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 const reconnect='Connect Gmail as '+ownerEmail+' and try again, or create a link only.';
@@ -36,44 +36,27 @@ function message({to,kind,link,until,proposal,code}){
     ...part('plain',plain),...part('html',html),'--'+boundary+'--',''].join('\r\n')).toString('base64url');
 }
 
-export function invitationMail(db,origin){
-  // Short-lived Google permission belongs to this signed-in browser only.
-  // No refresh token, mailbox password or client secret is needed.
-  const connections=new Map();
-  function disconnect(id){
-    clearTimeout(connections.get(id)?.timer);
-    connections.delete(id);
-  }
-  function status(id,p){
-    const entry=connections.get(id);
-    const connected=entry?.subject===p.subject&&entry?.expires>now();
-    return {email:ownerEmail,clientId:p.googleClient,connected,expires:connected?entry.expires:null};
-  }
-  async function connect(id,p,{accessToken,expiresIn}){
-    const ttl=await verifyGrant(p,accessToken,expiresIn);
-    disconnect(id);
-    const timer=setTimeout(()=>disconnect(id),ttl*1000);
-    timer.unref();
-    connections.set(id,{subject:p.subject,token:accessToken,expires:now()+ttl,timer});
-    return status(id,p);
-  }
-
-  async function send(id,entry,details){
+export function invitationMail(db,auth,origin,env){
+  const authorization=mailAuthorization(db,auth,origin,env);
+  async function send(version,details){
+    let entry;
+    try{entry=await authorization.access(version)}
+    catch{return 'failed'}
     try{
       const r=await fetch(sendURL,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
         headers:{...headers(entry.token),'Content-Type':'application/json'},body:JSON.stringify({raw:message(details)})});
       if(r.ok)return (await r.json()).id?'sent':'unknown';
-      if([401,403].includes(r.status)&&connections.get(id)===entry)disconnect(id);
+      if([401,403].includes(r.status))authorization.rejected(entry);
       return r.status>=500||r.status===408?'unknown':'failed';
     }catch{return 'unknown'}
   }
 
   // Reserve exactly one attempt inside the same transaction as the grant.
   // Return a callback so no live link leaves the app until the commit succeeds.
-  async function prepare(tx,id,p,result,request){
+  async function prepare(tx,p,result,request){
     ownerFresh(p);
-    const entry=connections.get(id);
-    requireThat(status(id,p).connected,412,reconnect);
+    const sender=await authorization.sender(tx);
+    requireThat(sender&&sender.subject===p.subject,412,reconnect);
     const test=!result;
     const action=test?'mail.test':'mail.invite';
     const details={to:ownerEmail};
@@ -98,7 +81,7 @@ export function invitationMail(db,origin){
     requireThat(limit.n<30,429,'Staging allows 30 email attempts per hour. Create a link only or try again later.');
     await audit(tx,who,action+'.request',ref,revision);
     return async()=>{
-      const delivery=await send(id,entry,details);
+      const delivery=await send(sender.version,details);
       if(account){
         account.delivery=delivery;
         if(delivery==='sent')delete result.invite;
@@ -113,11 +96,11 @@ export function invitationMail(db,origin){
       return delivery;
     };
   }
-  function proposal(id,p,to,{link,code}){
-    requireThat(status(id,p).connected,412,'Email is unavailable. Use a client passkey or reconnect Gmail.');
+  function proposal(sender,to,{link,code}){
+    requireThat(sender?.version,412,reconnect);
     requireThat(mailbox.test(to)&&to.length<=160);
-    const entry=connections.get(id);
-    return ()=>send(id,entry,{to,proposal:true,link,code});
+    return ()=>send(sender.version,{to,proposal:true,link,code});
   }
-  return {status,disconnect,connect,prepare,proposal};
+  const {start,begin,finish,check,sender,status,disconnect}=authorization;
+  return {start,begin,finish,check,sender,status,disconnect,prepare,proposal};
 }

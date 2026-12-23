@@ -2,6 +2,8 @@ import {startRegistration,startAuthentication} from '@simplewebauthn/browser';
 import {post} from './request.mjs';
 
 const step=document.body.dataset.step;
+// Carry just this fixed destination through Google and the passkey step.
+const returnToMail=new URLSearchParams(location.search).get('next')==='/admin/mail';
 const button=document.querySelector('button');
 const error=document.querySelector('[role=alert]');
 const guide=document.querySelector('#guide');
@@ -41,7 +43,7 @@ async function googleSignIn(){
       container.textContent='Verifying Google account…';
       try{
         const result=await post('/auth/google',{credential});
-        location.replace(result.url);
+        location.replace(returnToMail&&result.url==='/login/passkey'?'/login/passkey?next=%2Fadmin%2Fmail':result.url);
       }catch(err){failed(err)}
     }
   });
@@ -118,7 +120,7 @@ function showKey({step,options,canRecover,replacing,pending}){
       const action=create?startRegistration:startAuthentication;
       const response=await action({optionsJSON:options});
       const result=await post('/auth/passkey',{response});
-      if(result.url)location.replace(result.url);
+      if(result.url)location.replace(returnToMail&&result.url==='/admin'?'/admin/mail':result.url);
       else showKey(result);
     }catch(err){recover.disabled=current.disabled=false;failed(err)}
   };

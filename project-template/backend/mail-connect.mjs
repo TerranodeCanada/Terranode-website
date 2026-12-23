@@ -1,87 +1,68 @@
 import {post} from './request.mjs';
 
 const byId=id=>document.getElementById(id);
-const [connect,test,disconnect,note,status,back]=['connect','test','disconnect','test-note','status','back'].map(byId);
+const [connect,check,test,disconnect,manage,status,detail,signin]=
+  ['connect','check','test','disconnect','manage','status','detail','signin'].map(byId);
 const error=document.querySelector('[role=alert]');
-const scope='https://www.googleapis.com/auth/gmail.send';
-const ready=enabled=>{for(const button of [connect,test,disconnect])button.disabled=!enabled};
-function failure(err){
-  ready(true);
-  status.textContent='';
-  if([401,428].includes(err.status)){
-    ready(false);
-    back.href='/login?next=/admin';
-    back.textContent='Sign in again';
+let busy=false,failed=location.search==='?authorization=failed';
+if(failed)history.replaceState(null,'',location.pathname);
+
+function display(data){
+  const {configured,connected,fresh,saved,renewed,problem}=data;
+  const ready=connected&&renewed&&!problem;
+  byId('summary').classList.toggle('ready',!!ready);
+  status.textContent=!configured?'Setup required':problem?'Gmail needs attention':ready?'Gmail connected':
+    saved?'Checking authorization':'Gmail disconnected';
+  detail.textContent=!configured?'Check the staging Google client settings.':problem||
+    (ready?'Automatic renewal verified · '+new Date(renewed).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}):
+      !fresh?'Confirm your sign-in to manage Gmail.':saved?'Check the saved connection.':'Approve Gmail once to enable automatic sending.');
+  connect.hidden=!configured||!!ready||!fresh||saved&&connected;
+  connect.textContent=saved?'Reconnect Gmail':'Connect Gmail';
+  signin.hidden=fresh||!configured;
+  check.hidden=byId('check-note').hidden=!configured||!saved||!fresh;
+  manage.hidden=!saved||!fresh;
+  test.disabled=!connected;
+  if(failed)error.textContent='Google approval was not completed. Use info@terranode.ca and allow sending email.';
+}
+async function run(action='status'){
+  if(busy)return;
+  busy=true;
+  error.textContent='';
+  if(action!=='status'){
+    failed=false;
+    status.textContent=({connect:'Opening Google…',check:'Verifying renewal…',test:'Sending test…',disconnect:'Disconnecting…'})[action];
   }
-  error.textContent=err.status?err.message:'Unable to connect. Check your connection and try again.';
-}
-function display({connected,expires}){
-  error.textContent='';
-  connect.hidden=connected;
-  test.hidden=note.hidden=disconnect.hidden=!connected;
-  ready(true);
-  status.textContent=connected?'Connected until '+new Date(expires*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'Gmail is disconnected.';
-}
-async function start(){
-  const r=await fetch('/admin/mail/status');
-  if(!r.ok)throw Object.assign(Error('Sign in to manage invitation email.'),{status:r.status});
-  const data=await r.json();
-  display(data);
-  if(data.connected)return;
-  ready(false);
-  await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.onload=resolve;
-    script.onerror=reject;
-    script.src='https://accounts.google.com/gsi/client';
-    document.head.append(script);
-  });
-  const oauth=google.accounts.oauth2;
-  const cancelled=()=>{
-    ready(true);
-    status.textContent='Gmail is disconnected.';
-    error.textContent='Allow the Google pop-up and approve Send email to connect. You can also share links manually.';
-  };
-  const client=oauth.initTokenClient({
-    client_id:data.clientId,scope:'openid email '+scope,login_hint:data.email,hd:'terranode.ca',
-    include_granted_scopes:false,prompt:'',error_callback:cancelled,
-    async callback(result){
-      if(result.error||!result.access_token||!oauth.hasGrantedAllScopes(result,scope))return cancelled();
-      try{
-        display(await post('/admin/mail/connect',{accessToken:result.access_token,expiresIn:result.expires_in}));
-      }catch(err){failure(err)}
-    }
-  });
-  connect.onclick=()=>{
-    ready(false);
-    error.textContent='';
-    status.textContent='Waiting for Google…';
-    try{client.requestAccessToken()}catch{cancelled()}
-  };
-  ready(true);
-}
-test.onclick=async()=>{
-  ready(false);
-  error.textContent='';
-  status.textContent='Sending a test to your mailbox…';
+  const buttons=[connect,disconnect,test,check];
+  for(const button of buttons)button.disabled=true;
   try{
-    const r=await post('/admin/mail/test',{});
-    if(r.delivery==='sent')status.textContent='Gmail accepted the test. Check your inbox or Sent folder.';
-    else{
-      error.textContent=r.delivery==='failed'?'Gmail declined the test. Reconnect or check Workspace permissions.':
+    const path='/admin/mail/'+action;
+    const data=action==='status'?await fetch(path,{cache:'no-store'}).then(async r=>{
+      if(!r.ok)throw Object.assign(Error('Sign in to manage Gmail.'),{status:r.status});
+      return r.json();
+    }):await post(path,{});
+    if(action==='connect')return location.assign(data.url);
+    display(data);
+    if(action==='disconnect')manage.open=false;
+    if(action==='test'){
+      if(data.delivery==='sent')detail.textContent='Gmail accepted your test email.';
+      else error.textContent=data.delivery==='failed'?'Email failed. Check your connection and Workspace permissions.':
         'Delivery unconfirmed. Check Sent in Gmail before trying again.';
-      status.textContent='';
     }
-    ready(true);
-    if(r.delivery==='failed'){
-      back.href='/admin/mail';
-      back.textContent='Refresh Gmail connection';
+  }catch(err){
+    const auth=err.status===401||err.status===428;
+    status.textContent=auth?'Confirm sign-in':'Connection unavailable';
+    detail.textContent=auth?'Sign in to continue managing Gmail.':'Check your connection and try again.';
+    error.textContent=err.status?err.message:'Unable to reach staging.';
+    if(auth){
+      connect.hidden=manage.hidden=check.hidden=byId('check-note').hidden=true;
+      signin.hidden=false;
     }
-  }catch(err){failure(err)}
-};
-disconnect.onclick=async()=>{
-  ready(false);
-  try{await post('/admin/mail/disconnect',{});location.reload()}catch(err){failure(err)}
-};
+  }finally{
+    for(const button of buttons)if(button!==test)button.disabled=false;
+    busy=false;
+  }
+}
+for(const button of [connect,check,test,disconnect])button.onclick=()=>run(button.id);
+addEventListener('focus',()=>{if(!signin.hidden)run()});
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
-start().catch(failure);
+run();

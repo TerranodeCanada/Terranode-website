@@ -37,7 +37,7 @@ async function reserve(tx,p,project,ref){
 }
 
 export async function manageQuote(tx,p,{project,ref,account,recipient,mode},ctx){
-  const {mail,origin,sender}=ctx;
+  const {mail,origin}=ctx;
   await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
   const current=await one(tx,'SELECT status,snapshot FROM quotes WHERE project=$1 AND ref=$2',[project,ref]);
   check(current);
@@ -51,7 +51,7 @@ export async function manageQuote(tx,p,{project,ref,account,recipient,mode},ctx)
   if(mode==='status'){
     const stats=await one(tx,`SELECT count(*)::int AS opens, (count(*)-count(DISTINCT actor))::int AS repeats,
       max(at) AS latest FROM audit WHERE action='proposal.view' AND resource=$1`,[key(project,ref)]);
-    return {...stats,people,active,connected:!!mail?.status(sender,p).connected};
+    return {...stats,people,active,connected:!!(await mail?.sender(tx))};
   }
   ownerFresh(p);
   const person=people.find(row=>row.id===account&&row.email===recipient);
@@ -65,12 +65,12 @@ export async function manageQuote(tx,p,{project,ref,account,recipient,mode},ctx)
   check(allowed.some(q=>q.ref===ref));
   const secret=token();
   const link=origin+'/proposal#'+secret;
-  await tx.query(`INSERT INTO quote_links(digest,project,ref,account,sender,choices,last_day)
-    VALUES ($1,$2,$3,$4,$5,$6,$7)`,[hash(secret),project,ref,account,sender,JSON.stringify(allowed.map(q=>q.ref)),end]);
+  await tx.query(`INSERT INTO quote_links(digest,project,ref,account,choices,last_day)
+    VALUES ($1,$2,$3,$4,$5,$6)`,[hash(secret),project,ref,account,JSON.stringify(allowed.map(q=>q.ref)),end]);
   if(mode==='email'){
     requireThat(mail,412,'Connect Gmail first.');
     await reserve(tx,p,project,ref);
-    ctx.deliver=mail.proposal(sender,p,person.email,{link});
+    ctx.deliver=mail.proposal(await mail.sender(tx),person.email,{link});
   }
   return {link};
 }
@@ -88,7 +88,7 @@ export async function openQuote(tx,{secret,step,code,selected},ctx){
   await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR SHARE');
   const link=await one(tx,'SELECT * FROM quote_links WHERE digest=$1 AND last_day>=$2 FOR UPDATE',[id,today()]);
   check(link);
-  const {project,ref,account,sender}=link;
+  const {project,ref,account}=link;
   const p=await identity(tx,account);
   check(p);
   const quotes=(await permitted(tx,p,project)).filter(q=>q.openForReview&&link.choices.includes(q.ref));
@@ -119,8 +119,8 @@ export async function openQuote(tx,{secret,step,code,selected},ctx){
     return data;
   }
   if(step==='open'||step==='send'){
-    const owner=mail&&await activeSession(tx,sender,'owner');
-    const available=!!(owner&&mail.status(sender,owner).connected);
+    const owner=await mail?.sender(tx);
+    const available=!!owner;
     if(step==='open')return {available};
     requireThat(available,412,'Email is unavailable. Use your client passkey.');
     requireThat(!link.sent||+link.sent<=time-60,429,'Check your email or wait a minute for a new code.');
@@ -131,7 +131,7 @@ export async function openQuote(tx,{secret,step,code,selected},ctx){
     await tx.query('UPDATE quote_links SET proof=$1,sent=$2,failures=0 WHERE digest=$3',[proof(secret,value),time,id]);
     await reserve(tx,owner,project,ref);
     await audit(tx,actor(p),'proposal.code',key(project,ref),0);
-    ctx.deliver=mail.proposal(sender,owner,p.email,{code:value});
+    ctx.deliver=mail.proposal(owner,p.email,{code:value});
     return {};
   }
   check(step==='verify'&&typeof code==='string'&&/^\d{6}$/.test(code));

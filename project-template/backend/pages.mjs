@@ -89,21 +89,35 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <p>On first connection, move the new staging folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p>
       <p>Google access is limited to files created by or opened with this app. The Hub encrypts the renewal credential and removes it when you disconnect. Google account permissions are managed separately.</p></details>
       <a id="back" href="/admin#operating-hub">Back to Operating Hub</a></section></main><script src="/admin/drive.js"></script></body></html>`,
-    mail:`${head}<title>Invitation email · Terranode</title><style>${read('backend/owner-login.css')}
-      #sender{display:block;margin:18px 0 6px;font-size:17px;overflow-wrap:anywhere}
-      #status{color:#3d6044;margin:12px 0 4px;font-size:14px}
-      #back{font-weight:600}#disconnect{font-size:14px;margin-top:12px;padding:10px}
-      button+small{margin-top:10px}
+    mail:`${head}<title>Project email · Terranode</title><style>${read('backend/owner-login.css')}
+      main{gap:20px;grid-template-columns:minmax(0,500px)}section{max-width:none;padding:clamp(20px,5vw,32px)}
+      #summary{margin:18px 0 12px;border-radius:12px;background:#f1f0e9;padding:15px 16px}
+      #summary.ready{background:#e7efe4}
+      #summary b{display:flex;align-items:center;gap:9px;font-size:15px}
+      #summary b:before{content:'';width:9px;height:9px;background:#b06b40;border-radius:50%;flex:none}
+      #summary.ready b:before{background:#477053}
+      #sender{display:block;overflow-wrap:anywhere;margin:3px 0;font-weight:550}
+      #detail{font-size:13px}p{font-size:15px}h1{margin:8px 0 12px}
+      button{margin-top:14px}#disconnect{font-size:14px;padding:10px}
+      #signin{font-weight:650}#back{margin:20px auto 0;width:fit-content;font-weight:600}
+      #test{margin-top:10px}button+small{margin-top:8px}
+      [hidden]{display:none}
     </style></head><body><main><img src="data:image/svg+xml;base64,${logo}" alt="Terranode">
-      <section><span>Staging · Owner only</span><h1>Invitation email</h1>
-      <p>Send a private link when you invite a client or vendor. Give them the setup code separately.</p>
-      <strong id="sender">info@terranode.ca</strong>
-      <small>Gmail send-only permission. Staging can’t read your inbox. The connection lasts up to an hour in this session.</small>
-      <p id="status" role="status">Checking connection…</p>
-      <button id="connect" hidden>Connect with Google</button>
-      <button id="test" hidden>Send test to myself</button>
-      <small id="test-note" hidden>Only info@terranode.ca will receive a test. No invite link or setup code is included.</small>
-      <button id="disconnect" class="secondary" hidden>Disconnect this session</button>
+      <section><span>Private administration · Staging</span><h1>Project email</h1>
+      <p>Send client and vendor invitations and let clients request a quote verification code, even when you’re signed out.</p>
+      <div id="summary" role="status"><b id="status">Checking Gmail…</b>
+        <strong id="sender">info@terranode.ca</strong><small id="detail"></small></div>
+      <small>Send-only access. Staging can’t read your inbox. The renewal credential is encrypted.</small>
+      <button id="connect" hidden>Connect Gmail</button>
+      <a id="signin" href="/login?next=%2Fadmin%2Fmail" hidden>Confirm sign-in</a>
+      <button id="check" hidden>Check connection</button>
+      <small id="check-note" hidden>Checks automatic renewal without sending an email.</small>
+      <details id="manage" hidden><summary>Manage connection</summary>
+        <button id="test" class="secondary">Send test to myself</button>
+        <small>Only info@terranode.ca receives this test. It contains no invitation or project information.</small>
+        <button id="disconnect" class="secondary">Disconnect Gmail</button>
+        <small>Stops email in staging. Client passkeys and Drive filing stay active.</small>
+      </details>
       <p role="alert"></p><a id="back" href="/admin#private-administration">Back to portal access</a>
       </section></main><script src="/admin/mail.js"></script></body></html>`,
     portalLogin:`${head}<title>Project portal · Terranode</title><style>${read('backend/owner-login.css')}${read('backend/portal-login.css')}</style></head>

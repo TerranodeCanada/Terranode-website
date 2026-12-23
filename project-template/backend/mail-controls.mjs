@@ -42,7 +42,7 @@ export async function refreshMail(){
   for(const a of document.querySelectorAll('.mail-link')){
     $('span',a).textContent=connected?'Gmail connected':'Connect Gmail';
     a.classList.toggle('ready',connected);
-    a.title=connected?'Manage invitation email or send a test':'Connect '+ownerEmail+' to email invitations';
+    a.title=connected?'Manage project email or check automatic renewal':'Connect '+ownerEmail+' to email invitations';
   }
   if(button?.isConnected){
     button.disabled=false;

@@ -41,7 +41,7 @@ after(async()=>{
   await db.close();
 });
 beforeEach(async()=>{
-  await db.exec('TRUNCATE drive_items,drive_grant; UPDATE drive_sync SET revision=NULL,synced_at=NULL,worker=NULL,lease_until=NULL');
+  await db.exec('TRUNCATE drive_items,drive_grant,gmail_grant; UPDATE drive_sync SET revision=NULL,synced_at=NULL,worker=NULL,lease_until=NULL');
   await db.exec('TRUNCATE contacts,projects,entries,accounts,grants,invitations,quotes,audit,sessions,logins,owner_passkey CASCADE; UPDATE workspace SET revision=0');
   await seed(db);
   owner=(await call('/auth/start',{next:'/admin'},'')).cookie;
@@ -907,6 +907,7 @@ test('signing in with the current passkey cancels pending replacements',async t=
 test('only verified replacements rotate the key and revoke all previous owner sessions',async t=>{
   const {visit,session,options,key,answer,requestRecovery,approve,replace,security}=await recoveryFixture(t);
   await db.query("INSERT INTO drive_grant(id,version,sealed) VALUES(1,'fixture','opaque-fixture')");
+  await db.query("INSERT INTO gmail_grant(id,version,sealed) VALUES(1,'mail','opaque-test-credential')");
   const otherSession=getOwner(await answer(await options(),{},''));
   const request=await requestRecovery();
   await approve(request);
@@ -930,8 +931,11 @@ test('only verified replacements rotate the key and revoke all previous owner se
   assert.equal((await visit('/draft',undefined,session)).status,200);
   assert.equal((await visit('/draft',undefined,verified.cookie)).status,401);
   assert.ok(await one(db,'SELECT id FROM drive_grant'));
+  assert.ok(await one(db,'SELECT id FROM gmail_grant'));
   const recovered=await replace(verified,request,newKey);
   assert.equal(await one(db,'SELECT id FROM drive_grant'),undefined);
+  assert.equal(await one(db,'SELECT id FROM gmail_grant'),undefined);
+  assert.ok(await one(db,"SELECT id FROM audit WHERE action='gmail.reauthorize'"));
   assert.ok(await one(db,"SELECT id FROM audit WHERE action='drive.reauthorize'"));
   assert.equal(recovered.body.url,'/admin');
   assert.equal((await visit('/draft',undefined,session)).status,401);
@@ -1988,11 +1992,42 @@ test('Drive stops when disconnected, rejects old consent and cannot use a differ
 async function mailFixture(t){
   const sender='info@terranode.ca';
   const connection={accessToken:'synthetic-access-token-for-unit-tests',expiresIn:3600};
+  const env={GOOGLE_DRIVE_CLIENT_ID:'123-offline.apps.googleusercontent.com',
+    GOOGLE_DRIVE_CLIENT_SECRET:randomBytes(32).toString('hex'),DRIVE_ENCRYPTION_KEY:randomBytes(32).toString('hex')};
   const accepted=[],calls=[];
-  const settings={identity:{email:sender,sub:'owner-001',email_verified:true,hd:'terranode.ca'},outcome:200};
+  const scope='openid email https://www.googleapis.com/auth/gmail.send';
+  const settings={identity:{email:sender,sub:'owner-001',email_verified:true,hd:'terranode.ca'},outcome:200,
+    scope,refresh:'synthetic-refresh-'+randomBytes(20).toString('hex'),renewals:0,exchanges:0};
+  let params;
   const mock=async(url,init)=>{
-    calls.push({url,auth:init.headers.Authorization,redirect:init.redirect});
-    if(url==='https://openidconnect.googleapis.com/v1/userinfo')return Response.json(settings.identity);
+    if(url==='https://oauth2.googleapis.com/token'){
+      const form=new URLSearchParams(init.body);
+      assert.equal(form.get('client_id'),env.GOOGLE_DRIVE_CLIENT_ID);
+      assert.equal(form.get('client_secret'),env.GOOGLE_DRIVE_CLIENT_SECRET);
+      const tokens={access_token:connection.accessToken,expires_in:3600,scope:settings.scope,token_type:'Bearer'};
+      if(form.get('grant_type')==='authorization_code'){
+        settings.exchanges++;
+        assert.equal(form.get('redirect_uri'),hostedOrigin+'/admin/drive/callback');
+        assert.equal(await calculatePKCECodeChallenge(form.get('code_verifier')),params.get('code_challenge'));
+        if(!settings.missing)tokens.refresh_token=settings.refresh;
+        const claims={...settings.identity,iss:'https://accounts.google.com',aud:env.GOOGLE_DRIVE_CLIENT_ID,
+          nonce:params.get('nonce'),iat:now(),exp:now()+300};
+        tokens.id_token=await new SignJWT(claims).setProtectedHeader({alg:'RS256',kid:'test'}).sign(testIssuer.privateKey);
+      }else{
+        assert.equal(form.get('grant_type'),'refresh_token');
+        assert.equal(form.get('refresh_token'),settings.refresh);
+        settings.renewals++;
+        if(settings.invalid)return Response.json({error:'invalid_grant',error_description:settings.refresh},{status:400});
+        if(settings.outage)return new Response('',{status:503});
+        if(settings.rotate){
+          tokens.refresh_token=settings.refresh='rotated-'+randomBytes(24).toString('hex');
+          settings.rotate=false;
+        }
+      }
+      return Response.json(tokens);
+    }
+    calls.push({url,auth:new Headers(init.headers).get('authorization'),redirect:init.redirect});
+    if(url==='https://openidconnect.googleapis.com/v1/userinfo')return Response.json(settings.userinfo||settings.identity);
     if(url!=='https://gmail.googleapis.com/gmail/v1/users/me/messages/send')throw Error('Unexpected request');
     const raw=Buffer.from(JSON.parse(init.body).raw,'base64url').toString();
     const [plain,html]=[...raw.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([a-zA-Z0-9+/=\r\n]+)/g)]
@@ -2001,43 +2036,85 @@ async function mailFixture(t){
     if(settings.outcome==='timeout')throw Error(connection.accessToken);
     return Response.json(settings.outcome===200?{id:'mock-gmail-id'}:{error:connection.accessToken},{status:settings.outcome});
   };
-  const {visit,session,options,answer}=await recoveryFixture(t,true,mock);
+  const fixture=await recoveryFixture(t,true,mock);
+  const {visit,session,configure}=fixture;
+  await configure(env);
   const signed=(path,body)=>visit(path,body,session);
-  const connect=()=>signed('/admin/mail/connect',connection);
+  const begin=async()=>{
+    const start=await signed('/admin/mail/connect',{});
+    assert.equal(start.status,200);
+    const url=new URL(start.body.url);
+    assert.equal(url.origin,'https://accounts.google.com');
+    params=url.searchParams;
+    for(const [key,value] of Object.entries({access_type:'offline',include_granted_scopes:'false',prompt:'consent',
+      login_hint:sender,scope,code_challenge_method:'S256',client_id:env.GOOGLE_DRIVE_CLIENT_ID}))
+      assert.equal(params.get(key),value);
+    assert.match(params.get('state'),/^gmail\./);
+    return '/admin/drive/callback?code=synthetic-code&state='+params.get('state');
+  };
+  const connect=async()=>{
+    const result=await signed(await begin());
+    assert.equal(result.headers.location,'/admin/mail');
+    return signed('/admin/mail/status');
+  };
   const invite=async(user,action='grant',extra={})=>{
     const {revision}=(await signed('/draft')).body;
     return signed('/admin/access',{id:user.id,action,values:{project:p.id},revision,delivery:'email',recipient:user.email,...extra});
   };
-  return {visit,signed,sender,session,settings,accepted,calls,connection,connect,invite,options,answer};
+  return {...fixture,signed,sender,settings,accepted,calls,connection,connect,invite,begin,env};
 }
 
-test('Gmail setup is bound to the verified owner session and self-test destination is fixed',async t=>{
-  const {visit,signed,sender,session,settings,accepted,calls,connection,connect,options,answer}=await mailFixture(t);
-  for(const path of ['/admin/mail/status','/admin/mail.js','/admin/mail/connect','/admin/mail/disconnect','/admin/mail/test']){
-    const body=/connect|test/.test(path)?{}:undefined;
+test('Gmail setup needs the verified owner, send-only offline consent and a single-use challenge',async t=>{
+  const {visit,signed,sender,session,settings,accepted,calls,connection,connect,options,answer,begin,env}=await mailFixture(t);
+  for(const path of ['/admin/mail/status','/admin/mail.js','/admin/mail/connect','/admin/mail/disconnect','/admin/mail/check','/admin/mail/test']){
+    const body=/connect|check|test/.test(path)?{}:undefined;
     assert.equal((await visit(path,body)).status,401);
   }
-  assert.equal((await visit('/admin/mail')).status,303);
-  assert.match((await signed('/admin/mail')).headers['content-security-policy'],/accounts\.google\.com/);
+  const login=await visit('/admin/mail');
+  assert.equal(login.status,303);
+  assert.equal(login.headers.location,'/login?next=%2Fadmin%2Fmail');
+  assert.doesNotMatch((await signed('/admin/mail')).headers['content-security-policy'],/accounts\.google\.com/);
   assert.doesNotMatch((await signed('/admin')).headers['content-security-policy'],/accounts\.google\.com/);
   const clientScript=(await signed('/admin/mail.js')).body;
-  assert.match(clientScript,/auth\/gmail\.send/);
+  assert.doesNotMatch(clientScript,/initTokenClient|access_token|refresh_token|client_secret|accounts\.google\.com/);
   assert.doesNotMatch(clientScript,/gmail\.read|gmail\.modify|localStorage|sessionStorage|gmail\.compose/);
   assert.equal((await signed('/admin/mail/status')).body.connected,false);
   assert.equal((await signed('/admin/mail/test',{})).status,412);
   assert.equal((await visit('/admin/mail/connect',connection,session,{origin:'https://other.example'})).status,403);
+  assert.equal((await signed('/admin/mail/connect',connection)).status,400);
+  const failed='/admin/mail?authorization=failed';
+  const callback=await begin();
+  assert.equal((await visit(callback)).headers.location,failed);
+  assert.equal((await signed(callback+'X')).headers.location,failed);
+  assert.equal(settings.exchanges,0);
+  settings.missing=true;
+  assert.equal((await signed(callback)).headers.location,failed);
+  assert.equal((await signed(callback)).headers.location,failed);
+  assert.equal(settings.exchanges,1);
+  settings.missing=false;
+  const scope=settings.scope;
+  settings.scope+=' https://www.googleapis.com/auth/drive.file';
+  assert.equal((await signed(await begin())).headers.location,failed);
+  settings.scope=scope;
   const ownerIdentity=settings.identity;
   for(const change of [{sub:'other'},{email:'dp@terranode.ca'},{hd:'other.example'},{email_verified:false}]){
     settings.identity={...ownerIdentity,...change};
-    assert.equal((await connect()).status,403);
+    assert.equal((await signed(await begin())).headers.location,failed);
   }
   settings.identity=ownerIdentity;
   const active=await connect();
   assert.equal(active.body.connected,true);
-  assert.ok(active.body.expires<=now()+3600);
-  assert.ok(!JSON.stringify(active).includes(connection.accessToken));
+  assert.ok(active.body.renewed);
+  const row=await one(db,'SELECT * FROM gmail_grant');
+  assert.equal(row.sealed.split('.').length,5);
+  const visible=JSON.stringify([row,active,(await signed('/draft')).body,(await db.query('SELECT * FROM audit')).rows]);
+  for(const secret of [env.GOOGLE_DRIVE_CLIENT_SECRET,env.DRIVE_ENCRYPTION_KEY,settings.refresh,connection.accessToken])
+    assert.ok(!visible.includes(secret));
+  assert.equal(await one(db,'SELECT id FROM drive_grant'),undefined);
   const second=getOwner(await answer(await options()));
-  assert.equal((await visit('/admin/mail/status',undefined,second)).body.connected,false);
+  assert.equal((await visit('/admin/mail/status',undefined,second)).body.connected,true);
+  assert.equal((await signed('/admin/mail/check',{})).body.connected,true);
+  assert.equal(accepted.length,0);
   const sent=await signed('/admin/mail/test',{recipient:'other@example.com',body:'attacker text'});
   assert.equal(sent.body.delivery,'sent');
   assert.equal(accepted.length,1);
@@ -2047,12 +2124,92 @@ test('Gmail setup is bound to the verified owner session and self-test destinati
   assert.ok(accepted[0].plain.includes(sender)&&accepted[0].html.includes(sender));
   for(const c of calls){
     assert.equal(c.auth,'Bearer '+connection.accessToken);
-    assert.equal(c.redirect,'error');
+    assert.equal(c.redirect,c.url.includes('userinfo')?'manual':'error');
     assert.ok(!c.url.includes(connection.accessToken));
   }
+  const pending=await begin();
   await signed('/admin/mail/disconnect',{});
+  assert.equal((await signed(pending)).headers.location,failed);
+  assert.equal((await visit('/admin/mail/status',undefined,second)).body.connected,false);
+  assert.equal(await one(db,'SELECT id FROM gmail_grant'),undefined);
   assert.equal((await signed('/admin/mail/test',{})).status,412);
   assert.equal(accepted.length,1);
+});
+
+test('Gmail serves old quote links without owner sessions and sends invitations after restart',async t=>{
+  await call('/auth/logout',{audience:'owner'},owner);
+  const {visit,signed,invite,accepted,configure,env,connect,settings,options,answer}=await mailFixture(t);
+  const approved=await connect();
+  assert.ok(approved.body.renewed);
+  const reviewed=proposal(p);
+  assert.equal((await signed('/admin/quotes',{revision:draft.revision,project:p.id,reviewed})).status,200);
+  const invitation=await invite(client,'grant',{delivery:'manual',values:{project:p.id,quotes:true}});
+  await portalRecipient(visit).enter({email:client.email,invite:invitation.body.invite,code:invitation.body.setupCode});
+  const info={project:p.id,ref:reviewed.ref};
+  const clientAccount=(await signed('/admin/quote-links',{...info,mode:'status'})).body.people[0];
+  const link=await signed('/admin/quote-links',{...info,mode:'email',account:clientAccount.id,recipient:client.email});
+  assert.equal(link.body.delivery,'sent');
+  const secret=new URL(link.body.link).hash.slice(1);
+  // Simulate a link issued by the session-only version and migrate it in place.
+  await db.query("UPDATE quote_links SET sender='previous-session-digest'");
+  await migrate(db);
+  assert.equal((await one(db,'SELECT sender FROM quote_links')).sender,'gmail');
+  await signed('/auth/logout',{audience:'owner'});
+  assert.equal((await signed('/admin/mail/status')).status,401);
+  const before=await one(db,'SELECT sealed FROM gmail_grant');
+  const renewals=settings.renewals;
+  settings.rotate=true;
+  await configure(env);
+  const proposalStep=(step,extra={})=>visit('/api/proposal',{step,secret,...extra});
+  assert.deepEqual((await proposalStep('open')).body,{available:true});
+  const codeSend=await proposalStep('send');
+  assert.equal(codeSend.body.delivery,'sent');
+  assert.equal(settings.renewals,renewals+1);
+  assert.notEqual((await one(db,'SELECT sealed FROM gmail_grant')).sealed,before.sealed);
+  assert.equal(await one(db,"SELECT 1 FROM sessions WHERE audience='owner'"),undefined);
+  assert.equal(accepted.length,2);
+  assert.match(accepted[1].raw,/To: jamie@example\.com\r\n/);
+  const code=accepted[1].plain.match(/code is (\d{6})/)[1];
+  assert.equal((await proposalStep('verify',{code})).body.quotes[0].ref,reviewed.ref);
+  assert.equal((await proposalStep('verify',{code})).status,403);
+  const fresh=getOwner(await answer(await options()));
+  const ownerCall=(path,body)=>visit(path,body,fresh);
+  assert.equal((await ownerCall('/admin/mail/status')).body.connected,true);
+  const current=(await ownerCall('/draft')).body;
+  const sent=await ownerCall('/admin/access',{id:vendor.id,action:'grant',values:{project:p.id},
+    revision:current.revision,delivery:'email',recipient:vendor.email});
+  assert.equal(sent.body.delivery,'sent');
+  assert.match(accepted[2].raw,/To: sam@example\.com\r\n/);
+  assert.equal(settings.exchanges,1);
+  await ownerCall('/admin/mail/disconnect',{});
+  assert.deepEqual((await proposalStep('open')).body,{available:false});
+  assert.equal((await proposalStep('send')).status,412);
+});
+
+test('Gmail renewal survives temporary failures and refuses the wrong key, identity or scope',async t=>{
+  const {signed,env,configure,connect,settings,accepted,invite}=await mailFixture(t);
+  await connect();
+  const n=settings.renewals;
+  await configure({DRIVE_ENCRYPTION_KEY:randomBytes(32).toString('hex')});
+  const locked=await signed('/admin/mail/check',{});
+  assert.equal(locked.body.connected,false);
+  assert.ok(locked.body.problem);
+  assert.equal(settings.renewals,n);
+  assert.equal((await invite(client)).status,412);
+  settings.outage=true;
+  await configure(env);
+  const paused=await signed('/admin/mail/check',{});
+  assert.ok(paused.body.problem&&paused.body.saved);
+  settings.outage=false;
+  assert.ok(!(await signed('/admin/mail/check',{})).body.problem);
+  settings.userinfo={...settings.identity,email:'other@example.com'};
+  assert.equal((await signed('/admin/mail/check',{})).body.connected,false);
+  assert.equal(await one(db,'SELECT id FROM gmail_grant'),undefined);
+  delete settings.userinfo;
+  await connect();
+  settings.scope+=' https://www.googleapis.com/auth/gmail.readonly';
+  assert.equal((await signed('/admin/mail/check',{})).body.connected,false);
+  assert.equal(accepted.length,0);
 });
 
 test('an owner can email a client or vendor once, replace the invitation and keep codes and project data separate',async t=>{
@@ -2192,6 +2349,9 @@ test('mail guardrails prevent mismatched recipients, duplicates and sending with
   await db.query("UPDATE sessions SET principal=jsonb_set(principal,'{authTime}','0') WHERE digest=$1",[hash(session.split('=')[1])]);
   assert.equal((await invite(vendor)).status,428);
   assert.equal((await signed('/admin/mail/test',{})).status,428);
+  assert.equal((await signed('/admin/mail/disconnect',{})).status,428);
+  assert.equal((await signed('/admin/mail/connect',{})).status,428);
+  assert.equal((await signed('/admin/mail/check',{})).status,428);
   assert.equal((await visit('/auth/logout',{audience:'owner'},session)).status,200);
   assert.equal((await signed('/admin/mail/status')).status,401);
   assert.equal(accepted.length,1);
@@ -2212,7 +2372,9 @@ test('Gmail failures retain the manual option, preserve committed links and neve
     assert.equal(stored.portalAccount.delivery,expected);
     assert.equal(accepted.length,count+1);
   }
-  assert.equal((await signed('/admin/mail/status')).body.connected,false);
+  assert.equal((await signed('/admin/mail/status')).body.connected,true);
+  settings.invalid=true;
+  assert.equal((await signed('/admin/mail/check',{})).body.connected,false);
   assert.equal((await invite(client,'resend')).status,412);
   assert.equal(accepted.length,4);
 });
