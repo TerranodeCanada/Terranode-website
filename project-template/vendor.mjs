@@ -113,7 +113,7 @@ function invoices(p,index,sample) {
   </section>`;
 }
 
-export function vendorBill(p,i) {
+export function vendorBill(p,i,admin=false) {
   const pair=(title,value)=>`<div><span>${title}</span><b>${cash(value)}</b></div>`;
   return `<article class="proposal invoice-paper">
     <div class="proposal-brand"><img src="${e(wordmark)}" alt="Terranode">
@@ -127,9 +127,9 @@ export function vendorBill(p,i) {
     <div class="bill-work"><span>${e(i.label)}</span><b>${cash(i.total)}</b></div>
     <div class="proposal-end"><div class="proposal-sums">
       ${pair('Invoice total',i.total)}
-      ${i.payments.map(r=>pair('Received '+date(r.date,true),-r.amount)).join('')||
-        (paidAmount(i)?pair('Received',-paidAmount(i)):'')}
-      ${pair('Owed to you (CAD)',balance(i))}</div>
+      ${i.payments.map(r=>pair((admin?'Paid ':'Received ')+date(r.date,true),-r.amount)).join('')||
+        (paidAmount(i)?pair(admin?'Paid':'Received',-paidAmount(i)):'')}
+      ${pair(admin?'Balance due (CAD)':'Owed to you (CAD)',balance(i))}</div>
       <small>${e(p.vendor)}<span>Invoice summary · Sample</span></small></div>
   </article>`;
 }

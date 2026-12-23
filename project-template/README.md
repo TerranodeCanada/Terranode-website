@@ -47,6 +47,18 @@ Choose **Clients** in the Operating Hub, then select a client. Try the [Parker F
 
 Profile contacts, notes and Drive links stay within the local administrator preview. Adding a contact grants no access. The archive does not import Drive content or change file permissions. Production use still requires server-side authorization and durable storage.
 
+## Vendor Portfolio Archive
+
+Choose **Vendors** in the Operating Hub or open the [Northline Millwork walkthrough](http://127.0.0.1:4474/#vendor-portfolio). The [regular preview](http://127.0.0.1:4471/#vendor-portfolio) uses your existing local vendor directory. Build an offline copy with `node project-template/preview.mjs --export /tmp/Terranode-Vendor-Portfolio.html --vendor-portfolio`.
+
+- **Overview** lists the next invoices due and the latest payments. Select **Invoiced**, **Paid** or **Outstanding** to inspect the matching records. Select a project to narrow the totals, invoices, payments and history to that job.
+- **Projects** groups current work separately from completed projects, archived jobs and ended assignments. Select a project to review its scope, instructions and assigned schedule. Completed jobs with an active assignment remain available for final billing. Archived and removed assignments are read-only.
+- **Invoices** shows the total billed and the remaining balance. Record a vendor invoice against an active assignment. Open an unpaid invoice to record a partial or full payment. These controls use the same records as **Manage vendors** in the administrator preview. No funds move.
+- **Payments** lists each receipt separately by date. Select a payment to see the invoice and its payment breakdown. Invoice numbers can repeat on different projects. Search or filter by project and year to distinguish them.
+- **History** brings together recorded assignment changes, forms, decisions, invoices, payments and private notes. Earlier assignments without dated events show the history available on file.
+
+The archive uses vendor IDs and project IDs. It keeps closed assignments in admin reporting without restoring portal access. Adding an internal note or contact never changes access or client billing. The walkthrough uses fictional data and the same temporary storage as the Hub.
+
 ## Walkthrough
 
 1. Use the project switcher to start from a blank project, or open Estimate in the sample.

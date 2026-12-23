@@ -4,11 +4,37 @@ import {balance,paidAmount,readAmount,validDate,issuedInvoices} from './billing.
 // Each project owns its assignments. IDs can be reused explicitly across jobs.
 // A matching supplier, responsible party or company name never grants a job.
 export const activeVendors=p=>(p.vendors||[]).filter(v=>v.active===true&&v.id);
+export function assignmentState(p,v) {
+  const removed=v.active!==true;
+  const locked=removed||!!p.archivedOn;
+  const status=removed?'Assignment ended':p.archivedOn?'Archived':p.phase;
+  return {locked,status,type:locked||p.phase==='Complete'?'Past':'Current'};
+}
 export function vendorDirectory(projects,contacts=[]) {
   const vendors=new Map();
   for(const p of projects)for(const {id,name} of p.vendors||[])vendors.set(id,{id,name});
   for(const c of contacts)if(c.kind==='vendor')vendors.set(c.id,{id:c.id,name:c.name});
   return [...vendors.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+export function assignedTasks(p,assignment) {
+  const ids=new Set(assignment.taskIds);
+  return p.tasks.filter(t=>ids.has(t.id)).map(({name,start,end,status})=>({name,start,end,status}))
+    .sort((a,b)=>a.start.localeCompare(b.start));
+}
+
+// Both views use the same assigned tasks and issued vendor invoices. The
+// caller selects the assignments, and the portal requires an active grant.
+export function assignmentView(p,assignment) {
+  const invoices=issuedInvoices(assignment.invoices||[],
+    ({ref,label,total,date,due,status,paid,payments})=>({
+      ref,label,total,date,due,status,paid,payments:(payments||[]).map(({date,amount})=>({date,amount}))
+    }));
+  return {
+    code:p.code,name:p.name,site:p.site,cover:p.cover,phase:p.phase,
+    vendor:assignment.name,scope:assignment.scope,notes:assignment.notes,tasks:assignedTasks(p,assignment),
+    invoices,due:sum(invoices,balance),paid:sum(invoices,paidAmount)
+  };
 }
 
 export function vendorProjects(projects,vendorId) {
@@ -17,20 +43,7 @@ export function vendorProjects(projects,vendorId) {
   for(const p of projects) {
     if(p.archivedOn)continue;
     const assignment=activeVendors(p).find(v=>v.id===vendorId);
-    if(!assignment)continue;
-    const ids=new Set(assignment.taskIds);
-    const tasks=p.tasks.filter(t=>ids.has(t.id)).map(({name,start,end,status})=>({name,start,end,status}))
-      .sort((a,b)=>a.start.localeCompare(b.start));
-    // Only invoices from this assignment. Never fall back to the client ledger.
-    const invoices=issuedInvoices(assignment.invoices||[],
-      ({ref,label,total,date,due,status,paid,payments})=>({
-        ref,label,total,date,due,status,paid,payments:(payments||[]).map(({date,amount})=>({date,amount}))
-      }));
-    list.push({
-      code:p.code,name:p.name,site:p.site,cover:p.cover,phase:p.phase,
-      vendor:assignment.name,scope:assignment.scope,notes:assignment.notes,tasks,
-      invoices,due:sum(invoices,balance),paid:sum(invoices,paidAmount)
-    });
+    if(assignment)list.push(assignmentView(p,assignment));
   }
   return list;
 }

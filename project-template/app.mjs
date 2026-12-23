@@ -740,7 +740,8 @@ function perform(b) {
 }
 
 const pageKey=name=>name.toLowerCase().replace(' ','-');
-const linkedPage=()=>['#forms','#client-portfolio'].includes(location.hash)?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
+const portfolioKind=()=>location.hash==='#vendor-portfolio'?'vendor':location.hash==='#client-portfolio'?'client':!location.hash?document.body.dataset.portfolio:'';
+const linkedPage=()=>location.hash==='#forms'||portfolioKind()?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 window.addEventListener('hashchange',()=>{
   const target=linkedPage();
   if(!p||dialog.open)return;
@@ -750,7 +751,7 @@ window.addEventListener('hashchange',()=>{
     return leaveSettings(()=>{client=!toVendor;vendor=toVendor?previewVendor():null;go(view,filter.ref)});
   }
   if(target){
-    const tab=location.hash==='#forms'?'form':location.hash==='#client-portfolio'?'client':'project';
+    const tab=location.hash==='#forms'?'form':portfolioKind()||'project';
     client=false;
     vendor=null;
     if(settingsEditor?.pending){
@@ -775,7 +776,7 @@ async function start(){
     entries=seed.entries||(document.body.dataset.start==='operating-hub'&&revision<=1?sampleEntries(projects,contacts):[]);
     hub=operatingHub(projects,contacts,entries,{dialog,show,status,commit:hubCommit,autosave,
       startForms:location.hash==='#forms'||(!location.hash&&document.body.hasAttribute('data-forms')),
-      startPortfolio:location.hash==='#client-portfolio'||(!location.hash&&document.body.hasAttribute('data-portfolio')),
+      startPortfolio:portfolioKind(),
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
     if(!offline&&!data.projects){dirty=true;save()}

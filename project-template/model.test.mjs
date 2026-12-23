@@ -7,6 +7,7 @@ import {vendorDirectory,vendorProjects,vendorInvoice} from './vendor-data.mjs';
 import {clientProject,clientProgress} from './client-data.mjs';
 import {hubSample,sampleEntries,portfolioExample} from './hub-sample.mjs';
 import {portfolioData,matchesRecord,addRecord,driveFile} from './portfolio-data.mjs';
+import {vendorPortfolio,vendorTotals,openInvoices,recordVendorEntry} from './vendor-portfolio-data.mjs';
 import {draftEntry,linkDraft,prefill,possibleMatches,submitEntry,reviewEntry,validateEntry,recordExpense,setSiteSummary,inScope} from './intake-data.mjs';
 import {reconcileContacts,saveContact,saveProject,archiveProject,linkedJobs,nextCode,projectSummary,contactSummary,hubMatches} from './hub-data.mjs';
 import assert from 'node:assert/strict';
@@ -977,4 +978,125 @@ test('the fictional walkthrough skips populated archives and does not add its re
   assert.equal(demo.old.archivedOn,archiveDate);
   assert.equal(demo.old.invoices.length,1);
   assert.equal(demo.owner.people.length,1);
+});
+
+function tradeArchive(){
+  const sample=sampleArchive();
+  const {job,projects,contacts,entries}=sample;
+  const trade=job.vendors[0];
+  const vendor=contacts.find(c=>c.id===trade.id);
+  return {...sample,vendor,trade,ledger:()=>vendorPortfolio(vendor,projects,entries)};
+}
+
+test('vendor portfolios reconcile active, completed and archived bills including split payments',()=>{
+  const {ledger,job,old}=tradeArchive();
+  const {jobs,invoices,payments,history}=ledger();
+  assert.deepEqual(jobs.map(j=>j.type),['Current','Current','Past','Past']);
+  assert.equal(jobs.find(j=>j.p.id===old.id).locked,true);
+  assert.equal(jobs.find(j=>j.p.id===job.id).progress.count,1);
+  assert.equal(invoices.length,5);
+  assert.equal(payments.length,5);
+  assert.deepEqual(vendorTotals(invoices),{invoiced:2820000,paid:2235000,due:585000});
+  assert.equal(payments.reduce((s,r)=>s+r.amount,0),vendorTotals(invoices).paid);
+  assert.deepEqual(openInvoices(invoices).map(i=>i.record.ref),['NM-104','NM-108']);
+  assert.ok(history.every((r,i)=>!i||history[i-1].date>=r.date));
+  assert.equal(history.filter(r=>r.title==='Project archived').length,1);
+  assert.equal(payments.filter(r=>r.p.id===old.id&&r.source.record.ref==='NM-064').length,2);
+});
+
+test('the trade index excludes other vendors, private project data and client billing',()=>{
+  const {trade,job,owner,projects,entries,ledger}=tradeArchive();
+  const previous=vendorTotals(ledger().invoices);
+  job.vendors[1].name=trade.name;
+  job.vendors[1].invoices.push({...trade.invoices[0],ref:'PRIVATE-OTHER'});
+  job.invoices[0].ref='PRIVATE-CLIENT';
+  job.activity.unshift({date:iso(),label:'PRIVATE-PROJECT'});
+  trade.invoices.push({status:'Draft',ref:'PRIVATE-DRAFT'});
+  entries.push({type:'vendor',vendorId:'different',fields:{company:'PRIVATE-FORM'},status:'Review'});
+  const result=ledger();
+  assert.doesNotMatch(JSON.stringify(result),/PRIVATE-|Parker Family|Jamie Parker/);
+  assert.deepEqual(vendorTotals(result.invoices),previous);
+  assert.deepEqual(vendorPortfolio(owner,projects,entries).jobs,[]);
+  assert.deepEqual(vendorPortfolio({kind:'vendor'},projects,entries).history,[]);
+});
+
+test('removing access retains balances and history only in the administrator archive',()=>{
+  const {projects,job,vendor,trade,ledger,owner}=tradeArchive();
+  const bill=trade.invoices[0],before=structuredClone(bill);
+  trade.active=false;
+  const view=ledger();
+  assert.ok(contactSummary(projects,vendor).jobs.includes(job));
+  assert.ok(!contactSummary(projects,vendor).live.includes(job));
+  assert.ok(!vendorProjects(projects,vendor.id).some(p=>p.code===job.code));
+  assert.equal(view.jobs.find(j=>j.p.id===job.id).status,'Assignment ended');
+  assert.ok(view.invoices.filter(r=>r.p.id===job.id).every(r=>r.locked));
+  assert.equal(vendorTotals(view.invoices).due,585000);
+  assert.ok(recordVendorEntry(job,vendor.id,{amount:'10',date:iso()},bill.ref).error);
+  assert.ok(recordVendorEntry(job,owner.id,{}).error);
+  assert.deepEqual(bill,before);
+  trade.active=true;
+  assert.equal(ledger().invoices.length,view.invoices.length);
+});
+
+test('duplicate references on different jobs retain their own payments and never touch client or cost records',()=>{
+  const {job,vendor,projects,ledger}=tradeArchive();
+  const bistro=projects[1],before=structuredClone([job.invoices,bistro.invoices,bistro.lines,job.vendors[0].invoices]);
+  const fields={ref:'NM-104',date:iso(),due:shift(iso(),3),label:'Site visit',amount:'145.95'};
+  assert.ok(!recordVendorEntry(bistro,vendor.id,fields).error);
+  assert.ok(recordVendorEntry(bistro,vendor.id,{...fields,ref:'nm-104'}).error);
+  const pay=amount=>recordVendorEntry(bistro,vendor.id,{amount,date:iso()},fields.ref);
+  assert.ok(!pay('40.15').error);
+  assert.ok(pay('106').error);
+  const [line]=ledger().invoices.filter(r=>matchesRecord(r,{project:bistro.id,type:'Part paid',query:'nm-104'}));
+  assert.equal(line.due,10580);
+  assert.ok(!pay('105.80').error);
+  assert.ok(pay('1').error);
+  assert.equal(ledger().payments.filter(r=>r.p.id===bistro.id).length,2);
+  assert.equal(vendorProjects(projects,vendor.id).find(p=>p.code===bistro.code).paid,14595);
+  assert.deepEqual([job.invoices,bistro.invoices,bistro.lines,job.vendors[0].invoices],before);
+});
+
+test('archiving locks a vendor invoice until reopening and retains both dated decisions',()=>{
+  const {vendor,job,trade,contacts,ledger}=tradeArchive();
+  const bill=trade.invoices[0];
+  archiveProject(job,contacts,'Confidential handover notes');
+  const result=ledger();
+  assert.equal(result.history.filter(h=>h.p?.id===job.id&&h.title==='Project archived').length,1);
+  assert.doesNotMatch(JSON.stringify(result),/Confidential handover/);
+  assert.ok(recordVendorEntry(job,vendor.id,{}).error);
+  assert.ok(recordVendorEntry(job,vendor.id,{date:iso(),amount:'45'},bill.ref).error);
+  archiveProject(job,contacts,'');
+  assert.ok(ledger().history.some(h=>h.title==='Project reopened'));
+  assert.ok(!recordVendorEntry(job,vendor.id,{date:iso(),amount:'45'},bill.ref).error);
+  assert.equal(vendorTotals(ledger().invoices).due,580500);
+});
+
+test('vendor search supports old invoice numbers, due status, project address and payment year',()=>{
+  const {vendor,projects,trade,old,ledger}=tradeArchive();
+  trade.invoices[0].due=shift(iso(),-1);
+  const result=ledger();
+  assert.ok(hubMatches(contactSummary(projects,vendor),'millwork NM-064'));
+  assert.equal(result.invoices.filter(i=>matchesRecord(i,{type:'Overdue'})).length,1);
+  assert.equal(result.invoices.filter(i=>matchesRecord(i,{type:'Outstanding'})).length,2);
+  assert.equal(result.payments.filter(i=>matchesRecord(i,{year:old.archivedOn.slice(0,4),query:'Orillia NM-064'})).length,2);
+  assert.equal(result.jobs.filter(j=>matchesRecord(j,{type:'Past',query:'Maple Lane'})).length,1);
+});
+
+test('older paid invoices are counted once and vendor notes never reach portal output',()=>{
+  const {vendor,projects,old,job,ledger,entries,trade}=tradeArchive();
+  const paid=trade.invoices.find(i=>i.status==='Paid');
+  delete paid.payments;
+  const note={text:'Private sample note',date:iso()};
+  assert.ok(addRecord(vendor,projects,'note',note).id);
+  assert.ok(addRecord(vendor,projects,'note',{...note,projectId:job.id}).id);
+  for(const p of [old,projects[2]])assert.ok(addRecord(vendor,projects,'note',{...note,projectId:p.id}).error);
+  const record={type:'vendor',vendorId:vendor.id,submitted:iso(),fields:{company:vendor.name},status:'Reviewed'};
+  entries.push(record,{...record,status:'Draft'});
+  const result=ledger();
+  assert.equal(result.history.filter(h=>h.type==='Note').length,2);
+  assert.equal(result.history.filter(h=>h.title==='Vendor registration').length,1);
+  assert.equal(result.history.filter(h=>h.title==='Purchase request').length,1);
+  assert.equal(result.payments.filter(i=>i.detail===paid.ref).length,1);
+  assert.equal(result.payments.find(i=>i.detail===paid.ref).date,paid.paid);
+  assert.doesNotMatch(JSON.stringify(vendorProjects(projects,vendor.id)),/Private sample|Assignment updated|Vendor assigned/);
 });

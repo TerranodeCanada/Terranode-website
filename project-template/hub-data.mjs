@@ -1,6 +1,6 @@
 import {iso,uid,blankProject,projectEdits,sum} from './model.mjs';
 import {balance} from './billing.mjs';
-import {activeVendors} from './vendor-data.mjs';
+import {activeVendors,assignmentState} from './vendor-data.mjs';
 
 export const normalize=value=>String(value||'').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
 export const clients=contacts=>contacts.filter(c=>c.kind==='client');
@@ -87,6 +87,9 @@ export function saveProject(projects,contacts,fields,current) {
 
 export function archiveProject(p,contacts,summary) {
   const day=iso();
+  for(const v of activeVendors(p)){
+    (v.history??=[]).unshift({date:day,title:p.archivedOn?'Project reopened':'Project archived'});
+  }
   if(p.archivedOn){
     delete p.archivedOn;
     p.client=contacts.find(x=>x.id===p.clientId)?.name||p.client;
@@ -125,8 +128,9 @@ export function projectSummary(p,today=iso()) {
 }
 
 export function contactSummary(projects,person,today=iso()) {
-  const jobs=linkedJobs(projects,person);
-  const live=jobs.filter(p=>!p.archivedOn);
+  const linked=linkedJobs(projects,person);
+  const jobs=person.kind==='vendor'?projects.filter(p=>p.vendors?.some(v=>v.id===person.id)):linked;
+  const live=linked.filter(p=>!p.archivedOn);
   return {item:person,jobs,live,alerts:person.followUp&&person.followUp<=today?[{title:person.next,when:person.followUp}]:[]};
 }
 
@@ -134,10 +138,19 @@ export function hubMatches(row,query) {
   if(!query?.trim())return true;
   const {item:x,jobs,vendors}=row;
   const words=normalize(query).split(/\s+/);
+  const jobTerms=p=>{
+    const base=[p.name,p.code,p.site,p.phase,p.archivedOn];
+    if(x.kind==='vendor'){
+      const v=p.vendors.find(v=>v.id===x.id);
+      const {type,status}=assignmentState(p,v);
+      return [...base,type,status,...(v.invoices||[]).flatMap(i=>[i.ref,i.label,i.date,i.paid,i.status])];
+    }
+    return [...base,p.archivedOn?'Archived':'Current',...p.tasks.flatMap(t=>[t.start,t.end]),
+      ...p.activity.map(a=>a.date),...p.quotes.map(q=>q.ref),...p.invoices.map(i=>i.ref)];
+  };
   const text=normalize([x.name,x.site,x.code,x.lead,x.phase,x.client,x.contact,x.trade,x.region,x.email,x.phone,x.next,
     ...(x.people||[]).flatMap(c=>[c.name,c.role,c.email,c.phone]),
-    ...(jobs||[]).flatMap(p=>[p.name,p.code,p.site,p.phase,p.archivedOn?'Archived '+p.archivedOn:'Current',
-      ...p.activity.map(a=>a.date),...p.tasks.flatMap(t=>[t.start,t.end]),...p.quotes.map(q=>q.ref),...p.invoices.map(i=>i.ref)]),
+    ...(jobs||[]).flatMap(jobTerms),
     ...(vendors||[]).map(v=>v.name)].filter(Boolean).join(' '));
   return words.every(word=>text.includes(word));
 }

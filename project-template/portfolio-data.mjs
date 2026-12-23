@@ -14,10 +14,12 @@ export function driveFile(value) {
 }
 
 export function addRecord(client,projects,kind,fields) {
-  if(client?.kind!=='client'||!client.id)return {error:'Select a client.'};
+  const vendor=client?.kind==='vendor'&&kind==='note';
+  if(!client?.id||(!vendor&&client.kind!=='client'))return {error:'Select a profile.'};
   const {projectId='',date}=fields;
-  if(projectId&&!projects.some(p=>p.id===projectId&&p.clientId===client.id&&!p.archivedOn))
-    return {error:'Choose a current project for this client.'};
+  if(projectId&&!projects.some(p=>p.id===projectId&&!p.archivedOn&&
+    (vendor?p.vendors?.some(v=>v.id===client.id&&v.active===true):p.clientId===client.id)))
+    return {error:'Choose a current project for this profile.'};
   if(!validDate(date)||date>iso())return {error:'Choose today or an earlier date.'};
   const item={id:uid(),projectId,date};
   if(kind==='note'){
@@ -128,12 +130,13 @@ export function matchesRecord(item,{project,query,type,year}) {
   const {p,record}=item;
   if(project&&p?.id!==project)return false;
   if(year&&!(item.years||[yearOf(item.date)]).includes(year))return false;
-  if(type&&(type==='Outstanding'?!item.due:item.type!==type))return false;
+  if(type&&(type==='Outstanding'?!item.due:type==='Overdue'?!item.overdue:item.type!==type))return false;
   if(!query)return true;
   const form=item.source?.form||item.source?.record?.form||record?.form;
   const answers=form?allFields(form.type).filter(f=>f.type!=='project').map(f=>form.fields[f.key]):[];
   const text=normalize([p?.name,p?.site,p?.code,p?.phase,p?.archivedOn?'Archived':'',item.type,item.title,item.detail,
     item.status,item.date,...(item.years||[]),record?.ref,record?.site,record?.client,record?.summary,item.source?.title,
-    item.source?.record?.ref,...answers,form?.decision?.evidence,form?.decision?.reason].filter(Boolean).join(' '));
+    item.source?.record?.ref,item.years&&p?.scope,
+    ...answers,form?.decision?.evidence,form?.decision?.reason].filter(Boolean).join(' '));
   return normalize(query).split(/\s+/).every(word=>text.includes(word));
 }

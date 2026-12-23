@@ -1,11 +1,12 @@
 // Internal preview controls. The read-only export never loads this module.
 import {e,btn,ib,icon,money,options,sortTasks} from './ui.mjs';
 import {uid,iso,shift} from './model.mjs';
-import {balance,readAmount,recordPayment,paymentError} from './billing.mjs';
+import {balance} from './billing.mjs';
 import {editor,panel,paymentForm} from './forms.mjs';
 import {vendorSample} from './sample.mjs';
 import {scheduleList,range} from './documents.mjs';
-import {activeVendors,vendorDirectory,vendorProjects,vendorInvoice} from './vendor-data.mjs';
+import {activeVendors,assignedTasks,vendorDirectory,vendorProjects} from './vendor-data.mjs';
+import {recordVendorEntry} from './vendor-portfolio-data.mjs';
 import {vendorView,noVendors,vendorPhotos,vendorBill,projectList,scopeDetail} from './vendor.mjs';
 
 const primary=(action,label,ico)=>btn(action,label,ico,'btn primary');
@@ -47,8 +48,9 @@ function assignmentForm(directory,p,v) {
     ${v?btn('unassignVendor','Remove assignment','Trash2','link danger full'):''}`,v?'Save assignment':'Assign vendor');
 }
 
-function invoiceForm(p,v) {
-  return editor('Record vendor invoice',jobTitle(p)+`<h3 class="full">${e(v.name)}</h3>
+export function invoiceForm(p,v,choices) {
+  const job=choices?`<label class="full">Project<select name="projectId" required>${options(choices,p?.id)}</select></label>`:jobTitle(p);
+  return editor('Record vendor invoice',job+`<h3 class="full">${e(v.name)}</h3>
     <label>Invoice number<input name="ref" maxlength="40" required></label>
     <label>Total incl. tax (CAD)<input name="amount" type="number" min=".01" max="1000000000" step=".01" inputmode="decimal" required></label>
     <label class="full">Description<input name="label" maxlength="85" required></label>
@@ -120,6 +122,8 @@ export function vendorPreview(projects,origin,{dialog,show,refresh,commit,contac
       `<p>${e(v.name)} will lose this project in the preview. Its invoices will be kept. Other projects stay unchanged.</p>`,
       btn('close','Cancel')+primary('removeVendor','Remove assignment','Trash2')));
     if(key==='removeVendor'){
+      v.closedTasks=assignedTasks(job,v);
+      (v.history??=[]).unshift({date:iso(),title:'Assignment ended',detail:v.scope});
       v.active=false;
       vendorId=activeVendors(job)[0]?.id;
       commit(job,'Removed assignment for '+v.name);
@@ -143,20 +147,17 @@ export function vendorPreview(projects,origin,{dialog,show,refresh,commit,contac
       const assignments=job.vendors??=[];
       const current=assignments.find(x=>x.id===contact.id);
       const next=current||{id:contact.id,name:contact.name,invoices:[]};
+      const title=action==='editVendor'?'Assignment updated':current?'Vendor reassigned':'Vendor assigned';
+      (next.history??=[]).unshift({date:iso(),title,detail:f.scope});
+      delete next.closedTasks;
       Object.assign(next,{active:true,scope:f.scope,notes:f.notes,taskIds});
       if(!current)assignments.push(next);
       vendorId=next.id;
       commit(job,(action==='editVendor'?'Updated assignment for ':'Assigned ')+next.name);
-    }else if(action==='addVendorBill'){
-      const {bill:invoice,error}=vendorInvoice(v,f);
+    }else if(action==='addVendorBill'||action==='payVendor'){
+      const {label,error}=recordVendorEntry(job,v.id,f,action==='payVendor'?bill.ref:undefined);
       if(error)return warn(error);
-      v.invoices.unshift(invoice);
-      commit(job,'Recorded '+invoice.ref+' from '+v.name);
-    }else if(action==='payVendor'){
-      const entry={id:uid(),amount:readAmount(f.amount),date:f.date};
-      const error=paymentError(bill,entry);
-      if(error)return warn(error);
-      if(recordPayment(bill,entry))commit(job,'Recorded payment to '+v.name+' · '+bill.ref);
+      commit(job,label);
     }
   }
   return {render,perform,submit,get state(){return {id:vendorId,job:job.id}}};

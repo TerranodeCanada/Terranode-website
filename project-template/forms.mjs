@@ -112,9 +112,9 @@ export function taskForm(t) {
     field('Responsible party','owner',t?.owner,'maxlength="80"')+select('Status','status',t?.status,statuses)+
     field('Start','start',t?.start||iso(),'type="date" required')+field('Finish','end',t?.end||shift(iso(),5),'type="date" required'),t?'Save task':'Add task',!!t);
 }
-export function paymentForm(bill) {
+export function paymentForm(bill,context='') {
   const left=balance(bill);
-  return editor('Record payment',hint(bill.ref+' · '+money(left,true)+' outstanding')+
+  return editor('Record payment',context+hint(bill.ref+' · '+money(left,true)+' outstanding')+
     field('Amount (CAD)','amount',(left/100).toFixed(2),
       `type="number" inputmode="decimal" min="0.01" max="${left/100}" step="0.01" required`)+
     field('Payment date','date',iso(),`type="date" min="${bill.date}" max="${iso()}" required`)+

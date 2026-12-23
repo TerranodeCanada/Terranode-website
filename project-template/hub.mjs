@@ -6,7 +6,7 @@ import {scheduleList} from './documents.mjs';
 import {phases,iso,blankProject} from './model.mjs';
 import {vendorPreview} from './vendor-admin.mjs';
 import {intakeDesk} from './intake.mjs';
-import {clientArchive} from './portfolio.mjs';
+import {portfolioArchive} from './portfolio.mjs';
 import {inScope,needsReview} from './intake-data.mjs';
 import {editor,panel,newProjectForm,profileForm,mountClientPicker} from './forms.mjs';
 import {clients,vendorContacts,nextCode,saveContact,saveProject,projectSummary,contactSummary,archiveProject,hubMatches,reconcileContacts} from './hub-data.mjs';
@@ -49,11 +49,11 @@ function shell(kind,projects,contacts,state,entries,review) {
           btn('hubTab',`${name}<span>${counts[key]}</span>`,ico,'hub-tab',key,`aria-pressed="${kind===key}"`)).join('')}</nav>
         ${kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
       </div>
-      <div class="hub-grid${kind==='client'?' with-portfolio':''}">
+      <div class="hub-grid${kind==='client'?' with-portfolio':kind==='vendor'?' with-portfolio with-vendor':''}">
         <section class="card hub-index" aria-label="${title}">
           <div class="hub-tools">
             <label>${icon('Search',19)}<input type="search" id="hub-search" value="${e(state.query)}"
-              aria-label="Search ${title.toLowerCase()}" title="${kind==='project'?'Search projects, clients or vendors':kind==='vendor'?'Search vendors, trades or projects':'Search clients or projects'}"></label>
+              aria-label="Search ${title.toLowerCase()}" title="${kind==='project'?'Search projects, clients or vendors':kind==='vendor'?'Search vendors':'Search clients or projects'}"></label>
             ${filters.length?`<select id="hub-filter" aria-label="${kind==='project'?'Filter by phase':'Filter by trade'}">
               ${options([['',kind==='project'?'All phases':'All trades'],...filters],state.filter)}</select>`:''}
           </div>
@@ -85,9 +85,10 @@ function personRow(row) {
     return avatar(c)+text(c.name,summary||c.contact||c.email||'No projects')+
       (alerts.length?marker('Follow up','hold'):'');
   }
-  const status=alerts.length?marker('Follow up','hold'):live.length?marker(live.length+' project'+(live.length===1?'':'s'),'running'):marker('Unassigned');
-  return avatar(c)+text(c.name,c.trade||c.contact||c.email||'No contact details')+
-    `<span class="hub-phase">${status}${c.followUp?`<small>${todayOrDate(c.followUp)}</small>`:''}</span>`;
+  const jobs=row.jobs.length;
+  const status=alerts.length?marker('Follow up','hold'):jobs&&!live.length?marker('Past work'):!jobs?marker('Unassigned'):'';
+  const hint=[c.trade||c.contact,jobs?jobs+' project'+(jobs===1?'':'s'):''].filter(Boolean).join(' · ');
+  return avatar(c)+text(c.name,hint||c.email||'No contact details')+status;
 }
 
 function archiveRecords({item:p,done,due}) {
@@ -138,40 +139,13 @@ function projectDetail(row,contacts) {
       ${!p.archivedOn?link('hubArchive','Archive','','History')+primary('hubOpen','Open project'+icon('ArrowUpRight',16),'','Overview'):''}</div>`;
 }
 
-function vendorDetail(row) {
-  const {item:c,jobs,live}=row;
-  const item=p=>`<div class="hub-person">
-    ${btn('hubJob',photo(p)+text(p.name,p.site)+phase(p),'','hub-person-link',p.id)}
-    ${p.archivedOn?'':ib('hubManage','Edit assignment on '+p.name,'Pencil',p.id)+
-      ib('hubPersonPreview','Preview '+p.name,'Eye',p.id)}</div>`;
-  const past=jobs.filter(p=>p.archivedOn);
-  return `<div class="hub-profile">${avatar(c)}
-      <div><small>${e(c.trade||roleLabel(c.kind))}</small><h2 tabindex="-1">${e(c.name)}</h2>
-        ${c.contact?`<span>${e(c.contact)}</span>`:''}</div>${ib('hubEdit','Edit '+c.kind,'Pencil')}</div>
-    <div class="hub-inside">
-      <div class="hub-contact">
-        ${c.email?`<div><small>Email</small><a href="mailto:${e(c.email)}">${e(c.email)}</a></div>`:''}
-        ${c.phone?`<div><small>Phone</small><a href="tel:${e(c.phone.replace(/[^+0-9]/g,''))}">${e(c.phone)}</a></div>`:''}
-        ${!c.phone&&!c.email?link('hubEdit','Add contact details','','Plus'):''}
-      </div>
-      ${c.region?`<p class="hub-muted">${e(c.region)}</p>`:''}
-      ${c.next?btn('hubEdit',text(c.next,c.followUp?'Follow up '+date(c.followUp,true):'Next action')+arrow,'Clock3','hub-action'):''}
-      ${row.followUps.map(r=>btn('hubForms',text(r.fields.next,r.fields.due?'Follow up '+date(r.fields.due,true):'Contact log')+arrow,'Clock3','hub-action',r.id)).join('')}
-      ${heading('Projects · '+live.length)}
-      ${live.map(item).join('')||'<p class="hub-muted">No current projects.</p>'}
-      ${past.length?heading('Archive · '+past.length)+past.map(item).join(''):''}
-      ${c.notes?heading('Internal notes')+`<p class="hub-notes">${e(c.notes)}</p>`:''}
-    </div><div class="hub-bottom">${formsLink(row)}
-      ${primary('hubChooseJob','Assign project')}</div>`;
-}
-
-
 // One controller survives trips into the template. Only the list and selection
 // are replaced while typing, so the search box keeps its focus and caret.
 export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,startForms,startPortfolio}) {
   const state={project:initial(),client:initial(),vendor:initial(),form:initial()};
   const desk=intakeDesk(projects,contacts,entries,{dialog,show,commit,autosave,open,refresh:render,select});
-  const archive=clientArchive({dialog,show,commit,open,refresh:render,avatar,formsLink,phase,photo});
+  const portfolioTools={dialog,show,commit,open,refresh:render,avatar,formsLink,phase,photo};
+  const portfolios={client:portfolioArchive(portfolioTools),vendor:portfolioArchive(portfolioTools,true)};
   let kind='project',current,rows,assignment,editing,mode;
   const session=location.protocol==='file:'?null:sessionStorage;
   const lastId=session?.getItem('tn-hub-selection');
@@ -182,7 +156,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     if(last.archivedOn)state[kind].group='archive';
   }
   if(startForms)kind='form';
-  if(startPortfolio){kind='client';state.client.expanded=true}
+  if(startPortfolio){kind=startPortfolio;state[kind].expanded=true}
   const narrow=()=>matchMedia('(max-width:900px)').matches;
   const selection=()=>state[kind];
   const filtered=(row,group)=>{
@@ -199,9 +173,9 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     if(active)session?.setItem('tn-hub-selection',current.item.id);
     const name=tabs[kind][0];
     area.innerHTML=active?btn('hubBack',name,'ArrowLeft','link hub-back')+
-      (kind==='project'?projectDetail(current,contacts):kind==='client'?archive.profile(current):vendorDetail(current)):
+      (kind==='project'?projectDetail(current,contacts):portfolios[kind].profile(current)):
       `<div class="empty">${icon(tabs[kind][1],32)}Select a ${kind} to see details.</div>`;
-    if(active&&kind==='client')archive.mount();
+    if(active&&portfolios[kind])portfolios[kind].mount();
     area.scrollTop=0;
     $('.hub-grid').classList.toggle('show-detail',active&&selection().expanded);
     if(active&&focus&&narrow())$('h2',area).focus({preventScroll:true});
@@ -232,13 +206,13 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     mode=assignment=null;
     const s=selection();
     $('#app').innerHTML=shell(kind,projects,contacts,s,entries,desk.reviewCount());
-    if(session)history.replaceState(history.state,'',kind==='form'?'#forms':kind==='client'?'#client-portfolio':'#operating-hub');
+    if(session)history.replaceState(history.state,'',kind==='form'?'#forms':portfolios[kind]?'#'+kind+'-portfolio':'#operating-hub');
     if(kind==='form'){
       document.title='Forms · Operating Hub | Terranode';
       desk.render();
       return status();
     }
-    document.title=(kind==='client'?'Client portfolio · ':'')+'Operating Hub | Terranode';
+    document.title=(portfolios[kind]?roleLabel(kind)+' portfolio · ':'')+'Operating Hub | Terranode';
     const list=kind==='project'?projects:kind==='client'?clients(contacts):vendorContacts(contacts);
     if(kind!=='project')list.sort((a,b)=>a.name.localeCompare(b.name));
     rows=list.map(item=>{
@@ -251,6 +225,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       }else if(row.followUps.some(r=>r.fields.due&&r.fields.due<=iso()))row.alerts.push({title:'Follow up'});
       return row;
     });
+    if(kind==='vendor'&&!s.id)s.id=rows.find(row=>row.jobs.length>1)?.item.id||rows.find(row=>row.jobs.length)?.item.id;
     if(kind==='client'&&!s.id)s.id=rows.find(row=>row.live.length&&row.live.length<row.jobs.length)?.item.id||rows.find(row=>row.jobs.length)?.item.id;
     searchHint();
     const search=$('#hub-search'),filter=$('#hub-filter');
@@ -292,14 +267,14 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     assignment=mode=null;
     const s=selection(),x=current?.item;
     const job=()=>projects.find(p=>p.id===id);
-    if(kind==='client'&&action.startsWith('pf')){
+    if(portfolios[kind]&&action.startsWith('pf')){
       mode='portfolio';
-      return archive.perform(action,id);
+      return portfolios[kind].perform(action,id);
     }
     switch(action){
       case 'hubTab':
         if(id==='form')desk.start();
-        kind=id;selection().expanded=linked&&id==='client';return render();
+        kind=id;selection().expanded=linked&&!!portfolios[id];return render();
       case 'hubForms':
         desk.start(x,entries.find(r=>r.id===id));
         kind='form';return render();
@@ -360,7 +335,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     }
   }
   function submit(form,fields,warn) {
-    if(mode==='portfolio')return archive.submit(fields,warn);
+    if(mode==='portfolio')return portfolios[kind].submit(fields,warn);
     if(kind==='form')return desk.submit(fields,warn);
     if(assignment)return assignment.submit(form,fields,warn);
     if(mode==='archive'){

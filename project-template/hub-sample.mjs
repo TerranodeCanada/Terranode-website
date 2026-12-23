@@ -76,6 +76,15 @@ export function portfolioExample(projects,contacts) {
     sales,total,tax,taxRate,date:day(-373),due:day(-366),status:'Paid',paid:day(-368),
     payments:[{id:uid(),date:day(-368),amount:total}]}];
   old.archivedOn=old.activity[0].date=day(-366);
+  const millwork=cedar.vendors?.find(v=>v.name==='Northline Millwork');
+  if(millwork&&!old.vendors?.length){
+    old.vendors=[{id:millwork.id,name:millwork.name,active:true,scope:'Build and install the custom oak banquette.',
+      taskIds:[old.tasks[1].id],notes:'Protect the existing floor.',history:[{date:day(-402),title:'Vendor assigned'}],
+      invoices:[{ref:'NM-064',label:'Oak banquette',date:day(-378),due:day(-368),status:'Paid',total:780000,paid:day(-369),
+        payments:[{id:uid(),date:day(-370),amount:300000},{id:uid(),date:day(-369),amount:480000}]}]}];
+    millwork.history=[{date:day(-10),title:'Assignment updated',detail:'Added hardware and door adjustments.'},
+      {date:day(-30),title:'Vendor assigned',detail:'Kitchen cabinetry and island panels.'}];
+  }
   if(cedar.quotes.length===1&&cedar.invoices.length===2&&cedar.activity.length===4){
     Object.assign(cedar.quotes[0],{date:day(-38),savedAt:at(-38),decided:day(-31),decidedAt:at(-31)});
     cedar.invoices.forEach((i,n)=>{
