@@ -7,6 +7,7 @@ import {phases,iso,blankProject} from './model.mjs';
 import {vendorPreview} from './vendor-admin.mjs';
 import {intakeDesk} from './intake.mjs';
 import {portfolioArchive} from './portfolio.mjs';
+import {privateAdmin} from './access.mjs';
 import {inScope,needsReview} from './intake-data.mjs';
 import {editor,panel,newProjectForm,profileForm,mountClientPicker} from './forms.mjs';
 import {clients,vendorContacts,nextCode,saveContact,saveProject,projectSummary,contactSummary,archiveProject,hubMatches,reconcileContacts} from './hub-data.mjs';
@@ -34,7 +35,7 @@ shortSearch.addEventListener('change',searchHint);
 
 function shell(kind,projects,contacts,state,entries,review) {
   const counts={project:projects.filter(p=>!p.archivedOn).length,client:clients(contacts).length,vendor:vendorContacts(contacts).length,form:entries.length};
-  const title=tabs[kind][0];
+  const title=tabs[kind]?.[0]||'Portal access';
   const filters=kind==='project'?phases:kind==='vendor'?[...new Set(vendorContacts(contacts).map(c=>c.trade).filter(Boolean))].sort():[];
   return `<div class="hub" style="${covers.map((url,i)=>`--hub-cover-${i}:url('${url}')`).join(';')}">
     <header class="hub-bar"><div>
@@ -46,8 +47,9 @@ function shell(kind,projects,contacts,state,entries,review) {
     <main>
       <div class="hub-nav">
         <nav aria-label="Operating Hub">${Object.entries(tabs).map(([key,[name,ico]])=>
-          btn('hubTab',`${name}<span>${counts[key]}</span>`,ico,'hub-tab',key,`aria-pressed="${kind===key}"`)).join('')}</nav>
-        ${kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
+          btn('hubTab',`${name}<span>${counts[key]}</span>`,ico,'hub-tab',key,`aria-pressed="${kind===key}"`)).join('')}
+          ${btn('hubTab','<b>Private administration</b><b>Admin</b>','ShieldCheck','hub-tab hub-admin','admin',`aria-label="Private administration" aria-pressed="${kind==='admin'}"`)}</nav>
+        ${kind==='admin'?primary('accessNew','Add contact'):kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
       </div>
       <div class="hub-grid${kind==='client'?' with-portfolio':kind==='vendor'?' with-portfolio with-vendor':''}">
         <section class="card hub-index" aria-label="${title}">
@@ -114,7 +116,7 @@ function projectDetail(row,contacts) {
       <div class="eyebrow">${e(p.code)}<span class="phase"><i></i>${e(p.archivedOn?'Archived':p.phase)}</span></div>
       <h2 tabindex="-1">${e(p.name)}</h2>
       <div>${icon('MapPin',15)}${e(p.site)}${p.lead?`<span>${icon('UserRound',15)}${e(p.lead)}</span>`:''}</div>
-      ${p.archivedOn?'':ib('hubEdit','Edit project','Pencil','','ib glass')}
+      ${p.archivedOn?'':ib('hubAccess','Manage access','ShieldCheck',p.id,'ib glass hub-access')+ib('hubEdit','Edit project','Pencil','','ib glass')}
     </div>
     <div class="hub-inside">
       ${notes}
@@ -141,8 +143,9 @@ function projectDetail(row,contacts) {
 
 // One controller survives trips into the template. Only the list and selection
 // are replaced while typing, so the search box keeps its focus and caret.
-export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,startForms,startPortfolio}) {
-  const state={project:initial(),client:initial(),vendor:initial(),form:initial()};
+export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,startForms,startPortfolio,startAdmin}) {
+  const state={project:initial(),client:initial(),vendor:initial(),form:initial(),admin:initial()};
+  const admin=privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,status,select,assign,refresh:render,create:c=>projectForm(null,c)});
   const desk=intakeDesk(projects,contacts,entries,{dialog,show,commit,autosave,open,refresh:render,select});
   const portfolioTools={dialog,show,commit,open,refresh:render,avatar,formsLink,phase,photo};
   const portfolios={client:portfolioArchive(portfolioTools),vendor:portfolioArchive(portfolioTools,true)};
@@ -156,6 +159,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     if(last.archivedOn)state[kind].group='archive';
   }
   if(startForms)kind='form';
+  if(startAdmin)kind='admin';
   if(startPortfolio){kind=startPortfolio;state[kind].expanded=true}
   const narrow=()=>matchMedia('(max-width:900px)').matches;
   const selection=()=>state[kind];
@@ -204,9 +208,11 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
   }
   function render() {
     mode=assignment=null;
+    document.body.classList.remove('client');
     const s=selection();
     $('#app').innerHTML=shell(kind,projects,contacts,s,entries,desk.reviewCount());
-    if(session)history.replaceState(history.state,'',kind==='form'?'#forms':portfolios[kind]?'#'+kind+'-portfolio':'#operating-hub');
+    if(session)history.replaceState(history.state,'',kind==='admin'?'#private-administration':kind==='form'?'#forms':portfolios[kind]?'#'+kind+'-portfolio':'#operating-hub');
+    if(kind==='admin')return admin.render();
     if(kind==='form'){
       document.title='Forms · Operating Hub | Terranode';
       desk.render();
@@ -258,8 +264,9 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     assignment=vendorPreview(projects,p,{dialog,show,contacts,commit(job,label){
       job.activity.unshift({date:iso(),label});
       reconcileContacts([job],contacts);
+      if(kind==='admin')return admin.assigned(label);
       finish(kind,kind==='vendor'?current.item:job,label);
-    }},{id});
+    }},{id,lockVendor:kind==='admin'});
     assignment.perform(edit?'editVendor':'assignVendor',id);
   }
   function perform(action,id,linked=false) {
@@ -267,13 +274,20 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     assignment=mode=null;
     const s=selection(),x=current?.item;
     const job=()=>projects.find(p=>p.id===id);
+    if(kind==='admin'&&action!=='hubTab')return admin.perform(action,id);
     if(portfolios[kind]&&action.startsWith('pf')){
       mode='portfolio';
       return portfolios[kind].perform(action,id);
     }
     switch(action){
+      case 'hubAccess':
+        dialog.close();
+        kind='admin';
+        admin.start(id,job());
+        return render();
       case 'hubTab':
         if(id==='form')desk.start();
+        if(id==='admin')admin.start();
         kind=id;selection().expanded=linked&&!!portfolios[id];return render();
       case 'hubForms':
         desk.start(x,entries.find(r=>r.id===id));
@@ -325,7 +339,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
         const archived=!!x.archivedOn;
         mode='archive';
         const notice=archived?'Reopening returns the project and its vendor assignments to the current lists.':
-          'The project will be read-only in the archive and hidden from active vendor previews. Balances stay on file.';
+          'This ends all portal access to this project. The archive keeps read-only records and balances. Reopening requires new grants.';
         const summary=archived?'':`<p class="full">${current.open.length} unfinished tasks · ${money(current.due,true)} due from client · ${money(current.owing,true)} owed to active vendors</p>
           <label class="full">Closeout summary (optional)<textarea name="summary" rows="3" maxlength="1200"></textarea></label>`;
         const title=archived?'Reopen project':'Archive project';
@@ -338,6 +352,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     if(mode==='portfolio')return portfolios[kind].submit(fields,warn);
     if(kind==='form')return desk.submit(fields,warn);
     if(assignment)return assignment.submit(form,fields,warn);
+    if(kind==='admin'&&mode!=='project')return admin.submit(fields,warn);
     if(mode==='archive'){
       const p=current.item;
       archiveProject(p,contacts,fields.summary||'');
@@ -353,8 +368,9 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       if(error)return warn(error);
       const label=editing?'Project updated':'Project created';
       item.activity.unshift({date:iso(),label});
+      if(kind==='admin')return admin.assigned(label);
       return finish('project',item,label);
     }
   }
-  return {render,perform,submit,projectForms(p){desk.start(p);kind='form'}};
+  return {render,perform,submit,projectForms(p){desk.start(p);kind='form'},projectAccess(p){admin.start(p.id,p);kind='admin'}};
 }

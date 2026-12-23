@@ -59,6 +59,18 @@ Choose **Vendors** in the Operating Hub or open the [Northline Millwork walkthro
 
 The archive uses vendor IDs and project IDs. It keeps closed assignments in admin reporting without restoring portal access. Adding an internal note or contact never changes access or client billing. The walkthrough uses fictional data and the same temporary storage as the Hub.
 
+## Private Administration
+
+Choose **Private administration** in the Operating Hub (**Admin** on small screens). Open the [sample directory](http://127.0.0.1:4474/#private-administration) or the [regular local workspace](http://127.0.0.1:4471/#private-administration). For a self-contained review copy, run `node project-template/preview.mjs --export /tmp/Terranode-Private-Administration.html --private-administration`. Use fictional contacts only.
+
+- Search by person, email, company or project. Filter by portal and access status. The shield on a project shows the assigned team. The shield on a portfolio or contact selects that person. **Quick add → Manage access** opens the same directory from a project.
+- **Add contact** uses an existing profile or creates one. Each person has separate permissions. Creating a contact or assigning a job gives no portal rights. Assign work to a vendor or create a client project directly in this screen.
+- Choose **Invite** on a project. Clients see progress, schedules and shared updates. Vendors see their scope, site instructions and assigned tasks. Issued quotes are optional for clients. Invoices and payments are optional for either portal. The optional last day is inclusive.
+- **Resend** renews a sample invitation for seven days. **Simulate acceptance** activates the selected projects. **Preview** opens a read-only view limited to that person's current permissions. The regular Client and Vendor design previews remain available to the administrator independently.
+- **Edit → Remove project access** leaves other jobs alone. **Suspend** blocks the whole account until restored. **Revoke all** or changing the email requires a fresh invitation. Archiving, changing clients or removing a vendor assignment ends the corresponding grants. **Access history → View all** shows the local record of changes.
+
+This is a simulation inside the admin preview. It sends no invitations, creates no live logins and changes no production permissions. The owner label uses info@terranode.ca. The dp and ms forwarding aliases are not independent identities. The local history is illustrative and has no authenticated attribution. Keep the review files private.
+
 ## Walkthrough
 
 1. Use the project switcher to start from a blank project, or open Estimate in the sample.

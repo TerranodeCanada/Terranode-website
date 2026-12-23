@@ -1,6 +1,7 @@
 import {iso,uid,blankProject,projectEdits,sum} from './model.mjs';
 import {balance} from './billing.mjs';
 import {activeVendors,assignmentState} from './vendor-data.mjs';
+import {changeAddress,endGrants} from './access-data.mjs';
 
 export const normalize=value=>String(value||'').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
 export const clients=contacts=>contacts.filter(c=>c.kind==='client');
@@ -52,6 +53,7 @@ export function saveContact(projects,contacts,kind,id,fields) {
   if(duplicate&&(values.name!==existing?.name||values.email!==existing?.email))
     return {error:'A profile for '+duplicate.name+' already exists. Check its details first.'};
   const person=existing||{id:uid(),kind};
+  changeAddress(person,values.email);
   Object.assign(person,values);
   if(!existing)contacts.push(person);
   renameProfile(projects,person,values.name);
@@ -79,6 +81,7 @@ export function saveProject(projects,contacts,fields,current) {
   const folder=String(fields.folder??item.folder??'').trim();
   const folderId=folder.match(/^(?:https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/)?([a-zA-Z0-9_-]{10,150})\/?(?:\?[^\s]*)?$/)?.[1];
   if(folder&&!folderId)return {error:'Use a Google Drive folder link or folder ID.'};
+  if(current&&current.clientId!==client?.id)endGrants(item,contacts,'Client reassigned',item.name);
   Object.assign(item,values,{clientId:client?.id||uid(),lead:fields.lead??item.lead??'',folder:folderId||''});
   if(!current)projects.unshift(item);
   reconcileContacts([item],contacts);
@@ -96,6 +99,7 @@ export function archiveProject(p,contacts,summary) {
     for(const v of p.vendors||[])v.name=contacts.find(x=>x.id===v.id)?.name||v.name;
     p.activity.unshift({date:day,label:'Project reopened'});
   }else{
+    for(const target of [p,...(p.vendors||[])])endGrants(target,contacts,'Access ended on archive',p.name);
     p.archivedOn=day;
     p.closeout=summary.trim();
     p.activity.unshift({date:day,label:'Project archived'+(p.closeout?' · '+p.closeout:'')});

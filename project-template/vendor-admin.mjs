@@ -4,6 +4,7 @@ import {uid,iso,shift} from './model.mjs';
 import {balance} from './billing.mjs';
 import {editor,panel,paymentForm} from './forms.mjs';
 import {vendorSample} from './sample.mjs';
+import {endGrants} from './access-data.mjs';
 import {scheduleList,range} from './documents.mjs';
 import {activeVendors,assignedTasks,vendorDirectory,vendorProjects} from './vendor-data.mjs';
 import {recordVendorEntry} from './vendor-portfolio-data.mjs';
@@ -30,14 +31,15 @@ function manage(p,v) {
     <small>Local preview only. No invitations or payments are sent.</small></div>`,done);
 }
 
-function assignmentForm(directory,p,v) {
+function assignmentForm(directory,p,v,fixed) {
   directory=directory.filter(x=>!activeVendors(p).some(a=>a.id===x.id));
   const tasks=sortTasks(p).map(t=>`<label class="check"><input type="checkbox" name="tasks"
     value="${e(t.id)}" ${v?.taskIds.includes(t.id)?'checked':''}><span>${e(t.name)}
     <small>${range(t.start,t.end,true)}</small></span></label>`).join('');
   const choose=directory.length?`<label class="full">Vendor<select name="existing">
     <option value="">New vendor</option>${options(directory.map(x=>[x.id,x.name]))}</select></label>`:'';
-  const company=v?`<h3 class="full">${e(v.name)}</h3>`:choose+
+  const company=fixed?`<h3 class="full">${e(fixed.name)}</h3><input type="hidden" name="existing" value="${e(fixed.id)}">`:
+    v?`<h3 class="full">${e(v.name)}</h3>`:choose+
     `<label class="full">Company name<input required maxlength="80" name="company" autocomplete="off"></label>`;
   return editor(v?'Edit assignment':'Assign vendor',jobTitle(p)+company+
     `<label class="full">Scope of work<textarea name="scope" rows="3" required maxlength="2000" placeholder="One item per line">${e(v?.scope)}</textarea></label>
@@ -99,8 +101,16 @@ export function vendorPreview(projects,origin,{dialog,show,refresh,commit,contac
     }
     if(example)return;
     if(key==='assignVendor'||key==='editVendor'){
-      show(assignmentForm(vendorDirectory(projects,contacts),job,key==='editVendor'?v:null));
-      const select=dialog.querySelector('[name=existing]');
+      const directory=vendorDirectory(projects,contacts);
+      const fixed=saved.lockVendor&&key==='assignVendor'?directory.find(c=>c.id===id):null;
+      show(assignmentForm(directory,job,key==='editVendor'?v:null,fixed));
+      if(fixed){
+        dialog.querySelector('.hint').textContent=job.vendors?.some(x=>x.id===id)?
+          'Reassigning restores prior invoices in the archive. Grant portal access separately.':
+          'Assigning work does not grant portal access. Choose what to share next.';
+        return dialog.querySelector('[name=scope]').focus();
+      }
+      const select=dialog.querySelector('select[name=existing]');
       if(select)select.onchange=()=>{
         const name=dialog.querySelector('[name=company]');
         name.disabled=name.closest('label').hidden=!!select.value;
@@ -119,11 +129,12 @@ export function vendorPreview(projects,origin,{dialog,show,refresh,commit,contac
       if(select)select.onchange=()=>changeVendor(select.value);
     }
     if(key==='unassignVendor')show(panel('Remove assignment?',
-      `<p>${e(v.name)} will lose this project in the preview. Its invoices will be kept. Other projects stay unchanged.</p>`,
+      `<p>${e(v.name)} will lose this project and its portal grants. Invoices stay on file. Other projects stay unchanged.</p>`,
       btn('close','Cancel')+primary('removeVendor','Remove assignment','Trash2')));
     if(key==='removeVendor'){
       v.closedTasks=assignedTasks(job,v);
       (v.history??=[]).unshift({date:iso(),title:'Assignment ended',detail:v.scope});
+      endGrants(v,contacts,'Assignment ended',job.name);
       v.active=false;
       vendorId=activeVendors(job)[0]?.id;
       commit(job,'Removed assignment for '+v.name);

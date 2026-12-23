@@ -24,11 +24,12 @@ function portalHeader(sample) {
   </div></header>`;
 }
 
-function banner(p,plan) {
+function banner(p,plan,projectCount) {
   return `<section class="project-cover" aria-labelledby="project-title">
     <img src="${covers[p.cover]}" alt="">
     <div class="portal-title">
-      <div class="eyebrow">${e(p.code)}<span class="phase"><i></i>${e(p.phase)}</span></div>
+      <div class="eyebrow">${e(p.code)}<span class="phase"><i></i>${e(p.phase)}</span>
+        ${projectCount>1?btn('clientProjects','My projects ('+projectCount+')'+icon('ChevronDown',16),'','client-picker'):''}</div>
       <h1 id="project-title" tabindex="-1">${e(p.name)}</h1>
       <div class="portal-meta"><span>${icon('MapPin',16)}${e(p.site)}</span>
         <span>${icon('UserRound',16)}${e(p.client)}</span></div>
@@ -117,7 +118,7 @@ function more(records,count,label,row,sample) {
 }
 
 function documents(p,plan,sample) {
-  const {quotes,invoices}=p;
+  const {quotes=[],invoices=[]}=p;
   const count=quotes.filter(q=>q.status==='Pending').length||1;
   return `<div class="portal-documents">
     ${p.updates?.length?`<section class="card portal-updates">
@@ -126,12 +127,12 @@ function documents(p,plan,sample) {
     </section>`:''}
     ${!invoices.length&&!quotes.length&&plan.focus.some(t=>t.status!=='Complete')?
       `<section class="card portal-focus">${heading('Clock3','Current &amp; upcoming')}${taskList(plan.focus)}</section>`:''}
-    <section class="card portal-quotes">
+    ${p.quotes?`<section class="card portal-quotes">
       ${heading('FileText','Quotes',quotes.length?`<small>${quotes.length}</small>`:'')}
       ${quotes.length?quotes.slice(0,count).map(q=>quoteRow(q,sample)).join('')+more(quotes,count,'quote',quoteRow,sample):
         none('Quotes will appear here when Terranode shares them.')}
-    </section>
-    <section class="card portal-invoices">
+    </section>`:''}
+    ${p.invoices?`<section class="card portal-invoices">
       ${heading('ReceiptText','Invoices',invoices.length?`<small>${invoices.length}</small>`:'')}
       ${invoices.length?`<div class="portal-balance">
         <div><span>Balance due</span><strong>${cash(p.due)}</strong></div>
@@ -140,14 +141,14 @@ function documents(p,plan,sample) {
       ${invoices.slice(0,2).map(i=>billRow(i,sample)).join('')}
       ${more(invoices,2,'invoice',billRow,sample)}`:
         none('No invoices have been issued.')}
-    </section>
+    </section>`:''}
   </div>`;
 }
 
-export function clientView(p,sample=false) {
+export function clientView(p,sample=false,projectCount=1) {
   const plan=clientProgress(p.tasks);
   return `<div class="portal">${portalHeader(sample)}
-    <main>${banner(p,plan)}
+    <main>${banner(p,plan,projectCount)}
       <div class="portal-grid">${schedule(p,plan,sample)}${documents(p,plan,sample)}</div>
     </main></div>`;
 }

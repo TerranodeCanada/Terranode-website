@@ -2,6 +2,7 @@
 import {blankProject,blankLine,iso,shift,uid,saveRevision,decideRevision,proposal} from './model.mjs';
 import {invoiceSample,vendorSample} from './sample.mjs';
 import {archiveProject} from './hub-data.mjs';
+import {updateAccess} from './access-data.mjs';
 import {draftEntry,linkDraft} from './intake-data.mjs';
 
 export function hubSample() {
@@ -95,6 +96,29 @@ export function portfolioExample(projects,contacts) {
       if(i.paid)i.paid=day(paid);
     });
   }
+}
+
+// Only the original fictional walkthrough gets example portal accounts.
+export function accessExample(projects,contacts) {
+  const [cedar,bistro,house]=projects;
+  const addresses=['jamie1','jordan2','maya3','casey4','morgan5','sam6','alex7','robin8','hayden9','taylor10','quinn11'];
+  if(projects.length!==6||cedar?.name!=='Cedar Ridge Residence'||bistro?.name!=='Harbour Bistro'||
+    house?.name!=='Westmount House'||contacts.length!==addresses.length||
+    contacts.some((c,i)=>c.email!==addresses[i]+'@example.com'||c.portalAccount||c.accessHistory)||
+    projects.some(p=>p.portalGrants||p.vendors?.some(v=>v.portalGrants)))return;
+  const day=n=>shift(iso(),n);
+  const apply=(index,action,n,p,options={})=>updateAccess(projects,contacts,contacts[index].id,action,{project:p?.id,...options},day(n));
+  apply(0,'grant',-21,cedar,{quotes:true,invoices:true});
+  apply(0,'accept',-20);
+  apply(1,'grant',-2,bistro,{quotes:true});
+  apply(5,'grant',-15,cedar,{invoices:true});
+  apply(5,'accept',-14);
+  apply(5,'grant',-3,bistro,{end:day(30)});
+  apply(6,'grant',-12,cedar);
+  apply(6,'accept',-11);
+  apply(6,'suspend',-1);
+  apply(7,'grant',-9,house);
+  apply(8,'grant',-1,house);
 }
 
 // Keep sample entries out of the saved Master Project Template. Only attach

@@ -145,7 +145,7 @@ export function vendorView(list,index,mode) {
           ${heading('FolderKanban','My projects',`<small>${list.length}</small>`)}
           ${projectList(list,index,sample)}
         </section>
-        ${work(p,index,sample,plan)}${invoices(p,index,sample)}
+        ${work(p,index,sample,plan)}${p.invoices?invoices(p,index,sample):''}
       </div>
     </main></div>`;
 }

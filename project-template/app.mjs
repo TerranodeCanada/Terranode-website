@@ -14,7 +14,7 @@ import { clientView, scheduleList } from './documents.mjs';
 import { vendorPreview } from './vendor-admin.mjs';
 import { operatingHub } from './hub.mjs';
 import { clients,nextCode,reconcileContacts,renameProfile,saveProject } from './hub-data.mjs';
-import { hubSample,sampleEntries,portfolioExample } from './hub-sample.mjs';
+import { hubSample,sampleEntries,portfolioExample,accessExample } from './hub-sample.mjs';
 import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
 import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
@@ -591,7 +591,7 @@ function openRevision(q) {
 
 document.addEventListener('click',ev=>{
   const button=ev.target.closest('[data-action]');
-  if(settingsEditor?.pending&&!dialog.open&&['go','client','vendor','selectProject','new','line','task','projectForms'].includes(button?.dataset.action)){
+  if(settingsEditor?.pending&&!dialog.open&&['go','client','vendor','selectProject','new','line','task','projectForms','projectAccess'].includes(button?.dataset.action)){
     if(button.dataset.action==='go'&&button.dataset.id===view){
       document.body.classList.remove('nav-open');
       return;
@@ -622,7 +622,8 @@ function perform(b) {
     case 'projects':return popup(b,btn('go',hubName,'PanelsTopLeft','menu-item',hubName)+projects.filter(x=>!x.archivedOn).map(x=>btn('selectProject',e(x.name),x===p?'Check':'FolderKanban','menu-item',x.id)).join('')+btn('new','New project','FolderPlus','menu-item'));
     case 'selectProject':return selectProject(id);
     case 'quick':return popup(b,btn('line','Estimate item','Calculator','menu-item')+btn('task','Schedule task','CalendarDays','menu-item')+
-      btn('projectForms','Project forms','FileText','menu-item')+btn('new','New project','FolderPlus','menu-item'));
+      btn('projectForms','Project forms','FileText','menu-item')+btn('projectAccess','Manage access','ShieldCheck','menu-item')+btn('new','New project','FolderPlus','menu-item'));
+    case 'projectAccess':hub.projectAccess(p);return go(hubName);
     case 'projectForms':hub.projectForms(p);return go(hubName);
     case 'scheduleTask':go('Schedule');return focusTask(id,'move');
     case 'toggle':filter.closed.has(+id)?filter.closed.delete(+id):filter.closed.add(+id);refreshRows();return $('.group[data-id="'+id+'"]')?.focus();
@@ -741,7 +742,8 @@ function perform(b) {
 
 const pageKey=name=>name.toLowerCase().replace(' ','-');
 const portfolioKind=()=>location.hash==='#vendor-portfolio'?'vendor':location.hash==='#client-portfolio'?'client':!location.hash?document.body.dataset.portfolio:'';
-const linkedPage=()=>location.hash==='#forms'||portfolioKind()?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
+const adminPage=()=>location.hash==='#private-administration'||(!location.hash&&document.body.hasAttribute('data-admin'));
+const linkedPage=()=>location.hash==='#forms'||portfolioKind()||adminPage()?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 window.addEventListener('hashchange',()=>{
   const target=linkedPage();
   if(!p||dialog.open)return;
@@ -751,7 +753,7 @@ window.addEventListener('hashchange',()=>{
     return leaveSettings(()=>{client=!toVendor;vendor=toVendor?previewVendor():null;go(view,filter.ref)});
   }
   if(target){
-    const tab=location.hash==='#forms'?'form':portfolioKind()||'project';
+    const tab=adminPage()?'admin':location.hash==='#forms'?'form':portfolioKind()||'project';
     client=false;
     vendor=null;
     if(settingsEditor?.pending){
@@ -772,11 +774,14 @@ async function start(){
     projects=seed.projects||[offline&&document.body.dataset.start==='invoices'?invoiceSample():sample()];
     contacts=seed.contacts||[];
     reconcileContacts(projects,contacts);
-    if(document.body.dataset.start==='operating-hub'&&revision<=1)portfolioExample(projects,contacts);
+    if(document.body.dataset.start==='operating-hub'&&revision<=1){
+      portfolioExample(projects,contacts);
+      accessExample(projects,contacts);
+    }
     entries=seed.entries||(document.body.dataset.start==='operating-hub'&&revision<=1?sampleEntries(projects,contacts):[]);
     hub=operatingHub(projects,contacts,entries,{dialog,show,status,commit:hubCommit,autosave,
       startForms:location.hash==='#forms'||(!location.hash&&document.body.hasAttribute('data-forms')),
-      startPortfolio:portfolioKind(),
+      startPortfolio:portfolioKind(),startAdmin:adminPage(),
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
     if(!offline&&!data.projects){dirty=true;save()}

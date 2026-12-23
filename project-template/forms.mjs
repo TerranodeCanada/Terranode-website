@@ -57,6 +57,7 @@ export function profileForm(kind,person={}) {
     field('Primary contact','contact',person.contact,'maxlength="80"')+
     field('Email','email',person.email,'type="email" maxlength="160"')+
     field('Phone','phone',person.phone,'type="tel" maxlength="35"')+
+    (person.portalAccount&&person.portalAccount.state!=='revoked'?hint('Changing the email revokes all portal access for this contact.'):'')+
     (vendor?field('Trade or service','trade',person.trade,'maxlength="80"')+
       field('Regions served','region',person.region,'maxlength="100"'):'')+
     field('Next action','next',person.next,'maxlength="120"')+

@@ -1,5 +1,6 @@
 import {$,btn,e,ib,icon,date,options,sortTasks} from './ui.mjs';
 import {iso,uid} from './model.mjs';
+import {changeAddress} from './access-data.mjs';
 import {paidAmount} from './billing.mjs';
 import {editor,panel,paymentForm} from './forms.mjs';
 import {proposalView} from './quotes.mjs';
@@ -67,6 +68,7 @@ function contactsPanel(c) {
   const card=({name,email,role,phone,id})=>`<div class="pf-contact"><div><b>${e(name)}</b><small>${e(role)}</small>
       ${email?`<a href="mailto:${e(email)}">${e(email)}</a>`:''}
       ${phone?`<a href="tel:${e(phone.replace(/[^+0-9]/g,''))}">${e(phone)}</a>`:''}</div>
+    ${ib('hubAccess','Manage access for '+name,'ShieldCheck',id||c.id)}
     ${ib(id?'pfPerson':'hubEdit','Edit '+name,'Pencil',id)}</div>`;
   return panel(c.kind==='vendor'?'Vendor contacts':'Client contacts',(c.region?`<p class="pf-context">${e(join(c.trade,c.region))}</p>`:'')+card({name:c.contact||c.name,email:c.email,phone:c.phone,role:'Primary contact'})+
     (c.people||[]).map(card).join(''),link('pfPerson','Add contact','Plus')+done);
@@ -77,7 +79,9 @@ function contactFields(person={}) {
   return editor(person.id?'Edit contact':'Add contact',field('Name','name','maxlength="80" required')+
     field('Role','role','maxlength="80"')+field('Email','email','type="email" maxlength="160"')+
     field('Phone','phone','type="tel" maxlength="35"')+
-    '<p class="full hint">Saving a contact does not grant portal access.</p>','Save contact');
+    (person.portalAccount&&person.portalAccount.state!=='revoked'?
+      '<p class="full hint">Changing the email revokes all portal access for this contact.</p>':
+      '<p class="full hint">Saving a contact does not grant portal access.</p>'),'Save contact');
 }
 
 export function portfolioArchive({dialog,show,commit,open,refresh,avatar,formsLink,phase,photo},vendor=false) {
@@ -103,7 +107,7 @@ export function portfolioArchive({dialog,show,commit,open,refresh,avatar,formsLi
         <div><small class="pf-kicker">${title} portfolio${vendor&&owner.trade?`<span> · ${e(owner.trade)}</span>`:''}</small><h2 tabindex="-1" title="${e(owner.name)}">${e(owner.name)}</h2>
         ${link('pfContacts',`<span>${e(contacts)}</span>${icon('ChevronDown',14)}`,'UsersRound')}</div>
         ${vendor?'<section class="vp-totals" aria-label="Vendor billing"></section>':btn('pfDue','','','pf-balance')}
-        ${ib('hubEdit','Edit '+owner.kind,'Pencil')}
+        <section class="pf-controls">${ib('hubAccess','Manage access','ShieldCheck',owner.id)}${ib('hubEdit','Edit '+owner.kind,'Pencil')}</section>
       </div>
       <nav class="pf-tabs" aria-label="${title} portfolio"></nav>
       <div class="hub-inside pf-body"></div>
@@ -357,7 +361,7 @@ export function portfolioArchive({dialog,show,commit,open,refresh,avatar,formsLi
       const {name,role,email,phone}=fields;
       if(!email&&!phone)return warn('Add an email or phone number for this contact.');
       const values={name,role,email,phone};
-      if(person)Object.assign(person,values);
+      if(person){changeAddress(person,email);Object.assign(person,values)}
       else (owner.people??=[]).push({id:uid(),...values});
     }else{
       const {error}=addRecord(owner,row.jobs,kind,fields);

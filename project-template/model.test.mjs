@@ -5,7 +5,8 @@ import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,read
 import {sample,invoiceSample,vendorSample} from './sample.mjs';
 import {vendorDirectory,vendorProjects,vendorInvoice} from './vendor-data.mjs';
 import {clientProject,clientProgress} from './client-data.mjs';
-import {hubSample,sampleEntries,portfolioExample} from './hub-sample.mjs';
+import {hubSample,sampleEntries,portfolioExample,accessExample} from './hub-sample.mjs';
+import {directory,accessRecord,portalViews,updateAccess,endGrants,changeAddress} from './access-data.mjs';
 import {portfolioData,matchesRecord,addRecord,driveFile} from './portfolio-data.mjs';
 import {vendorPortfolio,vendorTotals,openInvoices,recordVendorEntry} from './vendor-portfolio-data.mjs';
 import {draftEntry,linkDraft,prefill,possibleMatches,submitEntry,reviewEntry,validateEntry,recordExpense,setSiteSummary,inScope} from './intake-data.mjs';
@@ -1099,4 +1100,183 @@ test('older paid invoices are counted once and vendor notes never reach portal o
   assert.equal(result.payments.filter(i=>i.detail===paid.ref).length,1);
   assert.equal(result.payments.find(i=>i.detail===paid.ref).date,paid.paid);
   assert.doesNotMatch(JSON.stringify(vendorProjects(projects,vendor.id)),/Private sample|Assignment updated|Vendor assigned/);
+});
+
+function accessFixture() {
+  const {projects,contacts}=hubSample();
+  portfolioExample(projects,contacts);
+  const user=c=>directory(contacts).find(u=>u.id===c.id);
+  const day=n=>shift(iso(),n);
+  const act=(c,action,p,fields={},n=0)=>updateAccess(projects,contacts,c.id,action,{project:p?.id,...fields},day(n));
+  const views=(c,n=0)=>portalViews(projects,user(c),day(n));
+  const row=(c,n=0)=>accessRecord(projects,user(c),day(n));
+  return {projects,contacts,day,user,act,views,row};
+}
+
+test('accounts require a current project assignment and acceptance by the invited person',()=>{
+  const {projects:[cedar,bistro,house,,,old],contacts:[client,,,,,vendor],act,views,row}=accessFixture();
+  const family=client.people[0];
+  assert.deepEqual(views(client),[]);
+  assert.ok(act(client,'grant',bistro).error);
+  assert.ok(act(family,'grant',old).error);
+  assert.ok(act(vendor,'grant',house).error);
+  assert.ok(act(client,'accept').error);
+  act(client,'grant',cedar,{quotes:true});
+  assert.equal(row(client).state,'pending');
+  assert.deepEqual(views(client),[]);
+  act(client,'accept');
+  assert.equal(views(client).length,1);
+  assert.deepEqual(views(family),[]);
+  assert.deepEqual(views(vendor),[]);
+  const [{view}]=views(client);
+  assert.ok(view.quotes.length>0);
+  for(const key of ['invoices','paid','due','portalGrants','vendors','activity','folder'])assert.ok(!(key in view));
+  act(family,'grant',cedar,{invoices:true});
+  act(family,'accept');
+  assert.ok(views(family)[0].view.invoices.length);
+  assert.equal(views(family)[0].view.quotes,undefined);
+  act(client,'revoke');
+  assert.equal(views(family).length,1);
+  assert.deepEqual(views(client),[]);
+});
+
+test('vendor preview only includes explicitly shared assignments and permitted billing',()=>{
+  const {projects:[cedar,bistro],contacts:[,,,,,vendor],act,views}=accessFixture();
+  act(vendor,'grant',cedar,{quotes:true,invoices:true});
+  act(vendor,'accept');
+  act(vendor,'grant',bistro);
+  const jobs=views(vendor);
+  assert.deepEqual(jobs.map(r=>r.id),[cedar.id,bistro.id]);
+  const view=jobs[0].view;
+  assert.equal(view.scope,cedar.vendors[0].scope);
+  assert.deepEqual(view.tasks.map(t=>t.name),[cedar.tasks[4].name]);
+  assert.ok(view.invoices.length>0);
+  for(const key of ['client','quotes','costs','portalGrants','vendors','activity','folder'])assert.ok(!(key in view));
+  for(const key of ['invoices','paid','due'])assert.ok(!(key in jobs[1].view));
+  act(vendor,'grant',cedar,{invoices:false});
+  assert.ok(!('invoices' in views(vendor)[0].view));
+  act(vendor,'remove',cedar);
+  assert.deepEqual(views(vendor).map(r=>r.id),[bistro.id]);
+  assert.ok(cedar.vendors[0].invoices.length);
+});
+
+test('suspension blocks every job, restoration respects inclusive end dates, revocation requires a fresh invitation',()=>{
+  const {projects:[cedar,bistro],contacts:[,,,,,vendor],act,views,row,day}=accessFixture();
+  assert.ok(act(vendor,'grant',cedar,{end:day(-1)}).error);
+  assert.ok(act(vendor,'grant',cedar,{end:'2027-02-29'}).error);
+  act(vendor,'grant',cedar,{end:day(1)});
+  act(vendor,'accept');
+  assert.equal(views(vendor,1).length,1);
+  assert.equal(row(vendor,2).status,'expired');
+  act(vendor,'grant',bistro);
+  act(vendor,'suspend');
+  assert.deepEqual(views(vendor),[]);
+  assert.ok(act(vendor,'grant',cedar).error);
+  assert.ok(act(vendor,'accept').error);
+  act(vendor,'resume',null,{},2);
+  assert.deepEqual(views(vendor,2).map(r=>r.id),[bistro.id]);
+  act(vendor,'revoke');
+  assert.deepEqual(views(vendor),[]);
+  assert.ok(act(vendor,'resume').error);
+  act(vendor,'grant',cedar);
+  assert.deepEqual(views(vendor),[]);
+  act(vendor,'accept');
+  assert.deepEqual(views(vendor).map(r=>r.id),[cedar.id]);
+  assert.ok(vendor.accessHistory.some(e=>e.label==='All access revoked'&&e.actor==='info@terranode.ca'));
+});
+
+test('an expired or cancelled invitation cannot be accepted, including after its last project ends',()=>{
+  const {projects:[cedar],contacts:[client],act,views,row}=accessFixture();
+  act(client,'grant',cedar);
+  assert.equal(row(client,6).state,'pending');
+  assert.equal(row(client,7).state,'expired');
+  assert.ok(act(client,'accept',null,{},7).error);
+  act(client,'resend',null,{},7);
+  assert.equal(row(client,8).state,'pending');
+  act(client,'cancel');
+  assert.ok(act(client,'accept').error);
+  act(client,'grant',cedar);
+  act(client,'remove',cedar);
+  assert.equal(row(client).state,'revoked');
+  act(client,'grant',cedar,{end:iso()});
+  assert.ok(act(client,'accept',null,{},1).error);
+  assert.ok(act(client,'resend',null,{},1).error);
+  assert.deepEqual(views(client,1),[]);
+});
+
+test('email changes, reused addresses and forwarding aliases never transfer portal rights',()=>{
+  const {projects,contacts,act,views,user}=accessFixture();
+  const [cedar]=projects,[primary]=contacts;
+  const other=primary.people[0];
+  const original=primary.email;
+  for(const email of ['','not-an-email','INFO@terranode.ca','dp@terranode.ca','Ms@Terranode.ca']){
+    primary.email=email;
+    assert.ok(act(primary,'grant',cedar).error);
+  }
+  primary.email=original;
+  act(primary,'grant',cedar);
+  act(primary,'accept');
+  const first=user(primary);
+  other.email=original.toUpperCase();
+  assert.ok(act(other,'grant',cedar).error);
+  assert.ok(!saveContact(projects,contacts,'client',primary.id,{...primary,email:'changed@example.com'}).error);
+  assert.deepEqual(portalViews(projects,first),[]);
+  assert.ok(!saveContact(projects,contacts,'client',primary.id,{...primary,email:original}).error);
+  assert.deepEqual(views(primary),[]);
+  other.email='other@example.com';
+  act(other,'grant',cedar);
+  act(other,'accept');
+  changeAddress(other,'fresh@example.com');
+  assert.deepEqual(views(other),[]);
+});
+
+test('archiving and ending assignments discard grants even if work is later reopened',()=>{
+  const {projects,contacts,act,views}=accessFixture();
+  const [cedar,bistro]=projects,[client,,,,,vendor]=contacts;
+  for(const c of [client,vendor]){act(c,'grant',cedar);act(c,'accept')}
+  act(vendor,'grant',bistro);
+  const assignment=cedar.vendors[0];
+  assignment.active=false;
+  assert.deepEqual(views(vendor).map(r=>r.id),[bistro.id]);
+  endGrants(assignment,contacts,'Assignment ended',cedar.name);
+  assignment.active=true;
+  assert.deepEqual(views(vendor).map(r=>r.id),[bistro.id]);
+  act(vendor,'grant',cedar);
+  archiveProject(cedar,contacts,'Done');
+  archiveProject(cedar,contacts,'');
+  assert.deepEqual(views(client),[]);
+  assert.deepEqual(views(vendor).map(r=>r.id),[bistro.id]);
+  assert.equal(cedar.portalGrants,undefined);
+  assert.equal(assignment.portalGrants,undefined);
+  assert.ok(assignment.invoices.length);
+});
+
+test('returning a project to a previous client does not bring back their grants',()=>{
+  const {projects,contacts,act,views}=accessFixture();
+  const [,,p]=projects,[,,first,second]=contacts;
+  act(first,'grant',p);
+  act(first,'accept');
+  assert.equal(views(first).length,1);
+  for(const c of [second,first]){
+    const {error}=saveProject(projects,contacts,{...p,clientId:c.id},p);
+    assert.ok(!error,error);
+    assert.deepEqual(views(c),[]);
+  }
+});
+
+test('the administration walkthrough is isolated, idempotent and round-trips with the Hub records',()=>{
+  const {projects,contacts,views}=accessFixture();
+  const [client,,,,,vendor]=contacts;
+  const address=client.email;
+  client.email='changed@example.com';
+  accessExample(projects,contacts);
+  assert.equal(views(vendor).length,0);
+  client.email=address;
+  accessExample(projects,contacts);
+  assert.equal(views(vendor).length,2);
+  const saved=JSON.stringify({projects,contacts});
+  accessExample(projects,contacts);
+  assert.equal(JSON.stringify({projects,contacts}),saved);
+  const copy=JSON.parse(saved);
+  assert.deepEqual(portalViews(copy.projects,directory(copy.contacts).find(u=>u.id===vendor.id)),views(vendor));
 });

@@ -23,7 +23,8 @@ async function example() {
 const vendorOnly=process.argv.includes('--vendor-view');
 const forms=process.argv.includes('--forms');
 const portfolio=process.argv.includes('--vendor-portfolio')?'vendor':process.argv.includes('--client-portfolio')?'client':'';
-const hub=portfolio||forms||process.argv.includes('--operating-hub');
+const admin=process.argv.includes('--private-administration');
+const hub=portfolio||forms||admin||process.argv.includes('--operating-hub');
 const readOnly=vendorOnly||process.argv.includes('--client-view');
 async function page() {
   const [css,content] = await Promise.all([bundle('project.css'),readOnly?example():bundle('app.mjs')]);
@@ -32,7 +33,7 @@ async function page() {
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="icon" href="data:,"><title>Terranode · ${vendorOnly?'Vendor portal sample':readOnly?'Client portal sample':'Master Project Template'}</title>
     <style>${css}</style></head>
-    <body data-start="${start}"${forms?' data-forms':portfolio?' data-portfolio="'+portfolio+'"':''}><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
+    <body data-start="${start}"${admin?' data-admin':forms?' data-forms':portfolio?' data-portfolio="'+portfolio+'"':''}><!-- ${['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt'].map(read).join('\n').replaceAll('--','- -')} -->${read('icons.svg')}
     ${readOnly?content:`<div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status"></div>
     <script>${content.replaceAll('</script','<\\/script')}</script>`}</body></html>`;
