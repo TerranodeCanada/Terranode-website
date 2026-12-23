@@ -27,6 +27,9 @@ export function verifiedPrincipal(claims,audience,config) {
   return principal;
 }
 
+// The enrollment ID binds a Google session to the owner's saved account.
+// Only a session with an actual WebAuthn assertion carries a passkey field.
+export const ownerBinding=p=>p.enrollmentId??p.passkey;
 export const ownerIdle=1800;
 export async function session(tx,digest,audience,touch=true){
   const idle=audience==='owner'?ownerIdle:7*86400;
@@ -59,8 +62,10 @@ export async function signIn(tx,principal,flow,prior){
   await tx.query('DELETE FROM sessions WHERE (digest=$1 AND audience=$3) OR expires<=$2',[prior,now(),audience]);
   await tx.query(`INSERT INTO sessions(digest,audience,principal,expires,last_seen) VALUES($1,$2,$3,$4,$5)`,
     [hash(secret),audience,JSON.stringify(principal),now()+ttl,now()]);
-  await audit(tx,actor(principal),'login',audience,0);
-  return {path,secret,age:remember?ttl:null};
+  const googleOwner=audience==='owner'&&!!principal.googleClient;
+  await audit(tx,actor(principal),googleOwner&&principal.enrollmentId?'owner.google.signin':'login',audience,0);
+  // Returning to this browser can resume only the original server-side window.
+  return {path,secret,age:remember||googleOwner?ttl:null};
 }
 
 export function flowFor({next,invite,remember}){

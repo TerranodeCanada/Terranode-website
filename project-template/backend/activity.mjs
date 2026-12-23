@@ -21,18 +21,18 @@ function toggle(id,name,title,sub,expanded){
 function ownerSummary(data,expanded){
   const pending=data.pending;
   const note=pending?`${pending} pending · expires by ${when(stamp(data.until),stamp(data.asOf))}`:'No pending requests';
-  return `${toggle('owner','ShieldCheck','Owner security',pending?note:'Google and passkey verified',expanded)}
+  return `${toggle('owner','ShieldCheck','Owner security',pending?note:'Google Workspace verified',expanded)}
   <div id="security-owner">
   <div class="security-id">
     ${glyph('ShieldCheck','primary')}<div><h2>Owner security</h2><small>${e(ownerEmail)}</small></div>
   </div>
   <div class="security-check"><div><b>Google Workspace</b><small>Company account</small></div><span>${icon('Check',15)} Verified</span></div>
-  <div class="security-check"><div><b>Passkey</b><small>Added ${day(new Date(data.enrolled))}</small></div><span>${icon('Check',15)} Active</span></div>
+  <div class="security-check"><div><b>Recovery passkey</b><small>Added ${day(new Date(data.enrolled))}</small></div><span>${icon('Check',15)} Active</span></div>
   <div class="security-check ${pending?'pending':''}">
     <div><b>Account recovery</b><small>${note}</small></div>${btn('recoveryHelp','Guide'+icon('ChevronRight',15),'','link','','aria-label="Open account recovery guide"')}
   </div>
   </div>
-  ${pending?`<p role="alert">Unexpected recovery request? <a target="_blank" rel="noopener" href="/login?next=/admin">Verify your current passkey</a> to cancel all requests.</p>`:''}`;
+  ${pending?`<p role="alert">Unexpected recovery request? <a target="_blank" rel="noopener" href="/login?security=passkey">Verify your current passkey</a> to cancel all requests.</p>`:''}`;
 }
 
 function sessionList({sessions,asOf},expanded){
@@ -170,7 +170,7 @@ export function securityDesk({show,dialog,notify,commandError}){
     }
     if(action==='securityEnd'&&data?.sessions.length>1){
       return show(panel('Sign out other sessions?',
-        '<p>This browser will stay signed in. Other active sessions for this staging owner will need Google and the passkey to return. Unsaved changes in those sessions may be lost.</p>',
+        '<p>This browser will stay signed in. Other signed-in browsers will need to verify with Google again. Unsaved changes in those sessions may be lost.</p>',
         btn('close','Cancel')+btn('securityConfirm','Sign out others','','btn primary')));
     }
     if(action==='securityConfirm'&&dialog.open){

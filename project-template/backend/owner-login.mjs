@@ -12,8 +12,11 @@ const error=panel.querySelector('[role=alert]');
 const guide=panel.querySelector('#guide');
 const recovery=document.querySelector('#recovery');
 const current=document.querySelector('#current');
-const begin=()=>post('/auth/start',{next:'/admin'});
-const loginAgain=()=>'/login?next='+encodeURIComponent(destination);
+const params=new URLSearchParams(location.search);
+const managePasskey=step==='passkey'||params.get('security')==='passkey';
+const begin=()=>post('/auth/start',step==='google'?
+  {next:'/admin',managePasskey,resume:!managePasskey&&!params.has('next')}:{next:'/admin'});
+const loginAgain=()=>managePasskey?'/login?security=passkey':'/login?next='+encodeURIComponent(destination);
 const restart=document.querySelector('#restart');
 if(restart)restart.href=loginAgain();
 
@@ -37,8 +40,20 @@ function failed(err){
   }
 }
 async function googleSignIn(){
-  const {clientId,nonce}=await begin();
+  if(managePasskey){
+    panel.querySelector('p').textContent='Confirm your Google account to manage your recovery passkey.';
+    panel.querySelector('small').textContent='Regular Team sign-in only needs Google Workspace.';
+  }
   const container=document.querySelector('#google');
+  const {clientId,nonce,url}=await begin();
+  if(url){
+    const open=()=>location.replace(ownerForward(url,destination));
+    if(!panel.hidden)return open();
+    // The user changed roles while the request was in flight.
+    const roles=document.querySelector('.node-roles');
+    roles.addEventListener('change',()=>{if(!panel.hidden)open()});
+    return;
+  }
   const script=document.createElement('script');
   script.src='https://accounts.google.com/gsi/client';
   await new Promise((resolve,reject)=>{
