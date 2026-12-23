@@ -36,6 +36,17 @@ Typing saves a draft in the local preview. **Save draft** returns to the drafts 
 
 The field lists and choices follow the Operations System intake setup and the six response headers. The preview uses local sample entries and the existing revision-checked draft store. It does not read live responses, write to Google Sheets, issue approvals externally, send notifications or change the existing Google Forms or website bindings. Keep it internal and use fictional data. Production intake still requires authenticated routing, source response IDs, server-side permissions and deduplication before switching destinations.
 
+## Client Portfolio Archive
+
+Choose **Clients** in the Operating Hub, then select a client. Try the [Parker Family walkthrough](http://127.0.0.1:4474/#client-portfolio) or open the [regular preview](http://127.0.0.1:4471/#client-portfolio). For an offline review copy, run `node project-template/preview.mjs --export /tmp/Terranode-Client-Portfolio.html --client-portfolio`.
+
+- **Overview** shows current and archived work side by side. Select a project to narrow the documents and history to that job. Select **All projects** to return to the full portfolio. Select the balance to see unpaid invoices or the contact name to see the people on file.
+- **Projects** lists every job under the client's profile ID. Search addresses, names or project numbers and filter by year or archive status. Open a schedule or view the saved closeout. **New project** uses this client and starts with a blank scope and no vendor assignments.
+- **Documents** includes issued quotes and invoices, approved changes, closeout summaries and manually linked Drive files. View the original amounts, payment details and decisions. Print a quote or invoice from the viewer. **Link document** saves a file URL against the client or a current project. Existing project folders open separately in Drive.
+- **History** gathers dated project activity, submissions, follow-ups, decisions, payments and private notes. Select an event to read its source. **Add note** records an entry for the client or a current job. **Forms** opens the client's form activity and drafts.
+
+Profile contacts, notes and Drive links stay within the local administrator preview. Adding a contact grants no access. The archive does not import Drive content or change file permissions. Production use still requires server-side authorization and durable storage.
+
 ## Walkthrough
 
 1. Use the project switcher to start from a blank project, or open Estimate in the sample.

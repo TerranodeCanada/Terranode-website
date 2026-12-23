@@ -14,7 +14,7 @@ import { clientView, scheduleList } from './documents.mjs';
 import { vendorPreview } from './vendor-admin.mjs';
 import { operatingHub } from './hub.mjs';
 import { clients,nextCode,reconcileContacts,renameProfile,saveProject } from './hub-data.mjs';
-import { hubSample,sampleEntries } from './hub-sample.mjs';
+import { hubSample,sampleEntries,portfolioExample } from './hub-sample.mjs';
 import { signed, saveInvoice, balance, recordPayment, readAmount, paymentError } from './billing.mjs';
 import { invoices, invoiceView, mountInvoice, paymentHistory } from './invoices.mjs';
 import { quotes, proposalView, reviewQuote, previewField } from './quotes.mjs';
@@ -740,7 +740,7 @@ function perform(b) {
 }
 
 const pageKey=name=>name.toLowerCase().replace(' ','-');
-const linkedPage=()=>location.hash==='#forms'?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
+const linkedPage=()=>['#forms','#client-portfolio'].includes(location.hash)?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 window.addEventListener('hashchange',()=>{
   const target=linkedPage();
   if(!p||dialog.open)return;
@@ -750,7 +750,7 @@ window.addEventListener('hashchange',()=>{
     return leaveSettings(()=>{client=!toVendor;vendor=toVendor?previewVendor():null;go(view,filter.ref)});
   }
   if(target){
-    const tab=location.hash==='#forms'?'form':'project';
+    const tab=location.hash==='#forms'?'form':location.hash==='#client-portfolio'?'client':'project';
     client=false;
     vendor=null;
     if(settingsEditor?.pending){
@@ -759,7 +759,7 @@ window.addEventListener('hashchange',()=>{
     }
     leaveSettings(()=>{
       go(target);
-      if(target===hubName)hub.perform('hubTab',tab);
+      if(target===hubName)hub.perform('hubTab',tab,true);
     });
   }
 });
@@ -771,9 +771,11 @@ async function start(){
     projects=seed.projects||[offline&&document.body.dataset.start==='invoices'?invoiceSample():sample()];
     contacts=seed.contacts||[];
     reconcileContacts(projects,contacts);
+    if(document.body.dataset.start==='operating-hub'&&revision<=1)portfolioExample(projects,contacts);
     entries=seed.entries||(document.body.dataset.start==='operating-hub'&&revision<=1?sampleEntries(projects,contacts):[]);
     hub=operatingHub(projects,contacts,entries,{dialog,show,status,commit:hubCommit,autosave,
       startForms:location.hash==='#forms'||(!location.hash&&document.body.hasAttribute('data-forms')),
+      startPortfolio:location.hash==='#client-portfolio'||(!location.hash&&document.body.hasAttribute('data-portfolio')),
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
     if(!offline&&!data.projects){dirty=true;save()}

@@ -64,6 +64,7 @@ export function nextCode(projects) {
 }
 
 export function saveProject(projects,contacts,fields,current) {
+  if(current?.archivedOn)return {error:'Reopen this project before editing it.'};
   const item=current||blankProject();
   const client=clients(contacts).find(c=>c.id===fields.clientId);
   if(fields.clientId&&!client)return {error:'Choose a client from the directory.'};
@@ -71,7 +72,9 @@ export function saveProject(projects,contacts,fields,current) {
   if(Object.keys(errors).length)return {error:Object.values(errors)[0]};
   if(!client&&clients(contacts).some(c=>normalize(c.name)===normalize(values.client)))
     return {error:'Select this existing client from the list to reuse their profile.'};
-  if(current?.clientId!==client?.id&&current&&(item.quotes.length||item.invoices.length))
+  const owner=contacts.find(c=>c.id===current?.clientId);
+  const hasRecords=[...(owner?.documents||[]),...(owner?.journal||[])].some(r=>r.projectId===item.id);
+  if(current?.clientId!==client?.id&&current&&(item.quotes.length||item.invoices.length||hasRecords))
     return {error:'This project has saved client documents. Create a separate project for another client.'};
   const folder=String(fields.folder??item.folder??'').trim();
   const folderId=folder.match(/^(?:https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/)?([a-zA-Z0-9_-]{10,150})\/?(?:\?[^\s]*)?$/)?.[1];
@@ -128,9 +131,13 @@ export function contactSummary(projects,person,today=iso()) {
 }
 
 export function hubMatches(row,query) {
+  if(!query?.trim())return true;
   const {item:x,jobs,vendors}=row;
   const words=normalize(query).split(/\s+/);
   const text=normalize([x.name,x.site,x.code,x.lead,x.phase,x.client,x.contact,x.trade,x.region,x.email,x.phone,x.next,
-    ...(jobs||[]).flatMap(p=>[p.name,p.code,p.site]),...(vendors||[]).map(v=>v.name)].filter(Boolean).join(' '));
+    ...(x.people||[]).flatMap(c=>[c.name,c.role,c.email,c.phone]),
+    ...(jobs||[]).flatMap(p=>[p.name,p.code,p.site,p.phase,p.archivedOn?'Archived '+p.archivedOn:'Current',
+      ...p.activity.map(a=>a.date),...p.tasks.flatMap(t=>[t.start,t.end]),...p.quotes.map(q=>q.ref),...p.invoices.map(i=>i.ref)]),
+    ...(vendors||[]).map(v=>v.name)].filter(Boolean).join(' '));
   return words.every(word=>text.includes(word));
 }

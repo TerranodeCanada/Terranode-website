@@ -9,7 +9,7 @@ const jump=(label,id)=>btn('intakeJump',e(label)+icon('ArrowUpRight',15),'','lin
 const pair=(key,value,wide=false)=>value?`<div class="${wide?'full':''}"><dt>${e(key)}</dt><dd>${e(value)}</dd></div>`:'';
 export const stateBadge=record=>`<span class="hub-badge ${needsReview(record)?'hold':record.status==='Draft'?'planning':record.status==='Declined'?'':'running'}">${e(record.expense?'Posted':record.status==='Review'?'To review':record.status)}</span>`;
 
-export function responseDetail(r,p,person) {
+export function responseDetail(r,p,person,readOnly=false) {
   const closed=p?.archivedOn;
   const d=r.decision;
   const fields=allFields(r.type).map(({key,type,label,wide})=>{
@@ -48,11 +48,11 @@ export function responseDetail(r,p,person) {
   if(!actions.length)actions.push(btn('intakeActivity','Back to activity','ArrowLeft','link'));
   return `<div class="intake-scroll intake-reading">
     <div class="split">${stateBadge(r)}<small>Received ${date(r.submitted,true)}</small></div>
-    ${p||person?projectLinks:''}${closed?'<p>Reopen the archived project to make changes.</p>':''}
+    ${!readOnly&&(p||person)?projectLinks:''}${closed&&!readOnly?'<p>Reopen the archived project to make changes.</p>':''}
     <dl>${fields}${note}${r.completed?pair('Follow-up completed',date(r.completed,true),true):''}</dl>
     ${decision}
     ${r.lineId&&!linkedLine?'<p>The linked line was removed from the project. This record is retained for reference.</p>':''}
-  </div><div class="intake-footer">${actions.join('')}</div>`;
+  </div>`+(readOnly?'':`<div class="intake-footer">${actions.join('')}</div>`);
 }
 
 const input=(label,name,value='',attrs='',cls='')=>`<label class="${cls}">${label}<input name="${name}" value="${e(value)}" ${attrs}></label>`;

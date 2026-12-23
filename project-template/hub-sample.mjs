@@ -1,5 +1,5 @@
 // A separate, fictional company for the Operating Hub walkthrough only.
-import {blankProject,blankLine,iso,shift,uid,saveRevision,proposal} from './model.mjs';
+import {blankProject,blankLine,iso,shift,uid,saveRevision,decideRevision,proposal} from './model.mjs';
 import {invoiceSample,vendorSample} from './sample.mjs';
 import {archiveProject} from './hub-data.mjs';
 import {draftEntry,linkDraft} from './intake-data.mjs';
@@ -51,6 +51,41 @@ export function hubSample() {
   const old=job({...blankProject(),name:'Maple Lane Cottage',code:'PRJ-0192',site:'Orillia, ON',phase:'Complete'},parker,'DP');
   archiveProject(old,contacts,'Final walkthrough complete. Handover documents delivered.');
   return {projects:[cedar,bistro,house,kitchen,cafe,old],contacts};
+}
+
+// A completed job from last year, only for the original Hub walkthrough.
+export function portfolioExample(projects,contacts) {
+  const [cedar,,,,,old]=projects;
+  const person=contacts.find(c=>c.id===cedar?.clientId);
+  if(projects.length!==6||cedar.name!=='Cedar Ridge Residence'||person?.name!=='Parker Family'||
+    old?.clientId!==person.id||old.name!=='Maple Lane Cottage'||old.code!=='PRJ-0192'||
+    !old.archivedOn||old.tasks.length||old.lines.length||old.invoices.length||old.quotes.length||old.activity.length!==1)return;
+  const day=n=>shift(iso(),n);
+  const at=n=>day(n)+'T12:00:00.000Z';
+  person.people??=[{id:uid(),name:'Leslie Parker',role:'Co-owner',phone:'416-555-0188',email:'leslie@example.com'}];
+  old.cover=2;
+  old.tasks=['Design & material selection','Install oak banquette','Handover'].map((name,i)=>({
+    id:uid(),name,start:day(-396+i*10),end:day(-387+i*10),status:'Complete'}));
+  old.lines=[{...blankLine(16),name:'Custom oak banquette',rates:[8200,3900,0,0,0]}];
+  saveRevision(old,{...proposal(old),date:day(-411)});
+  const q=old.quotes[0];
+  decideRevision(old,q.ref,'Accepted');
+  Object.assign(q,{savedAt:at(-411),decided:day(-406),decidedAt:at(-406)});
+  const {name,site,client,sales,total,tax,taxRate}=q;
+  old.invoices=[{kind:'invoice',ref:'INV-'+old.code+'-001',label:'Final balance',quote:q.ref,name,site,client,
+    sales,total,tax,taxRate,date:day(-373),due:day(-366),status:'Paid',paid:day(-368),
+    payments:[{id:uid(),date:day(-368),amount:total}]}];
+  old.archivedOn=old.activity[0].date=day(-366);
+  if(cedar.quotes.length===1&&cedar.invoices.length===2&&cedar.activity.length===4){
+    Object.assign(cedar.quotes[0],{date:day(-38),savedAt:at(-38),decided:day(-31),decidedAt:at(-31)});
+    cedar.invoices.forEach((i,n)=>{
+      if(i.payments?.length!==1)return;
+      const paid=n?-15:-2;
+      Object.assign(i,{date:day(n?-21:-9),savedAt:at(n?-21:-9),due:day(n?7:19)});
+      Object.assign(i.payments[0],{date:day(paid),recordedAt:at(paid)});
+      if(i.paid)i.paid=day(paid);
+    });
+  }
 }
 
 // Keep sample entries out of the saved Master Project Template. Only attach

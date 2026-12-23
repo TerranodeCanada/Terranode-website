@@ -5,7 +5,8 @@ import {billing,initialDraft,invoiceDraft,saveInvoice,balance,recordPayment,read
 import {sample,invoiceSample,vendorSample} from './sample.mjs';
 import {vendorDirectory,vendorProjects,vendorInvoice} from './vendor-data.mjs';
 import {clientProject,clientProgress} from './client-data.mjs';
-import {hubSample,sampleEntries} from './hub-sample.mjs';
+import {hubSample,sampleEntries,portfolioExample} from './hub-sample.mjs';
+import {portfolioData,matchesRecord,addRecord,driveFile} from './portfolio-data.mjs';
 import {draftEntry,linkDraft,prefill,possibleMatches,submitEntry,reviewEntry,validateEntry,recordExpense,setSiteSummary,inScope} from './intake-data.mjs';
 import {reconcileContacts,saveContact,saveProject,archiveProject,linkedJobs,nextCode,projectSummary,contactSummary,hubMatches} from './hub-data.mjs';
 import assert from 'node:assert/strict';
@@ -832,4 +833,148 @@ test('closed and declined requests cannot create orders',()=>{
   assert.equal(r.status,'Declined');
   assert.ok(approve('purchase',{evidence:'Decision'}).error);
   assert.deepEqual(p.lines,before);
+});
+
+function sampleArchive() {
+  const {projects,contacts}=hubSample();
+  portfolioExample(projects,contacts);
+  const entries=sampleEntries(projects,contacts);
+  const [owner]=contacts,job=projects[0],old=projects.at(-1);
+  return {projects,contacts,entries,owner,job,old,index:()=>portfolioData(owner,projects,entries)};
+}
+
+test('the archive follows profile IDs across name changes, never a matching label or reference',()=>{
+  const {owner,projects,contacts,job,old,entries,index}=sampleArchive();
+  const other={id:'another',name:owner.name,kind:'client'};
+  const copy={...structuredClone(job),id:'elsewhere',clientId:other.id};
+  projects.push(copy);
+  entries.push({...entries[2],clientId:other.id},{...entries[2],projectId:copy.id});
+  assert.equal(portfolioData(contacts.at(-1),projects,entries).jobs.length,0);
+  assert.deepEqual(index().jobs.map(j=>j.p.id),[job.id,old.id]);
+  assert.equal(index().history.filter(h=>h.type==='Site log').length,1);
+  const original=job.client;
+  saveContact(projects,contacts,'client',owner.id,{...owner,name:'Updated'});
+  assert.equal(job.client,'Updated');
+  assert.equal(old.client,original);
+  assert.equal(index().documents.find(d=>d.type==='Quote').record.client,original);
+  assert.equal(portfolioData(other,projects,entries).jobs.length,1);
+});
+
+test('documents are issued copies, with outstanding balances and payment history across jobs',()=>{
+  const {job,old,index}=sampleArchive();
+  const saved=structuredClone(job.quotes[0].groups);
+  job.lines[0].name='Changed after issue';
+  job.quotes.push({status:'Draft'});
+  job.invoices.push({status:'Draft',total:9999999});
+  const {documents,due,history}=index();
+  assert.equal(documents.length,6);
+  assert.equal(due,1286000);
+  assert.deepEqual(documents.find(d=>d.type==='Quote').record.groups,saved);
+  assert.deepEqual(documents.filter(d=>matchesRecord(d,{type:'Outstanding'})).map(d=>d.title),['Framing & insulation']);
+  assert.equal(history.filter(h=>h.type==='Payment').length,3);
+  assert.equal(history.filter(h=>h.type==='Decision').length,2);
+  assert.equal(history.filter(h=>h.title==='Project archived').length,1);
+  assert.ok(history.every((r,i)=>!i||history[i-1].date>=r.date));
+  assert.equal(documents.find(d=>d.type==='Closeout').record.summary,old.closeout);
+  assert.equal(documents.filter(d=>d.p===old).length,3);
+});
+
+test('project, document and event filters combine year, address, type and reference',()=>{
+  const {projects,owner,old,job,index}=sampleArchive();
+  const {jobs,documents,history}=index();
+  const year=old.archivedOn.slice(0,4);
+  assert.equal(jobs.filter(j=>matchesRecord(j,{query:'Orillia PRJ-0192',type:'Archived',year})).length,1);
+  assert.equal(documents.filter(d=>matchesRecord(d,{type:'Invoice',project:old.id,query:'paid '+old.code})).length,1);
+  assert.equal(history.filter(h=>matchesRecord(h,{project:job.id,query:old.code})).length,0);
+  assert.ok(hubMatches(contactSummary(projects,owner),'Leslie Orillia archived '+year));
+  assert.equal(jobs.find(j=>j.p===old).progress.percent,100);
+  assert.equal(jobs.find(j=>j.p===job).progress.percent,50);
+});
+
+test('only a submitted client record enters history, approved changes also enter documents',()=>{
+  const {entries,job,index}=sampleArchive();
+  const r=entries.find(r=>r.type==='change');
+  assert.ok(!index().history.some(h=>h.title===r.fields.detail));
+  r.status='Review';
+  r.submitted=iso();
+  assert.equal(index().history.filter(h=>h.title===r.fields.detail).length,1);
+  assert.equal(index().documents.filter(d=>d.type==='Change').length,0);
+  const decision={evidence:'Meeting notes',amount:'360',days:'0',label:'Longer island'};
+  assert.equal(reviewEntry(r,'approve',decision,[job],[]).error,undefined);
+  assert.equal(index().documents.find(d=>d.type==='Change').record.form.id,r.id);
+  assert.ok(index().history.some(h=>h.type==='Decision'&&h.source.record?.form?.id===r.id));
+});
+
+test('notes and documents stay private, owned and read-only at closeout',()=>{
+  const {projects,contacts,owner,job,old,index}=sampleArchive();
+  const fields={text:'Call co-owner',date:iso()};
+  const before=clientProject(job);
+  assert.ok(addRecord(owner,projects,'note',{...fields,projectId:old.id}).error);
+  assert.ok(addRecord(owner,projects,'note',{...fields,projectId:projects[1].id}).error);
+  assert.ok(addRecord(owner,projects,'note',{...fields,date:'2025-02-30'}).error);
+  assert.ok(addRecord(owner,projects,'note',fields).id);
+  assert.ok(addRecord(owner,projects,'note',{...fields,projectId:job.id}).id);
+  assert.equal(index().history.filter(h=>h.type==='Note').length,2);
+  assert.equal(index().history.filter(h=>matchesRecord(h,{project:job.id,type:'Note'})).length,1);
+  assert.deepEqual(clientProject(job),before);
+  assert.ok(saveProject(projects,contacts,{...old,name:'Renamed'},old).error);
+  archiveProject(job,contacts,'Delivered manuals');
+  assert.ok(addRecord(owner,projects,'note',{...fields,projectId:job.id}).error);
+  assert.equal(index().jobs.filter(j=>j.type==='Archived').length,2);
+  archiveProject(job,contacts,'');
+  assert.ok(index().history.some(h=>h.title==='Project reopened'));
+  assert.ok(index().history.some(h=>h.title.includes('Delivered manuals')));
+  assert.equal(index().documents.filter(d=>d.type==='Closeout'&&d.p===job).length,0);
+});
+
+test('Drive files are canonicalized, scoped and checked again when rendering stored links',()=>{
+  const {owner,job,projects,index}=sampleArchive();
+  const url='https://drive.google.com/file/d/test_file-12345/view';
+  const record={date:iso(),projectId:job.id,title:'Finish plan',url:url+'?usp=sharing',type:'Drawing'};
+  assert.equal(driveFile(record.url),url);
+  assert.equal(driveFile('https://docs.google.com/spreadsheets/d/Abc123def45/edit#gid=10'),'https://docs.google.com/spreadsheets/d/Abc123def45/edit');
+  for(const invalid of ['javascript:alert(1)','https://drive.google.com.example/file/d/test_file-12345',url+'/other','https://photos.google.com/share/test1234567']){
+    assert.ok(addRecord(owner,projects,'link',{...record,url:invalid}).error);
+  }
+  assert.ok(addRecord(owner,projects,'link',record).id);
+  assert.ok(addRecord(owner,projects,'link',{...record,url}).error);
+  owner.documents.push({...record,url:'invalid'},{...record,projectId:'elsewhere'});
+  assert.deepEqual(index().documents.filter(d=>d.type==='Drawing').map(d=>d.record.url),[url]);
+  assert.ok(!JSON.stringify(clientProject(job)).includes(url));
+});
+
+test('an empty portfolio can start a clean project and file a note without carrying grants',()=>{
+  const {contacts,projects}=hubSample();
+  const client=contacts[4];
+  assert.deepEqual(portfolioData(client,projects,[]),{jobs:[],documents:[],history:[],due:0});
+  const fields={name:'Cottage',clientId:client.id,site:'Hamilton',code:nextCode(projects)};
+  const {item}=saveProject(projects,contacts,fields);
+  assert.equal(item.vendors?.length||0,0);
+  assert.ok(addRecord(client,projects,'note',{projectId:item.id,date:iso(),text:'New brief'}).id);
+  assert.ok(saveProject(projects,contacts,{...fields,clientId:contacts[0].id},item).error);
+  assert.equal(item.clientId,client.id);
+});
+
+test('history keeps a searchable source form once and keeps unrelated activity',()=>{
+  const {job,entries,index}=sampleArchive();
+  const r=entries.find(r=>r.type==='site');
+  job.activity.unshift({date:r.submitted,label:'Site log saved'},{date:r.submitted,label:'Flooring installed'});
+  const {history}=index();
+  assert.equal(history.filter(h=>h.title==='Site log saved').length,0);
+  assert.equal(history.filter(h=>matchesRecord(h,{query:'daylight paint'})).length,1);
+  assert.ok(history.some(h=>h.title==='Flooring installed'));
+});
+
+test('the fictional walkthrough skips populated archives and does not add its records twice',()=>{
+  const {projects,contacts}=hubSample();
+  const old=projects.at(-1);
+  old.tasks.push({name:'Work already recorded'});
+  const saved=structuredClone({projects,contacts});
+  portfolioExample(projects,contacts);
+  assert.deepEqual({projects,contacts},saved);
+  const demo=sampleArchive(),archiveDate=demo.old.archivedOn;
+  portfolioExample(demo.projects,demo.contacts);
+  assert.equal(demo.old.archivedOn,archiveDate);
+  assert.equal(demo.old.invoices.length,1);
+  assert.equal(demo.owner.people.length,1);
 });
