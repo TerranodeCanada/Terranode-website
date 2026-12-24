@@ -7,6 +7,7 @@ import {manageQuote,openQuote,viewed} from './quote-links.mjs';
 import {ownerEmail} from '../access-data.mjs';
 import {activity,browserFamily,endOtherSessions} from './security.mjs';
 import {portalPasskeys} from './portal-auth.mjs';
+import {memberSignIn} from './member-signin.mjs';
 import {invitationMail} from './invitation-mail.mjs';
 import {driveFiling} from './drive.mjs';
 import {folderLink} from './drive-files.mjs';
@@ -18,6 +19,8 @@ const signInPaths=new Set(['/','/login','/login.js','/auth/start','/auth/logout'
 const googleSteps=new Set(['/auth/start','/auth/google','/auth/options','/auth/passkey','/auth/prepare','/auth/recover']);
 const googlePages=new Set(['/login','/login/passkey','/login/setup']);
 const portalSteps=new Set(['/auth/portal/options','/auth/portal/passkey']);
+const memberSteps=new Set(['/auth/portal/google/start','/auth/portal/google',
+  '/auth/portal/email/start','/auth/portal/email/verify']);
 const mailReads=new Set(['/admin/mail','/admin/mail.js','/admin/mail/status']);
 const mailWrites=new Set(['/admin/mail/connect','/admin/mail/disconnect','/admin/mail/test','/admin/mail/check']);
 const driveReads=new Set(['/admin/drive','/admin/drive.js','/admin/drive/status','/admin/drive/folder','/admin/drive/callback']);
@@ -50,6 +53,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
   const portalAuth=portals?portalPasskeys(db,origin,production):null;
   const mail=portals?invitationMail(db,auth,origin,driveEnv,production):null;
+  const memberAuth=portals?memberSignIn(db,origin,mail,driveEnv.GOOGLE_PORTAL_CLIENT_ID):null;
   // Each environment uses distinct app-owned folders and opaque keys.
   const drive=portals?driveFiling(db,auth,origin,driveEnv,production):null;
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
@@ -107,7 +111,13 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         return await db.transaction(async tx=>{
           const p=await session(tx,key,audience,false);
           if(audience==='owner')return await auth.accepts(tx,p)?'/admin':null;
-          return portalAuth.accepts(p)&&(!role||role===p.kind)?'/'+p.kind:null;
+          if(!portalAuth.accepts(p)||role&&role!==p.kind)return null;
+          const current=await one(tx,`SELECT a.id FROM accounts a WHERE a.issuer=$2 AND a.subject=$3
+            AND a.email=$4 AND a.kind=$5 AND a.state='active' AND a.until_day>=$1
+            AND EXISTS(SELECT 1 FROM grants g WHERE g.account=a.id AND
+              (g.last_day='' OR g.last_day>=$1))`,
+            [new Date().toLocaleDateString('sv-SE',{timeZone:'America/Toronto'}),p.issuer,p.subject,p.email,p.kind]);
+          return current?'/'+p.kind:null;
         });
       }catch(err){
         if(err instanceof Problem&&err.status===401)return null;
@@ -203,14 +213,29 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           }
         }
         if(portals){
-          if(get&&path==='/invite')return reply(200,pages.invite,'text/html');
-          if(loginPage&&url.searchParams.has('quote'))return reply(200,pages.portalLogin,'text/html');
+          if(get&&path==='/auth/portal/config')return reply(200,{google:memberAuth.configured});
+          if(get&&path==='/invite'){
+            res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
+            res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+            return reply(200,pages.invite,'text/html');
+          }
+          if(loginPage&&url.searchParams.has('quote')){
+            res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
+            res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+            return reply(200,pages.portalLogin,'text/html');
+          }
           if(get&&path==='/portal-login.js')return reply(200,pages.scripts.portalLogin,'text/javascript');
           if(post&&portalSteps.has(path)){
             const current=Math.floor(now()/60);
             if(current!==portalMinute){portalMinute=current;portalStarts=0}
             requireThat(++portalStarts<=120,429,'Too many attempts. Try again in a minute.');
             return reply(200,await portalAuth.step(path,await bodyOf(req),digest,setCookie));
+          }
+          if(post&&memberSteps.has(path)){
+            const current=Math.floor(now()/60);
+            if(current!==portalMinute){portalMinute=current;portalStarts=0}
+            requireThat(++portalStarts<=120,429,'Too many attempts. Try again in a minute.');
+            return reply(200,await memberAuth.step(path,await bodyOf(req),digest,setCookie));
           }
         }
         // Both entry URLs serve one screen. Only Team loads Google. Invitations,

@@ -10,9 +10,11 @@ const byPerson=(data,id)=>directory(data.contacts).find(u=>u.id===id);
 const byAccount=(data,id)=>directory(data.contacts).find(u=>u.person.portalAccount?.id===id);
 
 async function invalidate(tx,id,state='revoked'){
+  await tx.query('DELETE FROM logins WHERE flow->>\'memberAccount\'=$1',[id]);
   await tx.query(`DELETE FROM sessions USING accounts a WHERE a.id=$1 AND audience='portal'
     AND principal->>'issuer'=a.issuer AND principal->>'subject'=a.subject`,[id]);
   if(state==='revoked'){
+    await tx.query('DELETE FROM portal_google WHERE account=$1',[id]);
     await tx.query('DELETE FROM invitations WHERE account=$1',[id]);
     await tx.query('DELETE FROM portal_passkeys WHERE account=$1',[id]);
     await tx.query('DELETE FROM grants WHERE account=$1',[id]);

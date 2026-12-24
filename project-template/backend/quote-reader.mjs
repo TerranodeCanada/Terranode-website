@@ -10,7 +10,7 @@ document.title='Private proposal · Terranode';
 let selected=pick&&/^[\w-]+$/.test(pick)?pick:'',quotes=[],timer,generation=0,closed=false;
 const opened=new Set();
 const send=(step,code)=>post('/api/proposal',{step,secret,selected,code});
-const passkey=()=>btn('passkey','Use my passkey','','btn primary');
+const passkey=()=>btn('passkey','Sign in to my project','','btn primary');
 const landing=(title,text,actions='')=>{
   app.innerHTML=`<main class="entry"><img src="${e(logo)}" alt="Terranode">
     <section class="card"><span class="role-label">Private proposal${document.body.hasAttribute('data-production')?'':' · Staging'}</span>
@@ -58,14 +58,14 @@ async function request(step,code){
       return;
     }
     if(step==='open'){
-      landing('Your quote is ready',data.available?'Open with your client passkey or get a one-time viewing code by email.':'Use your client passkey to view your quote.',
+      landing('Your quote is ready',data.available?'Sign in to your project or get a one-time viewing code by email.':'Sign in to your project to view your quote.',
         passkey()+(data.available?btn('send','Email me a code','','btn'):''));
     }else if(data.delivery==='sent'){
       landing('Check your email','Enter the six-digit code within 10 minutes. You can view your quote for 15 minutes.',`
         <form><label>Viewing code<input name="code" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6"></label>
-        <button type="submit" class="btn primary">View quote</button></form>${btn('send','Send another code')}${btn('passkey','Use my passkey')}`);
+        <button type="submit" class="btn primary">View quote</button></form>${btn('send','Send another code')}${btn('passkey','Sign in to my project')}`);
       $('input').focus();
-    }else landing('Email unavailable','You can still review your quote with your client passkey.',passkey());
+    }else landing('Email unavailable','You can still review your quote by signing in to your project.',passkey());
   }catch(err){
     if(version!==generation)return;
     if(step==='verify'||step==='send'){

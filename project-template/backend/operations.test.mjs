@@ -5,10 +5,11 @@ import {once} from 'node:events';
 import {runInNewContext} from 'node:vm';
 import {generateKeyPairSync,sign,randomBytes,createHash} from 'node:crypto';
 import {isoCBOR} from '@simplewebauthn/server/helpers';
-import {SignJWT} from 'jose';
+import {SignJWT,createLocalJWKSet} from 'jose';
 import {calculatePKCECodeChallenge} from 'openid-client';
 import {PGlite} from '@electric-sql/pglite';
 import {service} from './http.mjs';
+import {memberSignIn} from './member-signin.mjs';
 import {hosting} from './hosting.mjs';
 import {authentication} from './oidc.mjs';
 import {migrate,one,loadWorkspace} from './database.mjs';
@@ -1413,6 +1414,78 @@ function portalRecipient(visit){
   return {start,answer,enroll,enter};
 }
 
+test('invited client uses an email code, then a pinned Google identity without a passkey',async t=>{
+  const {change}=await portalFixture(t);
+  const invitation=await change(client);
+  const delivered=[];
+  const mail={sender:async()=>({version:1}),portalCode:(_sender,to,code)=>async()=>{
+    delivered.push({to,code});return 'sent';
+  }};
+  const publicKey=testIssuer.publicKey.export({format:'jwk'});
+  const member=memberSignIn(db,hostedOrigin,mail,'123-portal.apps.googleusercontent.com',
+    createLocalJWKSet({keys:[{...publicKey,kid:'test',alg:'RS256'}]}));
+  const cookies={};
+  const digest=name=>hash(cookies[name]||'');
+  const setCookie=(name,value)=>{cookies[name]=value};
+  const step=(path,body)=>member.step(path,body,digest,setCookie);
+  const first=await step('/auth/portal/email/start',{
+    kind:'client',next:'/client',remember:true,...invitation});
+  assert.equal(first.step,'code');
+  assert.deepEqual(delivered.map(x=>x.to),[client.email]);
+  await assert.rejects(step('/auth/portal/email/verify',{code:'000000'}),{status:403});
+  const entered=await step('/auth/portal/email/verify',{code:delivered[0].code});
+  assert.equal(entered.url,'/client');
+  assert.ok(cookies.portal);
+  assert.equal((await one(db,'SELECT state FROM accounts WHERE email=$1',[client.email])).state,'active');
+  const google=async claims=>{
+    const start=await step('/auth/portal/google/start',{kind:'client',next:'/client',remember:true});
+    const credential=await new SignJWT({iss:'https://accounts.google.com',
+      aud:start.clientId,sub:'client-google-001',email:client.email,email_verified:true,
+      nonce:start.nonce,iat:now(),exp:now()+300,...claims})
+      .setProtectedHeader({alg:'RS256',kid:'test'}).sign(testIssuer.privateKey);
+    return step('/auth/portal/google',{credential,remember:true});
+  };
+  assert.equal((await google({hd:client.email.split('@')[1]})).url,'/client');
+  assert.equal((await one(db,'SELECT subject FROM portal_google WHERE kind=$1',['client'])).subject,
+    'client-google-001');
+  assert.equal((await google({})).url,'/client');
+  await change(client,'suspend');
+  await assert.rejects(google({}),{status:403});
+  assert.equal((await one(db,'SELECT count(*)::int AS n FROM sessions WHERE audience=$1',['portal'])).n,0);
+});
+
+test('vendor Google sign-in checks the assigned role and verifies an external email before binding',async t=>{
+  const {change}=await portalFixture(t);
+  const invitation=await change(vendor);
+  const sent=[];
+  const mail={sender:async()=>({version:1}),portalCode:(_sender,to,code)=>async()=>{
+    sent.push({to,code});return 'sent';
+  }};
+  const publicKey=testIssuer.publicKey.export({format:'jwk'});
+  const member=memberSignIn(db,hostedOrigin,mail,'123-portal.apps.googleusercontent.com',
+    createLocalJWKSet({keys:[{...publicKey,kid:'test',alg:'RS256'}]}));
+  const cookies={};
+  const digest=name=>hash(cookies[name]||'');
+  const setCookie=(name,value)=>{cookies[name]=value};
+  const step=(path,body)=>member.step(path,body,digest,setCookie);
+  await step('/auth/portal/email/start',{kind:'vendor',next:'/vendor',remember:false,...invitation});
+  assert.equal((await step('/auth/portal/email/verify',{code:sent.at(-1).code})).url,'/vendor');
+  const start=await step('/auth/portal/google/start',{kind:'vendor',next:'/vendor',remember:false});
+  const credential=await new SignJWT({iss:'https://accounts.google.com',aud:start.clientId,
+    sub:'vendor-google-001',email:vendor.email,email_verified:true,nonce:start.nonce,
+    iat:now(),exp:now()+300}).setProtectedHeader({alg:'RS256',kid:'test'})
+    .sign(testIssuer.privateKey);
+  const first=await step('/auth/portal/google',{credential,remember:false});
+  assert.equal(first.step,'code');
+  assert.equal(sent.at(-1).to,vendor.email);
+  assert.equal((await one(db,'SELECT subject FROM portal_google WHERE kind=$1',['vendor'])),undefined);
+  assert.equal((await step('/auth/portal/email/verify',{code:sent.at(-1).code})).url,'/vendor');
+  assert.equal((await one(db,'SELECT subject FROM portal_google WHERE kind=$1',['vendor'])).subject,
+    'vendor-google-001');
+  await change(vendor,'revoke');
+  assert.equal(await one(db,'SELECT subject FROM portal_google WHERE kind=$1',['vendor']),undefined);
+});
+
 test('staging invitation requires both secrets, the right address and a verified passkey',async t=>{
   const {visit,signed,change,start,answer,enroll,enter}=await portalFixture(t);
   assert.match((await signed('/admin')).body,/data-staging-portals/);
@@ -1427,7 +1500,7 @@ test('staging invitation requires both secrets, the right address and a verified
   for(const path of ['/invite','/portal/login','/portal-login.js']){
     const page=await visit(path);
     assert.equal(page.status,200);
-    assert.doesNotMatch(page.body,/data-google-owner|admin\.js|google\.accounts|@example\.com/);
+    assert.doesNotMatch(page.body,/data-google-owner|admin\.js|@example\.com/);
     assert.equal(page.headers['cache-control'],'private, no-store');
   }
   const shared=await visit('/login');
@@ -1435,7 +1508,7 @@ test('staging invitation requires both secrets, the right address and a verified
   for(const path of ['/invite','/portal/login?next=/client&quote=1']){
     const page=await visit(path);
     assert.equal(page.status,200);
-    assert.doesNotMatch(page.headers['content-security-policy'],/accounts\.google\.com/);
+    assert.match(page.headers['content-security-policy'],/accounts\.google\.com/);
   }
   const first=await change(client);
   assert.match(first.code,/^([A-F0-9]{4}-){3}[A-F0-9]{4}$/);
@@ -1474,45 +1547,16 @@ test('staging invitation requires both secrets, the right address and a verified
   assert.ok(history.some(x=>x.title==='Portal invitation created'));
 });
 
-test('the shared login bundle switches roles in place and only initializes Team once',async()=>{
-  const {scripts}=await pages(false,true,true,true);
-  const options=['client','vendor','team'].map(value=>({value}));
-  const roles={querySelectorAll:()=>options};
-  const team={},form={querySelector:()=>({checked:false})},word={},loaded=[],requests=[];
-  const entry={querySelector:selector=>selector==='form'?form:{}};
-  const elements={'#entry':entry,'#team-access':team,'.node-roles':roles,'.team-word':word};
-  const document={body:{dataset:{step:'google'}},querySelector:key=>elements[key],
-    createElement:()=>({}),head:{append:script=>loaded.push(script.src)}};
-  const location={pathname:'/portal/login',search:'?next=%2Fvendor%2Fjob-12',hash:''};
-  const history={replaceState(_,title,url){Object.assign(location,{pathname:url.split('?')[0],search:url.slice(url.indexOf('?'))})}};
-  const fetch=async(url,options)=>{
-    requests.push([url,JSON.parse(options.body).next]);
-    return {ok:false,status:403,json:()=>({error:'Try again'})};
-  };
-  runInNewContext(scripts.portalLogin,{document,location,history,fetch,URLSearchParams});
-  const selected=()=>options.filter(option=>option.checked).map(option=>option.value);
-  const choose=value=>roles.onchange({target:options.find(item=>item.value===value)});
-  assert.deepEqual(selected(),['vendor']);
-  assert.equal(team.hidden,true);
-  await form.onsubmit({preventDefault(){}});
-  choose('client');
-  assert.equal(location.search,'?role=client');
-  assert.deepEqual(selected(),['client']);
-  assert.equal(word.textContent,'client.');
-  await form.onsubmit({preventDefault(){}});
-  assert.deepEqual(requests,[['/auth/portal/options','/vendor/job-12'],['/auth/portal/options','/client']]);
-  assert.deepEqual(loaded,[]);
-  choose('team');
-  assert.equal(entry.hidden,true);
-  assert.equal(team.hidden,false);
-  await form.onsubmit({preventDefault(){}});
-  assert.equal(requests.length,2);
-  choose('vendor');
-  assert.equal(location.search,'?next=%2Fvendor%2Fjob-12');
-  assert.equal(entry.hidden,false);
-  assert.equal(team.hidden,true);
-  choose('team');
-  assert.deepEqual(loaded,['/login.js']);
+test('the shared login keeps all three roles and offers Google with email fallback',async()=>{
+  const page=await pages(false,true,true,true);
+  assert.match(page.google['/login'],/value="client"/);
+  assert.match(page.google['/login'],/value="vendor"/);
+  assert.match(page.google['/login'],/value="team"/);
+  assert.match(page.scripts.portalLogin,/auth\/portal\/google\/start/);
+  assert.match(page.scripts.portalLogin,/auth\/portal\/email\/start/);
+  assert.doesNotMatch(page.scripts.portalLogin,/startAuthentication|startRegistration|Sign in with passkey/);
+  assert.deepEqual(memberDestination(loginContext('/portal/login','?next=%2Fvendor%2Fjob-12'),'vendor'),
+    '/vendor/job-12');
 });
 
 test('a portal session change clears a second window, including open documents and late responses',{timeout:10000},async t=>{
@@ -2628,8 +2672,8 @@ test('an owner can email a client or vendor once, replace the invitation and kee
     assert.equal(sent.body.invite,undefined);
     const part=accepted.at(-1);
     assert.ok(part.raw.includes('From: Terranode <info@terranode.ca>\r\nTo: '+user.email+'\r\n'));
-    const link=part.plain.match(/https:\/\/[^ ]+?\/invite#[\w-]{43}/)?.[0];
-    assert.ok(link?.startsWith(hostedOrigin+'/invite#'));
+    const link=part.plain.match(/https:\/\/[^ ]+?\/invite\?role=(?:client|vendor)#[\w-]{43}/)?.[0];
+    assert.ok(link?.startsWith(hostedOrigin+'/invite?role='+user.kind+'#'));
     assert.ok(part.html.includes('href="'+link+'"'));
     assert.ok(part.plain.includes(user.kind+' portal'));
     const code=sent.body.setupCode;
@@ -2672,7 +2716,7 @@ test('both emailed invitations open only their assigned views, support return vi
     const r=await invite(user,'grant',{values:{project:p.id,end:iso(),...rights}});
     assert.equal(r.body.delivery,'sent');
     const link=accepted.at(-1).html.match(/href="([^"]+)"/)[1];
-    assert.ok(link.startsWith(hostedOrigin+'/invite#'));
+    assert.ok(link.startsWith(hostedOrigin+'/invite?role='+user.kind+'#'));
     return {email:user.email,invite:new URL(link).hash.slice(1),code:r.body.setupCode};
   };
   const first=await send(client,{quotes:true});
