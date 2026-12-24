@@ -1,0 +1,22 @@
+.privacy-page{min-height:100svh;margin:0;background:var(--light-stone);color:var(--pine)}
+.privacy-page a{color:inherit;text-underline-offset:4px}
+.privacy-shell{width:min(1120px,100%);margin:auto;padding:clamp(28px,6vw,76px) clamp(20px,5vw,58px) 36px}
+.privacy-intro{padding-bottom:clamp(30px,5vw,58px);border-bottom:1px solid #26352f45}
+.privacy-intro span{color:#8d4329;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.privacy-intro h1{max-width:13ch;margin:16px 0;font:400 clamp(52px,8vw,106px)/.96 Desk,Georgia,serif;letter-spacing:-.065em}
+.privacy-intro p{max-width:55ch;font-size:clamp(16px,2vw,21px);line-height:1.5;color:#48574b}
+.privacy-grid{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:clamp(24px,6vw,90px);padding:clamp(30px,5vw,56px) 0 46px}
+.privacy-grid aside{display:flex;flex-direction:column;align-items:flex-start;gap:22px;font-size:14px}
+.privacy-grid aside a,.privacy-end a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.privacy-grid aside a:hover,.privacy-end a:hover{text-decoration:underline}
+.privacy-grid aside small{font-size:12px;color:#647064}
+.privacy-copy{max-width:70ch}
+.privacy-copy section{padding:0 0 26px;margin:0 0 28px;border-bottom:1px solid #26352f31}
+.privacy-copy section:last-child{margin:0;border:0}
+.privacy-copy h2{font:400 clamp(28px,3vw,38px)/1.1 Desk,Georgia,serif;letter-spacing:-.035em;margin:0 0 14px}
+.privacy-copy p{margin:0 0 15px;color:#435448;font-size:15px;line-height:1.7}
+.privacy-copy p:last-child{margin-bottom:0}
+.privacy-copy a{font-weight:700}
+.privacy-end{border-top:1px solid #26352f45;padding-top:20px;display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:14px}
+.privacy-end span{font:400 24px/1 Desk,Georgia,serif}
+@media(max-width:680px){.privacy-grid{grid-template-columns:1fr;gap:26px}.privacy-grid aside{flex-direction:row;align-items:center;justify-content:space-between;gap:16px}.privacy-intro h1{max-width:12ch}}

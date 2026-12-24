@@ -175,6 +175,7 @@
   margin:0 var(--side);border-top:1px solid var(--rule);font-size:13px;color:var(--sub)
 }
 .node-caption span{color:var(--ink)}
+.node-caption .node-privacy{display:inline-flex;align-items:center;min-height:40px;margin:0 0 0 auto;color:var(--sub);text-underline-offset:3px;white-space:nowrap}
 @media(max-width:980px){
   .node-login{--side:4vw}
   .node-top{gap:14px}

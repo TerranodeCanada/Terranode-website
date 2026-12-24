@@ -161,6 +161,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         res.setHeader('Cache-Control','public, max-age=31536000, immutable');
         return reply(200,pages.brand.css,'text/css');
       }
+      if(get&&portals&&path==='/privacy')return reply(200,pages.privacy,'text/html');
       const member=path.match(/^\/api\/(client|vendor)(?:\/([a-zA-Z0-9_-]{1,100}))?$/);
       const navigation=get&&destination.test(path);
       const portalPage=navigation&&path!=='/admin';
