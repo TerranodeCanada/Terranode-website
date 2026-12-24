@@ -1,3 +1,4 @@
+import {home,teamNav} from './backend/site-nav.mjs';
 import logo from '../dist/terranode-logo-reverse.svg';
 import {$,btn,ib,e,icon,options,money,date,covers,sortTasks} from './ui.mjs';
 import {invoiceView} from './invoices.mjs';
@@ -44,7 +45,7 @@ function shell(kind,projects,contacts,state,entries,review,security) {
   const filters=kind==='project'?phases:kind==='vendor'?[...new Set(vendorContacts(contacts).map(c=>c.trade).filter(Boolean))].sort():[];
   return `<div class="hub" style="${covers.map((url,i)=>`--hub-cover-${i}:url('${url}')`).join(';')}">
     <header class="hub-bar"><div>
-      <img src="${e(logo)}" alt="Terranode"><h1 tabindex="-1">Operating <em>Hub</em></h1>
+      ${document.body.hasAttribute('data-backend')?home(e(logo))+teamNav(true):`<img src="${e(logo)}" alt="Terranode">`}<h1 tabindex="-1">Operating <em>Hub</em></h1>
       ${document.body.hasAttribute('data-backend')?(document.body.hasAttribute('data-production')?'':'<span class="hub-sample">Staging</span>'):document.body.dataset.start==='operating-hub'?'<span class="hub-sample">Sample data</span>':''}
       ${btn('saved','','','link','','id="saved"')}
       ${driveControl()}
@@ -188,12 +189,13 @@ function projectDetail(row,contacts,last) {
 
 // One controller survives trips into the template. Only the list and selection
 // are replaced while typing, so the search box keeps its focus and caret.
-export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,command,commandError,notify,startForms,startPortfolio,startAdmin,startSecurity,resume}) {
+export function operatingHub(projects,contacts,entries,{dialog,show,commit,autosave,open,preview,status,command,commandError,notify,startForms,startPortfolio,startAdmin,startSecurity,resume,navigate}) {
   const state={project:initial(),client:initial(),vendor:initial(),form:initial(),admin:initial()};
   const admin=privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,status,select,assign,command,commandError,refresh:render,create:c=>projectForm(null,c)});
   const security=document.body.hasAttribute('data-google-owner')?securityDesk({show,dialog,notify,commandError}):null;
   let showSecurity=!!(security&&startSecurity);
-  const desk=intakeDesk(projects,contacts,entries,{dialog,show,commit,autosave,open,refresh:render,select});
+  const desk=intakeDesk(projects,contacts,entries,{dialog,show,commit,autosave,open,refresh:render,select,
+    onView:(context,entry)=>navigate?.('#forms',{tab:'form',context,entry})});
   const portfolioTools={dialog,show,commit,open,refresh:render,avatar,formsLink,phase,photo};
   const portfolios={client:portfolioArchive(portfolioTools),vendor:portfolioArchive(portfolioTools,true)};
   let kind='project',current,rows,assignment,editing,mode,first;
@@ -221,6 +223,24 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     const {query,filter}=selection();
     return (!filter||(kind==='project'?x.phase:x.trade)===filter)&&hubMatches(row,query);
   };
+  function rememberSelection(passive=false){
+    const {id,expanded,group}=selection();
+    navigate?.(portfolios[kind]?'#'+kind+'-portfolio':'#operating-hub',{tab:kind,id,expanded,group},passive);
+  }
+  function restore(tab,saved){
+    kind=tab==='security'?'admin':tab;
+    showSecurity=!!security&&tab==='security';
+    if(kind==='admin')admin.start('',projects.find(job=>job.id===saved?.context));
+    else if(kind==='form')desk.start([...projects,...contacts].find(item=>item.id===saved?.context),
+      entries.find(r=>r.id===(saved?.entry||new URLSearchParams(location.search).get('entry'))));
+    else{
+      const s=selection();
+      if(saved){
+        if(s.id!==saved.id)Object.assign(s,initial());
+        Object.assign(s,{id:saved.id,expanded:saved.expanded,group:saved.group});
+      }else s.expanded=!!portfolios[kind];
+    }
+  }
   function detail(focus=false) {
     const area=$('.hub-detail');
     const active=!!current;
@@ -255,6 +275,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     results.scrollTop=s.top;
     results.onscroll=()=>s.top=results.scrollTop;
     detail();
+    rememberSelection(true);
   }
   function render() {
     mode=assignment=null;
@@ -263,7 +284,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     $('#app').innerHTML=shell(kind,projects,contacts,s,entries,desk.reviewCount(),showSecurity);
     refreshDrive();
     const adminHash=showSecurity?'#security-activity':'#private-administration';
-    if(session)history.replaceState(history.state,'',kind==='admin'?adminHash:kind==='form'?'#forms':portfolios[kind]?'#'+kind+'-portfolio':'#operating-hub');
+    if(kind==='admin')navigate?.(adminHash,{tab:showSecurity?'security':'admin',context:admin.context});
     if(kind==='admin'&&showSecurity){
       security.render();
       return status();
@@ -301,6 +322,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
         first={key,section};
       }
       grid.replaceChildren(first.section);
+      rememberSelection(true);
       return status();
     }
     if(projects.length)first=null;
@@ -329,6 +351,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
   function select(tab,item) {
     kind=tab;
     state[tab]={...initial(),group:item.archivedOn?'archive':'current',id:item.id,expanded:true};
+    rememberSelection();
     render();
     $('.hub-row[aria-current=true]')?.scrollIntoView({block:'nearest'});
     if(narrow())$('.hub-detail h2')?.focus({preventScroll:true});
@@ -392,11 +415,11 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       case 'hubReset':state[kind]=initial();return render();
       case 'hubSelect':{
         current=rows.find(r=>r.item.id===id);
-        s.id=id;s.expanded=true;
+        s.id=id;s.expanded=true;rememberSelection();
         for(const el of document.querySelectorAll('.hub-row'))el.setAttribute('aria-current',el.dataset.id===id);
         return detail(true);
       }
-      case 'hubBack':s.expanded=false;detail();return $('.hub-row[aria-current=true]')?.focus({preventScroll:true});
+      case 'hubBack':s.expanded=false;rememberSelection();detail();return $('.hub-row[aria-current=true]')?.focus({preventScroll:true});
       case 'hubJob':return select('project',job());
       case 'hubPerson':{
         const person=contacts.find(c=>c.id===id);
@@ -491,5 +514,5 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     if(state.project.id!==job.id)state.project={...initial(),id:job.id};
     if(kind==='project')session?.setItem('tn-hub-selection',job.id);
   }
-  return {render,perform,submit,remember,projectForms(p){desk.start(p);kind='form'},projectAccess(p){showSecurity=false;admin.start(p.id,p);kind='admin'}};
+  return {render,perform,submit,remember,restore,projectForms(p){desk.start(p);kind='form'},projectAccess(p){showSecurity=false;admin.start(p.id,p);kind='admin'}};
 }

@@ -1,3 +1,5 @@
+import {workspaceHistory} from './workspace-history.mjs';
+import {home,teamNav} from './backend/site-nav.mjs';
 import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, empty } from './ui.mjs';
@@ -39,6 +41,7 @@ const sections = [
 const hubName='Operating Hub';
 const dialog=$('dialog');
 const offline=location.protocol==='file:';
+const routes=offline?null:workspaceHistory({history,location});
 let projects, contacts, entries, hub, p, revision=0, view='Overview', client=false, clientData, vendor, filter, undo, timer, draftTimer;
 let saving=false, dirty=false, conflict=false, error=false, pendingNotice='';
 let commanding=false,redrawTimer;
@@ -172,17 +175,18 @@ function notify(message,canUndo=false) {
   toast.classList.add('show');
   timer=setTimeout(()=>toast.classList.remove('show'),4500);
 }
-function selectProject(id,initialView='Overview',ref) {
-  p=projects.find(x=>x.id===id&&!x.archivedOn)||projects.find(x=>!x.archivedOn)||projects[0]||blankProject();
+function selectProject(id,initialView='Overview',ref,saved) {
+  const job=projects.find(x=>x.id===id&&!x.archivedOn);
+  if(saved?.project&&!job){initialView=hubName;saved=null}
+  p=job||projects.find(x=>!x.archivedOn)||projects[0]||blankProject();
   p.invoiceProfile=structuredClone(invoiceProfile);
   if(!projects.length)initialView=hubName;
   if(!offline)sessionStorage.setItem('tn-project',p.id);
   undo=null;
   estimatePosition=null;
   $('#toast').classList.remove('show');
-  const saved=history.state;
-  client=location.hash==='#client-view'&&!offline;
-  vendor=location.hash==='#vendor-view'&&!offline?previewVendor(saved?.project===p.id?saved.vendor:undefined):null;
+  client=!!saved&&location.hash==='#client-view';
+  vendor=saved&&location.hash==='#vendor-view'?previewVendor(saved?.project===p.id?saved.vendor:undefined):null;
   if((client||vendor)&&(saved?.returnTo===hubName||sections.some(([page])=>page===saved?.returnTo)))initialView=saved.returnTo;
   go(initialView,ref??(saved?.project===p.id?saved.ref:''));
   if(ref&&initialView==='Schedule')focusTask(ref,'move');
@@ -257,8 +261,8 @@ function go(name,ref='') {
     sessionStorage.setItem('tn-section-'+p.id,name);
     hub.remember(p);
   }
-  if(!offline)history.replaceState({project:p.id,ref,returnTo:name,vendor:vendor?.state},'',
-    vendor?'#vendor-view':client?'#client-view':'#'+pageKey(name));
+  if(vendor||client||name!==hubName)routes?.visit(vendor?'#vendor-view':client?'#client-view':'#'+pageKey(name),
+    {project:p.id,ref,returnTo:name,vendor:vendor?.state});
   render();
   if(restore)$('.grid-scroll')?.scrollTo(0,restore.scroll);
   window.scrollTo(0,restore?.y||0);
@@ -272,8 +276,9 @@ function sectionLink([name,ico],compact=false) {
 
 function nav() {
   const group=(label,items)=>`<div class="section-title">${label}</div>${items.map(item=>sectionLink(item)).join('')}`;
+  const mark=`<img src="${e(logo)}" alt="Terranode"><img src="${e(symbol)}" alt="Terranode">`;
   return `<div class="shade" data-action="hide"></div><aside id="sidebar">
-    <div class="brand"><img src="${e(logo)}" alt="Terranode"><img src="${e(symbol)}" alt="Terranode">${ib('hide','Close navigation','X','','ib mobile')}</div>
+    <div class="brand">${backend?`<a href="https://terranode.ca/" aria-label="Terranode home">${mark}</a>`:mark}${ib('hide','Close navigation','X','','ib mobile')}</div>
     <nav aria-label="Project">
       ${btn('go','<span>Operating Hub</span>','PanelsTopLeft','nav-item hub-home',hubName,'aria-label="Operating Hub" title="Operating Hub"')}
       ${group('Project',sections.slice(0,5))}
@@ -295,7 +300,7 @@ function header() {
   const preview=(action,label,ico)=>btn(action,`<span>${label}<span> view</span></span>`,ico,'client-button','',
     `aria-label="${label} view" title="Preview ${label.toLowerCase()} view"`);
   return `<header id="top">
-    ${btn('nav','','Menu','ib mobile','','aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"')+ib('collapse','Expand sidebar','PanelLeftOpen','','ib expand')}
+    ${btn('nav','',backend?'PanelsTopLeft':'Menu','ib mobile','','aria-label="Open project navigation" title="Project navigation" aria-controls="sidebar" aria-expanded="false"')+ib('collapse','Expand sidebar','PanelLeftOpen','','ib expand')}
     <div class="crumb"><div class="anchored">${btn('projects',`<span>${e(p.name)}</span>`+icon('ChevronDown',15),'FolderKanban','switch','',
       `aria-expanded="false" title="${e(p.name)} · Switch project"`)}</div></div>
     ${btn('saved','','','link','','id="saved"')}
@@ -392,7 +397,7 @@ function render() {
     return hub.render();
   }
   const amounts=totals(p);
-  $('#app').innerHTML=nav()+`<div id="work">${header()}<main>${pages[view](p,amounts,filter)}</main></div>`;
+  $('#app').innerHTML=nav()+`<div id="work">${backend?`<header class="tn-bar">${home(e(logo))}${teamNav()}</header>`:''}${header()}<main>${pages[view](p,amounts,filter)}</main></div>`;
   $('.project-tabs').addEventListener('scroll',ev=>sectionArrows(ev.currentTarget));
   positionTabs();
   if($('.settings-page')){
@@ -833,8 +838,8 @@ async function perform(b) {
   if(action==='openSecurity'&&document.body.hasAttribute('data-google-owner')){
     dialog.close();
     return leaveSettings(()=>{
-      if(view!==hubName)go(hubName);
-      hub.perform('hubTab','security');
+      hub.restore('security');
+      client=false;vendor=null;go(hubName);
     });
   }
   if(action==='recoveryHelp'&&document.body.hasAttribute('data-google-owner'))return accountPanel(true);
@@ -1020,27 +1025,19 @@ const securityPage=()=>location.hash==='#security-activity'&&document.body.hasAt
 const adminPage=()=>securityPage()||location.hash==='#private-administration'||
   (!backend&&!location.hash&&document.body.hasAttribute('data-admin'));
 const linkedPage=()=>location.hash==='#forms'||portfolioKind()||adminPage()?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
-window.addEventListener('hashchange',()=>{
-  const target=linkedPage();
-  if(!p||dialog.open)return;
-  const toVendor=location.hash==='#vendor-view';
-  if((location.hash==='#client-view'&&!client)||(toVendor&&!vendor)){
-    if(settingsEditor?.pending)history.replaceState(history.state,'','#'+pageKey(view));
-    return leaveSettings(()=>{client=!toVendor;vendor=toVendor?previewVendor():null;go(view,filter.ref)});
-  }
-  if(target){
+function restoreRoute(saved){
+  const preview=['#client-view','#vendor-view'].includes(location.hash);
+  const target=linkedPage()||(preview?view:hubName);
+  if(dialog.open)dialog.close();
+  if(target===hubName&&!preview){
     const tab=securityPage()?'security':adminPage()?'admin':location.hash==='#forms'?'form':portfolioKind()||'project';
-    client=false;
-    vendor=null;
-    if(settingsEditor?.pending){
-      if(target===view)return;
-      history.replaceState(history.state,'','#'+pageKey(view));
-    }
-    leaveSettings(()=>{
-      go(target);
-      if(target===hubName)hub.perform('hubTab',tab,true);
-    });
+    hub.restore(tab,saved?.hub);
   }
+  selectProject(saved?.project||p.id,target,undefined,saved||{});
+}
+window.addEventListener('popstate',()=>{
+  if(!p||!routes)return;
+  routes.traverse(restoreRoute,settingsEditor?.pending?leaveSettings:null);
 });
 async function start(){
   try{
@@ -1061,6 +1058,7 @@ async function start(){
     }
     entries=seed.entries||(document.body.dataset.start==='operating-hub'&&revision<=1?sampleEntries(projects,contacts):[]);
     hub=operatingHub(projects,contacts,entries,{dialog,show,status,commit:hubCommit,autosave,
+      navigate:(hash,hub,passive)=>routes?.visit(hash,{hub},passive),
       command:backend?command:null,commandError,notify,startSecurity:securityPage(),
       startForms:location.hash==='#forms'||(!location.hash&&document.body.hasAttribute('data-forms')),
       startPortfolio:portfolioKind(),startAdmin:adminPage(),
@@ -1069,7 +1067,11 @@ async function start(){
         return sections.some(([page])=>page===last)?last:null;
       },
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
-    selectProject(offline?null:sessionStorage.getItem('tn-project'),linkedPage()||'Overview');
+    if(offline)selectProject(null,linkedPage()||'Overview');
+    else routes.restore(saved=>{
+      if(saved?.hub&&saved.hash===location.hash)hub.restore(saved.hub.tab,saved.hub);
+      selectProject(saved?.project||sessionStorage.getItem('tn-project'),linkedPage()||'Overview',undefined,saved||{});
+    });
     if(backend)watchWorkspace(()=>revision,syncWorkspace,()=>{
       if(editing())notify('Sign in again to resume live updates.');
       else reauthenticate();

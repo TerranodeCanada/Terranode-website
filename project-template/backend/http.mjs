@@ -128,6 +128,19 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       requireThat(url.origin===origin,403);
       const path=url.pathname;
       const get=method==='GET',post=method==='POST';
+      // This is the only response the public masthead may read. Use the same
+      // checks and precedence as /login, without extending either idle timer.
+      if(get&&portals&&req.url==='/api/navigation'){
+        res.setHeader('Vary','Origin');
+        const site=headers.origin;
+        if(site&&site!==origin){
+          requireThat(production&&['https://terranode.ca','https://www.terranode.ca'].includes(site),403);
+          res.setHeader('Access-Control-Allow-Origin',site);
+          res.setHeader('Access-Control-Allow-Credentials','true');
+        }else requireThat(site===origin||headers['sec-fetch-site']==='same-origin',403);
+        const target=await resume('owner')||await resume('portal');
+        return reply(200,{workspace:target==='/admin'?'team':target==='/client'?'client':target==='/vendor'?'vendor':null});
+      }
       // Only the fingerprinted, data-free brand sheet may be cached.
       if(get&&path===pages.brand?.path){
         res.setHeader('Cache-Control','public, max-age=31536000, immutable');

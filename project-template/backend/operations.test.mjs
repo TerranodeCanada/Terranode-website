@@ -1568,8 +1568,9 @@ async function visiblePortal(visit,member,kind){
     const res=await visit(url,undefined,member.session,headers);
     return {ok:res.status===200,status:res.status,json:()=>res.body};
   };
+  const history={state:null,replaceState(state){this.state=state},pushState(state){this.state=state}};
   runInNewContext(scripts.portal,{document,location,fetch,AbortController,
-    history:{replaceState(){}},window:{scrollTo(){}},addEventListener:(type,fn)=>events[type]=fn,
+    history,window:{scrollTo(){}},addEventListener:(type,fn)=>events[type]=fn,
     setTimeout(fn,delay){
       if(delay)deadline=fn;
       else{timer=fn;ready()}
@@ -1578,7 +1579,7 @@ async function visiblePortal(visit,member,kind){
     clearTimeout(fn){if(fn===timer)timer=null;if(fn===deadline)deadline=null}
   });
   await loaded;
-  return {app,dialog,location,document,events,watch:()=>timer(),expire:()=>deadline(),
+  return {app,dialog,location,document,events,history,watch:()=>timer(),expire:()=>deadline(),
     click:(action,id)=>events.click({target:{closest:()=>({dataset:{action,id}})}})};
 }
 
@@ -1733,6 +1734,14 @@ test('open documents disappear on suspension without a refresh or a shared brows
     const page=await visiblePortal(visit,member,user.kind);
     await page.click(action,id);
     assert.ok(page.dialog.open&&page.dialog.innerHTML.includes(content));
+    const ref=page.history.state;
+    assert.deepEqual(Object.keys(ref).sort(),['ref','sheet']);
+    page.history.state=null;
+    await page.events.popstate();
+    assert.equal(page.dialog.open,false);
+    page.history.state=ref;
+    await page.events.popstate();
+    assert.ok(page.dialog.open&&page.dialog.innerHTML.includes(content));
     const watch=page.watch();
     await change(user,'suspend');
     await watch;
@@ -1808,6 +1817,8 @@ test('staging portals isolate assignments, admin routes, role sign-ins and remem
   assert.doesNotMatch(v.cookie,/Max-Age/);
   const see=(member,path)=>visit(path,undefined,member.session);
   for(const [person,role,otherRole] of [[c,'client','vendor'],[v,'vendor','client']]){
+    assert.deepEqual((await see(person,'/api/navigation')).body,{workspace:role});
+    assert.equal((await see(person,'/login')).headers.location,'/'+role);
     const page=await see(person,'/'+role);
     assert.equal(page.status,200);
     assert.doesNotMatch(page.body,/<body[^>]*(?:data-admin|data-google-owner)|admin\.js/);
@@ -1820,6 +1831,8 @@ test('staging portals isolate assignments, admin routes, role sign-ins and remem
     assert.equal((await signed('/api/'+role)).status,401);
     assert.equal((await answer(await start({next:'/'+otherRole}),person.key)).status,403);
   }
+  assert.deepEqual((await visit('/api/navigation',undefined,c.session+'; '+session)).body,{workspace:'team'});
+  assert.equal((await visit('/api/navigation',undefined,session,{origin:'https://terranode.ca'})).status,403);
   const cv=(await see(c,'/api/client')).body.rows[0].view;
   const vv=(await see(v,'/api/vendor')).body.rows[0].view;
   assert.equal(cv.tasks.length,2);
@@ -1831,6 +1844,7 @@ test('staging portals isolate assignments, admin routes, role sign-ins and remem
   const next='/client/'+p.id;
   assert.equal((await answer(await start({next}),ownerKey)).status,403);
   assert.equal((await visit('/auth/logout',{audience:'portal'},c.session+'; '+session)).status,200);
+  assert.deepEqual((await see(c,'/api/navigation')).body,{workspace:null});
   assert.equal((await see(c,'/api/client')).status,401);
   assert.equal((await signed('/draft')).status,200);
   const challenge=await start({next});

@@ -54,7 +54,7 @@ function entryEditor(r,jobs,contacts) {
   </form>`;
 }
 
-export function intakeDesk(projects,contacts,entries,{commit,autosave,dialog,show,refresh,select,open}) {
+export function intakeDesk(projects,contacts,entries,{commit,autosave,dialog,show,refresh,select,open,onView}) {
   let context,active,decision,query='',filter='all',typeFilter='',scroll=0,activity=false;
   const job=id=>projects.find(p=>p.id===id);
   const profile=id=>contacts.find(c=>c.id===id);
@@ -205,6 +205,7 @@ export function intakeDesk(projects,contacts,entries,{commit,autosave,dialog,sho
     results.onscroll=()=>scroll=results.scrollTop;
   }
   function render() {
+    onView?.(context?.id,active?.id);
     const grid=$('.hub-grid');
     const draft=active?.status==='Draft',p=activeProject();
     grid.className='hub-grid intake'+(activity?' showing':'');
