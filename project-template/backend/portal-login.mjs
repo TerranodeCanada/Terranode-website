@@ -65,7 +65,13 @@ async function memberGoogle(role){
   const area=entry.querySelector('#member-google'),error=entry.querySelector('[role=alert]');
   try{
     googleConfig??=await fetch('/auth/portal/config').then(r=>r.json());
-    if(!googleConfig.google){area.hidden=true;entry.querySelector('details').open=true;return}
+    if(!googleConfig.google){
+      area.hidden=true;
+      const fallback=entry.querySelector('details');
+      fallback.querySelector('summary').textContent='Sign in with an email code';
+      fallback.open=true;
+      return;
+    }
     await googleScript();
     if(entry.querySelector('#member-google')!==area||entry.hidden)return;
     const started=await post('/auth/portal/google/start',{
@@ -88,7 +94,9 @@ async function memberGoogle(role){
       text:'continue_with',width:Math.min(360,area.clientWidth||360)});
   }catch(err){
     area.hidden=true;error.textContent=err.message;
-    entry.querySelector('details').open=true;
+    const fallback=entry.querySelector('details');
+    fallback.querySelector('summary').textContent='Sign in with an email code';
+    fallback.open=true;
   }
 }
 
