@@ -279,6 +279,10 @@ input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:var(--ink);flex-shr
 .team .text-link{min-height:44px;margin-top:.75rem}
 .team .frame img{position:absolute;inset:0}
 @media(max-width:1100px){.team-copy{padding-inline:var(--g) 3vw}}
+@media(min-width:941px) and (max-width:1399px){
+ #main-nav:has(.tn-enquiries){gap:1.25vw;font-size:clamp(14px,1.18vw,16px)}
+ .bar:has(.tn-enquiries) .logo{--logo-width:18vw}
+}
 @media(max-width:940px){
  .team h1{font-size:clamp(4rem,10.4vw,6.1rem)}
  .team-access .solid{gap:.75em;padding-inline:.94em}
