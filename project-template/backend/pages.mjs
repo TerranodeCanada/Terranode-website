@@ -173,7 +173,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <button id="test" class="secondary">Send test to myself</button>
         <small>Only info@terranode.ca receives this test. It contains no invitation or project information.</small>
         <button id="disconnect" class="secondary">Disconnect Gmail</button>
-        <small>Stops email in ${environment}. Client passkeys stay active.</small>
+        <small>Stops email codes and invitations in ${environment}. Existing project sessions remain active until they expire or are revoked.</small>
       </details>
       <p role="alert"></p><a id="back" href="/admin#private-administration">Back to portal access</a>
       </section></main><script src="/admin/mail.js"></script></body></html>`,

@@ -121,11 +121,11 @@ export async function openQuote(tx,{secret,step,code,selected},ctx){
     const owner=await mail?.sender(tx);
     const available=!!owner;
     if(step==='open')return {available};
-    requireThat(available,412,'Email is unavailable. Use your client passkey.');
+    requireThat(available,412,'Email is unavailable. Sign in to your client project.');
     requireThat(!link.sent||+link.sent<=time-60,429,'Check your email or wait a minute for a new code.');
     const recent=await one(tx,`SELECT count(*)::int AS n FROM audit WHERE actor=$1 AND action='proposal.code'
       AND at>now()-interval '1 hour'`,[actor(p)]);
-    requireThat(recent.n<5,429,'Code limit reached. Use your passkey or try later.');
+    requireThat(recent.n<5,429,'Code limit reached. Sign in to your project or try later.');
     const value=String(randomInt(1000000)).padStart(6,'0');
     await tx.query('UPDATE quote_links SET proof=$1,sent=$2,failures=0 WHERE digest=$3',[proof(secret,value),time,id]);
     await reserve(tx,owner,project,ref);

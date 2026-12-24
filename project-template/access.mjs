@@ -318,7 +318,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
     if(action==='accessHelp')return show(panel('Portal access',
       `<div class="access-info"><p><b>Invite once per person.</b> Select Invite beside a project and choose what to share. Additional projects can use the same sign-in.</p>
       <p>Connect Gmail to send from ${ownerEmail}. Select <b>Send invitation</b> to email the link or clear <b>Email invitation</b> to share it manually. Verify the recipient before giving them the code separately.</p>
-      <p><b>New link</b> replaces both invitation details. <b>Suspend</b> blocks every project until you restore access. If a passkey is lost, verify the person, revoke all access and invite them again.</p>
+      <p><b>New link</b> replaces both invitation details. <b>Suspend</b> blocks every project until you restore access. If someone loses access to their invited email or Google account, verify them independently before changing their profile or invitation.</p>
       <p>${production?'An invitation is emailed when you select Send invitation or Replace &amp; send.':'Use fictional project details. Staging sends real email when you select Send invitation or Replace &amp; send.'}</p>${mailLink()}</div>`,btn('close','Done')));
     if(action==='accessInfo')return show(panel('Private administration',
       `<div class="access-info"><b>${ownerEmail} · Company owner</b>

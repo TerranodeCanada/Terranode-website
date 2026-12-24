@@ -11,14 +11,15 @@ const headers=token=>({Authorization:'Bearer '+token});
 const encode=text=>Buffer.from(text).toString('base64').match(/.{1,76}/g).join('\r\n');
 
 // No free-form headers, message text, project data or setup code enter the MIME template.
-export function mailMessage({to,kind,link,until,proposal,code,website,received,followup,production=false}){
+export function mailMessage({to,kind,link,until,proposal,code,website,portalCode,received,followup,production=false}){
+  if(portalCode)return websiteMessage(to,{code,portalCode:true,production});
   if(website)return websiteMessage(to,{link,code,received,followup,production});
   const role=proposal?'Private quote':kind?portalName(kind):'';
   const suffix=production?'':' (staging)';
   const subject=(code?'Your viewing code':proposal?'Your private quote':kind?role+' invitation':'Email test')+suffix;
   const title=code?'Your viewing code is '+code:proposal?'Your proposal is ready':kind?'Your '+role.toLowerCase()+' is ready':'Invitation email test';
   const intro=code?'Use this code once within 10 minutes to view your quote. Never share it.':
-    proposal?'Review your options, project scope and payment schedule. Use your client passkey to approve a quote.':kind?'Terranode has invited you to a private project workspace. Use this email address and the setup code we share separately, then create a passkey.':
+    proposal?'Review your options, project scope and payment schedule. Sign in to approve your quote.':kind?'Terranode has invited you to a private project workspace. Use this email address and the setup code we share separately, then sign in with Google or an email code.':
     'This test confirms that Terranode can send invitation emails through '+ownerEmail+'. No invitation or project access was created.';
   const expiry=kind?'This one-time link is valid through '+new Date(until+'T12:00Z').toLocaleDateString('en-CA',
     {year:'numeric',month:'long',day:'numeric',timeZone:'America/Toronto'})+' (Toronto time).':'';
@@ -38,8 +39,8 @@ export function mailMessage({to,kind,link,until,proposal,code,website,received,f
     ...part('plain',plain),...part('html',html),'--'+boundary+'--',''].join('\r\n')).toString('base64url');
 }
 
-function websiteMessage(to,{link,code,received,followup,production}){
-  const subject=(code?'Your verification code':received?(followup?'New message on a website enquiry':'New website enquiry'):'An update from Terranode')+(production?'':' (staging)');
+function websiteMessage(to,{link,code,portalCode,received,followup,production}){
+  const subject=(portalCode?'Your Node login code':code?'Your verification code':received?(followup?'New message on a website enquiry':'New website enquiry'):'An update from Terranode')+(production?'':' (staging)');
   const body=code?'Your code is '+code+'. It expires in 10 minutes. Use it only on the Terranode page where you requested it.':
     received?(followup?'A client or vendor replied in the Operating Hub: ':'A verified website request is ready in the Operating Hub: ')+received:
     'You have a reply from Terranode. View it in your private enquiry profile: '+link;
@@ -85,7 +86,8 @@ export function invitationMail(db,auth,origin,env,production=false){
       const row=await one(tx,`UPDATE invitations SET delivery='requested'
         WHERE account=$1 AND digest=$2 AND delivery='manual' RETURNING account`,[account.id,proof]);
       requireThat(row,409,'Reopen this contact to review the current invitation.');
-      Object.assign(details,{to:account.email,kind:account.kind,link:origin+'/invite#'+result.invite,until:access.inviteUntil});
+      Object.assign(details,{to:account.email,kind:account.kind,
+        link:origin+'/invite?role='+account.kind+'#'+result.invite,until:access.inviteUntil});
     }
     const ref=account?.id||'owner';
     const who=actor(p),revision=result?.revision||0;
@@ -122,6 +124,11 @@ export function invitationMail(db,auth,origin,env,production=false){
       to===ownerEmail&&received.startsWith(origin+'/admin/enquiries?request=')&&/^[a-f0-9-]{36}$/.test(received.split('=').at(-1)):link===origin+'/connect?inbox=1'));
     return ()=>send(sender.version,{to,website:true,link,code,received,followup});
   }
+  function portalCode(sender,to,code){
+    requireThat(sender?.version,412,reconnect);
+    requireThat(mailbox.test(to)&&to.length<=160&&/^\d{6}$/.test(code));
+    return ()=>send(sender.version,{to,portalCode:true,code});
+  }
   const {start,begin,finish,check,sender,status,disconnect}=authorization;
-  return {start,begin,finish,check,sender,status,disconnect,prepare,proposal,website};
+  return {start,begin,finish,check,sender,status,disconnect,prepare,proposal,website,portalCode};
 }
