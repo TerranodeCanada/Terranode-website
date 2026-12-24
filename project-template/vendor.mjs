@@ -1,3 +1,4 @@
+import {home,memberNav} from './backend/site-nav.mjs';
 import wordmark from '../dist/terranode-logo-horizontal.svg';
 import {e,icon,btn,money,date,covers,tag} from './ui.mjs';
 import {iso} from './model.mjs';
@@ -26,7 +27,7 @@ function header(name,mode) {
   const company=`<div class="vendor-company">${icon('Building2',18)}<div><b>${e(name)}</b>
     ${!portal&&mode!=='preview'?'<small>Read-only sample</small>':''}</div></div>`;
   return `<header class="portal-nav"><div>
-    <img src="${e(wordmark)}" alt="Terranode"><span>Vendor ${portal||sample?'portal':'preview'}</span>
+    ${portal?home(e(wordmark))+memberNav(true):`<img src="${e(wordmark)}" alt="Terranode"><span>Vendor ${portal||sample?'portal':'preview'}</span>`}
     ${name?company:''}
     ${portal?btn('signOut','Sign out','ArrowLeft','btn portal-exit'):sample?'':btn('saved','','','link','','id="saved"')+
       (mode==='preview'&&name?btn('manageVendors','<span>Manage</span>','UsersRound','btn vendor-manage','','aria-label="Manage vendors" title="Manage vendors"'):'')+

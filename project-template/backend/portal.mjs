@@ -63,7 +63,7 @@ async function openProject(path=location.pathname,mode='load'){
   },watch?13000:6000);
   try{
     const response=await fetch('/api'+path+(watch?'?watch':''),{
-      cache:'no-store',signal:controller.signal,headers:mode==='load'?{}:{'X-Portal-View':tag}
+      cache:'no-store',signal:controller.signal,headers:watch||mode==='check'?{'X-Portal-View':tag}:{}
     });
     if(request!==generation)return;
     if(response.status===401)return requireLogin(path);
@@ -74,7 +74,7 @@ async function openProject(path=location.pathname,mode='load'){
     if(!result.tag||!Array.isArray(result.rows))return unavailable(offline);
     // The permitted view changed. Never replay a click from the previous one.
     tag=result.tag;
-    displayProject(path,result.rows);
+    displayProject(path,result.rows,mode);
   }catch{
     if(request===generation)unavailable(offline);
   }finally{
@@ -85,33 +85,62 @@ async function openProject(path=location.pathname,mode='load'){
     }
   }
 }
-function displayProject(path,projects){
+function displayProject(path,projects,mode){
   rows=projects;
   const id=path.split('/')[2];
-  index=id?rows.findIndex(row=>row.id===id):0;
+  let last;
+  try{last=sessionStorage.getItem('tn-'+kind+'-project')}catch{}
+  index=id?rows.findIndex(row=>row.id===id):Math.max(0,rows.findIndex(row=>row.id===last));
   const current=rows[index];
   if(!current)return unavailable('Your project is unavailable.');
+  try{sessionStorage.setItem('tn-'+kind+'-project',current.id)}catch{}
   const list=rows.map(row=>row.view);
   const requested=location.hash?.startsWith('#quote=')?location.hash.slice(7):'';
-  history.replaceState(null,'','/'+kind+'/'+current.id);
+  const target='/'+kind+'/'+current.id;
+  const previous=mode==='load'&&target===location.pathname?history.state:null;
+  if(mode==='navigate'&&target!==location.pathname)history.pushState(null,'',target);
+  else history.replaceState(previous,'',target);
   document.body.classList.add('client');
   document.title=current.view.name+' · '+(vendor?'Vendor':'Client')+' portal | Terranode';
   dialog.close();
   dialog.replaceChildren();
   app.innerHTML=vendor?vendorPhotos(list)+vendorView(list,index,'portal'):clientView(current.view,false,list.length,true);
-  if(document.body.hasAttribute('data-staging-portals'))
-    $('.portal-exit')?.insertAdjacentHTML('beforebegin','<a class="btn" href="/connect?inbox=1">My enquiries</a>');
   $('main h1')?.focus({preventScroll:true});
   window.scrollTo(0,0);
   const q=!vendor&&requested&&current.view.quotes?.find(item=>encodeURIComponent(item.ref)===requested);
-  if(q)readQuote(current,q,true);
+  if(q)openDocument(current,'quote',q.ref);
+  else if(previous?.sheet&&!openDocument(current,previous.sheet,previous.ref,true))history.replaceState(null,'',target);
 }
+
+// Restore only a read view from the current grant. The history entry holds
+// a document reference, never its content or a pending approval action.
+function openDocument(current,sheet,ref,restore=false){
+  const view=current.view;
+  if(sheet==='schedule')show('Full schedule',scheduleList(view),done,true);
+  else if(vendor&&sheet==='scope')show('Assignment details',scopeDetail(view),done,true);
+  else if(sheet==='invoice'){
+    const bill=view.invoices?.find(item=>item.ref===ref);
+    if(!bill)return false;
+    show('Invoice',vendor?vendorBill(view,bill):invoiceView(bill),done,true);
+  }else if(!vendor&&sheet==='quote'){
+    const q=view.quotes?.find(item=>item.ref===ref);
+    if(!q)return false;
+    readQuote(current,q,!restore,restore);
+  }else return false;
+  if(!restore)history.pushState({sheet,ref},'',location.pathname);
+  return true;
+}
+function closeDocument(){
+  dialog.close();
+  if(history.state?.sheet)history.back();
+}
+dialog.oncancel=event=>{event.preventDefault();closeDocument()};
 const opened=new Set();
-function readQuote(current,q,record){
+function readQuote(current,q,record,restore=false){
   if(record)opened.clear();
   const actions=q.canDecide?btn('decline','Decline','','btn',q.ref)+btn('accept','Accept quote','','btn primary',q.ref):ib('printQuote','Print or save as PDF','Printer')+done;
   show(q.canDecide?'Review quote':'Quote · Read only',reader(q,current.view.quotes,q.viewer),readerBar(q,actions),true);
-  if(!opened.has(q.ref)){
+  if(!restore&&!opened.has(q.ref)){
     opened.add(q.ref);
     post('/api/quote-view',{project:current.id,ref:q.ref}).catch(()=>{});
   }
@@ -121,13 +150,14 @@ async function perform({action,id}){
     clearProject();
     return signOut('portal');
   }
-  if(action==='close')return dialog.close();
+  if(action==='close')return closeDocument();
   if(action==='refresh')return openProject();
   // Switching a published option is local. Submitting still needs a fresh grant.
   if(action==='chooseQuote'&&dialog.open&&!vendor){
     const current=rows[index],q=current?.view.quotes?.find(item=>item.ref===id&&item.openForReview);
     if(q){
       readQuote(current,q,false);
+      history.replaceState({sheet:'quote',ref:q.ref},'',location.pathname);
       $('.offer-options [aria-pressed=true]',dialog)?.focus({preventScroll:true});
     }
     return;
@@ -137,8 +167,7 @@ async function perform({action,id}){
   if(!current)return;
   const view=current.view;
   if(action==='printQuote'&&!vendor&&dialog.open&&$('.offer',dialog))return window.print();
-  const read=(title,content)=>show(title,content,done,true);
-  if(action==='clientSchedule'||action==='vendorSchedule')return read('Full schedule',scheduleList(view));
+  if(action==='clientSchedule'||action==='vendorSchedule')return openDocument(current,'schedule');
   if(action==='vendorProjects'||action==='clientProjects'){
     const list=vendor?projectList(rows.map(r=>r.view),index,false):
       rows.map(r=>btn('clientProject',`<span class="hub-label"><b>${e(r.view.name)}</b><small>${e(r.view.site)}</small></span>${icon(r===current?'Check':'ChevronRight')}`,'','hub-jump',r.id)).join('');
@@ -146,20 +175,20 @@ async function perform({action,id}){
   }
   if(action==='vendorProject'||action==='clientProject'){
     const project=vendor?rows[+id]?.id:id;
-    if(project)return openProject('/'+kind+'/'+project);
+    if(project)return openProject('/'+kind+'/'+project,'navigate');
   }
   if(vendor){
-    if(action==='vendorScope')return read('Assignment details',scopeDetail(view));
+    if(action==='vendorScope')return openDocument(current,'scope');
     const bill=view.invoices?.[+id.split('-')[1]];
-    if(action==='vendorBill'&&bill)return read('Invoice',vendorBill(view,bill));
+    if(action==='vendorBill'&&bill)return openDocument(current,'invoice',bill.ref);
     return;
   }
-  const invoice=view.invoices?.find(i=>i.ref===id);
-  if(invoice&&action==='bill')return read('Invoice',invoiceView(invoice));
+  if(action==='bill')return openDocument(current,'invoice',id);
+  if(action==='revision')return openDocument(current,'quote',id);
   const q=view.quotes?.find(item=>item.ref===id);
   if(!q)return;
   const button=(key,label,style='btn')=>btn(key,label,'',style,q.ref);
-  if(action==='revision'||action==='returnQuote')return readQuote(current,q,action==='revision');
+  if(action==='returnQuote')return readQuote(current,q,false);
   if(!q.canDecide)return;
   if(action==='accept'||action==='decline'){
     const accept=action==='accept';
@@ -169,9 +198,11 @@ async function perform({action,id}){
       button('returnQuote','Back to quote')+button(accept?'Accepted':'Declined','Confirm '+(accept?'acceptance':'decline'),'btn primary'));
   }
   if(['Accepted','Declined'].includes(action)){
+    const request=generation;
     const result=await post('/api/decision',{project:current.id,ref:q.ref,total:q.total,decision:action});
+    if(generation!==request)return;
     await openProject();
-    if(rows.length)show(result.message,`<p>${e(q.ref)} · ${action}</p>`);
+    if(rows[index]?.id===current.id)show(result.message,`<p>${e(q.ref)} · ${action}</p>`);
   }
 }
 
@@ -195,5 +226,7 @@ addEventListener('offline',()=>{if(!ended)unavailable(offline)});
 // Clear documents before a page is parked and ignore late responses on return.
 document.addEventListener('visibilitychange',()=>document.hidden?clearProject():openProject());
 addEventListener('pagehide',clearProject);
+// Never restore project DOM or replay a decision from a history entry.
+addEventListener('popstate',()=>{clearProject();return openProject()});
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 openProject();

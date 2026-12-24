@@ -465,5 +465,5 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
     if(result.error)return warn(result.error);
     finish(result.message);
   }
-  return {render,start,perform,submit,assigned:label=>finish(label)};
+  return {render,start,perform,submit,get context(){return filter.project?.id},assigned:label=>finish(label)};
 }

@@ -279,13 +279,33 @@ test('controlled production blocks outside enquiries and keeps Drive owner-only'
   await db.query('INSERT INTO sessions(digest,audience,principal,expires,last_seen) VALUES($1,$2,$3,$4,$5)',
     [hash('fictional-owner'),'owner',JSON.stringify({...owner,audience:'owner'}),now()+3600,now()]);
   target.listen(0,'127.0.0.1');await once(target,'listening');
-  const visit=(path,body,session='')=>new Promise((resolve,reject)=>{
+  const visit=(path,body,session='',site=prod)=>new Promise((resolve,reject)=>{
     const req=request({hostname:'127.0.0.1',port:target.address().port,path,method:body?'POST':'GET',
-      headers:{host,origin:prod,cookie:session,'content-type':'application/json'}},res=>{
-      res.resume();res.on('end',()=>resolve({status:res.statusCode,location:res.headers.location}));
+      headers:{host,origin:site,cookie:session,'content-type':'application/json'}},res=>{
+      let text='';
+      res.on('data',part=>text+=part);
+      res.on('end',()=>resolve({status:res.statusCode,location:res.headers.location,headers:res.headers,text}));
     });req.on('error',reject);req.end(body?JSON.stringify(body):undefined);
   });
   try{
+    const before=(await one(db,"SELECT last_seen FROM sessions WHERE digest=$1",[hash('fictional-owner')])).last_seen;
+    for(const site of ['https://terranode.ca','https://www.terranode.ca']){
+      const res=await visit('/api/navigation',undefined,cookie,site);
+      assert.equal(res.headers['access-control-allow-origin'],site);
+      assert.equal(res.headers['access-control-allow-credentials'],'true');
+      assert.equal(res.headers['cache-control'],'private, no-store');
+      assert.equal(res.headers.vary,'Origin');
+      assert.equal(res.headers['set-cookie'],undefined);
+      assert.deepEqual(JSON.parse(res.text),{workspace:'team'});
+      assert.deepEqual(JSON.parse((await visit('/api/navigation',undefined,'',site)).text),{workspace:null});
+      assert.equal((await visit('/draft',undefined,'',site)).headers['access-control-allow-origin'],undefined);
+    }
+    for(const origin of ['https://else.terranode.ca','https://terranode.ca.example.com','http://terranode.ca','null']){
+      const res=await visit('/api/navigation',undefined,cookie,origin);
+      assert.equal(res.status,403);
+      assert.equal(res.headers['access-control-allow-origin'],undefined);
+    }
+    assert.equal((await one(db,"SELECT last_seen FROM sessions WHERE digest=$1",[hash('fictional-owner')])).last_seen,before);
     assert.equal((await visit('/admin/drive',undefined,cookie)).status,200);
     const thread='/admin/enquiries?request='+randomUUID();
     assert.equal((await visit(thread)).location,'/login?next='+encodeURIComponent(thread));

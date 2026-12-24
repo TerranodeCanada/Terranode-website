@@ -1,3 +1,4 @@
+import {home,memberNav} from './backend/site-nav.mjs';
 import wordmark from '../dist/terranode-logo-horizontal.svg';
 import {money,e,btn,icon,tag,date,covers} from './ui.mjs';
 import {balance} from './billing.mjs';
@@ -18,7 +19,7 @@ export function control(sample,action,id,content,cls) {
 
 function portalHeader(sample,portal) {
   return `<header class="portal-nav"><div>
-    <img src="${e(wordmark)}" alt="Terranode"><span>${sample||portal?'Client portal':'Client preview'}</span>
+    ${portal?home(e(wordmark))+memberNav(false):`<img src="${e(wordmark)}" alt="Terranode"><span>${sample||portal?'Client portal':'Client preview'}</span>`}
     ${portal?btn('signOut','Sign out','ArrowLeft','btn portal-exit'):sample?`<small>${icon('Eye',16)}Read-only sample</small>`:
       btn('saved','','','link','','id="saved"')+btn('client','Exit preview','ArrowLeft','btn portal-exit','','aria-label="Exit client view"')}
   </div></header>`;
