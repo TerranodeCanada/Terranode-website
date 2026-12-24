@@ -85,7 +85,8 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
           ${content}${member?'':'<p role="alert"></p>'}
         ${step==='locked'?'':'<noscript>Enable JavaScript to sign in.</noscript>'}
         </section>
-        <footer class="node-caption"><span>Dipesh Patel &amp; Manjil Sathavara</span> Founders, Terranode</footer>
+        <footer class="node-caption"><span>Dipesh Patel &amp; Manjil Sathavara</span> Founders, Terranode
+          ${portals?'<a class="node-privacy" href="/privacy">Privacy</a>':''}</footer>
       </main>${step==='locked'?'':member?'<script src="/portal-login.js"></script>':'<script src="/login.js"></script>'}</body></html>`;
   }
   const google={
@@ -113,6 +114,23 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   };
   const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
   const ownerLogin=entry('broker','<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button>');
+  const privacy=`${head.replace('<meta name="robots" content="noindex,nofollow">','')}<title>Node Login privacy · Terranode</title><style>${base}${navStyle}${read('backend/privacy.css')}</style></head>
+    <body class="privacy-page">${bar(siteNav('<a href="/login">Node login</a>','<a href="/connect?inbox=1">My enquiries</a>'))}
+      <main class="privacy-shell">
+        <header class="privacy-intro"><span>Terranode · Node Login</span><h1>Your project stays yours.</h1>
+          <p>How we handle information in Node Login and the private project workspace.</p></header>
+        <div class="privacy-grid"><aside><a href="/login">← Back to Node Login</a><small>Updated December 2026</small></aside>
+          <div class="privacy-copy">
+            <section><h2>What we use</h2><p>We keep your invited name and email, your Client or Vendor role, your project assignments, and the project information needed to work together, including schedules, scope, quotes, invoices and messages.</p>
+              <p>If you choose Google sign-in, Google provides a verified email address and account identifier so we can match you to an existing invitation. Its sign-in response may also include basic profile details. We do not request access to a Client or Vendor’s Google Drive, Gmail or Photos through Node Login.</p>
+              <p>If you choose an email code, we send a short-lived code to your invited address. We store a hash of the code, not the code itself. Secure cookies keep your signed-in session, and an activity record helps us protect access.</p></section>
+            <section><h2>How we use it</h2><p>We verify your identity, show only the projects and documents assigned to you, deliver project communication, and record important access and project actions. A Google account by itself never creates access; Terranode must invite and assign you first.</p></section>
+            <section><h2>Where it goes</h2><p>The workspace runs on Render with a private PostgreSQL database. Terranode uses Google Workspace to send email and file project records in its private Google Drive. Project photos may be linked from Google Photos by the Terranode team. Our team and the people assigned to a project can see the information their roles permit. We do not sell project or sign-in information or use it for advertising.</p></section>
+            <section><h2>Your choices</h2><p>Email sign-in codes expire after 10 minutes. A regular Client or Vendor session lasts up to 12 hours; choosing “Remember this device” extends it up to 30 days, subject to a seven-day idle limit. Signing out or having access suspended or revoked ends that access. Project and billing records may remain for operational or legal purposes.</p>
+              <p>To ask about your information, correct a detail, or request removal where possible, email <a href="mailto:info@terranode.ca">info@terranode.ca</a>. We will confirm your identity before changing project access.</p></section>
+          </div></div>
+        <footer class="privacy-end"><span>Terranode</span><a href="/login">Return to Node Login →</a></footer>
+      </main></body></html>`;
   if(portals)return {...websitePages,google,admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,portalLogin,mail,drive,proposal,website,websiteAdmin},
     drive:`${head}<title>Google Drive · Operating Hub | Terranode</title><style>${read('backend/owner-login.css')}
       main{grid-template-columns:minmax(0,540px);gap:18px}section{max-width:none;padding:clamp(20px,5vw,32px)}
@@ -177,6 +195,6 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       </details>
       <p role="alert"></p><a id="back" href="/admin#private-administration">Back to portal access</a>
       </section></main><script src="/admin/mail.js"></script></body></html>`,
-    portalLogin:google['/login'],invite:entry('invite','<div id="entry"></div>')};
+    portalLogin:google['/login'],invite:entry('invite','<div id="entry"></div>'),privacy};
   return {brand,login:ownerLogin,google,locked,admin:html('admin'),scripts:{login,admin}};
 }
