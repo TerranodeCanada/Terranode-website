@@ -39,3 +39,31 @@ assert.equal(intercepted.status,200);
 assert.equal(await routeLegacyFormTest(route(local+'projects'),local),false);
 await assert.rejects(()=>routeLegacyFormTest(route('https://portal.terranode.ca/connect','POST'),local));
 console.log('PASS: legacy form addresses route to the matching private portal without forwarding personal query data.');
+
+// Run the actual public enhancement with the smallest possible browser stub.
+// Neither the labels nor the destination host can come from a server URL.
+const navScript=readFileSync(new URL('../dist/node-navigation.js',import.meta.url),'utf8');
+for(const [workspace,label,enquiry] of [
+  ['team','Operating Hub','/admin/enquiries'],['client','My projects','/connect?inbox=1'],
+  ['vendor','My work','/connect?inbox=1'],[null,'Node login'],['https://example.org','Node login']
+]){
+  const face={textContent:'Node login'},link={querySelector:()=>face,after:node=>{node.isConnected=true}};
+  const extra={remove(){this.isConnected=false},querySelector:()=>null};
+  const events={};
+  const document={querySelectorAll:()=>[link],querySelector:()=>link,createElement:()=>extra,addEventListener(){}};
+  const window={addEventListener:(type,fn)=>events[type]=fn};
+  const fetch=async(url,options)=>{
+    assert.equal(url,'https://portal.terranode.ca/api/navigation');
+    assert.equal(options.credentials,'include');
+    assert.equal(options.cache,'no-store');
+    return {ok:true,json:async()=>({workspace})};
+  };
+  await runInNewContext(navScript,{window,document,fetch,AbortController,clearTimeout,setTimeout});
+  assert.equal(face.textContent,label);
+  assert.equal(extra.isConnected,!!enquiry);
+  if(enquiry)assert.equal(extra.href,'https://portal.terranode.ca'+enquiry);
+  events.pagehide();
+  assert.equal(face.textContent,'Node login');
+  assert.equal(extra.isConnected,false);
+}
+console.log('PASS: all workspace labels, safe fallback and page history cleanup.');

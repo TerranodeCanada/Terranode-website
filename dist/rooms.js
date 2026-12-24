@@ -16,6 +16,8 @@
   }
   if(typeof module!=='undefined') module.exports={prepare,filterFor,pageFor,isValid};
   if(typeof document==='undefined') return;
+  if(['https://terranode.ca','https://www.terranode.ca'].includes(location.origin))
+    import('./node-navigation.js').catch(()=>{});
   const $ = s=>document.querySelector(s);
   const all = s=>Array.from(document.querySelectorAll(s));
   function remember(change,href) {

@@ -19,7 +19,7 @@ const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-di
   <svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
 </span></button>`;
 const versions = {
-  'rooms.css':12, 'rooms.js':19, 'becoming.css':23, 'becoming.js':16,
+  'rooms.css':13, 'rooms.js':20, 'becoming.css':23, 'becoming.js':16,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':6, 'jabbar.css':5,
   'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':6
 };
