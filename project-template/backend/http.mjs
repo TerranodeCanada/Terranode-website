@@ -94,6 +94,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       res.end(type==='application/json'?JSON.stringify(body):body);
     };
     const redirect=path=>{res.writeHead(303,{Location:path});res.end()};
+    const googleSignInHeaders=()=>{
+      res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
+      res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+      res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+    };
     const digest=key=>{
       const prefix=cookieName(secure,key)+'=';
       return hash(headers.cookie?.split(/; */).find(c=>c.startsWith(prefix))?.slice(prefix.length)||'');
@@ -215,13 +220,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(portals){
           if(get&&path==='/auth/portal/config')return reply(200,{google:memberAuth.configured});
           if(get&&path==='/invite'){
-            res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
-            res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+            googleSignInHeaders();
             return reply(200,pages.invite,'text/html');
           }
           if(loginPage&&url.searchParams.has('quote')){
-            res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
-            res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+            googleSignInHeaders();
             return reply(200,pages.portalLogin,'text/html');
           }
           if(get&&path==='/portal-login.js')return reply(200,pages.scripts.portalLogin,'text/javascript');
@@ -238,12 +241,10 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             return reply(200,await memberAuth.step(path,await bodyOf(req),digest,setCookie));
           }
         }
-        // Both entry URLs serve one screen. Only Team loads Google. Invitations,
-        // quote handoffs and second-factor pages retain the first-party policy.
+        // Both entry URLs serve one screen. The owner and invited roles use
+        // separate Google clients but share the same narrow sign-in policy.
         if(loginPage){
-          res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
-          res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
-          res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+          googleSignInHeaders();
           return reply(200,pages.google['/login'],'text/html');
         }
         if(auth?.google&&get&&googlePages.has(path)){

@@ -71,6 +71,12 @@
 @media(min-width:701px) and (min-height:501px) and (max-height:920px){
   .node-layout:has(.node-roles){--headline:clamp(5.5rem,min(18.5vw,100svh - 34rem),23rem)}
 }
+@media(min-width:921px) and (min-height:661px) and (max-height:1100px){
+  .node-login:has(.email-access[open]) .node-layout{--start:clamp(16px,2svh,28px);--headline:clamp(8rem,16svh,11rem)}
+  .node-login:has(.email-access[open]) .node-content{
+    margin-top:calc(var(--start) + var(--headline)*.88 + 1.5rem);padding-block:16px
+  }
+}
 @media(min-width:701px) and (min-height:501px) and (max-height:940px){
   .node-login[data-step=invite] .node-layout{--start:16px;--headline:clamp(66px,min(18.5vw,100svh - 42rem),22rem)}
   .node-login[data-step=invite] .node-content{padding-block:12px 4px;margin-bottom:12px;font-size:14px}
