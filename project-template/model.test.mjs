@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {displayChoices,displaySetting,quoteDisplay} from './quote-display.mjs';
 import {paymentSchedule} from './model.mjs';
 
 test('workbook milestones reconcile cents and reject partial allocations',()=>{
@@ -326,6 +327,36 @@ test('inline display choices only remove revenue when the line is excluded',()=>
     assert.equal(quote.sales,mode==='Exclude'?0:11000);
     assert.equal(totals(p).cost,10000);
   }
+});
+
+test('the client quote selector separates what is shown from what is charged',()=>{
+  const p=blankProject();
+  const line={...blankLine(),name:'Demo',qty:1,rates:[0,0,0,600,0]};
+  const choices=displayChoices(false,'$660.00');
+  assert.equal(choices.length,4);
+  assert.equal(displayChoices(false,'$660.00',true)[0][1],'Show each price · $660.00 in total');
+  for(const [index,[key,text]] of choices.entries()){
+    const l=editItem(line,'display',key);
+    p.lines=[l];
+    const amount=totals(p).sales;
+    const expected=index===3?'$0.00':'$660.00';
+    const view=quoteDisplay(l,false,'$660.00');
+    assert.equal(view.label,['Item + price','Item only','Category only','Excluded'][index]);
+    assert.equal(view.price,expected+(index===0?' shown':' in total'));
+    assert.ok(text.includes(expected));
+    assert.equal(amount,index===3?0:66000);
+    assert.equal(totals(p).total,index===3?0:74580);
+    assert.equal(view.visible,key);
+  }
+  p.summaryOnly=true;
+  const short=displayChoices(true,'$660.00');
+  assert.deepEqual(short.map(([key])=>key),['Hide price','Hide line','Exclude']);
+  const display=quoteDisplay(line,true,'$660.00');
+  assert.equal(display.visible,'Hide price');
+  assert.equal(display.price,'$660.00 in total');
+  assert.equal(displaySetting(display.visible,line,true),'Show price');
+  assert.equal(displaySetting(display.visible,line,false),'Hide price');
+  assert.equal(quoteDisplay(line,false,'').price,'Check price');
 });
 
 test('inline takeoff changes recalculate automatically unless a fixed price is set',()=>{

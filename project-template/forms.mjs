@@ -1,4 +1,5 @@
-import {quoteOptions,categories,buckets,units,price,iso,shift,phases,totals,quantityFromDimensions,filled} from './model.mjs';
+import {displayChoices,displaySetting,quoteDisplay} from './quote-display.mjs';
+import {editItem,quoteOptions,categories,buckets,units,price,iso,shift,phases,totals,quantityFromDimensions,filled} from './model.mjs';
 import {statuses,orderStatuses,covers,options,e,money,btn,ib} from './ui.mjs';
 import {materialOrder} from './orders.mjs';
 import {balance} from './billing.mjs';
@@ -83,6 +84,7 @@ export function profileForm(kind,person={}) {
 export function lineForm(l,fresh,p) {
   const measured=quantityFromDimensions(l.dimensions);
   const quantity=filled(measured)?number.replace('step="0.0001"','step="any"'):number.replace('min="0"','min="0.0001"');
+  const calc=lineCalc(l,p);
   return editor(fresh?'New estimate item':'Edit estimate item',
     field('Description','name',l.name,'required maxlength="110"','full')+
     select('Category','cat',l.cat,categories.map((c,i)=>[i,c]),'full')+
@@ -97,11 +99,10 @@ export function lineForm(l,fresh,p) {
     field('Pack size','pack',l.pack,number.replace('min="0"','min="0.0001"')+' placeholder="Optional"')+
     `<h3 class="full">Unit rates · CAD</h3>${rates(l.rates)}`+
     field('Fixed sell price','fixed',l.fixed,number.replace('0.0001','0.01')+' placeholder="Auto"')+
-    `<output class="full" id="calc">${lineCalc(l,p)}</output>`+
+    `<output class="full" id="calc">${calc.html}</output>`+
     select('Scope','scope',l.scope,[['Both','All options'],...quoteOptions])+
-    select('Client display','detail',l.detail,['Show price','Hide price','Hide line'])+
-    `<label class="check full"><input name="quote" type="checkbox" ${l.quote?'checked':''}>Include in quote</label>`+
-    hint('Hiding a line or price keeps its value in the category total. Uncheck to exclude it entirely.'),fresh?'Add item':'Save item',!fresh);
+    select('Client quote','display',quoteDisplay(l,p.summaryOnly).visible,calc.choices,'display-choice')+
+    hint(p.summaryOnly?'Totals only is on. Item prices stay hidden.':'Only Exclude removes the price from the quote.'),fresh?'Add item':'Save item',!fresh);
 }
 export function lineCalc(l,p) {
   const option=l.scope==='Both'?p.option:l.scope;
@@ -112,14 +113,17 @@ export function lineCalc(l,p) {
     r=totals({...p,option,lines}).lines.find(x=>x.id===l.id);
   }else r=price(l,p.markup);
   const packs=r.packs==null?'':` · ${r.packs} pack${r.packs===1?'':'s'}`;
-  return `<span>Planned${packs} <b>${+r.planned.toFixed(8)} ${e(l.unit)}</b></span><span>Cost <b>${money(r.cost,true)}</b></span><span>${fixed?e(option)+' share':'Sell'} <b>${r.sell===null?'Check fixed price':money(r.sell,true)}</b></span>`;
+  const choices=displayChoices(p.summaryOnly,r.sell==null?'':money(r.sell,true));
+  const html=`<span>Planned${packs} <b>${+r.planned.toFixed(8)} ${e(l.unit)}</b></span><span>Cost <b>${money(r.cost,true)}</b></span><span>Price <b>${r.sell===null?'Check fixed price':money(r.sell,true)}</b></span><span>In quote before HST <b>${money(l.quote?r.sell:0,true)}</b></span>`;
+  return {html,choices};
 }
 function getRates(f) {
   return buckets.map((_,i)=>f['rate'+i]);
 }
-export function getLine(f) {
-  return {dimensions:[f.dim0,f.dim1,f.dim2,f.dim3],...Object.fromEntries(['name','trade','supply','qty','unit','fixed','waste','pack','scope','detail'].map(k=>[k,f[k]])),
-    cat:+f.cat,quote:f.quote==='on',rates:getRates(f)};
+export function getLine(f,original,summaryOnly) {
+  const {quote,detail}=editItem(original,'display',displaySetting(f.display,original,summaryOnly));
+  return {dimensions:[f.dim0,f.dim1,f.dim2,f.dim3],...Object.fromEntries(['name','trade','supply','qty','unit','fixed','waste','pack','scope'].map(k=>[k,f[k]])),
+    cat:+f.cat,quote,detail,rates:getRates(f)};
 }
 export function orderForm(item,tasks) {
   const l=materialOrder(item,tasks);

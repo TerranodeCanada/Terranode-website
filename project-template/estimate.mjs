@@ -1,4 +1,5 @@
 import {quoteOptions,buckets,categories,sum,units,signed} from './model.mjs';
+import {quoteDisplay,displayChoices} from './quote-display.mjs';
 import {$,e,money,icon,btn,ib,empty,options,firstStep} from './ui.mjs';
 
 export function scope(p) {
@@ -14,20 +15,15 @@ export function planningScope(p) {
     `aria-label="${label}" title="${label}"`);
 }
 
-const display = [
-  ['Show price','Item + price','Show item and price','Eye'],
-  ['Hide price','Item only','Show item, include price in subtotal','FileText'],
-  ['Hide line','Bundled','Show in category subtotal only','Layers3'],
-  ['Exclude','Excluded','Remove amount and item from quote','Minus']
-];
-
-function quotePicker(l) {
-  const mode=l.quote?l.detail:'Exclude';
-  const [,label,hint,ico]=display.find(([key])=>key===mode);
-  return `<label class="quote-picker" title="${hint}" data-mode="${mode}">
-    ${icon(ico,14)}<b>${label}</b>${icon('ChevronDown',13)}
-    <select data-line="${l.id}" data-field="display" aria-label="Client quote for ${e(l.name)}">
-      ${options(display.map(([key,,text])=>[key,text]),mode)}
+const amount=cents=>cents==null?'':money(cents,true);
+function quotePicker(l,summaryOnly) {
+  const value=amount(l.sell);
+  const {visible,label,price,icon:ico}=quoteDisplay(l,summaryOnly,value);
+  const choices=displayChoices(summaryOnly,value);
+  return `<label class="quote-picker" data-mode="${visible}">
+    ${icon(ico,14)}<span><b>${label}</b><small>${price}</small></span>${icon('ChevronDown',13)}
+    <select data-line="${l.id}" data-field="display" aria-label="Client quote for ${e(l.name)} before HST">
+      ${options(choices,visible)}
     </select>
   </label>`;
 }
@@ -45,7 +41,7 @@ function description(l,action) {
     `title="Edit ${e(l.name)}" aria-label="Edit ${e(l.name)}"`);
 }
 
-function estimateRow(l) {
+function estimateRow(l,summaryOnly) {
   const cell=(label,content,cls='')=>`<label class="estimate-field ${cls}"><small>${label}</small>${content}</label>`;
   return `<div class="work-row" data-item="${l.id}" data-cat="${l.cat}">
     <div class="line-lead">
@@ -59,7 +55,7 @@ function estimateRow(l) {
       numeric(l,'rate'+i,name+' rate',l.rates[i],'placeholder="—"'),'rate')).join('')}
     <div class="item-cost"><small>Est. cost</small><span>${money(l.cost)}</span></div>
     ${cell('Sell price',numeric(l,'fixed','Sell price override',l.fixed,`placeholder="${money(l.sell)}" title="Set a fixed line price. Clear to calculate automatically."`),'selling')}
-    <div class="visibility"><small>Client quote</small>${quotePicker(l)}</div>
+    <div class="visibility"><small>Quote before HST</small>${quotePicker(l,summaryOnly)}</div>
   </div>`;
 }
 
@@ -70,6 +66,13 @@ function priceNote(t){
   if(t.target!==null)notes.push('Fixed lines keep their price. Other lines split the balance by cost.');
   if(t.sales!==t.estimateSales)notes.push('Full estimate '+money(t.estimateSales,true)+' · Excluded '+money(t.estimateSales-t.sales,true)+' · Profit on quote '+money(t.quoteProfit,true));
   return notes.join(' ');
+}
+function quoteGuide(p){
+  const accepted=signed(p);
+  const tips=[];
+  if(p.summaryOnly)tips.push('Totals only is on. Clients see the scope and final price. Change this in Quotes → Payment schedule & options.');
+  if(accepted)tips.push('Accepted quote '+accepted.ref+' · '+money(accepted.total,true)+' incl. HST. Estimate edits leave the accepted price unchanged.');
+  return tips.length?'<p class="quote-guide">'+e(tips.join(' '))+'</p>':'';
 }
 function summary(p,t) {
   return `<section class="estimate-summary estimate-pricing card" aria-label="Estimate totals">
@@ -88,14 +91,14 @@ function summary(p,t) {
     <div><span>${icon('TrendingUp',16)}Est. profit</span>
       <span class="profit"><strong data-sum="profit">${money(t.profit)}</strong><small data-sum="margin">${share(t)}</small></span></div>
     <div><span>${icon('FileText',16)}Pre-tax quote</span><strong data-sum="sales">${money(t.sales)}</strong></div>
-    <p id="price-note" data-error="${!!t.pricingError}" role="status">${e(priceNote(t))}</p>
+    ${quoteGuide(p)}<p id="price-note" data-error="${!!t.pricingError}" role="status">${e(priceNote(t))}</p>
   </section>`;
 }
 
 function bar(p,t) {
-  return `<div class="totalbar quote-bar"><span class="included">${icon('CircleCheck')}<span data-sum="count">${t.quoted.length} of ${t.lines.length} included</span></span>
+  return `<div class="totalbar quote-bar"><span class="included">${icon('CircleCheck')}<span><span data-sum="count">${t.quoted.length} of ${t.lines.length} included</span><small>Invoices use the accepted quote.</small></span></span>
     <span class="tax">HST (${p.tax}%) <b data-sum="tax">${money(t.tax,true)}</b></span>
-    <span class="grand-total">Quote incl. HST <b data-sum="total" aria-live="polite">${money(t.total,true)}</b></span>
+    <span class="grand-total">${signed(p)?'Draft':'Quote'} incl. HST <b data-sum="total" aria-live="polite">${money(t.total,true)}</b></span>
     ${btn('quote','Preview quote','Eye','btn primary','',t.pricingError||!t.quoted.length?'disabled':'')}</div>`;
 }
 
@@ -104,7 +107,7 @@ export function estimate(p,t,filter) {
       <div class="actions">${btn('undo','<span>Undo</span>','Undo2','undo','','disabled title="Undo last estimate edit" aria-label="Undo last estimate edit"')}
       ${t.lines.length?btn('line','<span>Add item</span>','Plus','btn primary','','aria-label="Add item"'):''}</div></div>`;
   if(!t.lines.length){
-    const detail=p.lines.length?'This scope is empty. Choose the other scope above or add work here.':
+    const detail=p.lines.length?'This scope is empty. Choose another scope above or add work here.':
       'Set quantities and rates here. You choose which details appear on the client quote.';
     return header+summary(p,t)+`<section class="card estimate takeoff">
       <div id="rows" class="estimate-start">${firstStep('Calculator',p.option+' estimate',detail,
@@ -117,31 +120,35 @@ export function estimate(p,t,filter) {
     <select aria-label="Cost type" id="bucket">${options([['','All cost types'],...buckets.map((b,i)=>[i,b])],filter.bucket)}</select>
     <span class="move-hint">Drag items to move</span>
     ${btn('fold',filter.fold?'Expand all':'Collapse all',filter.fold?'Plus':'Minus','link')}</div>
-    <div id="rows">${rows(t,filter)}</div></section>
+    <div id="rows">${rows(t,filter,p.summaryOnly)}</div></section>
     ${bar(p,t)}`;
 }
 
-export function categoryHeader(i,t,filter) {
+export function categoryHeader(i,t,filter,summaryOnly) {
   const group=visibleLines(t,filter).filter(l=>l.cat===i);
-  return group.length?groupHeader(categories[i],i,group,filter.closed.has(i)):'';
+  return group.length?groupHeader(categories[i],i,group,filter.closed.has(i),summaryOnly):'';
 }
-function groupHeader(label,i,group,fold) {
+function groupChoices(group,summaryOnly){
+  const price=group.some(l=>l.sell==null)?'':amount(sum(group,l=>l.sell));
+  return displayChoices(summaryOnly,price,group.length>1);
+}
+function groupHeader(label,i,group,fold,summaryOnly) {
   const cost=sum(group,l=>l.cost);
   const quote=group[0].sell===null?null:sum(group,l=>l.quote?l.sell:0);
   return `<div class="group-row" data-category="${i}">${btn('toggle',`<span>${e(label)}</span><small>${group.length}</small>`,fold?'ChevronRight':'ChevronDown','group',i,`aria-expanded="${!fold}"`)}
       ${ib('line','Add to '+label,'Plus',i)}
       <span class="category-money">Cost <b>${money(cost)}</b></span>
       <span class="category-money">Quote <b>${money(quote)}</b></span>
-      <label class="set-group" title="Apply one client quote setting to the items shown in this category">Set ${group.length} ${group.length===1?'item':'items'} ${icon('ChevronDown',13)}
+      <label class="set-group" title="Apply one client quote setting to the items shown in this category">Apply to ${group.length} ${icon('ChevronDown',13)}
         <select data-group="${i}" aria-label="Client quote for ${group.length} shown in ${e(label)}">
           <option value="" disabled selected>Apply to ${group.length} shown</option>
-          ${options(display.map(([key,,text])=>[key,text]),'')}
+          ${options(groupChoices(group,summaryOnly),'')}
         </select>
       </label></div>`;
 }
 
 const headers=`<div class="work-row work-header" aria-hidden="true">
-  <span class="rate-label">Unit rates · CAD</span>
+  <span class="rate-label">Unit rates · CAD</span><span class="price-label">Before HST</span>
   ${['Description','Qty','Unit','Waste %',...buckets,'Est. cost','Sell price','Client quote'].map(s=>`<span>${s}</span>`).join('')}
 </div>`;
 
@@ -151,7 +158,7 @@ export function visibleLines(t,filter) {
     [l.name,l.trade,categories[l.cat]].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
 }
 
-export function rows(t,filter) {
+export function rows(t,filter,summaryOnly=false) {
   const {closed}=filter;
   const shown=visibleLines(t,filter);
   if(!shown.length)return empty(t.lines.length?'No matching items':'No items in this scope',t.lines.length?btn('clear','Clear filters'):btn('line','Add item','Plus'));
@@ -159,13 +166,13 @@ export function rows(t,filter) {
     categories.map((label,i)=>{
       const group=shown.filter(l=>l.cat===i);
       if(!group.length)return '';
-      return groupHeader(label,i,group,closed.has(i))+
-        (closed.has(i)?'':group.map(estimateRow).join(''));
+      return groupHeader(label,i,group,closed.has(i),summaryOnly)+
+        (closed.has(i)?'':group.map(l=>estimateRow(l,summaryOnly)).join(''));
     }).join('')+'</div></div>';
 }
 
 // Reprice in place so typing and tabbing never replace a focused input.
-export function updateAmounts(t,filter,modified) {
+export function updateAmounts(t,filter,modified,summaryOnly=false) {
   $('#markup').disabled=t.target!==null;
   $('#clear-price').hidden=t.target===null;
   $('#price-note').textContent=priceNote(t);
@@ -184,22 +191,36 @@ export function updateAmounts(t,filter,modified) {
     const item=byID.get(row.dataset.item);
     $('.item-cost span',row).textContent=money(item.cost);
     $('[data-field=fixed]',row).placeholder=money(item.sell);
+    syncQuotePicker($('.quote-picker',row),item,summaryOnly);
   }
   const shown=visibleLines(t,filter);
   for(const el of document.querySelectorAll('[data-category]')){
     const group=shown.filter(l=>l.cat===+el.dataset.category);
+    if(group.length)syncChoices($('[data-group]',el),groupChoices(group,summaryOnly));
     const [cost,quote]=el.querySelectorAll('.category-money b');
     cost.textContent=money(sum(group,l=>l.cost));
     quote.textContent=money(t.pricingError?null:sum(group,l=>l.quote?l.sell:0));
   }
 }
 
-export function syncQuotePicker(el,l) {
-  const picker=el.closest('.quote-picker');
-  const [mode,label,hint,ico]=display.find(([key])=>key===(l.quote?l.detail:'Exclude'));
-  picker.dataset.mode=mode;
-  picker.title=hint;
-  $('b',picker).textContent=label;
-  $('use',picker).setAttribute('href','#i'+ico);
-  el.value=mode;
+// Keep native selects in place for tabbing and keyboard selection.
+export function syncChoices(select,choices){
+  for(const [key,text] of choices){
+    const option=Array.from(select.options).find(o=>o.value===key);
+    if(option.textContent!==text)option.textContent=text;
+  }
+}
+function syncQuotePicker(picker,l,summaryOnly) {
+  const value=amount(l.sell);
+  const {visible,label,price,icon:ico}=quoteDisplay(l,summaryOnly,value);
+  const select=$('select',picker);
+  if(picker.dataset.mode!==visible){
+    picker.dataset.mode=visible;
+    $('b',picker).textContent=label;
+    $('use',picker).setAttribute('href','#i'+ico);
+  }
+  const sub=$('small',picker);
+  if(sub.textContent!==price)sub.textContent=price;
+  syncChoices(select,displayChoices(summaryOnly,value));
+  if(select.value!==visible)select.value=visible;
 }

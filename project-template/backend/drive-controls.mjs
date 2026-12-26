@@ -36,10 +36,16 @@ export function refreshDrive(){
     for(const a of document.querySelectorAll('[data-job-sheet]')){
       const job=data?.master?.projects.find(j=>j.id===a.dataset.jobSheet);
       const id=data?.connected&&(job?.sheet||(data.trial?.project===a.dataset.jobSheet&&data.trial.sheet));
-      a.textContent=job?.sheet?'Master Sheet ↗':'Open Sheet ↗';
-      a.hidden=!id;
-      if(id)a.href='https://docs.google.com/spreadsheets/d/'+id+'/edit';
-      else a.removeAttribute('href');
+      const setup=data?.connected&&job&&job.edition===null&&!job.archived&&
+        data.trial?.project!==job.id&&data.roots.every(f=>f.state==='ready');
+      a.hidden=!id&&!setup;
+      if(setup){
+        a.textContent='Set up Master Sheet ↗';
+        a.href='/admin/drive#setup-'+encodeURIComponent(job.id);
+      }else if(id){
+        a.textContent=job?.sheet?'Master Sheet ↗':'Open Sheet ↗';
+        a.href='https://docs.google.com/spreadsheets/d/'+id+'/edit';
+      }else a.removeAttribute('href');
     }
     if(data)timer=setTimeout(refreshDrive,data.busy?1800:30000);
   },250);

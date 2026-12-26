@@ -2,6 +2,7 @@ import writeWorkbook from 'write-excel-file/node';
 import {quoteOptions,optionNumber,optionLabel,totals,signed,defaultPlan,price,buckets,categories,shift} from '../model.mjs';
 import {balance,paidAmount,billing} from '../billing.mjs';
 import {templates,allFields} from '../intake-data.mjs';
+import {quoteDisplay} from '../quote-display.mjs';
 import {clientProject} from '../client-data.mjs';
 import {stageOrigin,returnPath} from './drive-workspace.mjs';
 import {itemKey} from './drive-plan.mjs';
@@ -60,7 +61,7 @@ export function workbookTabs({p,entries},edition,saved){
       ...p.lines.map((l,i)=>{
         const r=price(l,p.markup);
         return [i+1,categories[l.cat],l.name,l.scope==='Both'?'All':l.scope,r.qty,l.unit,l.waste,l.pack,r.packs,
-          ...l.rates,cash(r.cost),l.fixed,cash(r.sell),cash(r.actualCost),l.quote?l.detail:'Excluded',(l.dimensions||[]).filter(Boolean).join(' × ')];
+          ...l.rates,cash(r.cost),l.fixed,cash(r.sell),cash(r.actualCost),quoteDisplay(l,p.summaryOnly).label,(l.dimensions||[]).filter(Boolean).join(' × ')];
       })],[14,16,17]),
     tab('Option pricing',[12,31,17,18,17,17,17,19,17,30],[
       ['Option','Scope','Est. cost','Fixed price','Before HST','HST','Total CAD','Est. profit','Markup %','Check'],

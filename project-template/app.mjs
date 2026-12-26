@@ -9,7 +9,8 @@ import { overview } from './overview.mjs';
 import { schedule, mountPlan } from './schedule.mjs';
 import { sourcing, mountOrders } from './sourcing.mjs';
 import { removeTask } from './orders.mjs';
-import { estimate, rows, updateAmounts, visibleLines, syncQuotePicker, categoryHeader } from './estimate.mjs';
+import {displaySetting} from './quote-display.mjs';
+import { estimate, rows, updateAmounts, visibleLines, syncChoices, categoryHeader } from './estimate.mjs';
 import { actualCosts, mountCosts } from './actual.mjs';
 import { clientProject } from './client-data.mjs';
 import { clientView, scheduleList } from './documents.mjs';
@@ -606,7 +607,7 @@ dialog.addEventListener('submit',async event=>{
     }
     case 'move':return moveItem(id,{cat:+f.moveCat,anchor:f.before});
     case 'line':{
-      const next=getLine(f);
+      const next=getLine(f,edit.line,p.summaryOnly);
       if(!next.rates.some(filled)&&!filled(next.fixed))return warn('Enter a rate or a fixed sell price.');
       const item={...edit.line,...next};
       const lines=l?p.lines.map(x=>x===l?item:x):[...p.lines,item];
@@ -654,7 +655,7 @@ dialog.addEventListener('input',({target})=>{
   if(calc){
     const form=$('form',dialog);
     if(target.name==='qty')for(const field of form.querySelectorAll('[name^=dim]'))field.value='';
-    const item={...edit.line,...getLine(Object.fromEntries(new FormData(form)))};
+    const item={...edit.line,...getLine(Object.fromEntries(new FormData(form)),edit.line,p.summaryOnly)};
     try{
       if(target.name.startsWith('dim')||target.name==='qty'){
         const qty=form.elements.qty;
@@ -663,7 +664,9 @@ dialog.addEventListener('input',({target})=>{
         qty.min=filled(measured)?'0':'0.0001';
         if(target.name!=='qty')qty.value=item.qty=measured;
       }
-      calc.innerHTML=lineCalc(item,p)
+      const result=lineCalc(item,p);
+      calc.innerHTML=result.html;
+      syncChoices(form.elements.display,result.choices);
     }catch{calc.textContent='Check rates and quantities.'}
   }
 });
@@ -671,7 +674,7 @@ dialog.addEventListener('input',({target})=>{
 function refreshRows() {
   const pane=$('.grid-scroll');
   const left=pane?.scrollLeft||0,top=pane?.scrollTop||0;
-  $('#rows').innerHTML=rows(totals(p),filter);
+  $('#rows').innerHTML=rows(totals(p),filter,p.summaryOnly);
   const grid=$('.grid-scroll');
   if(grid)grid.scrollTo(left,top);
 }
@@ -691,13 +694,13 @@ function editEstimate(el,commit) {
       t=totals({...p,optionPrices:next});
     }else if(markup) t=totals({...p,markup:+value});
     else {
-      next=editItem(line,key,value);
+      next=editItem(line,key,key==='display'?displaySetting(value,line,p.summaryOnly):value);
       const lines=p.lines.map(l=>l===line?next:l);
       t=totals({...p,lines});
       if(commit&&line.scope==='Both')for(const option of quoteOptions)totals({...p,lines,option});
     }
   } catch(err) {
-    updateAmounts(totals(p),filter,line?.id);
+    updateAmounts(totals(p),filter,line?.id,p.summaryOnly);
     if(commit){
       el.value=fixed?p.optionPrices?.[p.option]??'':markup?p.markup:key.startsWith('rate')?line.rates[+key.slice(-1)]:line[key];
       notify(err.message);
@@ -711,7 +714,6 @@ function editEstimate(el,commit) {
     }else if(markup)change('Updated estimate markup',()=>p.markup=+value,false);
     else {
       change('Updated '+line.name,()=>Object.assign(line,next),false);
-      if(key==='display')syncQuotePicker(el,line);
       if(key==='qty'){el.step='0.0001';el.min='0.0001';el.removeAttribute('title')}
       if(key.startsWith('rate')||key==='waste')el.defaultValue=value;
       // Remove a non-matching row after the edit, without rebuilding the other inputs.
@@ -721,13 +723,13 @@ function editEstimate(el,commit) {
         const count=visibleLines(t,filter).filter(l=>l.cat===line.cat).length;
         row.remove();
         if(!count)group.remove();
-        else group.outerHTML=categoryHeader(line.cat,t,filter);
+        else group.outerHTML=categoryHeader(line.cat,t,filter,p.summaryOnly);
         if(!$('[data-item]')&&!$('[data-category]'))refreshRows();
       }
     }
     $('.undo').disabled=false;
   }
-  updateAmounts(t,filter,line?.id);
+  updateAmounts(t,filter,line?.id,p.summaryOnly);
 }
 
 function groupDisplay(el) {
@@ -735,14 +737,12 @@ function groupDisplay(el) {
   change('Updated client display for '+ids.size+' items',()=>{
     for(const line of p.lines){
       if(!ids.has(line.id))continue;
-      Object.assign(line,editItem(line,'display',el.value));
-      const picker=$(`[data-line="${line.id}"][data-field=display]`);
-      if(picker)syncQuotePicker(picker,line);
+      Object.assign(line,editItem(line,'display',displaySetting(el.value,line,p.summaryOnly)));
     }
   },false);
   el.value='';
   $('.undo').disabled=false;
-  updateAmounts(totals(p),filter);
+  updateAmounts(totals(p),filter,null,p.summaryOnly);
 }
 
 const estimateField=el=>el.dataset.line||el.id==='markup'||el.id==='option-price';

@@ -145,18 +145,20 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       #pilot{margin:18px 0;padding:16px;border:1px solid #c8d1c4;border-radius:12px;background:#f4f6ee}
       #pilot h2{font:normal 29px/1.1 Desk,Georgia,serif;letter-spacing:-.035em;margin:0 0 8px}
       #pilot div{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+      #pilot article a{margin:0;font-weight:600}#pilot article div{gap:0 15px}
       #pilot a,#pilot button{margin:8px 0 0;min-height:42px;display:inline-flex;align-items:center;font-size:14px}
       #pilot button{width:auto;padding:9px 14px;border-radius:8px}#pilot .secondary{color:#713d2b}
       #pilot article{padding-block:14px;border-block:1px solid #d6d9cd;overflow-wrap:anywhere;margin:8px 0}
-      #pilot select{width:100%;padding:12px 9px;border:1px solid #c4cabd;background:#fffdf9;font:inherit;color:inherit;border-radius:8px;margin-top:12px}
+      #pilot select{width:100%;min-width:0;max-width:100%;padding:12px 9px;border:1px solid #c4cabd;background:#fffdf9;font:inherit;color:inherit;border-radius:8px;margin-top:12px}
       #pilot article ul{padding-left:16px;font-size:14px;line-height:1.6}
       #pilot .warning{color:#873b19}#pilot h3{font-size:16px;margin-bottom:0}
       #pilot p{margin:6px 0;font-size:14px}#pilot b{font-size:14px}
       @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
     ${navStyle}</style></head><body ${production?'data-production':''}>${bar(teamNav())}<main>
       <section><span>Private administration · ${phase}</span><h1>Google Drive</h1>
-      <p>Keep project files in <strong>02 — Projects</strong> and connect them to profiles in <strong>TN - PEOPLE</strong>.</p>
+      <p>${production?'Keep project files in <strong>02 — Projects</strong> and connect them to profiles in <strong>TN - PEOPLE</strong>.':'Start in the Operating Hub. Create a project, choose its client and assign vendors. Connect the Master Sheet once per project.'}</p>
       <div id="summary" role="status"><b id="status">Checking Drive…</b><small id="detail"></small></div>
+      ${production?'':'<div id="pilot" hidden></div>'}
       <div id="folders">
         <div><div><b>TN - Clients</b><small>Shortcuts to each client’s project records</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open ${environment} client folder">Open ↗</a></div>
         <div><div><b>TN - Vendors</b><small>Shortcuts to each vendor’s assigned work</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open ${environment} vendor folder">Open ↗</a></div>
@@ -170,7 +172,6 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
       <small>info@terranode.ca · Filing continues after sign-out. Disconnect to stop it. Existing files stay in Drive.</small>
-      ${production?'':'<div id="pilot" hidden></div>'}
       <details><summary>What gets saved?</summary><p>The Hub updates private text records and an index of linked files. Each profile’s 02 - Projects folder has shortcuts to its own records. Only the owner has Drive access. Link Google Photos separately from the project in the Hub.</p>
       <p>On first connection, move the new ${environment} folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p>
       <p>Google access is limited to files created by or opened with this app. The Hub encrypts the renewal credential and removes it when you disconnect. Google account permissions are managed separately.</p></details>

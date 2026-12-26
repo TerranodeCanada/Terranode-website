@@ -165,6 +165,8 @@ dialog footer .ib{margin-right:auto}
 .fields .check{display:flex;align-items:center}
 .fields .check input{width:18px}
 .fields .hint{font-size:13px;margin:0}
+.fields .display-choice{grid-column:1/-1;min-width:0}
+.fields .display-choice select{min-width:0}
 .fields h3{padding-top:10px}
 .full{grid-column:1/-1}
 .measure{font-size:13px;background:#f4f4ed;border-radius:8px;padding:12px}
@@ -178,7 +180,7 @@ dialog footer .ib{margin-right:auto}
   .fields:has(#calc) h3{padding-top:3px}
   .fields:has(#calc) h3~label:has([name^=rate],[name=fixed]){grid-column:span 2}
   .fields:has(#calc) .measure .fields{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .fields:has(#calc) .check{padding-top:20px}
+  .fields:has(#calc)>label.display-choice{grid-column:span 9}
   .fields:has(#calc) input:not([type=checkbox]),.fields:has(#calc) select{height:35px}
   .modal:has(#calc) .scroll{padding-block:16px}
   .modal:has(#calc) header,.modal:has(#calc) footer{padding-block:11px}
@@ -339,7 +341,7 @@ fieldset,legend{padding:0;border:0;min-width:0}
 #option-price[aria-invalid=true]{border-color:#ac422b}
 #clear-price{position:absolute;right:0;width:29px;height:100%;color:var(--clay)}
 #clear-price[hidden],#price-note:empty{display:none}
-#price-note{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:10px 0 -10px;padding:6px 14px;color:#465b4c;font-size:12px}
+.quote-guide,#price-note{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:10px 0 -10px;padding:6px 14px;color:#465b4c;font-size:12px}
 #price-note[data-error=true]{color:#943c26;font-weight:700;background:#fff1e4}
 .quote-bar .primary:disabled{opacity:.55;cursor:default}
 @media(max-width:980px){
@@ -369,7 +371,7 @@ fieldset,legend{padding:0;border:0;min-width:0}
 .takeoff .search{max-width:355px}
 .takeoff .grid-scroll{scroll-padding-top:54px}
 .takeoff .group-row{scroll-margin-top:55px}
-.items{--quote-col:clamp(119px,11.8cqw,155px);--pad:14px;--space:clamp(5px,.58cqw,12px)}
+.items{--quote-col:clamp(139px,12.5cqw,181px);--pad:14px;--space:clamp(5px,.58cqw,12px)}
 .work-row{
   display:grid;grid-template-columns:minmax(144px,2.5fr) minmax(55px,.86fr) minmax(50px,.79fr) minmax(53px,.8fr)
     repeat(5,minmax(64px,1fr)) minmax(74px,1.2fr) minmax(85px,1.35fr) var(--quote-col);
@@ -377,13 +379,14 @@ fieldset,legend{padding:0;border:0;min-width:0}
 }
 .work-header{position:sticky;top:0;z-index:2;background:var(--paper);color:#555f58;font-size:12px;font-weight:700;
   border-top:1px solid var(--line);box-shadow:0 1px 0 var(--line);row-gap:0;padding-block:5px 7px}
-.work-header .rate-label{grid-column:5/10;display:flex;align-items:center;gap:7px;text-transform:uppercase;
+.work-header .price-label,.work-header .rate-label{grid-column:5/10;display:flex;align-items:center;gap:7px;text-transform:uppercase;
   letter-spacing:.11em;color:#6a705f;font-size:10px;text-align:center;padding:0 1px 3px}
-.rate-label:before,.rate-label:after{content:"";height:1px;background:#dadfd4;flex:1}
-.work-header span:not(.rate-label){grid-row:2}
-.work-header span:nth-child(2){text-align:left;padding-left:26px}
-.work-header span:nth-child(4),.work-header span:last-child{text-align:center}
-.work-header span:nth-child(n+6):nth-child(-n+10){text-align:center}
+.work-header .price-label{grid-column:11/-1}
+.price-label:before,.price-label:after,.rate-label:before,.rate-label:after{content:"";height:1px;background:#dadfd4;flex:1}
+.work-header span:not(.rate-label,.price-label){grid-row:2}
+.work-header span:nth-child(3){text-align:left;padding-left:26px}
+.work-header span:nth-child(5),.work-header span:last-child{text-align:center}
+.work-header span:nth-child(n+7):nth-child(-n+11){text-align:center}
 .work-row[data-item]{border-top:1px solid #e9eae2;min-height:50px}
 .work-row[data-item]:hover{background:#f9faf5}
 .work-row[data-item]:focus-within{background:#f5f6ee;box-shadow:inset 3px 0 #b86c49}
@@ -438,8 +441,14 @@ body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) #toast .link{flex
 .supplied{font-size:12px}
 .quote-picker,.set-group{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
   border-radius:7px;color:#355943;font-size:12px;min-height:33px;padding:0 6px;white-space:nowrap}
-.quote-picker{background:#e9f1e5;border:1px solid transparent}
-.quote-picker b{flex:1;text-align:left}
+.quote-picker{background:#e9f1e5;border:1px solid transparent;min-height:42px;padding-block:4px}
+.quote-picker>span{display:grid;gap:1px;flex:1;min-width:0;text-align:left;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.quote-picker small{font-size:11px;font-variant-numeric:tabular-nums}
+.quote-bar .included small{display:block;font-size:11px;color:#d6e1da}
+@container (max-width:1190px){.quote-picker>svg:first-child{display:none}}
+@container (max-width:470px){
+  .quote-picker{padding-inline:5px}
+}
 .quote-picker[data-mode="Hide price"]{background:#e7edf1;color:#345767}
 .quote-picker[data-mode="Hide line"]{background:#f6e9d7;color:#804623}
 .quote-picker[data-mode="Exclude"]{background:#efeeea;color:#575d56}
@@ -497,7 +506,7 @@ body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) #toast .link{flex
   .estimate-field,.visibility,.item-cost{grid-column:span 2;grid-row:auto}
   .selling,.visibility{grid-column:span 3}
   .estimate-field input,.estimate-field select,.quote-picker{height:39px;font-size:16px;padding-inline:8px}
-  .quote-picker{font-size:13px}
+  .quote-picker{font-size:13px;height:auto;min-height:44px}
   .estimate-field>small,.visibility>small,.item-cost>small{font-size:12px}
   .item-cost{font-size:14px;text-align:left}
   .item-cost>small{text-align:left}
