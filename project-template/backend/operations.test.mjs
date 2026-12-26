@@ -2221,7 +2221,22 @@ test('master Sheet reviews recheck the current edition, register the selected qu
   for(const s of sections)assert.deepEqual(remote.files.get(s.folder).parents,[root]);
   assert.deepEqual(project().parents,[layout('active').id]);
   assert.deepEqual(job('master').parents,[original]);
-  const people=(await state()).trial.sample.contacts;
+  const {contacts:people,projects:[sample]}=(await state()).trial.sample;
+  const literal='=HYPERLINK("https://example.invalid/","Untrusted name")';
+  const {tabs}=workbookTabs({p:{...sample,name:literal},entries:[]},1,
+    {get:key=>get(key)&&{file_id:get(key).id}});
+  const cells=Object.fromEntries(tabs.find(t=>t.sheet==='Project Settings').data.map(([k,v])=>[k.value,v]));
+  assert.equal(cells.Project.value,literal);
+  assert.equal(cells.Project.formula,undefined);
+  assert.ok(cells['Open in Operating Hub'].formula.includes('/admin?open=project.'+id+'"'));
+  assert.ok(cells['Project files'].formula.includes('/drive/folders/'+original+'"'));
+  for(const person of people){
+    const client=person.kind==='client';
+    assert.ok(cells[client?'Client profile':person.name].formula.includes('?open='+person.kind+'.'+person.id+'"'));
+    const folder=get(itemKey(person.kind,person.id)).id;
+    assert.ok(cells[client?'Client files':person.name+' · files'].formula.includes('/drive/folders/'+folder+'"'));
+  }
+  assert.equal(tabs.flatMap(t=>t.data.flat()).filter(c=>c.formula).length,13);
   function checkLinks(){
     assert.equal(job('master').id,book);
     for(const person of people){

@@ -10,13 +10,20 @@ import {inputRows} from './master-model.mjs';
 import {hash} from './rules.mjs';
 
 const cash=n=>n==null?'':n/100;
-const link=(kind,id)=>stageOrigin+returnPath(kind,id);
+const link=(kind,id)=>new URL(returnPath(kind,id),stageOrigin);
 const header={fontWeight:'bold',color:'#FFFFFF',backgroundColor:'#253C33'};
 const input={color:'#174977',backgroundColor:'#DCEEF9'};
 const moneyFormat='"$"#,##0.00;[Red]("$"#,##0.00);"$"0.00';
 const tab=(sheet,widths,rows,money=[],keys={})=>({sheet,stickyRowsCount:1,showGridLines:false,
   columns:widths.map(width=>({width})),
   data:rows.map((r,i)=>r.map((v,j)=>{
+    // Only the URLs constructed here become links. Names, notes and every
+    // other user-supplied string stay literal, even when they start with "=".
+    if(v instanceof URL){
+      const label=v.origin===stageOrigin?'Open in Hub ↗':'Open in Drive ↗';
+      return {type:String,value:label,formula:'HYPERLINK("'+v.href.replaceAll('"','""')+'","'+label+'")',
+        color:'#285440',fontWeight:'bold',fontSize:11,backgroundColor:i%2?'#FAF7F0':'#FFFFFF'};
+    }
     const number=typeof v==='number';
     return {value:number?v:String(v??''),type:number?Number:String,fontSize:11,
       ...(number&&money.includes(j)?{format:moneyFormat}:{}),
@@ -34,7 +41,7 @@ export function masterData(data,id){
 }
 export function workbookTabs({p,entries},edition,saved){
   const buyer=['client',p.clientId,p.id],contract=signed(p),account=billing(p);
-  const folder=(...parts)=>'https://drive.google.com/drive/folders/'+saved.get(itemKey(...parts)).file_id;
+  const folder=(...parts)=>new URL('https://drive.google.com/drive/folders/'+saved.get(itemKey(...parts)).file_id);
   const schema=inputRows(p,edition);
   const client=clientProject(p);
   // Keep the estimator's working option independent of the signed scope.
@@ -46,7 +53,7 @@ export function workbookTabs({p,entries},edition,saved){
     tab('Project Settings',[34,78],[
       ['TERRANODE  /  STAGING','Master project  ·  '+p.code+'  /  v'+edition],
       ['Project',p.name],['Client',p.client],['Site',p.site],['Open in Operating Hub',link('project',p.id)],
-      ['Review Sheet changes',stageOrigin+'/admin/drive'],['Project files',folder('project',p.id)],
+      ['Review Sheet changes',new URL('/admin/drive',stageOrigin)],['Project files',folder('project',p.id)],
       ['03  /  Accounting',folder('layout','accounts')],['Quotes & changes',folder(...buyer,'quotes')],
       ['Receivables',folder(...buyer,'invoices')],['Receipts',folder(...buyer,'payments')],
       ['Client profile',link('client',p.clientId)],['Client files',folder('client',p.clientId)],
