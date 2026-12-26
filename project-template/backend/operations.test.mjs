@@ -2268,12 +2268,40 @@ test('master Sheet reviews recheck the current edition, register the selected qu
   project().shared=true;
   await assert.rejects(sync(),{status:412});
   project().shared=false;
-  await sync();
+  const countSheets=()=>[...remote.files.values()].filter(f=>f.mimeType.endsWith('.spreadsheet')).length;
+  const originalRequest=remote.request;
+  const duringUpload=async edit=>{
+    const [m]=(await state()).masters;
+    const previous=remote.files.get(m.file_id);
+    remote.request=async(...args)=>{
+      const result=await originalRequest(...args);
+      if(args[1]?.method==='POST'&&result.mimeType?.endsWith('.spreadsheet')){
+        previous.version=String(1+Number(previous.version));
+        if(edit)previous.content=m.layout.rows.map((r,i)=>r.map((c,j)=>j===2&&m.layout.keys[i]==='markup'?'14':c).join('\t')).join('\n');
+      }
+      return result;
+    };
+    try{await sync()}finally{remote.request=originalRequest}
+    return previous;
+  };
+  await duringUpload(false);
+  assert.equal((await state()).masters[0].edition,2);
+  assert.equal(countSheets(),2);
   assert.equal(project().id,original);
   assert.deepEqual(project().parents,[layout('archive').id]);
   checkLinks();
   await command('practiceReopen',await status());
+  const edited=await duringUpload(true);
+  const held=(await state()).masters[0];
+  assert.match(held.problem,/Sheet had edits/);
+  assert.equal(held.edition,2);
+  assert.deepEqual(edited.parents,[book]);
+  assert.equal(countSheets(),3);
+  edited.content=held.layout.rows.map(row=>row.join('\t')).join('\n');
+  edited.version=String(1+Number(edited.version));
   await sync();
+  assert.equal((await state()).masters[0].edition,3);
+  assert.equal(countSheets(),3);
   assert.equal(project().id,original);
   assert.deepEqual(project().parents,[layout('active').id]);
   checkLinks();

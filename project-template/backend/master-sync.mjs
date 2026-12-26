@@ -32,6 +32,11 @@ export async function enroll(tx,principal,input){
   await audit(tx,actor(principal),'drive.master.enable',project.id,before.revision);
 }
 
+class SheetVersionChanged extends Problem {}
+function checkVersion(before,after){
+  if(before.version!==after.version)throw new SheetVersionChanged(409,stale);
+}
+
 async function readCurrent(request,m,parent,history){
   const key=fileKey(m.project,m.edition,m.source_hash);
   const file=await request(getPath(m.file_id));
@@ -40,7 +45,7 @@ async function readCurrent(request,m,parent,history){
   const tsv=await request('files/'+file.id+'/export?mimeType=text%2Ftab-separated-values',{},false,'inputs');
   const after=await request(getPath(file.id));
   checkSheet(after,key,archived?history:parent,file.id);
-  requireThat(after.version===file.version,409,stale);
+  checkVersion(file,after);
   return {version:file.version,edits:readInputs(tsv,m.layout),archived};
 }
 
@@ -67,6 +72,14 @@ async function makeBook(request,data,n,saved,parent){
 // Never replace a workbook. Store the exact reviewed version and move a
 // previous edition only after its replacement has been created successfully.
 export async function syncMaster(db,request,saved,data,m){
+  // Drive may advance the Sheet version as its enclosing folder moves.
+  // Re-export once under the same lease. Real edits still stop the move,
+  // and makeBook finds the reserved revision instead of creating a second one.
+  try{return await syncEdition(db,request,saved,data,m)}
+  catch(err){if(!(err instanceof SheetVersionChanged))throw err}
+  return syncEdition(db,request,saved,data,m);
+}
+async function syncEdition(db,request,saved,data,m){
   const id=m.project;
   const {p,entries,sourceHash}=masterData(data,id);
   const parent=saved.get(itemKey('job',id,'master')).file_id;
@@ -96,7 +109,7 @@ export async function syncMaster(db,request,saved,data,m){
     const old=await request(getPath(m.file_id));
     const key=fileKey(id,m.edition,m.source_hash);
     checkSheet(old,key,parent,m.file_id);
-    requireThat(previous.version===old.version,409,stale);
+    checkVersion(previous,old);
     const moved=await request('files/'+old.id+'?addParents='+history+'&removeParents='+parent+'&fields='+fields,
       {method:'PATCH',body:'{}',headers:{'Content-Type':'application/json'}});
     checkSheet(moved,key,history,old.id);
