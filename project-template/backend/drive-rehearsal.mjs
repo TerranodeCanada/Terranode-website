@@ -2,7 +2,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {blankProject,blankLine,uid,shift,quoteOptions,optionLabel,optionNumber,proposal} from '../model.mjs';
 import {one,rows,loadWorkspace,persist,audit} from './database.mjs';
 import {filingPlan,itemKey} from './drive-plan.mjs';
-import {workspacePlan,bookKey,workspaceKey,stagingJob} from './drive-workspace.mjs';
+import {workspacePlan,bookKey,workspaceKey,stagingJob,projectSections} from './drive-workspace.mjs';
 import {issue,decision,portal} from './operations.mjs';
 import {requireThat,actor,today,stale} from './rules.mjs';
 
@@ -54,14 +54,17 @@ export async function trialStatus(tx){
   const job=await stagingJob(tx);
   const registered=async key=>(await one(tx,'SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL',[key]))?.file_id;
   const workspace=await registered(workspaceKey);
-  if(!job)return {workspace};
+  const sections=await Promise.all(projectSections.map(async ([key,label])=>({
+    label,folder:await registered(itemKey('layout',key))
+  })));
+  if(!job)return {workspace,sections};
   const {project,edition,proposal,file_version}=job;
   const p=job.sample.projects[0];
   const {revision}=await one(tx,'SELECT revision FROM workspace WHERE id=1');
   const choices=job.sample.master?p.quotes.filter(q=>q.status==='Pending')
     .sort((a,b)=>optionNumber(a.option)-optionNumber(b.option))
     .map(q=>({ref:q.ref,option:optionNumber(q.option)+' · '+optionLabel(q),total:q.total})):undefined;
-  return {project,master:!!job.sample.master,choices,code:p.code,edition,proposal,version:file_version,workspace,revision,
+  return {project,sections,complete:p.phase==='Complete',master:!!job.sample.master,choices,code:p.code,edition,proposal,version:file_version,workspace,revision,
     visit:p.tasks[0].start,sheet:await registered(bookKey(project,edition)),folder:await registered(itemKey('project',project))};
 }
 
@@ -74,25 +77,34 @@ export async function changeTrial(tx,principal,input,worker=null){
   const before=await loadWorkspace(tx,true);
   const trial=await stagingJob(tx);
   const action=input.action;
-  requireThat(['start','startMaster','apply','practiceChoice','finish'].includes(action));
+  requireThat(['start','startMaster','apply','practiceChoice','practiceComplete','practiceReopen','finish'].includes(action));
   if(action==='start'||action==='startMaster'){
     requireThat(!trial&&await one(tx,'SELECT id FROM drive_grant WHERE id=1'),409,stale);
     const sample=example(),id=sample.projects[0].id;
     if(action==='startMaster')priceSample(sample);
     const data={...before,contacts:[...before.contacts,...sample.contacts],projects:[...before.projects,...sample.projects]};
-    await persist(tx,before,data);
+    await persist(tx,before,data,!!sample.master);
     await tx.query('INSERT INTO drive_rehearsal(id,project,sample) VALUES(1,$1,$2)',[id,JSON.stringify(sample)]);
     if(sample.master){
       const project=sample.projects[0];
       const [reviewed,...alternatives]=quoteOptions.map(option=>proposal({...project,option}));
       await issue(tx,data,{project:id,reviewed,alternatives},principal);
-      await tx.query('INSERT INTO drive_masters(project) VALUES($1)',[id]);
       await rememberSample(tx,{project:id,sample});
     }
     return audit(tx,actor(principal),'drive.rehearsal.start','staging',data.revision);
   }
   requireThat(trial&&input.project===trial.project&&trial.edition===input.edition&&before.revision===input.revision,409,stale);
   const p=checkedProject(before,trial);
+  if(action==='practiceComplete'||action==='practiceReopen'){
+    const close=action==='practiceComplete';
+    requireThat(trial.sample.master&&p.code.startsWith('TN-PILOT-')&&!p.archivedOn&&
+      p.phase===(close?'Planning':'Complete'),409,held);
+    const data=structuredClone(before);
+    data.projects.find(j=>j.id===p.id).phase=close?'Complete':'Planning';
+    await persist(tx,before,data);
+    await rememberSample(tx,trial);
+    return audit(tx,actor(principal),'drive.rehearsal.phase','staging',data.revision);
+  }
   if(action==='practiceChoice'){
     // Only a mark on the server-created sample permits this simulation.
     // The temporary membership and its grant never exist outside this transaction.

@@ -111,9 +111,10 @@ function records(data) {
   }
   return {contacts,projects,entries};
 }
-export async function persist(tx,before,after) {
+export async function persist(tx,before,after,autoMasters=false) {
   const previous=records(before);
   const next=records(after);
+  const existing=autoMasters?new Set(previous.projects.map(p=>p.id)):null;
   const changed=new Set();
   for(const table of ['contacts','projects','entries']){
     const project=table==='projects';
@@ -126,6 +127,10 @@ export async function persist(tx,before,after) {
         `INSERT INTO ${table}(id,position,body) VALUES($1,$2,$3)
         ON CONFLICT(id) DO UPDATE SET position=$2,body=$3`;
       await tx.query(sql,[item.id,i,JSON.stringify(item),...(project?[item.clientId]:[])]);
+      // Queue a new staging project in the same commit as its client link.
+      // The existing Drive worker picks it up even after a restart or reconnect.
+      if(project&&existing&&!existing.has(item.id))
+        await tx.query('INSERT INTO drive_masters(project) VALUES($1) ON CONFLICT DO NOTHING',[item.id]);
     }
   }
   const ids=new Set(next.entries.map(r=>r.id));

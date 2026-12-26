@@ -106,7 +106,7 @@ export async function issue(tx,data,{project,reviewed,alternative,alternatives,r
   }
 }
 
-export async function ownerChange(tx,principal,op,body){
+export async function ownerChange(tx,principal,op,body,autoMasters=false){
   requireThat(principal.audience==='owner',403,forbidden);
   if(op!=='draft')ownerFresh(principal);
   const before=await loadWorkspace(tx,true);
@@ -135,7 +135,7 @@ export async function ownerChange(tx,principal,op,body){
     for(const p of data.projects)p.invoiceProfile=structuredClone(profile);
   }
   else requireThat(false,404);
-  const changed=await persist(tx,before,data);
+  const changed=await persist(tx,before,data,autoMasters&&op==='draft');
   const scope=principal.googleClient&&changed.length?changed.join(','):'workspace';
   const resource=op==='access'?body.id+'/'+(body.values?.project||''):op==='quotes'?body.project+'/'+body.reviewed.ref:scope;
   const event=op==='access'?'access.'+(body.action==='grant'&&result.invite?'invite':body.action):op==='billing'?'billing.update':op;

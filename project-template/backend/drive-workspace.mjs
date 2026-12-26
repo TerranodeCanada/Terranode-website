@@ -9,34 +9,48 @@ export const workspaceKey=itemKey('layout','workspace');
 export const stagingJob=(tx)=>one(tx,'SELECT * FROM drive_rehearsal WHERE id=1');
 export const returnPath=(type,id)=>'/admin?open='+type+'.'+id;
 
-// Only the opt-in job gets the new organization. Existing records keep
-// their original keys and destinations, even during a full sync.
-export function workspacePlan(plan,project,withMaster=false){
-  const id=project.id, master=itemKey('project',id);
+export const projectSections=[
+  ['active','Active Projects'],['archive','Completed Projects'],['templates','Templates']
+];
+export const completed=p=>!!p.archivedOn||p.phase==='Complete';
+const layoutKey=slug=>itemKey('layout',slug);
+const add=(plan,parent,key,name,target)=>{
+  plan.set(key,{key,parent,name,target,fingerprint:hash(JSON.stringify([name,null,target]))});
+  return key;
+};
+
+// Allow only the explicit previous destinations of these app-owned items.
+// Include the intended parent in the fingerprint so a change of phase alone
+// moves the same folder, including after an interrupted response.
+function relocate(plan,key,parent,...from){
+  const f=plan.get(key);
+  f.parent=parent;
+  f.from=from;
+  f.fingerprint=hash(JSON.stringify([f.fingerprint,parent]));
+}
+
+export function stagingLayout(plan){
   const permanent=new Set();
-  const add=(parent,key,name,target)=>{
-    plan.set(key,{key,parent,name,target,fingerprint:hash(JSON.stringify([name,null,target]))});
-    return key;
-  };
   const layout=(parent,slug,name,target)=>{
-    const key=itemKey('layout',slug);
+    const key=layoutKey(slug);
     permanent.add(key);
-    return add(parent,key,'TN - '+name,target);
+    return add(plan,parent,key,'TN - '+name,target);
   };
-  const job=(parent,slug,name,target)=>add(parent,itemKey('job',id,slug),name.startsWith('TN-')?name:'TN - '+name,target);
-  const root=layout(itemKey('project'),'workspace','Staging Workspace');
-  const brand=layout(root,'brand','01 - Brand & Design');
+  const projects=itemKey('project');
+  const admin=layout(projects,'workspace','99 - Administration');
+  const brand=layout(admin,'brand','01 - Brand & Design');
   layout(brand,'kit','Brand kit & design system');
-  layout(brand,'templates','Templates & decks');
-  const work=layout(root,'work','02 - Projects');
-  const active=layout(work,'active','Active');
-  const archive=layout(work,'archive','Archive');
-  const money=layout(root,'finance','03 - Finance, Accounting & Legal');
+  const index=layout(admin,'work','02 - Project index');
+  for(const [i,[slug,label]] of projectSections.entries()){
+    const key=layout(projects,slug,'0'+(i+1)+' - '+label);
+    relocate(plan,key,projects,slug==='templates'?brand:index);
+  }
+  const money=layout(admin,'finance','03 - Finance, Accounting & Legal');
   const accounts=layout(money,'accounts','Accounting');
   layout(money,'legal','Legal');
-  const [quotes,ar,ap]=['Quotes & changes','Receivables','Payables','HST','Costing & expenses','Reconciliation']
-    .map((name,i)=>layout(accounts,'account-'+i,'0'+(i+1)+' - '+name));
-  const system=layout(root,'system','04 - Systems & People');
+  ['Quotes & changes','Receivables','Payables','HST','Costing & expenses','Reconciliation']
+    .forEach((name,i)=>layout(accounts,'account-'+i,'0'+(i+1)+' - '+name));
+  const system=layout(admin,'system','04 - Systems & People');
   const people=layout(system,'people','PEOPLE');
   layout(people,'clients','Clients',itemKey('client'));
   layout(people,'vendors','Vendors',itemKey('vendor'));
@@ -44,15 +58,28 @@ export function workspacePlan(plan,project,withMaster=false){
   layout(ops,'intake','Intake & registers');
   layout(ops,'backup','Backups');
   layout(ops,'review','99 - Review & Archive');
+  return permanent;
+}
+
+export function workspacePlan(plan,project,withMaster=false){
+  const permanent=stagingLayout(plan);
+  const id=project.id,master=itemKey('project',id);
+  const job=(parent,slug,name,target)=>add(plan,parent,itemKey('job',id,slug),name.startsWith('TN-')?name:'TN - '+name,target);
+  const [quotes,ar,ap]=[0,1,2].map(i=>layoutKey('account-'+i));
   const team=job(master,'team','03 - Team working files');
   job(team,'history','Schedule history');
   job(team,'logs','Site logs');
   job(team,'orders','Procurement');
   job(master,'close','04 - Closeout & warranty');
-  const destination=project.archivedOn?archive:active;
-  job(destination,'index',project.code+' - '+project.name,master);
-  if(withMaster){
-    const book=job(master,'master','Master Project Template');
+  const active=layoutKey('active'),archive=layoutKey('archive');
+  const destination=completed(project)?archive:active;
+  const label=project.code+' - '+project.name;
+  if(!withMaster)job(destination,'index',label,master);
+  else{
+    relocate(plan,master,destination,itemKey('project'),destination===active?archive:active);
+    const index=job(layoutKey('work'),'index',label,master);
+    relocate(plan,index,layoutKey('work'),active,archive);
+    const book=job(master,'master','00 - Master Sheet');
     job(team,'editions','Master history');
     job(itemKey('layout','account-3'),'hst',project.code+' - HST',book);
     job(itemKey('layout','account-4'),'costing',project.code+' - Costing',book);
@@ -71,6 +98,10 @@ export function workspacePlan(plan,project,withMaster=false){
   for(const [role,contact] of [['client',project.clientId],...(project.vendors||[]).map(v=>['vendor',v.id])]){
     if(!plan.has(itemKey(role,contact,id)))continue;
     plan.delete(itemKey(role,contact,id,'summary',''));
+    // The private profile points to the stable, single-current-edition folder.
+    // This never grants Drive access or puts an internal link in a portal.
+    if(withMaster)job(itemKey('project-list',role,contact),'sheet-'+contact,
+      project.code+' - Master Sheet',itemKey('job',id,'master'));
     const parent=role==='client'?master:itemKey('project',id,'vendors');
     job(parent,'profile-'+contact,(role==='client'?'Client':'Vendor')+' profile - '+(role==='client'?project.client:project.vendors.find(v=>v.id===contact).name),itemKey(role,contact));
   }

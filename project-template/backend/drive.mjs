@@ -228,5 +228,5 @@ export function driveFiling(db,auth,origin,env,production=false){
     }
     return status(p);
   }
-  return {handle,start,schedule,close(){closed=true;clearInterval(poll);reset()}};
+  return {handle,start,schedule,autoMasters:rehearsal,close(){closed=true;clearInterval(poll);reset()}};
 }

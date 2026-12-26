@@ -9,6 +9,7 @@ import {SignJWT,createLocalJWKSet} from 'jose';
 import {calculatePKCECodeChallenge} from 'openid-client';
 import {PGlite} from '@electric-sql/pglite';
 import {service} from './http.mjs';
+import {ownerChange} from './operations.mjs';
 import {memberSignIn} from './member-signin.mjs';
 import {hosting} from './hosting.mjs';
 import {authentication} from './oidc.mjs';
@@ -2158,6 +2159,40 @@ test('four revisions publish atomically and only the chosen snapshot can be invo
   assert.equal(p.quotes.filter(q=>q.status==='Pending').length,0);
 });
 
+test('automatic staging Masters enroll only newly saved Hub projects, once, without granting access',async()=>{
+  const principal={audience:'owner',issuer:'local',subject:'test'};
+  const save=()=>db.transaction(tx=>ownerChange(tx,principal,'draft',draft,true));
+  const make=code=>saveProject(draft.projects,draft.contacts,{name:'Garden '+code,site:'Toronto',clientId:client.id,code}).item;
+  assert.ok(make('PRJ-0981'));
+  await call('/draft',draft);
+  await reload();
+  assert.deepEqual(await masters(db),[]);
+  const first=make('PRJ-0982'),second=make('PRJ-0983');
+  await save();
+  await assert.rejects(save(),{status:409});
+  await reload();
+  draft.projects.find(j=>j.id===first.id).site='New address';
+  await save();
+  const enrolled=await masters(db);
+  assert.deepEqual(enrolled.map(j=>j.project).sort(),[first.id,second.id].sort());
+  assert.ok(enrolled.every(j=>j.edition===0&&!j.file_id));
+  const remote=mockDrive();
+  const targets=Object.fromEntries(roots.map(({role})=>[role,hash(role+'-parent')]));
+  const sync=async()=>syncFiles(db,{...await loadWorkspace(db,false),masters:await masters(db)},remote.request,false,targets);
+  await sync();
+  for(const root of roots)[...remote.files.values()].find(f=>f.appProperties.tn===root.key).parents=[root.role+'-parent'];
+  await sync();
+  const jobs=await masters(db);
+  assert.ok(jobs.every(j=>j.edition===1&&j.file_id&&!j.problem));
+  assert.notEqual(jobs[0].file_id,jobs[1].file_id);
+  for(const j of jobs){
+    const file=remote.files.get(j.file_id);
+    const shortcut=[...remote.files.values()].find(f=>f.appProperties.tn===itemKey('job',j.project,'sheet-'+client.id));
+    assert.equal(shortcut.shortcutDetails.targetId,file.parents[0]);
+  }
+  for(const table of ['grants','accounts','invitations'])assert.equal((await db.query('SELECT * FROM '+table)).rows.length,0);
+});
+
 test('master Sheet reviews recheck the current edition, register the selected quote, invoice, receipts and intake, then clean up',async()=>{
   const remote=mockDrive(),principal={audience:'owner',issuer:'local',subject:'test',authTime:now()};
   const targets={client:hash('client-parent'),vendor:hash('vendor-parent'),project:hash('project-parent')};
@@ -2177,6 +2212,56 @@ test('master Sheet reviews recheck the current edition, register the selected qu
   function get(key){return [...remote.files.values()].find(f=>f.appProperties.tn===key)}
   await sync();
   const id=(await status()).project;
+  const layout=key=>get(itemKey('layout',key));
+  const project=()=>get(itemKey('project',id));
+  const job=key=>get(itemKey('job',id,key));
+  const root=get(itemKey('project')).id,original=project().id,book=job('master').id;
+  const {sections}=await status();
+  assert.deepEqual(sections.map(s=>s.label),['Active Projects','Completed Projects','Templates']);
+  for(const s of sections)assert.deepEqual(remote.files.get(s.folder).parents,[root]);
+  assert.deepEqual(project().parents,[layout('active').id]);
+  assert.deepEqual(job('master').parents,[original]);
+  const people=(await state()).trial.sample.contacts;
+  function checkLinks(){
+    assert.equal(job('master').id,book);
+    for(const person of people){
+      const link=job('sheet-'+person.id);
+      assert.deepEqual(link.parents,[get(itemKey('project-list',person.kind,person.id)).id]);
+      assert.equal(link.shortcutDetails.targetId,book);
+      assert.equal(job('profile-'+person.id).shortcutDetails.targetId,get(itemKey(person.kind,person.id)).id);
+    }
+  }
+  checkLinks();
+  // Migrate in place from the previous nested layout, preserving folder IDs.
+  for(const [f,parent] of [[layout('archive'),layout('work').id],[layout('active'),layout('work').id],
+    [layout('templates'),layout('brand').id],[project(),root],[job('index'),layout('active').id]]){
+    f.parents=[parent];
+    await db.query('UPDATE drive_items SET fingerprint=$1 WHERE item_key=$2',[hash('legacy'),f.appProperties.tn]);
+  }
+  await sync();
+  for(const s of sections)assert.deepEqual(remote.files.get(s.folder).parents,[root]);
+  assert.equal(project().id,original);
+  assert.deepEqual(project().parents,[layout('active').id]);
+  assert.deepEqual(job('index').parents,[layout('work').id]);
+  const writeCount=remote.writes.length;
+  await sync();
+  assert.equal(remote.writes.length,writeCount);
+  project().parents=[root];
+  await assert.rejects(sync(),{status:412});
+  project().parents=[layout('active').id];
+  await command('practiceComplete',await status());
+  project().shared=true;
+  await assert.rejects(sync(),{status:412});
+  project().shared=false;
+  await sync();
+  assert.equal(project().id,original);
+  assert.deepEqual(project().parents,[layout('archive').id]);
+  checkLinks();
+  await command('practiceReopen',await status());
+  await sync();
+  assert.equal(project().id,original);
+  assert.deepEqual(project().parents,[layout('active').id]);
+  checkLinks();
   const edit=async values=>{
     const {masters:[m]}=await state();
     const file=remote.files.get(m.file_id);

@@ -377,7 +377,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           }
           if(get&&path==='/draft')return loadWorkspace(tx,false);
           requireThat(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes','/admin/billing'].includes(path),405);
-          const changed=await ownerChange(tx,principal,path.split('/').at(-1),body);
+          const changed=await ownerChange(tx,principal,path.split('/').at(-1),body,drive?.autoMasters);
           if(path==='/admin/access'&&body.delivery==='email'){
             requireThat(mail,403,'Invitation email is unavailable.');
             deliver=await mail.prepare(tx,principal,changed,body);

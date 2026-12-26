@@ -91,14 +91,16 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
   const add=(tag,text,parent=panel)=>{
     const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
   };
-  add('h2','Project Sheets');
+  add('h2','Project folders');
   const links=add('div','');
   function link(name,url,parent=links){
     const a=add('a',name+' ↗',parent);
     a.target='_blank';a.rel='noopener noreferrer';a.href=url;
   }
-  link('Operating Hub','/admin#operating-hub');
-  if(t.workspace)link('Staging folders','https://drive.google.com/drive/folders/'+t.workspace);
+  links.className='directory';
+  const driveFolder='https://drive.google.com/drive/folders/';
+  for(const section of t.sections||[])if(section.folder)link(section.label,driveFolder+section.folder);
+  if(links.childElementCount)add('p','Mark a project complete or archive it to move its folder to Completed Projects.');
   const actions=document.createElement('div');
   function send(input){
     if(waiting||busy)return;
@@ -121,10 +123,11 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
     };
   }
   if(master){
-    const enabled=master.projects.filter(j=>j.edition!==null);
+    const done=j=>!!j.archived||j.phase==='Complete';
+    const enabled=master.projects.filter(j=>j.edition!==null).sort((a,b)=>done(a)-done(b));
     const other=master.projects.filter(j=>j.edition===null&&j.id!==t.project);
     if(other.length&&roots.every(f=>f.state==='ready')){
-      add('p','Choose a Hub project to create its linked Sheet. The original template stays unchanged.');
+      add('p','Connect an older project that doesn’t have a Master Sheet yet.');
       const picker=add('select','');
       picker.setAttribute('aria-label','Project to connect');
       add('option','Choose a project…',picker).value='';
@@ -138,7 +141,7 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
     for(const job of enabled){
       const block=add('article','');
       add('b',job.name,block);
-      add('small',job.code+(job.sheet?' · Master Sheet v'+job.edition:' · Preparing the Master Sheet…'),block);
+      add('small',(done(job)?'Completed':'Active')+' · '+job.code+(job.sheet?' · Master Sheet v'+job.edition:' · Preparing the Master Sheet…'),block);
       const row=add('div','',block);
       const id=encodeURIComponent(job.id);
       link('View project','/admin?open=project.'+id,row);
@@ -156,11 +159,14 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
       }else if(job.sheet)add('p','Edit the blue cells in Inputs, column C. Review changes here before they take effect.',block);
     }
   }
+  if(t.workspace)link('Administration',driveFolder+t.workspace,add('div',''));
   if(!t.project){
     add('small','Practice uses fictional records and sends no invitations.');
     if(!problem&&!pending&&roots.every(f=>f.state==='ready'))button('Start practice project','startMaster',true);
   }else if(t.master){
     add('small',t.code+' · Practice only');
+    if(!pending&&!problem&&master?.projects.some(j=>j.id===t.project&&j.sheet&&!j.problem&&!j.review))
+      button(t.complete?'Reopen practice project':'Mark practice complete',t.complete?'practiceReopen':'practiceComplete',true);
     if(t.choices?.length){
       add('p','Simulate the client’s choice for this fictional project.');
       for(const choice of t.choices)button(choice.option+' · '+cad(choice.total),'practiceChoice',true,choice);

@@ -18,7 +18,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export async function masterStatus(tx){
   const list=await rows(tx,`SELECT p.id,p.body->>'name' AS name,p.body->>'code' AS code,
     m.edition,m.file_id AS sheet,m.problem,m.pending->'summary' AS summary,m.pending->>'review' AS review,
-    p.body->>'archivedOn' AS archived FROM projects p LEFT JOIN drive_masters m ON m.project=p.id
+    p.body->>'phase' AS phase,p.body->>'archivedOn' AS archived FROM projects p LEFT JOIN drive_masters m ON m.project=p.id
     WHERE m.project IS NOT NULL OR NOT (p.body ? 'archivedOn') ORDER BY p.position`);
   return {projects:list,revision:(await one(tx,'SELECT revision FROM workspace WHERE id=1')).revision};
 }
@@ -52,7 +52,7 @@ async function makeBook(request,data,n,saved,parent){
   requireThat(!found.incompleteSearch&&!found.nextPageToken&&found.files?.length<=1,412,'Review duplicate project Sheets.');
   let file=found.files[0];
   if(!file){
-    const meta={name:'TN - '+p.code+' - Master Project - v'+n,mimeType:mime,description:stageOrigin+returnPath('project',p.id),
+    const meta={name:'TN - '+p.code+' - Master Sheet - v'+n,mimeType:mime,description:stageOrigin+returnPath('project',p.id),
       parents:[parent],appProperties:{tn:key}};
     const b=randomUUID();
     const body=Buffer.concat([Buffer.from('--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+
@@ -78,7 +78,7 @@ export async function syncMaster(db,request,saved,data,m){
     const input=Object.keys(edits).length;
     if(input&&changed)requireThat(m.consumed===version,412,conflict);
     if(!changed){
-      requireThat(!archived,412,'Return the current Sheet to the Master Project Template folder.');
+      requireThat(!archived,412,'Return the current Sheet to the TN - 00 - Master Sheet folder.');
       let pending=null;
       if(input){
         const {summary}=propose(data,id,edits);

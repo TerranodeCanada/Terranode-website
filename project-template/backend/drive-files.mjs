@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {hash,requireThat} from './rules.mjs';
 import {one,rows} from './database.mjs';
 import {filingPlan,itemKey,productionItemKey} from './drive-plan.mjs';
-import {workspacePlan,syncWorkbook} from './drive-workspace.mjs';
+import {stagingLayout,workspacePlan,syncWorkbook} from './drive-workspace.mjs';
 import {checkMasters} from './master-sync.mjs';
 import {checkedProject} from './drive-rehearsal.mjs';
 
@@ -44,6 +44,7 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
   const trial=!production&&workspace.trial;
   const job=trial&&checkedProject(workspace,trial);
   const masters=production?[]:workspace.masters||[];
+  if(!production&&Array.isArray(workspace.masters))stagingLayout(plan);
   if(job&&!trial.sample.master)workspacePlan(plan,job);
   for(const row of masters){
     const p=workspace.projects.find(p=>p.id===row.project);
@@ -67,6 +68,19 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
     });
   }
 
+  async function moveIfPlanned(f,file,parent,path,check){
+    const old=file?.parents?.[0];
+    if(!parent||old===parent)return file;
+    const row=saved.get(f.key);
+    // Never repair an arbitrary move. Verify both branches, ownership and
+    // identity before a one-time layout transition or a project phase change.
+    requireThat(!production&&row?.fingerprint&&row.fingerprint!==f.fingerprint&&
+      validId(old)&&f.from?.some(key=>saved.get(key)?.file_id===old),412,blocked);
+    check(old);
+    return request(path+'&addParents='+parent+'&removeParents='+old,{method:'PATCH',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name})});
+  }
+
   async function ensureShortcut(f){
     // Drive cannot reserve IDs for native shortcuts. Look up the opaque
     // app key first so a lost creation response can be reconciled.
@@ -84,10 +98,11 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
         headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name,mimeType:shortcut,
           parents:[parent],appProperties:{tn:f.key},shortcutDetails:{targetId}})});
     }
-    const check=()=>requireThat(validId(file?.id)&&(!row||row.file_id===file.id)&&file.mimeType===shortcut&&
+    const check=(expected=parent)=>requireThat(validId(file?.id)&&(!row||row.file_id===file.id)&&file.mimeType===shortcut&&
       file.ownedByMe===true&&file.shared===false&&file.trashed===false&&file.appProperties?.tn===f.key&&
-      file.parents?.length===1&&file.parents[0]===parent&&file.shortcutDetails?.targetId===targetId&&
+      file.parents?.length===1&&file.parents[0]===expected&&file.shortcutDetails?.targetId===targetId&&
       file.shortcutDetails?.targetMimeType===folder,412,blocked);
+    file=await moveIfPlanned(f,file,parent,'files/'+file.id+'?fields='+select,check);
     check();
     if(file.name!==f.name){
       file=await request('files/'+file.id+'?fields='+select,{method:'PATCH',headers:{'Content-Type':'application/json'},
@@ -117,10 +132,11 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
       catch(err){if(err.status!==409)throw err}
     }
     file??=await request(path);
-    const check=()=>requireThat(file.id===id&&file.mimeType===mimeType&&file.ownedByMe===true&&
+    const check=(expected=parent)=>requireThat(file.id===id&&file.mimeType===mimeType&&file.ownedByMe===true&&
       file.shared===false&&file.trashed===false&&file.appProperties?.tn===f.key&&
       (!dir||file.capabilities?.canAddChildren===true)&&
-      (!parent||file.parents?.length===1&&file.parents[0]===parent),412,blocked);
+      (!expected||file.parents?.length===1&&file.parents[0]===expected),412,blocked);
+    file=await moveIfPlanned(f,file,parent,path,check);
     check();
     if(f.role){
       const ready=file.parents?.length===1&&hash(file.parents[0])===targets[f.role];
@@ -150,9 +166,11 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
   const dirty=new Set();
   function include(file){
     if(!file||dirty.has(file.key))return;
-    dirty.add(file.key);
     include(plan.get(file.parent));
     if(file.target)include(plan.get(file.target));
+    const prior=saved.get(file.key)?.fingerprint;
+    if(prior&&prior!==file.fingerprint)for(const key of file.from||[])include(plan.get(key));
+    dirty.add(file.key);
   }
   for(const f of plan.values())if(full||saved.get(f.key)?.fingerprint!==f.fingerprint)include(f);
   if(job){
@@ -162,8 +180,9 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
   for(const row of masters){
     for(const name of ['master','editions'])include(plan.get(itemKey('job',row.project,name)));
   }
-  for(const f of plan.values())if(dirty.has(f.key)&&!f.target)await ensure(f);
-  for(const f of plan.values())if(dirty.has(f.key)&&f.target)await ensureShortcut(f);
+  const ordered=[...dirty].map(key=>plan.get(key));
+  for(const f of ordered)if(!f.target)await ensure(f);
+  for(const f of ordered)if(f.target)await ensureShortcut(f);
   if(job&&!trial.sample.master)await syncWorkbook(db,request,saved,job,trial);
   if(masters.length)await checkMasters(db,request,saved,workspace);
   return true;

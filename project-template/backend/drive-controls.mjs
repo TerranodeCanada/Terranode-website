@@ -38,8 +38,12 @@ export function refreshDrive(){
       const id=data?.connected&&(job?.sheet||(data.trial?.project===a.dataset.jobSheet&&data.trial.sheet));
       const setup=data?.connected&&job&&job.edition===null&&!job.archived&&
         data.trial?.project!==job.id&&data.roots.every(f=>f.state==='ready');
-      a.hidden=!id&&!setup;
-      if(setup){
+      const preparing=data?.connected&&job?.edition===0&&!id;
+      a.hidden=!id&&!setup&&!preparing;
+      if(preparing){
+        a.textContent=job.problem||data.problem?'Check Master Sheet ↗':'Preparing Master Sheet…';
+        a.href='/admin/drive';
+      }else if(setup){
         a.textContent='Set up Master Sheet ↗';
         a.href='/admin/drive#setup-'+encodeURIComponent(job.id);
       }else if(id){

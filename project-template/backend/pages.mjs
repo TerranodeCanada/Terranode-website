@@ -145,6 +145,11 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       #pilot{margin:18px 0;padding:16px;border:1px solid #c8d1c4;border-radius:12px;background:#f4f6ee}
       #pilot h2{font:normal 29px/1.1 Desk,Georgia,serif;letter-spacing:-.035em;margin:0 0 8px}
       #pilot div{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+      #pilot .directory{gap:6px;margin:12px 0}
+      #pilot .directory a{flex:1 1 auto;justify-content:center;min-height:46px;padding:0 10px;margin:0;
+        border-radius:8px;background:#24362f;color:#fffdf9;text-decoration:none;font-weight:600}
+      #pilot .directory a:hover{background:#395447}
+      @media(max-width:570px){#pilot .directory a{flex-basis:100%}}
       #pilot article a{margin:0;font-weight:600}#pilot article div{gap:0 15px}
       #pilot a,#pilot button{margin:8px 0 0;min-height:42px;display:inline-flex;align-items:center;font-size:14px}
       #pilot button{width:auto;padding:9px 14px;border-radius:8px}#pilot .secondary{color:#713d2b}
@@ -156,7 +161,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
     ${navStyle}</style></head><body ${production?'data-production':''}>${bar(teamNav())}<main>
       <section><span>Private administration · ${phase}</span><h1>Google Drive</h1>
-      <p>${production?'Keep project files in <strong>02 — Projects</strong> and connect them to profiles in <strong>TN - PEOPLE</strong>.':'Start in the Operating Hub. Create a project, choose its client and assign vendors. Connect the Master Sheet once per project.'}</p>
+      <p>${production?'Keep project files in <strong>02 — Projects</strong> and connect them to profiles in <strong>TN - PEOPLE</strong>.':'Create a project in the Operating Hub. Its private Master Sheet is created automatically and linked to the client and assigned vendor profiles. No template copy needed.'}</p>
       <div id="summary" role="status"><b id="status">Checking Drive…</b><small id="detail"></small></div>
       ${production?'':'<div id="pilot" hidden></div>'}
       <div id="folders">
