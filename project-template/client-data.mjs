@@ -1,5 +1,5 @@
 import {balance,paidAmount,issuedInvoices} from './billing.mjs';
-import {sum} from './model.mjs';
+import {sum,optionNumber} from './model.mjs';
 
 // Keep a positive list at each level, including line items inside a saved quote.
 // Never build a client document from a live estimate or an invoice draft.
@@ -8,6 +8,7 @@ const documentFields='ref name site client date status sales taxRate tax total';
 function quoteCopy(q) {
   return {
     ...pick(q,documentFields+' option validity terms decided'),
+    ...(q.scopeTitle?{scopeTitle:q.scopeTitle}:{}),
     schedule:q.schedule?.map(r=>pick(r,'label share amount')),
     summaryOnly:q.summaryOnly===true,
     groups:q.groups.map(g=>({
@@ -25,7 +26,7 @@ function invoiceCopy(i) {
 
 export function clientProject(p) {
   const quotes=p.quotes.filter(q=>['Pending','Accepted','Declined','Superseded'].includes(q.status))
-    .map(quoteCopy).sort((a,b)=>priority(a)-priority(b));
+    .map(quoteCopy).sort((a,b)=>priority(a)-priority(b)||(a.status==='Pending'?optionNumber(a.option)-optionNumber(b.option):0));
   const invoices=issuedInvoices(p.invoices,invoiceCopy);
   return {
     ...pick(p,'name code client site phase cover'),

@@ -3,6 +3,7 @@ import {hash,requireThat} from './rules.mjs';
 import {one,rows} from './database.mjs';
 import {filingPlan,itemKey,productionItemKey} from './drive-plan.mjs';
 import {workspacePlan,syncWorkbook} from './drive-workspace.mjs';
+import {checkMasters} from './master-sync.mjs';
 import {checkedProject} from './drive-rehearsal.mjs';
 
 const folder='application/vnd.google-apps.folder';
@@ -42,7 +43,13 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
   const plan=filingPlan(workspace,production);
   const trial=!production&&workspace.trial;
   const job=trial&&checkedProject(workspace,trial);
-  if(job)workspacePlan(plan,job);
+  const masters=production?[]:workspace.masters||[];
+  if(job&&!trial.sample.master)workspacePlan(plan,job);
+  for(const row of masters){
+    const p=workspace.projects.find(p=>p.id===row.project);
+    requireThat(p,409,blocked);
+    workspacePlan(plan,p,true);
+  }
   const activeRoots=production?productionRoots:roots;
   const saved=new Map((await db.transaction(tx=>rows(tx,'SELECT * FROM drive_items'))).map(r=>[r.item_key,r]));
   const pending=[...activeRoots,...plan.values()].filter(f=>!f.target&&!saved.has(f.key));
@@ -152,9 +159,13 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
     include(plan.get(itemKey('project',job.id)));
     include(plan.get(itemKey('job',job.id,'history')));
   }
+  for(const row of masters){
+    for(const name of ['master','editions'])include(plan.get(itemKey('job',row.project,name)));
+  }
   for(const f of plan.values())if(dirty.has(f.key)&&!f.target)await ensure(f);
   for(const f of plan.values())if(dirty.has(f.key)&&f.target)await ensureShortcut(f);
-  if(job)await syncWorkbook(db,request,saved,job,trial);
+  if(job&&!trial.sample.master)await syncWorkbook(db,request,saved,job,trial);
+  if(masters.length)await checkMasters(db,request,saved,workspace);
   return true;
 }
 

@@ -1,0 +1,147 @@
+import {randomUUID} from 'node:crypto';
+import {one,rows,loadWorkspace,persist,audit} from './database.mjs';
+import {actor,hash,ownerFresh,today,editorChanges,requireThat,stale,Problem} from './rules.mjs';
+import {issue} from './operations.mjs';
+import {itemKey} from './drive-plan.mjs';
+import {stageOrigin,returnPath,checkSheet,sheetFields as fields} from './drive-workspace.mjs';
+import {propose,readInputs} from './master-model.mjs';
+import {masterData,workbookTabs,xlsx} from './master-workbook.mjs';
+
+export const masters=tx=>rows(tx,'SELECT * FROM drive_masters ORDER BY project');
+const getMaster=(tx,id)=>one(tx,'SELECT * FROM drive_masters WHERE project=$1',[id]);
+const mime='application/vnd.google-apps.spreadsheet';
+const fileKey=(id,n,source)=>itemKey('master-workbook',id,n,source);
+const getPath=id=>'files/'+id+'?fields='+fields;
+const conflict='The Hub changed while this Sheet had edits. Copy your proposals, then clear the blue cells to refresh.';
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+export async function masterStatus(tx){
+  const list=await rows(tx,`SELECT p.id,p.body->>'name' AS name,p.body->>'code' AS code,
+    m.edition,m.file_id AS sheet,m.problem,m.pending->'summary' AS summary,m.pending->>'review' AS review,
+    p.body->>'archivedOn' AS archived FROM projects p LEFT JOIN drive_masters m ON m.project=p.id
+    WHERE m.project IS NOT NULL OR NOT (p.body ? 'archivedOn') ORDER BY p.position`);
+  return {projects:list,revision:(await one(tx,'SELECT revision FROM workspace WHERE id=1')).revision};
+}
+export async function enroll(tx,principal,input){
+  requireThat(principal.audience==='owner',403);
+  const before=await loadWorkspace(tx,true);
+  const project=before.projects.find(p=>p.id===input.project&&!p.archivedOn);
+  requireThat(project&&input.revision===before.revision&&await one(tx,'SELECT id FROM drive_grant WHERE id=1'),409,stale);
+  requireThat(!await one(tx,'SELECT id FROM drive_rehearsal WHERE project=$1',[project.id]),409,stale);
+  requireThat(await one(tx,'INSERT INTO drive_masters(project) VALUES($1) ON CONFLICT DO NOTHING RETURNING project',[project.id]),409,stale);
+  await audit(tx,actor(principal),'drive.master.enable',project.id,before.revision);
+}
+
+async function readCurrent(request,m,parent,history){
+  const key=fileKey(m.project,m.edition,m.source_hash);
+  const file=await request(getPath(m.file_id));
+  const archived=file.parents?.[0]===history;
+  checkSheet(file,key,archived?history:parent,m.file_id);
+  const tsv=await request('files/'+file.id+'/export?mimeType=text%2Ftab-separated-values',{},false,'inputs');
+  const after=await request(getPath(file.id));
+  checkSheet(after,key,archived?history:parent,file.id);
+  requireThat(after.version===file.version,409,stale);
+  return {version:file.version,edits:readInputs(tsv,m.layout),archived};
+}
+
+async function makeBook(request,data,n,saved,parent){
+  const {p,sourceHash}=data,key=fileKey(p.id,n,sourceHash);
+  const {tabs,schema}=workbookTabs(data,n,saved);
+  const q="trashed=false and appProperties has { key='tn' and value='"+key+"' }";
+  const found=await request('files?spaces=drive&pageSize=2&q='+encodeURIComponent(q)+'&fields=nextPageToken,incompleteSearch,files('+fields+')');
+  requireThat(!found.incompleteSearch&&!found.nextPageToken&&found.files?.length<=1,412,'Review duplicate project Sheets.');
+  let file=found.files[0];
+  if(!file){
+    const meta={name:'TN - '+p.code+' - Master Project - v'+n,mimeType:mime,description:stageOrigin+returnPath('project',p.id),
+      parents:[parent],appProperties:{tn:key}};
+    const b=randomUUID();
+    const body=Buffer.concat([Buffer.from('--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+
+      '\r\n--'+b+'\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n'),
+      await xlsx(tabs),Buffer.from('\r\n--'+b+'--\r\n')]);
+    file=await request('files?uploadType=multipart&fields='+fields,{method:'POST',body,headers:{'Content-Type':'multipart/related; boundary='+b}},true);
+  }
+  checkSheet(file,key,parent);
+  return {schema,file};
+}
+
+// Never replace a workbook. Store the exact reviewed version and move a
+// previous edition only after its replacement has been created successfully.
+export async function syncMaster(db,request,saved,data,m){
+  const id=m.project;
+  const {p,entries,sourceHash}=masterData(data,id);
+  const parent=saved.get(itemKey('job',id,'master')).file_id;
+  const history=saved.get(itemKey('job',id,'editions')).file_id;
+  const previous=m.file_id&&await readCurrent(request,m,parent,history);
+  if(previous){
+    const {version,edits,archived}=previous;
+    const changed=sourceHash!==m.source_hash||!!m.consumed;
+    const input=Object.keys(edits).length;
+    if(input&&changed)requireThat(m.consumed===version,412,conflict);
+    if(!changed){
+      requireThat(!archived,412,'Return the current Sheet to the Master Project Template folder.');
+      let pending=null;
+      if(input){
+        const {summary}=propose(data,id,edits);
+        const review=hash(JSON.stringify([id,m.edition,sourceHash,version,edits,summary,today()]));
+        pending={edits,review,summary,day:today()};
+      }
+      await db.transaction(tx=>tx.query(`UPDATE drive_masters SET pending=$1,file_version=$2,problem=NULL
+        WHERE project=$3 AND edition=$4`,[pending&&JSON.stringify(pending),version,id,m.edition]));
+      return;
+    }
+  }
+  const edition=m.edition+1;
+  const {schema,file}=await makeBook(request,{p,entries,sourceHash},edition,saved,parent);
+  if(previous&&!previous.archived){
+    const old=await request(getPath(m.file_id));
+    const key=fileKey(id,m.edition,m.source_hash);
+    checkSheet(old,key,parent,m.file_id);
+    requireThat(previous.version===old.version,409,stale);
+    const moved=await request('files/'+old.id+'?addParents='+history+'&removeParents='+parent+'&fields='+fields,
+      {method:'PATCH',body:'{}',headers:{'Content-Type':'application/json'}});
+    checkSheet(moved,key,history,old.id);
+  }
+  await db.transaction(async tx=>{
+    requireThat(await one(tx,`UPDATE drive_masters SET edition=$1,source_hash=$2,file_id=$3,layout=$4,
+      file_version=NULL,pending=NULL,consumed=NULL,problem=NULL WHERE project=$5 AND edition=$6 RETURNING project`,
+      [edition,sourceHash,file.id,JSON.stringify(schema),id,m.edition]),409,stale);
+  });
+}
+export async function checkMasters(db,request,saved,data){
+  for(const m of data.masters){
+    try{await syncMaster(db,request,saved,data,m)}
+    catch(err){
+      if(!(err instanceof Problem)||![400,409,412].includes(err.status))throw err;
+      await db.transaction(tx=>tx.query('UPDATE drive_masters SET problem=$1,pending=NULL WHERE project=$2',[err.message,m.project]));
+    }
+  }
+}
+
+// Called under the same Drive lease directly after re-reading the Sheet.
+// The browser sends a review ID, never replacement amounts or a signed flag.
+export async function applyMaster(tx,owner,input,worker){
+  requireThat(owner.audience==='owner'&&worker,403);
+  const lease=await one(tx,'SELECT worker FROM drive_sync WHERE id=1 FOR UPDATE');
+  requireThat(lease.worker===worker,409,stale);
+  const data=await loadWorkspace(tx,true);
+  const m=await getMaster(tx,input.project);
+  requireThat(m?.pending&&m.pending.review===input.review&&m.pending.day===today()&&!m.consumed&&
+    input.revision===data.revision&&m.source_hash===masterData(data,m.project).sourceHash,409,stale);
+  const {next,summary,publishing}=propose(data,m.project,m.pending.edits);
+  requireThat(same(summary,m.pending.summary),409,stale);
+  const checked=editorChanges(data,next);
+  const p=checked.data.projects.find(j=>j.id===m.project);
+  if(publishing.length||checked.events.length)ownerFresh(owner);
+  if(publishing.length){
+    const [reviewed,...alternatives]=publishing;
+    const original=p.option;
+    p.option=reviewed.option;
+    await issue(tx,checked.data,{project:p.id,reviewed,alternatives,revisionNote:m.pending.edits.note},owner);
+    p.option=original;
+  }
+  requireThat(!checked.ended.length&&!checked.revoked.length,409,stale);
+  await persist(tx,data,checked.data);
+  for(const [action,ref] of checked.events)await audit(tx,actor(owner),action,ref,checked.data.revision);
+  await audit(tx,actor(owner),'drive.master.apply',p.id,checked.data.revision);
+  await tx.query('UPDATE drive_masters SET consumed=file_version,pending=NULL WHERE project=$1',[m.project]);
+}

@@ -402,7 +402,12 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           await drive.handle(path,digest('owner'),result,url);
           return redirect('/admin/drive');
         }
-        if(trialRoute)return reply(200,await drive.handle(path,digest('owner'),result,url,body));
+        if(trialRoute){
+          const state=await drive.handle(path,digest('owner'),result,url,body);
+          accessRevision++;decisionRevision++;
+          for(const check of pending)check.finish();
+          return reply(200,state);
+        }
         if(post)requireThat(Object.keys(body).length===0);
         return reply(200,await drive.handle(path,digest('owner'),result));
       }
@@ -411,6 +416,10 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       if(ownerChanged){
         decisionRevision++;
         for(const check of pending)if(check.person===ownerWatch)check.finish();
+      }
+      if(post&&path==='/admin/quotes'){
+        accessRevision++;
+        for(const check of pending)if(check.person!==ownerWatch)check.finish();
       }
       if(post&&path==='/admin/access'){
         // Notify only after commit. A concurrent check must not miss the change.

@@ -1,8 +1,9 @@
 import {isDeepStrictEqual} from 'node:util';
-import {blankProject,uid,shift} from '../model.mjs';
+import {blankProject,blankLine,uid,shift,quoteOptions,proposal} from '../model.mjs';
 import {one,rows,loadWorkspace,persist,audit} from './database.mjs';
 import {filingPlan,itemKey} from './drive-plan.mjs';
 import {workspacePlan,bookKey,workspaceKey,stagingJob} from './drive-workspace.mjs';
+import {issue,decision,portal} from './operations.mjs';
 import {requireThat,actor,today,stale} from './rules.mjs';
 
 function example(){
@@ -18,6 +19,27 @@ function example(){
     client:contacts[0].name,site:'Fictional site · Ontario',clientId:contacts[0].id,tasks,vendors});
   return {contacts,projects:[p],entries:[]};
 }
+// All sample IDs are generated in staging. Nothing is sent to this address.
+const testEmail=id=>'practice-'+id+'@example.invalid';
+function priceSample(sample){
+  sample.master=true;
+  const p=sample.projects[0];
+  sample.contacts[0].email=testEmail(p.id);
+  const line=(name,scope,qty,rates)=>({...blankLine(16),name,scope,qty,rates,unit:'ea'});
+  p.lines=[line('Counter preparation','Both',2,[100,150,0,0,0]),
+    ...quoteOptions.map((key,i)=>line(['Laminate top','Oak top','Quartz top','Stone top with brass trim'][i],key,1,[500+i*250,200+i*50,0,0,0]))];
+  p.optionTitles={Base:'Laminate',Extended:'Oak',Premium:'Quartz',Signature:'Stone & brass'};
+  p.terms='Practice scope only. Includes fabrication and installation.';
+}
+export async function rememberSample(tx,trial){
+  const data=await loadWorkspace(tx,true);
+  const {invoiceProfile,...p}=data.projects.find(j=>j.id===trial.project);
+  const sample=trial.sample;
+  sample.projects=[p];
+  sample.contacts=sample.contacts.map(c=>data.contacts.find(row=>row.id===c.id));
+  sample.entries=data.entries.filter(r=>r.projectId===p.id);
+  await tx.query('UPDATE drive_rehearsal SET sample=$1 WHERE project=$2',[JSON.stringify(sample),p.id]);
+}
 const held='The practice records have changed. Review them before removing or updating this job.';
 export function checkedProject(data,trial){
   const job=data.projects.find(p=>p.id===trial.project);
@@ -25,6 +47,7 @@ export function checkedProject(data,trial){
   const {invoiceProfile,...stored}=job;
   requireThat(isDeepStrictEqual(stored,trial.sample.projects[0])&&trial.sample.contacts.every(c=>
     isDeepStrictEqual(data.contacts.find(item=>item.id===c.id),c)),409,held);
+  if(trial.sample.master)requireThat(isDeepStrictEqual(data.entries.filter(r=>r.projectId===job.id),trial.sample.entries),409,held);
   return job;
 }
 export async function trialStatus(tx){
@@ -35,7 +58,8 @@ export async function trialStatus(tx){
   const {project,edition,proposal,file_version}=job;
   const p=job.sample.projects[0];
   const {revision}=await one(tx,'SELECT revision FROM workspace WHERE id=1');
-  return {project,code:p.code,edition,proposal,version:file_version,workspace,revision,
+  const choices=job.sample.master?p.quotes.filter(q=>q.status==='Pending').map(({ref,option,total})=>({ref,option,total})):undefined;
+  return {project,master:!!job.sample.master,choices,code:p.code,edition,proposal,version:file_version,workspace,revision,
     visit:p.tasks[0].start,sheet:await registered(bookKey(project,edition)),folder:await registered(itemKey('project',project))};
 }
 
@@ -48,18 +72,48 @@ export async function changeTrial(tx,principal,input,worker=null){
   const before=await loadWorkspace(tx,true);
   const trial=await stagingJob(tx);
   const action=input.action;
-  requireThat(['start','apply','finish'].includes(action));
-  if(action==='start'){
+  requireThat(['start','startMaster','apply','practiceChoice','finish'].includes(action));
+  if(action==='start'||action==='startMaster'){
     requireThat(!trial&&await one(tx,'SELECT id FROM drive_grant WHERE id=1'),409,stale);
     const sample=example(),id=sample.projects[0].id;
+    if(action==='startMaster')priceSample(sample);
     const data={...before,contacts:[...before.contacts,...sample.contacts],projects:[...before.projects,...sample.projects]};
     await persist(tx,before,data);
     await tx.query('INSERT INTO drive_rehearsal(id,project,sample) VALUES(1,$1,$2)',[id,JSON.stringify(sample)]);
+    if(sample.master){
+      const project=sample.projects[0];
+      const [reviewed,...alternatives]=quoteOptions.map(option=>proposal({...project,option}));
+      await issue(tx,data,{project:id,reviewed,alternatives},principal);
+      await tx.query('INSERT INTO drive_masters(project) VALUES($1)',[id]);
+      await rememberSample(tx,{project:id,sample});
+    }
     return audit(tx,actor(principal),'drive.rehearsal.start','staging',data.revision);
   }
   requireThat(trial&&input.project===trial.project&&trial.edition===input.edition&&before.revision===input.revision,409,stale);
   const p=checkedProject(before,trial);
+  if(action==='practiceChoice'){
+    // Only a mark on the server-created sample permits this simulation.
+    // The temporary membership and its grant never exist outside this transaction.
+    const person=trial.sample.contacts[0];
+    const quote=p.quotes.find(q=>q.ref===input.ref&&q.status==='Pending');
+    requireThat(trial.sample.master&&person.id===p.clientId&&person.email===testEmail(p.id)&&
+      !person.portalAccount&&quote&&quote.total===input.total&&p.code.startsWith('TN-PILOT-')&&
+      !await one(tx,'SELECT id FROM accounts WHERE profile=$1',[person.id]),409,held);
+    const id=uid(),client={audience:'portal',issuer:'staging-practice',subject:id,email:person.email};
+    await tx.query(`INSERT INTO accounts(id,person,profile,kind,email,state,until_day,issuer,subject)
+      VALUES($1,$2,$2,'client',$3,'active',$4,'staging-practice',$1)`,[id,person.id,person.email,today()]);
+    await tx.query('INSERT INTO grants(project,account,last_day,quotes,invoices,decide) VALUES($1,$2,$3,true,true,true)',[p.id,id,today()]);
+    const {rows}=await portal(tx,client,'client',p.id);
+    requireThat(rows.length===1&&rows[0].view.quotes.some(q=>q.ref===input.ref&&q.canDecide),409,held);
+    await decision(tx,client,{project:p.id,ref:quote.ref,total:quote.total,decision:'Accepted'});
+    await tx.query('DELETE FROM grants WHERE account=$1',[id]);
+    await tx.query("UPDATE accounts SET state='revoked' WHERE id=$1",[id]);
+    trial.sample.account=id;
+    await rememberSample(tx,trial);
+    return audit(tx,actor(principal),'drive.rehearsal.choice','staging',before.revision+1);
+  }
   if(action==='apply'){
+    requireThat(!trial.sample.master,409,held);
     requireThat(worker&&trial.proposal&&input.proposal===trial.proposal&&trial.file_version===input.version,409,stale);
     const data=structuredClone(before);
     const target=data.projects.find(j=>j.id===trial.project);
@@ -72,15 +126,22 @@ export async function changeTrial(tx,principal,input,worker=null){
     return audit(tx,actor(principal),'drive.rehearsal.approve','staging',data.revision);
   }
   const ids=trial.sample.contacts.map(c=>c.id);
-  const unrelated=[...before.projects.filter(j=>j.id!==p.id),...before.entries,...before.contacts.filter(c=>!ids.includes(c.id))];
+  const practiceEntries=trial.sample.entries.map(r=>r.id);
+  const unrelated=[...before.projects.filter(j=>j.id!==p.id),...before.entries.filter(r=>!practiceEntries.includes(r.id)),...before.contacts.filter(c=>!ids.includes(c.id))];
   const references=JSON.stringify(unrelated);
-  requireThat(![...ids,p.id].some(id=>references.includes(id))&&
+  if(trial.sample.master){
+    await tx.query('DELETE FROM drive_masters WHERE project=$1',[p.id]);
+    await tx.query('DELETE FROM quotes WHERE project=$1',[p.id]);
+    if(trial.sample.account)await tx.query("DELETE FROM accounts WHERE id=$1 AND profile=$2 AND issuer='staging-practice' AND state='revoked'",[trial.sample.account,p.clientId]);
+    await tx.query('DELETE FROM entries WHERE id=ANY($1::text[])',[practiceEntries]);
+  }
+  requireThat(![...ids,p.id,...practiceEntries].some(id=>references.includes(id))&&
     !(await one(tx,'SELECT id FROM accounts WHERE profile=ANY($1::text[]) LIMIT 1',[ids])),409,held);
   const plan=filingPlan(trial.sample);
   // A previous release can finish its filing pass during a rolling deploy.
   // Include the sample's old summary keys as well as its new index entries.
   const original=[...plan.keys()];
-  const keep=workspacePlan(plan,p);
+  const keep=workspacePlan(plan,p,trial.sample.master);
   const keys=[...new Set([...original,...plan.keys()])].filter(k=>!keep.has(k));
   for(let n=1;n<=trial.edition;n++)keys.push(bookKey(p.id,n));
   await tx.query('DELETE FROM drive_items WHERE item_key=ANY($1::text[])',[keys]);

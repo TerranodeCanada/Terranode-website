@@ -34,7 +34,9 @@ export function refreshDrive(){
     link.querySelector('span').textContent=label;
     link.dataset.ready=String(label==='Drive synced');
     for(const a of document.querySelectorAll('[data-job-sheet]')){
-      const id=data?.connected&&data.trial?.project===a.dataset.jobSheet&&data.trial.sheet;
+      const job=data?.master?.projects.find(j=>j.id===a.dataset.jobSheet);
+      const id=data?.connected&&(job?.sheet||(data.trial?.project===a.dataset.jobSheet&&data.trial.sheet));
+      a.textContent=job?.sheet?'Master Sheet ↗':'Open Sheet ↗';
       a.hidden=!id;
       if(id)a.href='https://docs.google.com/spreadsheets/d/'+id+'/edit';
       else a.removeAttribute('href');

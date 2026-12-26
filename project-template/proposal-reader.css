@@ -13,7 +13,17 @@
 .offer-heading>span{color:var(--quiet)}
 .offer-mark{position:absolute;inset:0 1% 0 auto;width:68%;display:grid;align-items:center;justify-content:end;font:400 clamp(20px,5.2vw,46px)/1 Desk,Georgia,serif;opacity:.067;transform:rotate(-9deg);pointer-events:none;user-select:none}
 .offer-options,.offer-body{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.offer-options{margin-bottom:12px}
+.offer-intro{display:grid;gap:4px;margin:0 0 14px;font-size:14px;line-height:1.4}
+.offer-intro span,.portal-options-note{color:#565f56;font-size:13px;line-height:1.5}
+.portal-options-note{margin:4px 0 10px}
+.offer-options{margin-bottom:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.offer-options button{min-width:0;overflow-wrap:anywhere}
+.offer-options button>b{font-size:16px;line-height:1.25}
+.offer-options button>span small{text-transform:uppercase;letter-spacing:.09em;font-size:11px}
+.offer-options button>strong{font-variant-numeric:tabular-nums;margin-top:auto}
+.offer-options button:focus-visible{outline:3px solid var(--pine);outline-offset:3px}
+@media(max-width:480px){.offer-options button>strong{font-size:clamp(13px,3.8vw,17px)}.offer-options button>b{font-size:14px}}
+@media print{.offer-intro{display:none}}
 .offer-options button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border:1px solid #cfd6cd;border-radius:12px;text-align:left;padding:14px 17px;gap:3px;background:white}
 .offer-options button:hover{border-color:var(--pine)}
 .offer-options button[aria-pressed=true]{background:var(--tint);border-color:#45624c;box-shadow:inset 0 0 0 1px #45624c}

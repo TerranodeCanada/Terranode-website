@@ -1,3 +1,4 @@
+import {optionNumber,optionLabel} from '../model.mjs';
 import {$,e,btn,ib,money,icon} from '../ui.mjs';
 import {panel} from '../forms.mjs';
 import {clientView,scheduleList} from '../documents.mjs';
@@ -138,7 +139,7 @@ dialog.oncancel=event=>{event.preventDefault();closeDocument()};
 const opened=new Set();
 function readQuote(current,q,record,restore=false){
   if(record)opened.clear();
-  const actions=q.canDecide?btn('decline','Decline','','btn',q.ref)+btn('accept','Accept quote','','btn primary',q.ref):ib('printQuote','Print or save as PDF','Printer')+done;
+  const actions=q.canDecide?btn('decline','Decline','','btn',q.ref)+btn('accept','Accept option '+optionNumber(q.option),'','btn primary',q.ref):ib('printQuote','Print or save as PDF','Printer')+done;
   show(q.canDecide?'Review quote':'Quote · Read only',reader(q,current.view.quotes,q.viewer),readerBar(q,actions),true);
   if(!restore&&!opened.has(q.ref)){
     opened.add(q.ref);
@@ -193,7 +194,7 @@ async function perform({action,id}){
   if(action==='accept'||action==='decline'){
     const accept=action==='accept';
     return show(accept?'Accept this quote?':'Decline this quote?',
-      `<p>${e(q.ref)} · ${e(q.option)} scope</p><h3>${money(q.total,true)} CAD including HST</h3>
+      `<p>${e(q.ref)} · Option ${optionNumber(q.option)} · ${e(optionLabel(q))}</p><h3>${money(q.total,true)} CAD including HST</h3>
       <p>${accept?'This closes other open options for this project.':'This closes this revision only.'} Your decision will be recorded.${document.body.hasAttribute('data-production')?'':' This is a staging test.'}</p>`,
       button('returnQuote','Back to quote')+button(accept?'Accepted':'Declined','Confirm '+(accept?'acceptance':'decline'),'btn primary'));
   }

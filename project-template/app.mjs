@@ -4,7 +4,7 @@ import logo from '../dist/terranode-logo-reverse.svg';
 import symbol from '../dist/terranode-symbol.svg';
 import { $, e, btn, icon, ib, date, money, empty } from './ui.mjs';
 import { sample,invoiceSample } from './sample.mjs';
-import { quantityFromDimensions, iso, uid, blankProject, blankLine, totals, planningOption, paymentSchedule, proposal, filled, editItem, categories, moveLine, keepPriceOrder, saveRevision, decideRevision } from './model.mjs';
+import { quoteOptions, quantityFromDimensions, iso, uid, blankProject, blankLine, totals, planningOption, paymentSchedule, proposal, filled, editItem, categories, moveLine, keepPriceOrder, saveRevision, decideRevision } from './model.mjs';
 import { overview } from './overview.mjs';
 import { schedule, mountPlan } from './schedule.mjs';
 import { sourcing, mountOrders } from './sourcing.mjs';
@@ -601,7 +601,8 @@ dialog.addEventListener('submit',async event=>{
     case 'planTerms':{
       const paymentPlan=Array.from({length:5},(_,i)=>({label:f['milestone'+i],share:+f['share'+i]})).filter(row=>row.share);
       try{paymentSchedule(0,paymentPlan)}catch(error){return warn(error.message)}
-      return updated('Updated quote terms',()=>Object.assign(p,{paymentPlan,summaryOnly:!!f.summaryOnly}));
+      const optionTitles=Object.fromEntries(quoteOptions.map((k,i)=>[k,(f['title'+i]||'').trim()]).filter(([,v])=>v));
+      return updated('Updated quote terms',()=>Object.assign(p,{paymentPlan,optionTitles,summaryOnly:!!f.summaryOnly}));
     }
     case 'move':return moveItem(id,{cat:+f.moveCat,anchor:f.before});
     case 'line':{
@@ -610,7 +611,7 @@ dialog.addEventListener('submit',async event=>{
       const item={...edit.line,...next};
       const lines=l?p.lines.map(x=>x===l?item:x):[...p.lines,item];
       try {
-        for(const option of ['Base','Extended'])totals({...p,option,lines});
+        for(const option of quoteOptions)totals({...p,option,lines});
       } catch {return warn('Amount too large. Check rates and quantity.')}
       if(!l)resetFilter();
       updated((l?'Edited ':'Added ')+item.name,()=>{
@@ -693,7 +694,7 @@ function editEstimate(el,commit) {
       next=editItem(line,key,value);
       const lines=p.lines.map(l=>l===line?next:l);
       t=totals({...p,lines});
-      if(commit&&line.scope==='Both')totals({...p,lines,option:p.option==='Base'?'Extended':'Base'});
+      if(commit&&line.scope==='Both')for(const option of quoteOptions)totals({...p,lines,option});
     }
   } catch(err) {
     updateAmounts(totals(p),filter,line?.id);
@@ -935,20 +936,21 @@ async function perform(b) {
     case 'showVersion':dialog.close();return go('Quotes',id);
     case 'reviewQuote':{
       const draft=proposal(p);
-      const other=backend&&proposal({...p,option:p.option==='Base'?'Extended':'Base'});
-      const alternative=other?.total>0&&(other.total!==draft.total||JSON.stringify(other.groups)!==JSON.stringify(draft.groups))?other:undefined;
-      reviewedQuote={draft,alternative};
-      return show(panel('Save for client review?',reviewQuote(p,draft,alternative),
-        btn('close','Cancel')+btn('saveQuote','Save revision','Save','btn primary',draft.ref)));
+      const alternatives=quoteOptions.filter(option=>option!==p.option).map(option=>proposal({...p,option}))
+        .filter(q=>q.total>0&&q.groups.length&&(q.scopeTitle||p.lines.some(l=>l.scope===q.option)||p.optionPrices?.[q.option]!=null||q.option==='Base'));
+      reviewedQuote={draft,alternatives};
+      return show(panel('Publish for client review?',reviewQuote(p,draft,alternatives),
+        btn('close','Cancel')+btn('saveQuote','Save &amp; publish','Save','btn primary',draft.ref)));
     }
     case 'saveQuote':{
       const draft=reviewedQuote?.draft;
       if(!draft||draft.ref!==id||signed(p)||q)return;
+      const alternatives=reviewedQuote.alternatives.filter(item=>Array.from(dialog.querySelectorAll('[name=publishOption]:checked')).some(el=>el.value===item.ref));
+      const revisionNote=$('[name=revisionNote]',dialog)?.value.trim()||'';
       if(backend){
         b.disabled=true;
         try{
-          const alternative=$('[name=publishBoth]',dialog)?.checked?reviewedQuote.alternative:undefined;
-          const result=await command('quotes',{project:p.id,reviewed:draft,alternative});
+          const result=await command('quotes',{project:p.id,reviewed:draft,alternatives,revisionNote});
           reviewedQuote=null;
           dialog.close();
           go('Quotes',id);
@@ -959,7 +961,9 @@ async function perform(b) {
       }
       reviewedQuote=null;
       dialog.close();
-      change('Saved '+id,()=>saveRevision(p,draft),false);
+      change('Saved '+id,()=>{
+        for(const item of [draft,...alternatives].reverse())if(saveRevision(p,item)&&revisionNote)p.quotes[0].revisionNote=revisionNote;
+      },false);
       go('Quotes',id);
       return notify('Revision saved to sample client view');
     }

@@ -7,7 +7,8 @@ const environment=document.body.hasAttribute('data-production')?'production':'st
 const time=value=>new Date(value).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const failed=location.search==='?authorization=failed';
 if(failed)history.replaceState(null,'',location.pathname);
-let poll,waiting=false,version=0;
+let poll,waiting=false,version=0,selection='',confirming='',previous='';
+const cad=n=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(n/100);
 async function refresh(action='status',input={}){
   clearTimeout(poll);
   const current=++version;
@@ -54,13 +55,18 @@ async function refresh(action='status',input={}){
         pending||!confirmed||!renewed?'Saved changes are waiting to be filed.':
         'Up to date · '+documents+(documents===1?' record':' records')+
         (synced?' · Last sync '+new Date(synced).toLocaleDateString()+' at '+time(synced):'');
-    renderTrial(data);
-    poll=setTimeout(()=>refresh(),busy?1800:data.trial?.project?7500:move.length?8000:30000);
+    const panelKey=JSON.stringify([data.master,data.trial,connected,busy,pending,problem,data.fresh,confirmed]);
+    if(panelKey!==previous){confirming='';renderTrial(data);previous=panelKey}
+    if(!data.fresh&&data.master?.projects.some(j=>j.review))signin.hidden=false;
+    if(data.master?.projects.some(p=>p.problem))status.textContent='Master Sheet needs review';
+    poll=setTimeout(()=>refresh(),busy?1800:data.trial?.project||data.master?.projects.some(p=>p.edition!==null)?7500:move.length?8000:30000);
   }catch(err){
     if(current!==version)return;
     if(action==='rehearsal'){
       error.textContent=err.message;
+      previous='';
       status.textContent='Review needed';
+      if(err.status===428)signin.hidden=false;
       detail.textContent='Refresh the saved project and Sheet before continuing.';
       sync.disabled=false;
       return;
@@ -74,7 +80,7 @@ async function refresh(action='status',input={}){
     else sync.disabled=connect.disabled=disconnect.disabled=false;
   }finally{if(current===version)waiting=false}
 }
-function renderTrial({trial:t,connected,busy,pending,problem,roots}){
+function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}){
   const panel=document.querySelector('#pilot');
   if(!panel||!t)return;
   panel.hidden=!connected;
@@ -91,20 +97,74 @@ function renderTrial({trial:t,connected,busy,pending,problem,roots}){
   }
   if(t.workspace)link('Drive map','https://drive.google.com/drive/folders/'+t.workspace);
   const actions=document.createElement('div');
-  function button(name,action,secondary=false){
+  function send(input){
+    if(waiting||busy)return;
+    confirming=previous='';
+    for(const b of panel.querySelectorAll('button'))b.disabled=true;
+    refresh('rehearsal',input);
+  }
+  function button(name,action,secondary=false,extra={}){
     const b=add('button',name,actions);
     if(secondary)b.className='secondary';
     b.disabled=busy;
     b.onclick=()=>{
-      if(action==='finish'&&!confirm('Remove this fictional project and its three practice profiles from the Hub? Its Drive files will remain for separate review.'))return;
-      if(waiting)return;
-      for(const el of actions.children)el.disabled=true;
-      refresh('rehearsal',{action,project:t.project,edition:t.edition,revision:t.revision,version:t.version,proposal:t.proposal});
+      if(action==='finish'&&confirming!==t.project){
+        confirming=t.project;
+        b.textContent='Confirm removal from Hub';
+        add('small','Only the practice job and profiles will be removed. Review Drive files separately.',actions);
+        return;
+      }
+      send({action,project:t.project,edition:t.edition,revision:t.revision,version:t.version,proposal:t.proposal,...extra});
     };
   }
+  if(master){
+    const enabled=master.projects.filter(j=>j.edition!==null);
+    const other=master.projects.filter(j=>j.edition===null&&j.id!==t.project);
+    for(const job of enabled){
+      const block=add('article','');
+      add('b',job.name,block);
+      add('small',job.sheet?'Master project · v'+job.edition:'Preparing the Master Sheet…',block);
+      const row=add('div','',block);
+      if(job.sheet){
+        const a=add('a','Open Master Sheet ↗',row);
+        a.target='_blank';a.rel='noopener noreferrer';a.href='https://docs.google.com/spreadsheets/d/'+job.sheet+'/edit';
+      }
+      const back=add('a','View project ↗',row);
+      back.href='/admin?open=project.'+job.id;back.target='_blank';back.rel='noopener';
+      if(job.problem)add('p',job.problem,block).className='warning';
+      else if(job.review){
+        add('h3','Review proposed changes',block);
+        const changes=add('ul','',block);
+        for(const text of job.summary)add('li',text,changes);
+        const apply=add('button','Approve changes',block);
+        apply.disabled=busy||pending||!!problem;
+        apply.onclick=()=>send({action:'applyMaster',project:job.id,review:job.review,revision:master.revision});
+        if(!fresh){signin.hidden=false;add('small','Confirm sign-in for billing and quote changes.',block)}
+      }else if(job.sheet)add('p','Enter proposals on Inputs, column C. Review them here before they change the project.',block);
+    }
+    if(other.length&&roots.every(f=>f.state==='ready')){
+      const picker=add('select','');
+      picker.setAttribute('aria-label','Project to connect');
+      add('option','Choose a project…',picker).value='';
+      for(const j of other)add('option',j.name+' · '+j.code,picker).value=j.id;
+      const enable=add('button','Connect Master Sheet');
+      if(other.some(o=>o.id===selection))picker.value=selection;
+      enable.disabled=busy||!picker.value;
+      picker.onchange=()=>{selection=picker.value;enable.disabled=busy||!selection};
+      enable.onclick=()=>send({action:'enroll',project:picker.value,revision:master.revision});
+    }
+  }
   if(!t.project){
-    add('p','Try one fictional job with a client and two vendors. No invitations or emails are sent.');
-    if(!problem&&!pending&&roots.every(f=>f.state==='ready'))button('Start practice project','start');
+    add('p','Try a fictional project with four quotes. No emails or invitations are sent.');
+    if(!problem&&!pending&&roots.every(f=>f.state==='ready'))button('Start practice project','startMaster',true);
+  }else if(t.master){
+    if(t.folder)link('Project files','https://drive.google.com/drive/folders/'+t.folder);
+    add('small',t.code+' · Practice only');
+    if(t.choices?.length){
+      add('p','Simulate the client’s choice for this fictional project.');
+      for(const choice of t.choices)button(choice.option+' · '+cad(choice.total),'practiceChoice',true,choice);
+    }
+    button('Remove practice job from Hub','finish',true);
   }else{
     link('Open project','/admin?open=project.'+t.project);
     if(t.folder)link('Project files','https://drive.google.com/drive/folders/'+t.folder);

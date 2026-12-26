@@ -11,7 +11,7 @@ export const returnPath=(type,id)=>'/admin?open='+type+'.'+id;
 
 // Only the opt-in job gets the new organization. Existing records keep
 // their original keys and destinations, even during a full sync.
-export function workspacePlan(plan,project){
+export function workspacePlan(plan,project,withMaster=false){
   const id=project.id, master=itemKey('project',id);
   const permanent=new Set();
   const add=(parent,key,name,target)=>{
@@ -49,17 +49,27 @@ export function workspacePlan(plan,project){
   job(team,'logs','Site logs');
   job(team,'orders','Procurement');
   job(master,'close','04 - Closeout & warranty');
-  job(project.archivedOn?archive:active,'index',project.code+' - '+project.name,master);
+  const destination=project.archivedOn?archive:active;
+  job(destination,'index',project.code+' - '+project.name,master);
+  if(withMaster){
+    const book=job(master,'master','Master Project Template');
+    job(team,'editions','Master history');
+    job(itemKey('layout','account-3'),'hst',project.code+' - HST',book);
+    job(itemKey('layout','account-4'),'costing',project.code+' - Costing',book);
+    job(itemKey('layout','intake'),'forms',project.code+' - Intake',book);
+  }
   const buyer=['client',project.clientId,id];
   job(quotes,'quotes',project.code,itemKey(...buyer,'quotes'));
   job(ar,'receivable',project.code,itemKey(...buyer,'invoices'));
   job(ar,'payments',project.code+' - Receipts',itemKey(...buyer,'payments'));
-  for(const v of project.vendors){
+  for(const v of project.vendors||[]){
+    if(!plan.has(itemKey('vendor',v.id,id,'invoices')))continue;
     job(ap,'vendor-'+v.id,project.code+' - '+v.name,itemKey('vendor',v.id,id,'invoices'));
   }
   // The native job workbook is the schedule and profile index for this job.
   // Keep the existing plain-text writer intact for every non-enrolled job.
-  for(const [role,contact] of [['client',project.clientId],...project.vendors.map(v=>['vendor',v.id])]){
+  for(const [role,contact] of [['client',project.clientId],...(project.vendors||[]).map(v=>['vendor',v.id])]){
+    if(!plan.has(itemKey(role,contact,id)))continue;
     plan.delete(itemKey(role,contact,id,'summary',''));
     const parent=role==='client'?master:itemKey('project',id,'vendors');
     job(parent,'profile-'+contact,(role==='client'?'Client':'Vendor')+' profile - '+(role==='client'?project.client:project.vendors.find(v=>v.id===contact).name),itemKey(role,contact));
@@ -68,12 +78,13 @@ export function workspacePlan(plan,project){
 }
 
 const mime='application/vnd.google-apps.spreadsheet';
-const fields='id,name,mimeType,appProperties,version,parents,ownedByMe,shared,trashed';
+export const sheetFields='id,name,mimeType,appProperties,version,parents,ownedByMe,shared,trashed';
+const fields=sheetFields;
 const mismatch='Check the job Sheet, its location and sharing before syncing.';
 const validId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{10,180}$/.test(s);
 const format=day=>day.replaceAll('-','');
 const dayString=digits=>digits.slice(0,4)+'-'+digits.slice(4,6)+'-'+digits.slice(6);
-function check(file,key,folder,id){
+export function checkSheet(file,key,folder,id){
   requireThat(validId(file?.id)&&(!id||file.id===id)&&file.mimeType===mime&&file.ownedByMe===true&&
     file.shared===false&&file.trashed===false&&file.appProperties?.tn===key&&
     file.parents?.length===1&&file.parents[0]===folder&&file.version,412,mismatch);
@@ -119,6 +130,7 @@ export function readProposal(text,expected){
   return value===expected[4][1]?null:date;
 }
 
+const check=checkSheet;
 export async function syncWorkbook(db,request,saved,p,trial){
   const key=bookKey(p.id,trial.edition);
   const parent=saved.get(itemKey('project',p.id)).file_id;

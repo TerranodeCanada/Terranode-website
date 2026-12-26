@@ -4,7 +4,7 @@ import {directory} from '../access-data.mjs';
 import {defaultInvoiceProfile} from '../invoice-profile.mjs';
 
 export async function migrate(db) {
-  const scripts=await Promise.all(['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql','007.sql','008.sql','009.sql','010.sql','011.sql','012.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
+  const scripts=await Promise.all(['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql','007.sql','008.sql','009.sql','010.sql','011.sql','012.sql','013.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
   await db.transaction(async tx=>{
     for(const sql of scripts)await tx.exec(sql);
     await tx.query('INSERT INTO invoice_settings(id,body) VALUES(1,$1) ON CONFLICT DO NOTHING',[JSON.stringify(defaultInvoiceProfile)]);

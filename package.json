@@ -32,6 +32,7 @@
     "@simplewebauthn/server": "13.3.3",
     "jose": "6.3.1",
     "openid-client": "6.9.1",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "write-excel-file": "4.1.23"
   }
 }

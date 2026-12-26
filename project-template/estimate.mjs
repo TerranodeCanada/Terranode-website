@@ -1,9 +1,9 @@
-import {buckets,categories,sum,units,signed} from './model.mjs';
+import {quoteOptions,buckets,categories,sum,units,signed} from './model.mjs';
 import {$,e,money,icon,btn,ib,empty,options,firstStep} from './ui.mjs';
 
 export function scope(p) {
   return `<label class="choice"><small>Scope</small>
-    <select id="scope" aria-label="Quote scope">${options(['Base','Extended'],p.option)}</select>${icon('ChevronDown',15)}</label>`;
+    <select id="scope" aria-label="Quote scope">${options(quoteOptions,p.option)}</select>${icon('ChevronDown',15)}</label>`;
 }
 
 export function planningScope(p) {

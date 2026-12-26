@@ -1,7 +1,7 @@
 import logo from '../dist/terranode-logo-horizontal.svg';
 import {$,btn,icon,e,empty,money,date,tag,firstStep} from './ui.mjs';
 import {editor} from './forms.mjs';
-import {proposal,shift,defaultPlan} from './model.mjs';
+import {quoteOptions,optionLabel,optionNumber,proposal,shift,defaultPlan} from './model.mjs';
 import {scope} from './estimate.mjs';
 import {signed} from './billing.mjs';
 
@@ -29,7 +29,7 @@ export function proposalView(q) {
     <div class="proposal-place">${icon('MapPin',15)}${e(q.site)}</div>
     <dl class="proposal-info">
       <div><dt>Prepared for</dt><dd>${e(q.client)}</dd></div>
-      <div><dt>Scope</dt><dd>${e(q.option)}</dd></div>
+      <div><dt>Option ${optionNumber(q.option)}</dt><dd>${e(optionLabel(q))}</dd></div>
       <div><dt>Quote date</dt><dd>${date(q.date,true)}</dd></div>
       <div><dt>Valid through</dt><dd data-expiry>${expiry(q)}</dd></div>
     </dl>
@@ -79,6 +79,8 @@ export function planForm(p){
         <input type="number" name="share${i}" aria-label="Share ${i+1} in percent" min="0" max="100" step="0.01" inputmode="decimal" value="${plan[i]?.share||0}">`).join('')}
       <b>Total</b><output aria-live="polite">100%</output>
     </div>
+    <p class="full hint">Option names appear on the client’s quote. Leave blank to use the default names.</p>
+    ${quoteOptions.map((key,i)=>`<label>Option ${i+1} · ${key}<input name="title${i}" maxlength="48" placeholder="${key}" value="${e(p.optionTitles?.[key]||'')}"></label>`).join('')}
     <label class="full plan-detail"><input type="checkbox" name="summaryOnly" ${p.summaryOnly?'checked':''}>
       Show scope and totals only</label>
     <p class="full hint">Hide quantities, individual prices and category totals from the client.</p>`,'Save terms');
@@ -89,6 +91,7 @@ function quoteDetails(q,open) {
     <summary>${icon(q.status?'FileCheck2':'SlidersHorizontal',17)}${q.status?'Revision details':'Quote details'}${icon('ChevronDown',16)}</summary>
     ${q.status?`<div class="saved-quote">
       <div>${e(version(q))} · ${e(q.option)} scope ${tag(q.status)}</div>
+      ${q.revisionNote?`<p>Internal note · ${e(q.revisionNote)}</p>`:''}
       <p>Saved ${date(q.date,true)} for ${e(q.client)}.</p>
       <p>${q.decided?'Decision recorded '+date(q.decided,true):'Valid through '+expiry(q)}</p></div>`:
       `<div class="draft-details">
@@ -96,8 +99,8 @@ function quoteDetails(q,open) {
           min="1" max="365" step="1" required inputmode="numeric" aria-label="Quote validity in days">days
           <span data-expiry>${expiry(q)}</span></label>
         <label>Client note<textarea data-quote="terms" rows="3" placeholder="Scope, allowances or exclusions">${e(q.terms)}</textarea></label>
-        ${btn('planTerms','Payment schedule &amp; detail','SlidersHorizontal','btn')}
-        <small>Applies to Base and Extended drafts. Save both for a live comparison.</small>
+        ${btn('planTerms','Payment schedule &amp; options','SlidersHorizontal','btn')}
+        <small>Set a price or assign work to each option in Estimate. Choose which options to publish together.</small>
       </div>`}
   </details>`;
 }
@@ -150,21 +153,23 @@ export function previewField(el) {
   }
 }
 
-export function reviewQuote(p,q,alternative) {
+export function reviewQuote(p,q,alternatives=[]) {
   const last=p.quotes.find(item=>item.option===q.option);
   const change=last?q.total-last.total:0;
   return `<div class="review-quote">
     <h3>${e(q.name)}</h3>
-    <p>${e(q.ref)} · ${e(q.option)} scope</p>
+    <p>${e(q.ref)} · Option ${optionNumber(q.option)} · ${e(optionLabel(q))}</p>
     <div class="review-facts"><div>Prepared for<b>${e(q.client)}</b></div>
       <div>Valid through<b>${expiry(q)}</b></div>
       ${last?amount((change>0?'Increase from ':change<0?'Decrease from ':'Change from ')+e(version(last)),Math.abs(change)):''}
       ${amount('Total incl. HST (CAD)',q.total)}</div>
     ${last?.status==='Pending'?`<p>This replaces ${e(last.ref)} for review. The previous version stays in the history.</p>`:''}
-    ${alternative?`<div class="offer-alternative"><label><input type="checkbox" name="publishBoth">
-      <span>Also publish ${e(alternative.option)} · ${money(alternative.total,true)}</span></label>
-      <small>Clients can compare both options and accept one. This replaces any open ${e(alternative.option)} version.</small>
-      <details><summary>Review ${e(alternative.option)} scope</summary>${proposalView(alternative)}</details></div>`:''}
+    ${alternatives.length?`<fieldset class="offer-alternative"><legend>Also publish</legend>
+      ${alternatives.map(item=>`<div><label><input type="checkbox" name="publishOption" value="${e(item.ref)}">
+        <span>${optionNumber(item.option)} · ${e(optionLabel(item))}</span><b>${money(item.total,true)}</b></label>
+        <details><summary>Preview ${e(item.ref)}</summary>${proposalView(item)}</details></div>`).join('')}
+      <small>Each checked option replaces its previous open revision. Clients choose one option.</small></fieldset>`:''}
+    <label class="revision-note">Revision note · Internal only<input name="revisionNote" maxlength="180" placeholder="What changed?"></label>
     <p>${document.body.hasAttribute('data-backend')?'Clients with quote access will see this revision'+(document.body.hasAttribute('data-production')?'.':' in staging.'):'This copy will appear in the sample client view.'} No email will be sent.</p>
   </div>`;
 }

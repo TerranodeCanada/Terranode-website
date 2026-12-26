@@ -1,6 +1,6 @@
 import {isDeepStrictEqual} from 'node:util';
 import {directory,updateAccess,accessRecord,portalViews} from '../access-data.mjs';
-import {proposal,saveRevision,decideRevision,shift} from '../model.mjs';
+import {quoteOptions,proposal,saveRevision,decideRevision,shift} from '../model.mjs';
 import {invoiceProfile} from '../invoice-profile.mjs';
 import {loadWorkspace,persist,one,audit} from './database.mjs';
 import {editorChanges,ownerFresh,token,hash,today,actor,requireThat,forbidden,invalidInvite,stale,
@@ -79,22 +79,25 @@ export async function redeem(tx,principal,digest){
   return '/'+u.kind;
 }
 
-async function issue(tx,data,{project,reviewed,alternative},principal){
+export async function issue(tx,data,{project,reviewed,alternative,alternatives,revisionNote=''},principal){
   const p=data.projects.find(p=>p.id===project&&!p.archivedOn);
   requireThat(p,404);
-  const paired=alternative!==undefined;
-  if(paired){
-    const option=p.option==='Base'?'Extended':'Base';
-    await publish({...p,option},alternative);
-  }
-  await publish(p,reviewed);
-  return {message:paired?'Both options saved for client review.':'Quote saved for authorized clients.'};
+  requireThat(!alternative||alternatives===undefined);
+  const others=alternatives??(alternative?[alternative]:[]);
+  requireThat(Array.isArray(others)&&others.length<=3&&reviewed?.option===p.option,409,stale);
+  const batch=[reviewed,...others];
+  requireThat(batch.every(q=>quoteOptions.includes(q?.option))&&new Set(batch.map(q=>q.option)).size===batch.length,
+    400,'Choose each option only once.');
+  requireThat(typeof revisionNote==='string'&&revisionNote.length<=180);
+  for(const q of batch.toReversed())await publish({...p,option:q.option},q);
+  return {message:others.length?batch.length+' options saved for client review.':'Quote saved for authorized clients.'};
 
   async function publish(source,document){
     const draft=proposal(source);
     requireThat(draft.total!==null,400,'Resolve the fixed option price in Estimate before issuing this quote.');
     requireThat(isDeepStrictEqual(draft,document)&&draft.date===today(),409,'Estimate or date changed. Review the quote again.');
     requireThat(draft.total>0&&Number.isSafeInteger(draft.total)&&saveRevision(source,draft),400,'Check the amount and current quote status.');
+    if(revisionNote.trim())p.quotes[0].revisionNote=revisionNote.trim();
     await tx.query(`UPDATE quotes SET status='Superseded' WHERE project=$1 AND status='Pending'
       AND snapshot->>'option'=$2`,[project,draft.option]);
     await tx.query(`INSERT INTO quotes(project,ref,snapshot,issued_by,status)

@@ -147,6 +147,10 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       #pilot div{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
       #pilot a,#pilot button{margin:8px 0 0;min-height:42px;display:inline-flex;align-items:center;font-size:14px}
       #pilot button{width:auto;padding:9px 14px;border-radius:8px}#pilot .secondary{color:#713d2b}
+      #pilot article{padding-block:14px;border-block:1px solid #d6d9cd;overflow-wrap:anywhere;margin:8px 0}
+      #pilot select{width:100%;padding:12px 9px;border:1px solid #c4cabd;background:#fffdf9;font:inherit;color:inherit;border-radius:8px;margin-top:12px}
+      #pilot article ul{padding-left:16px;font-size:14px;line-height:1.6}
+      #pilot .warning{color:#873b19}#pilot h3{font-size:16px;margin-bottom:0}
       #pilot p{margin:6px 0;font-size:14px}#pilot b{font-size:14px}
       @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
     ${navStyle}</style></head><body ${production?'data-production':''}>${bar(teamNav())}<main>

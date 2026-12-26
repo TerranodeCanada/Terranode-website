@@ -5,7 +5,8 @@ import {now,Problem,requireThat} from './rules.mjs';
 import {loadWorkspace,one,rows} from './database.mjs';
 import {roots,productionRoots,parents,syncFiles} from './drive-files.mjs';
 import {stageOrigin,stagingJob} from './drive-workspace.mjs';
-import {changeTrial,trialStatus} from './drive-rehearsal.mjs';
+import {masters,masterStatus,enroll,applyMaster} from './master-sync.mjs';
+import {changeTrial,trialStatus,rememberSample,checkedProject} from './drive-rehearsal.mjs';
 
 const retry='Drive did not confirm the update. Your Hub records are saved. Filing will retry automatically.';
 const again='Reconnect Google Drive to resume filing.';
@@ -27,7 +28,7 @@ export function driveFiling(db,auth,origin,env,production=false){
         (SELECT count(*)::int FROM drive_items WHERE content_hash IS NOT NULL) AS documents
         FROM workspace w JOIN drive_sync s USING(id) LEFT JOIN drive_grant g USING(id) WHERE w.id=1`);
       const items=await rows(tx,'SELECT * FROM drive_items WHERE item_key=ANY($1::text[])',[activeRoots.map(r=>r.key)]);
-      return {trial:rehearsal?await trialStatus(tx):undefined,email:ownerEmail,configured:!!grant,connected:!!grant&&!!state.version,renewed:state.renewed_at,
+      return {master:rehearsal?await masterStatus(tx):undefined,trial:rehearsal?await trialStatus(tx):undefined,email:ownerEmail,configured:!!grant,connected:!!grant&&!!state.version,renewed:state.renewed_at,
         fresh:p.authTime>=now()-600,pending:state.current!==state.revision,documents:state.documents,
         synced:state.synced_at,busy:!!(active||wake||state.working),problem:grant?problem:'Drive needs '+environment+' configuration.',
         roots:activeRoots.map(({name,key,destination})=>{
@@ -46,7 +47,7 @@ export function driveFiling(db,auth,origin,env,production=false){
         WHERE id=1 AND (worker IS NULL OR lease_until<now()) RETURNING id`,[worker]);
       if(lease){
         const data=await loadWorkspace(tx,false);
-        if(rehearsal)data.trial=await stagingJob(tx);
+        if(rehearsal){data.trial=await stagingJob(tx);data.masters=await masters(tx)}
         return {g,data};
       }
     });
@@ -79,7 +80,7 @@ export function driveFiling(db,auth,origin,env,production=false){
         if(r.ok){
           if(!csv)return r.json();
           const value=await r.text();
-          requireThat(value.length<=8192,412,'The schedule Sheet is larger than expected.');
+          requireThat(value.length<=(csv==='inputs'?1_500_000:8192),412,'The project Sheet is larger than expected.');
           return value;
         }
         if(r.status===401){access=null;continue}
@@ -93,9 +94,16 @@ export function driveFiling(db,auth,origin,env,production=false){
       if(!current(g))await renew();
       done=await syncFiles(db,data,request,check,parents,production);
       if(decision){
-        requireThat(done&&data.trial,409,'Check staging before applying a date.');
+        const master=decision.input.action==='applyMaster';
+        requireThat(done&&(master||data.trial),409,'Check staging before applying a change.');
         await guard();
-        await db.transaction(tx=>changeTrial(tx,decision.principal,decision.input,worker));
+        await db.transaction(async tx=>{
+          if(!master)return changeTrial(tx,decision.principal,decision.input,worker);
+          const sample=data.trial?.project===decision.input.project;
+          if(sample)checkedProject(data,data.trial);
+          await applyMaster(tx,decision.principal,decision.input,worker);
+          if(sample)await rememberSample(tx,data.trial);
+        });
       }
       return done?'ready':'move';
     }catch(err){
@@ -170,7 +178,7 @@ export function driveFiling(db,auth,origin,env,production=false){
         const g=await db.transaction(tx=>one(tx,`SELECT g.version,w.revision IS DISTINCT FROM s.revision AS pending
           FROM drive_grant g JOIN workspace w USING(id) JOIN drive_sync s USING(id) WHERE g.id=1`));
         if(!g){access=null;return}
-        if(g.pending||!current(g)||rehearsal&&await db.transaction(stagingJob))schedule(false,0);
+        if(g.pending||!current(g)||rehearsal&&await db.transaction(async tx=>await stagingJob(tx)||await one(tx,'SELECT 1 FROM drive_masters LIMIT 1')))schedule(false,0);
       }catch{schedule(false,3000)}
     },60000);
     poll.unref();
@@ -179,7 +187,8 @@ export function driveFiling(db,auth,origin,env,production=false){
     if(path==='/admin/drive/status')return status(p);
     if(path==='/admin/drive/rehearsal'){
       requireThat(rehearsal&&p.audience==='owner'&&grant,404);
-      if(input.action==='apply'){
+      if(input.action==='enroll')await db.transaction(tx=>enroll(tx,p,input));
+      else if(input.action==='apply'||input.action==='applyMaster'){
         requireThat(!active&&!wake,409,'Filing is busy. Try again shortly.');
         active=new AbortController();
         try{

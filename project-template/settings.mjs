@@ -1,4 +1,4 @@
-import {phases,projectEdits,totals,iso,shift} from './model.mjs';
+import {quoteOptions,phases,projectEdits,totals,iso,shift} from './model.mjs';
 import {normalize} from './hub-data.mjs';
 import {$,btn,icon,covers,e,money,date} from './ui.mjs';
 
@@ -46,7 +46,7 @@ function projectDetails(p) {
 function quoteSettings(p) {
   return `<section class="card settings-quote" id="settings-quote" aria-label="Estimate and quote">
     <h2>${icon('Calculator',20)}Estimate &amp; quote</h2>
-    ${choices(p,'option','Active scope',['Base','Extended'])}
+    ${choices(p,'option','Active scope',quoteOptions)}
     <div class="setting-numbers">
       ${field(p,'markup','Markup on cost',500,'%')}
       ${field(p,'tax','HST',100,'%')}

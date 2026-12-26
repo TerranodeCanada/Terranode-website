@@ -62,7 +62,12 @@
 .quote-version:last-child{border-radius:0 0 13px 13px}
 .quote-version:focus-visible{outline-offset:-4px}
 .review-quote{overflow-wrap:anywhere}
-.offer-alternative{display:grid;gap:7px;background:var(--wash);padding:14px;border-radius:10px;margin-bottom:14px}
+fieldset.offer-alternative{min-width:0;border:0;margin-inline:0}
+.offer-alternative legend{font-weight:700}
+.offer-alternative label span{flex:1;overflow-wrap:anywhere}
+.revision-note{display:grid;gap:6px;font-weight:600;margin:14px 0}
+.revision-note input{font:inherit;font-weight:400;min-width:0;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
+.offer-alternative{display:grid;gap:12px;background:var(--wash);padding:14px;border-radius:10px;margin-bottom:14px}
 .offer-alternative label{display:flex;align-items:center;gap:9px;font-weight:bold;cursor:pointer}
 .offer-alternative label input{width:17px;height:17px;accent-color:var(--pine);flex:none}
 .offer-alternative summary{color:#884525;cursor:pointer;font-size:13px}

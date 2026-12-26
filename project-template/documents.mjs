@@ -2,7 +2,7 @@ import {home,memberNav} from './backend/site-nav.mjs';
 import wordmark from '../dist/terranode-logo-horizontal.svg';
 import {money,e,btn,icon,tag,date,covers} from './ui.mjs';
 import {balance} from './billing.mjs';
-import {iso,shift} from './model.mjs';
+import {optionLabel,optionNumber,iso,shift} from './model.mjs';
 import {daysBetween,duration} from './calendar.mjs';
 import {clientProgress} from './client-data.mjs';
 
@@ -101,7 +101,7 @@ function quoteRow(q,sample) {
   const pending=q.status==='Pending';
   const expired=pending&&!(q.openForReview??(shift(q.date,q.validity)>=iso()));
   const detail=pending?'Valid through '+date(shift(q.date,q.validity),true):q.ref;
-  return record(sample,'revision',q.ref,q.option+' scope',detail,expired?'Expired':pending?'Review quote':q.status,q.total);
+  return record(sample,'revision',q.ref,'Option '+optionNumber(q.option)+' · '+optionLabel(q),detail,expired?'Expired':pending?'Review quote':q.status,q.total);
 }
 
 function billRow(i,sample) {
@@ -131,6 +131,7 @@ function documents(p,plan,sample) {
       `<section class="card portal-focus">${heading('Clock3','Current &amp; upcoming')}${taskList(plan.focus)}</section>`:''}
     ${p.quotes?`<section class="card portal-quotes">
       ${heading('FileText','Quotes',quotes.length?`<small>${quotes.length}</small>`:'')}
+      ${quotes.filter(q=>q.openForReview??(q.status==='Pending'&&shift(q.date,q.validity)>=iso())).length>1?'<p class="portal-options-note">Open any option to compare. Accepting one closes the others.</p>':''}
       ${quotes.length?quotes.slice(0,count).map(q=>quoteRow(q,sample)).join('')+more(quotes,count,'quote',quoteRow,sample):
         none('Quotes will appear here when Terranode shares them.')}
     </section>`:''}

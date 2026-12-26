@@ -29,7 +29,8 @@ import {defaultInvoiceProfile,invoiceProfile} from '../invoice-profile.mjs';
 import {bundle} from '../bundle.mjs';
 import {loginContext,memberDestination} from './login-context.mjs';
 import {ownerDestination,ownerForward} from './owner-return.mjs';
-import {changeTrial,trialStatus} from './drive-rehearsal.mjs';
+import {masters,masterStatus,applyMaster} from './master-sync.mjs';
+import {changeTrial,trialStatus,rememberSample} from './drive-rehearsal.mjs';
 import {stagingJob,returnPath} from './drive-workspace.mjs';
 
 process.env.TZ='America/Toronto';
@@ -2077,11 +2078,16 @@ function mockDrive(){
     if(upload){
       assert.equal(url.searchParams.get('uploadType'),'multipart');
       const boundary=init.headers['Content-Type'].split('boundary=')[1];
-      const parts=init.body.split('--'+boundary);
+      const parts=init.body.toString('latin1').split('--'+boundary);
       info=JSON.parse(parts[1].split('\r\n\r\n')[1]);
       content=parts[2].slice(parts[2].indexOf('\r\n\r\n')+4,-2);
     }else info=JSON.parse(init.body);
+    if(Buffer.isBuffer(init.body)){
+      assert.ok(content.startsWith('PK'));
+      content='';
+    }
     if(info.mimeType==='application/vnd.google-apps.spreadsheet'){
+
       info.id='synthetic-sheet-'+ ++serial;
       info.version='1';
     }
@@ -2103,6 +2109,131 @@ function mockDrive(){
   }};
   return provider;
 }
+
+test('four revisions publish atomically and only the chosen snapshot can be invoiced',async()=>{
+  const c=await enroll(client,{quotes:true,decide:true,invoices:true});
+  const keys=['Base','Extended','Premium','Signature'];
+  p.option='Base';
+  p.summaryOnly=true;
+  p.optionTitles={Premium:'Quarter-sawn oak'};
+  p.lines=keys.map((scope,i)=>({...p.lines[0],id:'item-'+i,scope,qty:1,dimensions:[],fixed:String(500+i*75),quote:true}));
+  await call('/draft',draft);
+  await reload();
+  const publish=()=>{
+    const [reviewed,...alternatives]=keys.map(option=>proposal({...p,option}));
+    return {revision:draft.revision,project:p.id,reviewed,alternatives,revisionNote:'Internal margin review'};
+  };
+  const bad=publish();
+  bad.alternatives[0].total+=1;
+  await call('/admin/quotes',bad,owner,409);
+  await reload();
+  assert.equal(p.quotes.length,0);
+  await call('/admin/quotes',publish());
+  await reload();
+  const original=p.quotes.find(q=>q.option==='Premium');
+  assert.equal(original.ref.endsWith('Q3-R01'),true);
+  p.lines[2].fixed='777.77';
+  await call('/draft',draft);
+  await reload();
+  await call('/admin/quotes',publish());
+  await reload();
+  assert.equal(p.quotes.filter(q=>q.status==='Pending').length,4);
+  assert.equal(p.quotes.filter(q=>q.status==='Superseded').length,4);
+  const view=(await call('/api/client/'+p.id,undefined,c)).body;
+  const json=JSON.stringify(view);
+  assert.doesNotMatch(json,/Internal margin|claims|rates|markup|revisionNote/);
+  assert.match(json,/Quarter-sawn oak/);
+  const accept=q=>({project:p.id,ref:q.ref,total:q.total,decision:'Accepted'});
+  await call('/api/decision',accept(original),c,409);
+  const chosen=p.quotes.find(q=>q.ref.endsWith('Q3-R02'));
+  await call('/api/decision',accept(chosen),c);
+  await call('/api/decision',accept(p.quotes.find(q=>q.ref.endsWith('Q4-R02'))),c,409);
+  await reload();
+  const b=billing(p);
+  assert.equal(b.quote.ref,chosen.ref);
+  assert.equal(b.contract,77777);
+  assert.equal(b.items[0].id,'item-2');
+  assert.equal(b.quote.tax,10111);
+  assert.equal(p.quotes.filter(q=>q.status==='Pending').length,0);
+});
+
+test('master Sheet reviews recheck the current edition, register the selected quote, invoice, receipts and intake, then clean up',async()=>{
+  const remote=mockDrive(),principal={audience:'owner',issuer:'local',subject:'test',authTime:now()};
+  const targets={client:hash('client-parent'),vendor:hash('vendor-parent'),project:hash('project-parent')};
+  const state=()=>db.transaction(async tx=>({...await loadWorkspace(tx,false),trial:await stagingJob(tx),masters:await masters(tx)}));
+  const sync=async()=>{
+    const data=await state(),[m]=data.masters;
+    if(m.file_id)remote.files.get(m.file_id).content??=m.layout.rows.map(row=>row.join('\t')).join('\n');
+    return syncFiles(db,data,remote.request,false,targets);
+  };
+  const command=(action,input={})=>db.transaction(tx=>changeTrial(tx,principal,{...input,action}));
+  const status=()=>db.transaction(trialStatus);
+  const baseline=await state();
+  await db.exec("INSERT INTO owner_passkey(id,subject,credential_id,public_key,user_handle,counter) VALUES(1,'test','id','key','handle',0); INSERT INTO drive_grant(id,version,sealed) VALUES(1,'test','test')");
+  await command('startMaster');
+  await sync();
+  for(const root of roots)get(root.key).parents=[root.role+'-parent'];
+  function get(key){return [...remote.files.values()].find(f=>f.appProperties.tn===key)}
+  await sync();
+  const id=(await status()).project;
+  const edit=async values=>{
+    const {masters:[m]}=await state();
+    const file=remote.files.get(m.file_id);
+    file.version=String(1+Number(file.version));
+    const keys=Object.values(m.layout.keys);
+    for(const key in values)assert.ok(keys.includes(key),key);
+    file.content=m.layout.rows.map((r,i)=>r.map((c,j)=>j===2&&m.layout.keys[i]?values[m.layout.keys[i]]||'':c).join('\t')).join('\n');
+    await sync();
+    const {projects,revision}=await db.transaction(masterStatus);
+    const job=projects.find(p=>p.id===id);
+    return {...job,revision,project:id};
+  };
+  const apply=async input=>db.transaction(async tx=>{
+    await tx.query("UPDATE drive_sync SET worker='master'");
+    const trial=await stagingJob(tx);
+    await applyMaster(tx,principal,input,'master');
+    await rememberSample(tx,trial);
+    await tx.query("UPDATE drive_sync SET worker=NULL");
+  });
+  const roundtrip=async changes=>{
+    const input=await edit(changes);
+    assert.equal(input.problem,null);
+    assert.ok(input.review);
+    await apply(input);
+    await assert.rejects(apply(input),{status:409});
+    await sync();
+    const data=await state();
+    assert.equal(data.masters[0].edition,input.edition+1);
+    return data.projects.find(j=>j.id===id);
+  };
+  const past=await edit({markup:'20'});
+  const stale=await edit({markup:'12'});
+  assert.notEqual(past.review,stale.review);
+  await assert.rejects(apply(past),{status:409});
+  const first=await roundtrip({markup:'12','line.0.0':'3',publish:'ALL',note:'Internal only',form:'site',author:'Pilot',message:'Access checked'});
+  assert.equal(first.quotes.length,8);
+  assert.equal(first.markup,12);
+  assert.equal(first.lines[0].qty,3);
+  assert.ok((await state()).entries.some(r=>r.projectId===id&&r.status==='Logged'));
+  const selected=first.quotes.find(q=>q.ref.endsWith('Q3-R02'));
+  await command('practiceChoice',{...await status(),ref:selected.ref,total:selected.total});
+  await sync();
+  const invoice=await roundtrip({bill:'100.05',label:'First milestone'});
+  assert.equal(invoice.invoices[0].quote,selected.ref);
+  assert.equal(invoice.invoices[0].total,11306);
+  const key='pay.'+invoice.invoices[0].ref;
+  assert.match((await edit({[key]:'114'})).problem,/payment/);
+  const partial=await roundtrip({[key]:'50'});
+  assert.equal(billing(partial).outstanding,6306);
+  const paid=await roundtrip({[key]:'63.06'});
+  assert.equal(paid.invoices[0].status,'Paid');
+  assert.equal(billing(paid).outstanding,0);
+  await command('finish',await status());
+  const result=await state();
+  for(const key of ['projects','entries','contacts','masters'])assert.deepEqual(result[key],baseline[key]);
+  assert.ok(!result.trial);
+  for(const table of ['accounts','grants','quotes'])assert.equal((await db.query('SELECT * FROM '+table)).rows.length,0);
+});
 
 test('Drive rehearsal checks proposals, preserves history and removes only its own job and three profiles',async()=>{
   const remote=mockDrive();

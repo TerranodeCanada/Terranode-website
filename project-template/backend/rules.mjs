@@ -1,6 +1,6 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {projectEdits,categories,filled,quantityFromDimensions,paymentSchedule,totals} from '../model.mjs';
+import {quoteOptions,projectEdits,categories,filled,quantityFromDimensions,paymentSchedule,totals} from '../model.mjs';
 import {templates} from '../intake-data.mjs';
 import {approvedChange,billing,invoiceDraft,recordPayment,signed} from '../billing.mjs';
 import {vendorInvoice} from '../vendor-data.mjs';
@@ -25,12 +25,15 @@ export const forbidden='This account does not have access.';
 export const stale='This record changed. Reload the saved copy before continuing.';
 export const invalidInvite='This invitation is unavailable for this sign-in. Check the account or request a new link.';
 
-function checkEstimate(p){
+export function checkEstimate(p){
   try{paymentSchedule(0,p.paymentPlan)}catch{throw new Problem(400,'Check the payment milestones and shares.')}
   requireThat(p.summaryOnly===undefined||typeof p.summaryOnly==='boolean');
   const prices=p.optionPrices??{};
-  requireThat(typeof prices==='object'&&!Array.isArray(prices)&&Object.keys(prices).every(k=>k==='Base'||k==='Extended'),
-    400,'Check the Base and Extended prices.');
+  requireThat(typeof prices==='object'&&!Array.isArray(prices)&&Object.keys(prices).every(k=>quoteOptions.includes(k)),
+    400,'Check the four option prices.');
+  const names=p.optionTitles??{};
+  requireThat(typeof names==='object'&&!Array.isArray(names)&&Object.entries(names).every(([k,v])=>
+    quoteOptions.includes(k)&&typeof v==='string'&&v.length<=48),400,'Check option names.');
   const number=(value,max=1_000_000,places=4)=>!filled(value)||
     (['number','string'].includes(typeof value)&&String(value).trim()!==''&&Number.isFinite(+value)&&+value>=0&&+value<=max&&+value===Number((+value).toFixed(places)));
   const order=new Set();
@@ -47,14 +50,14 @@ function checkEstimate(p){
     if(filled(measured))l.qty=measured;
     requireThat(Array.isArray(l.rates)&&l.rates.length===5&&Array.isArray(l.actual)&&l.actual.length===5&&
       typeof l.name==='string'&&typeof l.unit==='string'&&Number.isInteger(l.cat)&&categories[l.cat]&&
-      ['Both','Base','Extended'].includes(l.scope)&&typeof l.quote==='boolean'&&
+      ['Both',...quoteOptions].includes(l.scope)&&typeof l.quote==='boolean'&&
       (filled(measured)||number(l.qty))&&+l.qty>0&&+l.qty<=1_000_000&&number(l.waste,100)&&number(l.pack)&&number(l.fixed,1_000_000,2)&&
       [...l.rates,...l.actual].every(value=>number(value)),400,'Check item quantities, rates and amounts.');
   }
   try{
     // Validate the inactive option too. Incomplete allocations can be saved
     // as work in progress, but can never become an issued quote.
-    for(const option of ['Base','Extended'])totals({...p,option});
+    for(const option of quoteOptions)totals({...p,option});
   }catch{throw new Problem(400,'Check the option prices, measurements and estimate totals.')}
 }
 

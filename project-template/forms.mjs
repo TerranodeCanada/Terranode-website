@@ -1,4 +1,4 @@
-import {categories,buckets,units,price,iso,shift,phases,totals,quantityFromDimensions,filled} from './model.mjs';
+import {quoteOptions,categories,buckets,units,price,iso,shift,phases,totals,quantityFromDimensions,filled} from './model.mjs';
 import {statuses,orderStatuses,covers,options,e,money,btn,ib} from './ui.mjs';
 import {materialOrder} from './orders.mjs';
 import {balance} from './billing.mjs';
@@ -37,7 +37,7 @@ export function projectFields(p,clients=[],editing=false) {
     field('Markup on cost (%)','markup',p.markup,'type="number" min="0" max="500" step="0.01" required')+
     field('HST (%)','tax',p.tax,'type="number" min="0" max="100" step="0.01" required')+
     field('Quote validity (days)','validity',p.validity,'type="number" min="1" max="365" required')+
-    select('Active scope','option',p.option,['Base','Extended'])+
+    select('Active scope','option',p.option,quoteOptions)+
     area('Client-facing quote notes','terms',p.terms);
   return field('Project name','name',p.name,'required maxlength="70" placeholder="e.g. Lakeview Kitchen"','full')+
     field('Location','site',p.site,'required maxlength="100" placeholder="Address or city"','full')+person+
@@ -98,7 +98,7 @@ export function lineForm(l,fresh,p) {
     `<h3 class="full">Unit rates · CAD</h3>${rates(l.rates)}`+
     field('Fixed sell price','fixed',l.fixed,number.replace('0.0001','0.01')+' placeholder="Auto"')+
     `<output class="full" id="calc">${lineCalc(l,p)}</output>`+
-    select('Scope','scope',l.scope,['Both','Base','Extended'])+
+    select('Scope','scope',l.scope,[['Both','All options'],...quoteOptions])+
     select('Client display','detail',l.detail,['Show price','Hide price','Hide line'])+
     `<label class="check full"><input name="quote" type="checkbox" ${l.quote?'checked':''}>Include in quote</label>`+
     hint('Hiding a line or price keeps its value in the category total. Uncheck to exclude it entirely.'),fresh?'Add item':'Save item',!fresh);

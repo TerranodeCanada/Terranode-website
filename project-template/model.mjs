@@ -134,6 +134,10 @@ function allocate(lines,target) {
   return '';
 }
 
+// Stable keys preserve existing Q1/Q2 references even when the display names change.
+export const quoteOptions=['Base','Extended','Premium','Signature'];
+export const optionNumber=option=>quoteOptions.indexOf(option)+1;
+export const optionLabel=q=>q.scopeTitle||q.option;
 export const signed = p=>p.quotes?.find(q=>q.status==='Accepted');
 export const planningOption = p=>signed(p)?.option??p.option;
 const includesLine=(line,option)=>line.scope==='Both'||line.scope===option;
@@ -196,13 +200,14 @@ export function paymentSchedule(sales,plan=defaultPlan) {
 export function proposal(p) {
   const {quoted,sales,tax,total,pricingError} = totals(p);
   const rev = p.quotes.filter(q => q.option===p.option).length + 1;
-  const ref = 'TN-'+p.code+'-Q'+(p.option==='Base'?1:2)+'-R'+String(rev).padStart(2,'0');
+  const ref = 'TN-'+p.code+'-Q'+optionNumber(p.option)+'-R'+String(rev).padStart(2,'0');
   const groups = pricingError?[]:categories.map((name,i) => {
     const rows = quoted.filter(l=>l.cat===i);
     return {name, amount: sum(rows,l=>l.sell), items:rows.filter(l=>l.detail!=='Hide line')
       .map(l=>({name:l.name,qty:l.qty,unit:l.unit,amount:l.detail==='Hide price'?null:l.sell}))};
   }).filter((_,i)=>quoted.some(l=>l.cat===i));
-  return {ref, groups, option:p.option, name:p.name, client:p.client, site:p.site,
+  const scopeTitle=p.optionTitles?.[p.option]?.trim();
+  return {ref, groups, option:p.option,...(scopeTitle?{scopeTitle}:{}), name:p.name, client:p.client, site:p.site,
     taxRate:p.tax, terms:p.terms, validity:p.validity, date:iso(), sales,tax,total,
     summaryOnly:p.summaryOnly===true,schedule:sales==null?[]:paymentSchedule(sales,p.paymentPlan)};
 }
@@ -240,7 +245,7 @@ export function projectEdits(fields,projects,current) {
   values.option=text('option');
   values.cover=Number(fields.cover);
   if(!phases.includes(values.phase))errors.phase='Select a phase.';
-  if(!['Base','Extended'].includes(values.option))errors.option='Select a scope.';
+  if(!quoteOptions.includes(values.option))errors.option='Select a scope.';
   if(!text('cover')||![0,1,2].includes(values.cover))errors.cover='Select a cover.';
   const changed=Object.keys(values).filter(key=>values[key]!==current?.[key]);
   return {values,errors,changed};
@@ -304,7 +309,7 @@ export function saveRevision(p,draft) {
   }
   // Owner-only allocation. An invoice uses the accepted selling price even
   // after edits to the takeoff. A hidden line gets only a category caption.
-  const claims=totals(p).quoted.filter(l=>l.sell>0).map(l=>({
+  const claims=totals({...p,option:draft.option}).quoted.filter(l=>l.sell>0).map(l=>({
     id:l.id,name:l.name,caption:l.detail==='Hide line'?categories[l.cat]:l.name,amount:l.sell
   }));
   p.quotes.unshift({...structuredClone(draft),claims,status:'Pending',savedAt:new Date().toISOString(),savedBy:'Terranode'});
