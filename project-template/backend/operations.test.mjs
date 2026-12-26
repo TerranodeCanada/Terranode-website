@@ -2180,6 +2180,11 @@ test('attached practice walkthrough preserves the client and original job, separ
   const current=workspace.projects.find(j=>j.id===trial.project);
   assert.deepEqual(workspace.contacts[0],before.contacts[0]);
   assert.equal(current.quotes.find(q=>q.ref===selected.ref).status,'Accepted');
+  const filed=filingPlan(workspace).get(itemKey('client',client.id,demo.id,'quote',selected.ref));
+  assert.match(filed.content,/3 · Oak & quartz  ·  Accepted/);
+  assert.doesNotMatch(filed.content,/Premium|markup|estimated profit/i);
+  const liveFormat=filingPlan(workspace,true).get(productionItemKey('client',client.id,demo.id,'quote',selected.ref));
+  assert.match(liveFormat.content,/Premium  ·  Accepted/);
   assert.equal((await one(db,"SELECT count(*)::int n FROM accounts WHERE state<>'revoked'")).n,0);
   const account=billing(current);
   const fields={...initialDraft(current,account),label:'Practice · Site prep'};

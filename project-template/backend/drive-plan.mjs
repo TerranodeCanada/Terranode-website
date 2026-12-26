@@ -1,4 +1,5 @@
 import {clientProject} from '../client-data.mjs';
+import {optionLabel,optionNumber} from '../model.mjs';
 import {assignmentView,assignmentState,vendorBillTo} from '../vendor-data.mjs';
 import {balance} from '../billing.mjs';
 import {templates} from '../intake-data.mjs';
@@ -78,7 +79,8 @@ export function filingPlan({contacts,projects,entries},production=false){
         ]);
       }
       for(const q of view.quotes)record(quotes,'quote',q.ref,q.ref,[
-        line(q.date,q.option,q.status,q.decided),'Prepared for   '+q.client,q.site,
+        line(q.date,production?q.option:optionNumber(q.option)+' · '+optionLabel(q),q.status,q.decided),
+        'Prepared for   '+q.client,q.site,
         p.quotes.find(saved=>saved.ref===q.ref)?.decidedAt||'','',
         ...q.groups.flatMap(g=>[line(g.name,q.summaryOnly?'':money(g.amount)),
           ...g.items.map(i=>'  '+line(i.name,q.summaryOnly?'':i.qty+' '+i.unit,i.amount==null?'':money(i.amount))),'']),
