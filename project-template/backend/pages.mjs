@@ -1,27 +1,30 @@
 import {home,siteNav,teamNav} from './site-nav.mjs';
-import {hash} from './rules.mjs';
-import {bundle,read} from '../bundle.mjs';
-import {readFileSync} from 'node:fs';
+import {read} from '../bundle.mjs';
+import {browserAssets} from './assets.mjs';
 
 // No admin or project code is sent to the sign-in page. Each script is served
 // through its own audience check and never copied into the public site.
 export async function pages(local,adminOnly=false,googleOwner=false,portals=false,phase='Staging',controlled=false){
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
   const production=phase==='Production',environment=production?'production':'staging';
-  const files=['project.css',adminOnly?'backend/owner-login.mjs':'backend/login.mjs','app.mjs'];
-  if(!adminOnly||portals)files.push('backend/portal.mjs');
-  if(portals)files.push('backend/portal-login.mjs','backend/mail-connect.mjs','backend/drive-connect.mjs');
-  const [style,login,admin,portal,portalLogin,mail,drive]=await Promise.all(files.map(file=>bundle(file,{minify:true})));
+  const {entries,assets,stylesheet,image}=await browserAssets({
+    style:'project.css',brand:'brand.css',base:'base.css',admin:'app.mjs',
+    login:adminOnly?'backend/owner-login.mjs':'backend/login.mjs',
+    website:'backend/website-entry.mjs',websiteAdmin:'backend/website-admin.mjs',
+    ...(!adminOnly||portals?{portal:'backend/portal.mjs'}:{}),
+    ...(local||portals?{proposal:'backend/quote-reader.mjs'}:{}),
+    ...(adminOnly?{nodeStyle:'backend/node-login.css'}:{}),
+    ...(portals?{portalLogin:'backend/portal-login.mjs',mail:'backend/mail-connect.mjs',drive:'backend/drive-connect.mjs'}:{})
+  });
+  const {style,login,admin,portal,portalLogin,mail,drive,base,proposal,website,websiteAdmin,nodeStyle}=entries;
   const licenses=['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt']
     .map(read).join('\n').replaceAll('--','- -');
-  const [css,base]=await Promise.all(['brand.css','base.css'].map(file=>bundle(file,{minify:true})));
-  const brand={css,path:'/assets/terranode-'+hash(css).slice(0,16)+'.css'};
-  const icon=Buffer.from(read('../dist/terranode-symbol.svg')).toString('base64');
+  const icon=image('../dist/terranode-symbol.svg');
   const navStyle=read('backend/site-nav.css');
   const head=`<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:image/svg+xml;base64,${icon}">
-    <link rel="stylesheet" href="${brand.path}">`;
+    <meta name="robots" content="noindex,nofollow"><link rel="icon" href="${icon}">
+    <link rel="stylesheet" href="${stylesheet}">`;
   function html(page){
     const security=googleOwner&&page==='admin'?read('backend/security.css'):'';
     return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}${navStyle}</style></head>
@@ -30,11 +33,9 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
       <div id="toast" role="status"></div><script src="/${page}.js"></script></body></html>`;
   }
-  const proposal=local||portals?await bundle('backend/quote-reader.mjs',{minify:true}):null;
-  const logo=Buffer.from(read('../dist/terranode-logo-horizontal.svg')).toString('base64');
-  const [website,websiteAdmin]=await Promise.all(['website-entry','website-admin'].map(name=>bundle('backend/'+name+'.mjs',{minify:true})));
-  const reverse=Buffer.from(read('../dist/terranode-logo-reverse.svg')).toString('base64');
-  const bar=nav=>`<header class="tn-bar">${home('data:image/svg+xml;base64,'+reverse)}${nav}</header>`;
+  const logo=image('../dist/terranode-logo-horizontal.svg');
+  const reverse=image('../dist/terranode-logo-reverse.svg');
+  const bar=nav=>`<header class="tn-bar">${home(reverse)}${nav}</header>`;
   function websitePage(owner=false){
     return `${head}<title>${owner?'Website inbox':'Your enquiry'} · Terranode</title><style>${base}${read('backend/website.css')}${navStyle}</style></head>
       <body ${production?'data-production':''} ${production&&controlled?'data-controlled':''} data-audience="${owner?'websiteAdmin':'website'}">
@@ -43,11 +44,10 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional enquiries only':production?'Private setup · Controlled enquiries for info@terranode.ca only':'Private staging · Controlled enquiries for info@terranode.ca only'}</div>`}
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
-  const websitePages={brand,website:websitePage(),websiteAdmin:websitePage(true)};
+  const websitePages={assets,website:websitePage(),websiteAdmin:websitePage(true)};
   if(!adminOnly)return {...websitePages,login:html('login'),admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,proposal,website,websiteAdmin}};
 
-  const nodeStyle=await bundle('backend/node-login.css',{minify:true});
-  const welcome=readFileSync(new URL('./node-welcome.webp',import.meta.url)).toString('base64');
+  const welcome=image('backend/node-welcome.webp');
   const access=portals?`<fieldset class="node-roles" aria-label="Choose access">
     ${['Client','Vendor','Team'].map(label=>`<label><input type="radio" name="access" value="${label.toLowerCase()}"><span>${label}</span></label>`).join('')}
     </fieldset>`:'';
@@ -61,8 +61,8 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <body class="node-login" data-theme="dark" ${production?'data-production':''} data-step="${step}">
       <header class="node-top">
         <a class="node-brand" href="https://terranode.ca/" aria-label="Terranode home" title="Back to Terranode.ca">
-          <img class="day" src="data:image/svg+xml;base64,${logo}" alt="Terranode">
-          <img class="night" src="data:image/svg+xml;base64,${reverse}" alt="Terranode">
+          <img class="day" src="${logo}" alt="Terranode">
+          <img class="night" src="${reverse}" alt="Terranode">
         </a>
         ${portals?siteNav('<a href="/login" aria-current="page">Node login</a>','<a href="/connect?inbox=1">My enquiries</a>'):''}
         <button class="wall-switch" type="button" hidden role="switch" aria-checked="true" aria-label="Night mode"><span class="switch-dial" aria-hidden="true">
@@ -75,7 +75,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <main class="node-layout">
         <div class="founder-stage" aria-hidden="true">
           <div class="founder-architecture"><div class="founder-light"></div><div class="founder-floor"></div></div>
-          <div class="founder-portrait"><img src="data:image/webp;base64,${welcome}" alt=""></div>
+          <div class="founder-portrait"><img src="${welcome}" alt="" fetchpriority="high"></div>
           <div class="team-word">${step==='invite'?'project.':'team.'}</div>
         </div>
         <div class="node-title"><span>${production?'':phase+' · '}${step==='invite'?'By invitation':shared?'Private access':'Private team access'}</span><div aria-hidden="true">For the</div></div>
@@ -196,5 +196,5 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <p role="alert"></p><a id="back" href="/admin#private-administration">Back to portal access</a>
       </section></main><script src="/admin/mail.js"></script></body></html>`,
     portalLogin:google['/login'],invite:entry('invite','<div id="entry"></div>'),privacy};
-  return {brand,login:ownerLogin,google,locked,admin:html('admin'),scripts:{login,admin}};
+  return {assets,login:ownerLogin,google,locked,admin:html('admin'),scripts:{login,admin}};
 }

@@ -87,7 +87,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
-    res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+    res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
     if(secure)res.setHeader('Strict-Transport-Security','max-age=31536000');
     const reply=(code,body,type='application/json')=>{
       res.writeHead(code,{'Content-Type':type+'; charset=utf-8'});
@@ -97,7 +97,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
     const googleSignInHeaders=()=>{
       res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');
       res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
-      res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
+      res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
     };
     const digest=key=>{
       const prefix=cookieName(secure,key)+'=';
@@ -156,10 +156,13 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         const target=await resume('owner')||await resume('portal');
         return reply(200,{workspace:target==='/admin'?'team':target==='/client'?'client':target==='/vendor'?'vendor':null});
       }
-      // Only the fingerprinted, data-free brand sheet may be cached.
-      if(get&&path===pages.brand?.path){
+      // Only exact, fingerprinted brand resources bypass authentication.
+      // Never map URL segments to files, scripts, or private project media.
+      const asset=pages.assets?.get(req.url);
+      if(asset&&(get||method==='HEAD')){
         res.setHeader('Cache-Control','public, max-age=31536000, immutable');
-        return reply(200,pages.brand.css,'text/css');
+        res.writeHead(200,{'Content-Type':asset.type,'Content-Length':asset.bytes.length});
+        return res.end(get?asset.bytes:undefined);
       }
       if(get&&portals&&path==='/privacy'){
         res.setHeader('Cache-Control','public, max-age=300');

@@ -939,14 +939,15 @@ test('owner enrollment and explicit key management require Workspace, approval a
   assert.equal(brand.status,200);
   assert.match(brand.headers['content-type'],/text\/css/);
   assert.match(brand.headers['cache-control'],/immutable/);
-  assert.match(brand.body,/data:image\/webp/);
+  assert.match(brand.body,/\/assets\/brand\/limestone-basalt-[\w-]+\.webp/);
+  assert.match(brand.body,/\/assets\/brand\/display-[\w-]+\.woff2/);
   assert.doesNotMatch(brand.body,/admin\.js|@terranode\.ca/);
   assert.equal((await visit(sheet+'-unknown')).status,404);
   assert.equal(login.headers['cache-control'],'private, no-store');
   assert.ok(login.body.includes('Back to Terranode.ca'));
-  assert.ok(login.body.includes('data:image/webp;base64,'));
+  assert.match(login.body,/src="\/assets\/brand\/node-welcome-[\w-]+\.webp"/);
   assert.match(login.headers['content-security-policy'],/accounts\.google\.com/);
-  assert.match(login.headers['content-security-policy'],/font-src data:/);
+  assert.match(login.headers['content-security-policy'],/img-src 'self'; font-src 'self';/);
   assert.doesNotMatch((await visit('/login/passkey')).headers['content-security-policy'],/accounts\.google\.com/);
   assert.equal((await visit('/auth/callback/owner')).status,404);
   assert.equal((await visit('/admin/security')).status,401);
