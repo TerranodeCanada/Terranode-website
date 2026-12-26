@@ -20,7 +20,14 @@ const icons={
 };
 export const folioIcon=k=>`<svg aria-hidden="true" class="pf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`;
 
-export const folioSize='(max-width: 720px) max(100vw, 105svh), 100vw';
+// object-fit:cover can take more source pixels than the viewport is wide.
+// Match the stage height limits. The preload and the visible image share this.
+export function folioSize(photo){
+  const ratio=photo.originalWidth/photo.originalHeight;
+  if(!(ratio>1))return '(max-width: 720px) max(100vw, 105svh), 100vw';
+  const height=vw=>'max(100vw, min('+Math.ceil(vw*ratio)+'vw, '+Math.ceil(100*ratio)+'svh))';
+  return '(max-width: 720px) '+height(160)+', (max-width: 1020px) '+height(90)+', '+height(62);
+}
 const pad=n=>String(n).padStart(2,'0');
 const find=(p,key)=>p.photos.find(v=>v.id===key&&v.state==='cleared'&&!v.video&&v.variants?.length);
 export const galleryPhoto=p=>find(p,galleryViews[p.slug]);
@@ -29,7 +36,7 @@ export const displayTitle=p=>(p.collectionTitle||p.title).split(', ')[0];
 // Use published photo IDs so edits in Studio never shift another image into a caption.
 // Frame order: room, site / working side, detail. Focus is desktop x, phone x, pointer x and y.
 const chapters=[
-  {slug:'jay-bhavani-brampton', model:'plant', subject:'Planted wall', focus:[54,83,77,34],
+  {slug:'jay-bhavani-brampton', model:'plant', subject:'Planted wall', focus:[60,77,82,33],
    shots:["br-dining","br-lamp","br-bench"],
    notes:["Glass pendants hang between pockets of green.","A strip of light traces the inside of a timber frame.","The garden continues down the dining wall."], titles:["Dining room","Installation","Site detail"]},
   {slug:'atithi', model:'light', subject:'Lightbox', focus:[56,46,70,38],
@@ -81,7 +88,14 @@ export function storyPairs(projects){
     const project=projects.find(p=>p.slug===chapter.slug);
     if(!project)return [];
     const [image,site,detail]=chapter.shots.map(key=>find(project,key));
-    return image && site && detail ? [{...chapter,project,image,site,detail}] : [];
+    if(!image || !site || !detail)return [];
+    const cover=project.collectionCover;
+    if(cover?.id===image.id && cover.state==='cleared'){
+      return [{...chapter,project,image:cover,site,detail,
+        titles:['Dining concept',...chapter.titles.slice(1)],
+        notes:['Three tables set for two beneath the planted wall.',...chapter.notes.slice(1)]}];
+    }
+    return [{...chapter,project,image,site,detail}];
   });
 }
 const connected=`<svg class="nd-symbol" viewBox="0 0 40 28" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 18 18 7l15 12M8 20h23"/><circle cx="5" cy="20" r="3.4"/><circle cx="20" cy="6" r="4"/><circle cx="35" cy="20" r="3.4"/></svg>`;
@@ -94,7 +108,7 @@ const markedName=(p,escape)=>{
 export function opening(pairs,count,{image,escape,projectUrl}){
   if(!pairs.length)return `<header class="pf-opening pf-simple"><h1>Our <em>projects.</em></h1><a class="pf-browse" href="#work">All projects ${folioIcon('down')}</a></header>`;
   const first=pairs[0], total=pairs.length;
-  const shot=(v,priority=false)=>image(v,{priority,wait:!priority,draggable:false,sizes:folioSize}).replace('data-shot=', 'data-feature-image=');
+  const shot=(v,priority=false)=>image(v,{priority,wait:!priority,draggable:false,sizes:folioSize(v)}).replace('data-shot=', 'data-feature-image=');
   const tile=({project:p,image:v},i)=>{
     const src=v.variants.find(s=>s.width>=230)||v.variants.at(-1);
     return `<button type="button" class="nd-item" data-journey="${i}" aria-pressed="${i===0}" aria-label="Node ${i+1}, ${escape(displayTitle(p))}, ${escape(place(p))}">

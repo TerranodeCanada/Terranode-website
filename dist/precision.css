@@ -206,6 +206,14 @@ details[open] > summary::after, .build-steps button[aria-pressed=true]::after { 
   :root[data-light-from]::view-transition-old(root) { animation:none; display:none }
 }
 
+@media(prefers-reduced-motion:no-preference){
+ /* The limestone finish is a composite background. Fade it as a single
+    layer. The entrance and open menu control their own backgrounds. */
+ .js .overlay .mast:not(.touring,.open){background:none;transition:color .18s,box-shadow .18s}
+ .js .overlay .mast:not(.touring,.open)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--finish);opacity:0;transition:opacity .18s;pointer-events:none}
+ .js .overlay .mast.scrolled:not(.touring,.open)::before{opacity:1}
+}
+
 .mast .utilities { flex-shrink:0; gap:clamp(.4rem,1.1vw,1.4rem) }
 .sound-key {
   width:clamp(2.2rem,2.7vw,2.8rem);

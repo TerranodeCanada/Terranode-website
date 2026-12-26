@@ -221,13 +221,18 @@ export async function createPortrait(photo) {
     const box = photo.getBoundingClientRect();
     const clip = frame.getBoundingClientRect();
     const scale = devicePixelRatio;
-    const width = Math.round(box.width * scale);
-    const height = Math.round(box.height * scale * (cut - cropTop) / 2160);
-    if (!width || !height) return;
-    canvas.style.width = width / scale + 'px';
-    canvas.style.height = height / scale + 'px';
+    const cssWidth = Math.round(box.width * scale) / scale;
+    const cssHeight = Math.round(box.height * scale * (cut - cropTop) / 2160) / scale;
+    if (!cssWidth || !cssHeight) return;
+    // The canvas covers the exact CSS crop. Smooth small movements on 1x
+    // displays without allocating a texture larger than the source.
+    const density = Math.min(Math.max(scale,1.5),photo.naturalWidth/cssWidth,
+      Math.sqrt(3500000/(cssWidth*cssHeight)));
+    const width = Math.round(cssWidth*density), height = Math.round(cssHeight*density);
+    canvas.style.width = cssWidth + 'px';
+    canvas.style.height = cssHeight + 'px';
     canvas.style.left = Math.round(box.left * scale) / scale - clip.left + 'px';
-    canvas.style.top = (Math.round(clip.bottom * scale) - height) / scale - clip.top + 'px';
+    canvas.style.top = Math.round(clip.bottom * scale) / scale - cssHeight - clip.top + 'px';
     if (canvas.width !== width || canvas.height !== height) {
       still();
       canvas.width = width;

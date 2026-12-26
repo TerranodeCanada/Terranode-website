@@ -19,9 +19,10 @@ const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-di
   <svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
 </span></button>`;
 const versions = {
-  'rooms.css':13, 'rooms.js':20, 'becoming.css':23, 'becoming.js':16,
+  'rooms.css':13, 'rooms.js':20, 'becoming.css':24, 'becoming.js':17,
+  'about.js':8, 'founders-experience.js':8,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':6, 'jabbar.css':5,
-  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':6
+  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':7
 };
 
 // Words carry the link. Use the lens only for the photographs that open
@@ -99,6 +100,11 @@ function deferPhotos(block) {
 
 export function applyInterface(page) {
   if (!page.includes('<header class="mast">')) return page;
+  // Leave the existing project-specific transitions and form redirects alone.
+  if (!page.includes('data-site-transition') && !page.includes('data-node-transition') &&
+      !page.includes('data-jv-transition') && !/data-page="(start|change-request|team|trade-partner)"/.test(page)) {
+    page=page.replace('<title>','<style data-site-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.22s}}</style><title>');
+  }
   const portal='https://portal.terranode.ca';
   const destinations=`<a href="${portal}/connect?inbox=1">My enquiries</a><a href="${portal}/portal/login">Client &amp; vendor portal</a>`;
   page=page.replace(`<a href="${portal}/connect?inbox=1">Client &amp; vendor portal</a>`,destinations);
@@ -116,7 +122,7 @@ export function applyInterface(page) {
       (tag, attr, file) => assets[file] ? `${attr}="${file}?v=${assets[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=16"><script defer src="precision.js?v=22"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=17"><script defer src="precision.js?v=22"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace(/(<header class="mast"><div class="bar">).*?(?=<nav )/s, '$1' + logo + '\n')
     .replace(/<div class="themes"[^>]*>.*?<\/div>|<button class="wall-switch".*?<\/button>/s, wallSwitch)

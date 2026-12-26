@@ -220,8 +220,10 @@ export async function createDuo(photo) {
     canvas.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+sx+','+sy+')';
     // Limit memory on very large or zoomed screens. Let the compositor
     // interpolate only if the drawing buffer is smaller than the display.
-    const density=Math.min(d, Math.sqrt(6000000/(rect.width*rect.height)));
-    canvas.style.imageRendering=density===d ? 'pixelated' : 'auto';
+    // Give standard-density desktops extra samples for fractional moves.
+    // Avoid nearest-neighbour resampling on tilted or zoomed portraits.
+    const density=Math.min(Math.max(d,1.5), photo.naturalWidth/rect.width,
+      Math.sqrt(6000000/(rect.width*rect.height)));
     const width=Math.round(rect.width*density), height=Math.round(rect.height*density);
     if(width===canvas.width && height===canvas.height) return;
     canvas.width=width;

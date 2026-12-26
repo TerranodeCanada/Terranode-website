@@ -22,7 +22,7 @@
     // Each still remains usable while its own renderer is loading or when
     // hardware acceleration is unavailable.
     for (const item of portraits) {
-      import('./about-portrait.js?v=5').then(module => module.createPortrait(item.photo))
+      import('./about-portrait.js?v=6').then(module => module.createPortrait(item.photo))
         .then(renderer => {
           if (renderer) item.renderer = renderer;
           else item.frame.classList.add('still-depth');

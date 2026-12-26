@@ -21,7 +21,7 @@
   function prepare() {
     if (loading) return;
     loading = true;
-    import('./founders-portrait.js?v=4').then(m => m.createDuo(photo)).then(result => {
+    import('./founders-portrait.js?v=5').then(m => m.createDuo(photo)).then(result => {
       renderer = result;
       if (pending && allowed()) renderer?.approach(pending.x, pending.y, seconds);
       pending = null;

@@ -44,6 +44,23 @@ body.overlay .pf-opening{display:none}
 .pf-story{visibility:hidden;opacity:0;pointer-events:none;transition:opacity .68s,visibility .72s}
 .pf-story.is-current{z-index:1;visibility:visible;opacity:1;pointer-events:auto}
 .nd-pictures{transform:translate3d(var(--pull,0px),0,0) scale(var(--breath,1));pointer-events:none}
+/* The wide concept has only 1632 × 666 pixels. Extend the surrounding
+   wood tones on tall screens instead of enlarging the tabletop detail. */
+@media(min-width:1021px){
+  .pf-front[data-label="Dining concept"]{
+    background:linear-gradient(110deg,#161710 10%,#302014 62%,#51311e);
+  }
+  .pf-front[data-label="Dining concept"] img.photo{
+    position:absolute;inset:0 0 0 auto;margin-block:auto;
+    width:min(100%,1632px);height:min(100%,666px);
+    mask-image:linear-gradient(to right,transparent,#000 23%),linear-gradient(transparent,#000 15% 82%,transparent);
+    mask-composite:intersect;
+  }
+  [data-cover="jay-bhavani-brampton"] .pf-reveal{
+    top:calc(50% - min(17%,118px));
+    left:min(100% - min(18%,300px),100% - var(--g) - 13rem);
+  }
+}
 .nd-pictures>div{opacity:0;transition:opacity .88s var(--curve)}
 .nd-pictures>.nd-show{opacity:1}
 .nd-pictures img.photo{max-width:none;object-position:var(--point);transform:scale(1.06);transition:transform 1.65s var(--curve)}
@@ -150,15 +167,16 @@ html:has(.nd-atlas[open]){overflow:hidden}
   ::view-transition-old(*),::view-transition-new(*){width:100%;height:100%;object-fit:cover}
   ::view-transition-group(root){animation-duration:.48s}
   @keyframes nd-in{from{opacity:0;transform:translateY(1rem)}to{opacity:1;transform:none}}
-  @keyframes nd-lens{from{transform:scale(1.07)}to{transform:scale(1)}}
+  @keyframes nd-lens{from{transform:scale(1.025)}to{transform:none}}
   @keyframes nd-signal{0%{opacity:.3;transform:scale(.9)}65%,100%{opacity:0;transform:scale(1.94)}}
   @keyframes nd-wipe{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
   @keyframes nd-back{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
   .pf-story.is-current .nd-copy,.nd-atlas[open] .nd-atlas-inner,.nd-chapters,.nd-sketch{animation:nd-in .83s var(--curve) both}
   .pf-story.is-current .pf-reveal{animation:nd-spot .76s .25s var(--curve) backwards}
   .pf-story.is-current .pf-reveal i:after{animation:nd-signal 2.9s infinite}
-  .pf-story.is-current .nd-pictures .nd-show img.photo{animation:nd-lens 2.3s var(--curve)}
-  .pf-story.is-current .nd-pictures{will-change:transform}
+  .pf-story.is-current .nd-pictures .nd-show img.photo{animation:nd-lens 1.2s var(--curve)}
+  .nd-pictures{transition:transform .23s var(--curve)}
+  .pf-feature[style*="--pull"] .nd-pictures{transition:none}
   .nd-forward .is-current .nd-pictures{animation:nd-wipe .97s var(--curve) both}
   .nd-back .is-current .nd-pictures{animation:nd-back .97s var(--curve) both}
 }

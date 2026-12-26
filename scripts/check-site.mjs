@@ -325,6 +325,18 @@ for (const p of catalogSeed) {
 const services = pages['services.html'];
 const about = pages['about.html'];
 const work = pages['projects.html'];
+// Changing the collection artwork must never replace the built project or
+// request a second, lower-resolution resource after the preload.
+if (!isStudioEdition) {
+  const firstImage = work.match(/<img [^>]*data-feature-image="[^"]+"[^>]*>/)?.[0] || '';
+  const preload = work.match(/<link [^>]*imagesrcset="[^"]+"[^>]*>/)?.[0] || '';
+  assert.match(firstImage, /br-dining-1632\.webp 1632w/);
+  for (const attr of ['srcset','sizes']) {
+    const value=firstImage.match(new RegExp(' '+attr+'="([^"]+)"'))?.[1];
+    assert.ok(value && preload.includes('image'+attr+'="'+value+'"'), 'Projects preload matches '+attr);
+  }
+  assert.ok(work.includes('Dining concept') && pages['jay-bhavani-brampton.html'].includes('dining-b-wide-1472.webp'));
+}
 const opening = homepage.match(/<section class="hero"[\s\S]*?<\/section>/)?.[0] || '';
 const illustrated = catalogSeed.filter(cover);
 if(illustrated.length) {

@@ -23,8 +23,12 @@ export function diningEdition(project){
  const [folio,key]=entry,story=diningFilms[folio],first=images[key][folio==='atithi'?1:0].id;
  const photos=[...story.picks.map(view=>images[key].find(p=>p.view===view)),...images[key].filter(p=>!story.picks.includes(p.view))]
   .map(p=>focus[key][p.view]?{...p,mobile:focus[key][p.view]}:p);
+ // The approved Brampton dining concept is a separate landscape composition.
+ // Keep the on-site photograph and its mobile framing in the project story.
+ const collectionCover=folio==='brampton' ? project.photos.find(p=>
+   p.id===first && p.rendering && p.state==='cleared' && p.variants?.length) : undefined;
  // Keep the original layout key for cross-links from adjacent project stories.
- return {...project,previousLayout:project.storyLayout,storyLayout:'dining',folio,photos,coverId:first,
+ return {...project,previousLayout:project.storyLayout,storyLayout:'dining',folio,photos,coverId:first,collectionCover,
   serviceEntry:project.serviceEntry?{...project.serviceEntry,photos,coverId:first}:undefined,
   location:story.city+', Ontario',archivePhoto:undefined,archiveId:first,homeId:first,
   seo:{...project.seo,share:first,description:story.description}};

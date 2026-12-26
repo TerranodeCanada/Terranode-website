@@ -299,8 +299,8 @@
  .home .moving .hero .slides:before{content:"";position:absolute;inset:0;background:#141914;opacity:var(--photo,1);pointer-events:none}
  .home .moving .slides img.active{opacity:var(--photo,1)}
  .home .moving .hero .slides:after{opacity:var(--shade,1)}
- .home .moving .hero .opener,.home .moving .hero-base{opacity:var(--hero-copy,1)}
- .home .moving .hero .opener{transform:translateY(calc((var(--hero-copy,1) - 1) * 27px))}
+ .home :is(.primed,.moving) .hero .opener,.home :is(.primed,.moving) .hero-base{opacity:var(--hero-copy,1)}
+ .home :is(.primed,.moving) .hero .opener{transform:translateY(calc((var(--hero-copy,1) - 1) * 27px))}
  .home .mast.touring{opacity:var(--nav-in,1);transform:translateY(calc((var(--nav-in,1) - 1) * 14px))}
  .home .moving .study{min-height:100svh;z-index:1}
  .home .moving .study:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 48% 46%,#ffe2aa0c 3%,#ffe2aa45 29%,#ffdc9e 79%);opacity:var(--wash-in,0)}

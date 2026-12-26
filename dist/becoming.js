@@ -85,7 +85,7 @@ import { studies } from './counter-studies.js?v=2';
   let player, filmFrame;
   let frame = 0, value = 0, progress = 1;
   let width, height, origin, distance, dx, dy;
-  let measure = true, moving = false, previous = -1;
+  let measure = true, moving = false, previous = -1, failed = false;
   const clamp = n => Math.max(0, Math.min(1,n));
   function ease(a,b,n) {
     const u = clamp((n-a)/(b-a));
@@ -102,16 +102,28 @@ import { studies } from './counter-studies.js?v=2';
     requestPaint();
   }
   function prime() {
-    if (moving || entrance || !info || !eligible() || sequence.classList.contains('primed')) return;
+    if (moving || entrance || failed || !info || !eligible() || sequence.classList.contains('primed')) return;
     const top = scrollY + sequence.getBoundingClientRect().top;
     if (scrollY > top + innerHeight*.2) return;
     // Reserve the sticky scroll distance before the asynchronous WebGL entry
     // is ready. The first wheel or touch gesture must not land below it.
-    sequence.style.setProperty('--travel',Math.round(hero.offsetHeight*2.42)+'px');
+    origin = top;
+    distance = Math.round(hero.offsetHeight*2.42);
+    sequence.style.setProperty('--travel',distance+'px');
     sequence.classList.add('primed');
+    // Keep the transparent mast through the first scroll. The ordinary
+    // header threshold must not flash the solid finish over the photograph.
+    mast.classList.add('touring');
+    mast.classList.remove('scrolled');
+    opening(0);
   }
   function unprime() {
+    if (!sequence.classList.contains('primed')) return;
     sequence.classList.remove('primed');
+    if (!moving) {
+      mast.classList.remove('touring');
+      mast.classList.toggle('scrolled',scrollY > 16);
+    }
   }
   function stop() {
     pendingTour = null;
@@ -186,7 +198,7 @@ import { studies } from './counter-studies.js?v=2';
     if (!wasMoving) {
       // Catch up through the opening frames when the visitor scrolled while
       // the entrance was loading, instead of appearing halfway through it.
-      resetFollow(wasPrimed ? 0 : clamp((scrollY-origin)/distance));
+      resetFollow(wasPrimed ? pendingPose() : clamp((scrollY-origin)/distance));
       if(player)return;
       // During an early scroll the photograph and WebGL plate crossfade
       // while the opening zoom is still running. Share its original clock.
@@ -196,24 +208,30 @@ import { studies } from './counter-studies.js?v=2';
       }
     }
   }
+  // While the renderer starts, give the very first gesture a small amount
+  // of real movement. Hand that same position to the camera once ready.
+  function pendingPose() {
+    return Math.min(.022, Math.max(0,scrollY-origin)/distance);
+  }
+  function opening(t, finish=0) {
+    const title = 1-ease(.001,.083,t);
+    mast.style.setProperty('--nav-in',Math.max(title,finish));
+    hero.style.setProperty('--hero-copy',title);
+  }
   function scene() {
     previous = value;
     const {t,p} = player ? {t:value,p:value} : entrance.timing(value);
-    const title = 1-ease(.001,.083,t);
     const finish = ease(.914,.995,p);
     const dock = 1-ease(player ? .852 : .773,.974,p);
     const copy = ease(.912,.998,p);
     const scale = 1 + (width>height ? .38 : .087)*dock
         - (width>height ? .64 : .47)*(1-ease(.607,.806,p));
-    const opacity = Math.max(title,finish);
-
+    opening(t,finish);
     mast.classList.toggle('scrolled',p>.5);
     mast.inert = t>.072 && p<.934;
-    mast.style.setProperty('--nav-in',opacity);
     hero.inert = t>=.104;
     hero.style.setProperty('--photo',1-ease(.001,.041,t));
     hero.style.setProperty('--shade',1-ease(.011,player ? .096 : .127,t));
-    hero.style.setProperty('--hero-copy',title);
     stage.classList.toggle('inside',t>=(player ? .1 : .19));
     // Clip the full film canvas to the drag area only after the plinth
     // fits inside it. The last few centimetres of the dolly need the margin.
@@ -312,6 +330,7 @@ import { studies } from './counter-studies.js?v=2';
   function paint(time) {
     frame = 0;
     if (measure || (!moving && entrance && eligible() && scrollY<=origin)) layout();
+    if (!moving && sequence.classList.contains('primed')) opening(pendingPose());
     if (moving) {
       if (play) {
         // Frame drops should not extend the tour. Only pause in a hidden tab.
@@ -401,6 +420,7 @@ import { studies } from './counter-studies.js?v=2';
     link.setAttribute('aria-label','View the '+info.name+' counter detail');
   }
   function retireEntrance() {
+    failed = true;
     const wasInside = moving && value>.1 && scrollY<=origin+distance;
     const wasPrimed = sequence.classList.contains('primed');
     entryTask = entrance = null;
@@ -410,7 +430,7 @@ import { studies } from './counter-studies.js?v=2';
     remeasure();
   }
   async function prepareEntrance() {
-    if (!ready || !info || !shot?.naturalWidth || !eligible() || entrance) return;
+    if (!ready || !info || failed || !shot?.naturalWidth || !eligible() || entrance) return;
     const current = shot;
     if (info.film) {
       if(!counter || session.signal.aborted)return;
@@ -472,6 +492,7 @@ import { studies } from './counter-studies.js?v=2';
     const {signal} = session;
     counter = entrance = player = filmFrame = null;
     setMoving(false);
+    failed = false;
     shot = image;
     info = studies[shot.dataset.counter];
     canvas.hidden=!!info?.film;
@@ -499,13 +520,37 @@ import { studies } from './counter-studies.js?v=2';
     ready = null;
     if (location.hash === '#detail' || scrollY || image !== hero.querySelector('.slide')) warm();
     else {
-      // Give the hero the connection first. Any sign of intent takes priority
-      // over visibility-based loading, including keyboard and touch navigation.
+      // Reserve the opening before input. Let the photograph win the network
+      // first, then prepare the entrance during idle time on eligible devices.
+      // An old slide's load event must never start work for a newer one.
+      prime();
+      const afterPhoto = () => {
+        if (signal.aborted || ready) return;
+        if (!image.naturalWidth) return warm();
+        if (!eligible()) return;
+        const startIdle = () => {
+          if (!signal.aborted && !document.hidden && eligible()) warm();
+        };
+        if (window.requestIdleCallback) {
+          const id = requestIdleCallback(startIdle,{timeout:900});
+          signal.addEventListener('abort',()=>cancelIdleCallback(id),{once:true});
+        } else {
+          const id = setTimeout(startIdle,300);
+          signal.addEventListener('abort',()=>clearTimeout(id),{once:true});
+        }
+      };
+      if (image.complete) afterPhoto();
+      else for (const type of ['load','error']) image.addEventListener(type,afterPhoto,{once:true,signal});
       for (const type of ['pointerenter','focus','pointerdown']) link.addEventListener(type,warm,{once:true,signal});
       for (const type of ['wheel','touchstart','scroll']) addEventListener(type,warm,{once:true,passive:true,signal});
       if ('IntersectionObserver' in window) {
         const visible = new IntersectionObserver(([entry]) => {
-          if (entry.isIntersecting) { visible.disconnect(); warm(); }
+          // A primed study sits behind the opening photo. It is technically
+          // intersecting but should still wait for the photograph to load.
+          if (entry.isIntersecting && !sequence.classList.contains('primed')) {
+            visible.disconnect();
+            warm();
+          }
         });
         visible.observe(view);
         signal.addEventListener('abort',()=>visible.disconnect(),{once:true});

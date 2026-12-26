@@ -648,7 +648,7 @@ export function renderCatalog(projects, dir = siteRoot) {
   work = section(work,'work-grid',workGrid(listings,services));
   work=work.replace('class="portfolio overlay"','class="portfolio"').replace(/<link rel="preload" as="image"[^>]+>/g,'');
   work=work.replace(/(<div class="pf-end"><a href=")[^"]+">[^<]+/,(_,start)=>start+(pairs.length?'#nodes">Back to Restaurant Nodes ':'#work">Back to collection '));
-  if(pairs.length)work=preload(work,pairs[0].image,folioSize);
+  if(pairs.length)work=preload(work,pairs[0].image,folioSize(pairs[0].image));
   work=schema(work,page=>{
     page.mainEntity={'@type':'ItemList',itemListElement:listings.map((p,i)=>({'@type':'ListItem',position:i+1,name:p.reference,url:canonical+projectUrl(p)}))};
     if(illustrated.length) {
