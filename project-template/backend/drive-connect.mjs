@@ -116,7 +116,7 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
       if(action==='finish'&&confirming!==t.project){
         confirming=t.project;
         b.textContent='Confirm removal from Hub';
-        add('small','Only the practice job and profiles will be removed. Review Drive files separately.',actions);
+        add('small','Only the practice project and its fictional contacts will be removed. Review Drive files separately.',actions);
         return;
       }
       send({action,project:t.project,edition:t.edition,revision:t.revision,version:t.version,proposal:t.proposal,...extra});
@@ -147,6 +147,12 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
       link('View project','/admin?open=project.'+id,row);
       link('Project files','/admin/drive/folder?project='+id,row);
       if(job.sheet)link('Master Sheet','https://docs.google.com/spreadsheets/d/'+job.sheet+'/edit',row);
+      if(!t.project&&job.sheet&&!job.archived&&!job.problem&&!job.review&&!problem&&!pending){
+        const copy=add('button','Create practice project for this client',block);
+        copy.disabled=busy;
+        copy.className='secondary';
+        copy.onclick=()=>send({action:'startMaster',source:job.id,revision:master.revision});
+      }
       if(job.problem)add('p',job.problem,block).className='warning';
       else if(job.review){
         add('h3','Review proposed changes',block);
@@ -165,7 +171,7 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
     if(!problem&&!pending&&roots.every(f=>f.state==='ready'))button('Start practice project','startMaster',true);
   }else if(t.master){
     add('small',t.code+' · Practice only');
-    if(!pending&&!problem&&master?.projects.some(j=>j.id===t.project&&j.sheet&&!j.problem&&!j.review))
+    if(!t.walkthrough&&!pending&&!problem&&master?.projects.some(j=>j.id===t.project&&j.sheet&&!j.problem&&!j.review))
       button(t.complete?'Reopen practice project':'Mark practice complete',t.complete?'practiceReopen':'practiceComplete',true);
     if(t.choices?.length){
       add('p','Simulate the client’s choice for this fictional project.');

@@ -6,7 +6,7 @@ import {loadWorkspace,one,rows} from './database.mjs';
 import {roots,productionRoots,parents,syncFiles} from './drive-files.mjs';
 import {stageOrigin,stagingJob} from './drive-workspace.mjs';
 import {masters,masterStatus,enroll,applyMaster} from './master-sync.mjs';
-import {changeTrial,trialStatus,rememberSample,checkedProject} from './drive-rehearsal.mjs';
+import {changeTrial,trialStatus,rememberSample,checkedProject,capturePracticeBilling} from './drive-rehearsal.mjs';
 
 const retry='Drive did not confirm the update. Your Hub records are saved. Filing will retry automatically.';
 const again='Reconnect Google Drive to resume filing.';
@@ -228,5 +228,5 @@ export function driveFiling(db,auth,origin,env,production=false){
     }
     return status(p);
   }
-  return {handle,start,schedule,autoMasters:rehearsal,close(){closed=true;clearInterval(poll);reset()}};
+  return {handle,start,schedule,autoMasters:rehearsal,capturePracticeBilling:rehearsal?capturePracticeBilling:null,close(){closed=true;clearInterval(poll);reset()}};
 }

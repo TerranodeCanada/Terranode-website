@@ -32,7 +32,7 @@ import {loginContext,memberDestination} from './login-context.mjs';
 import {ownerDestination,ownerForward} from './owner-return.mjs';
 import {masters,masterStatus,applyMaster} from './master-sync.mjs';
 import {workbookTabs} from './master-workbook.mjs';
-import {changeTrial,trialStatus,rememberSample} from './drive-rehearsal.mjs';
+import {changeTrial,trialStatus,rememberSample,checkedProject,capturePracticeBilling} from './drive-rehearsal.mjs';
 import {stagingJob,returnPath} from './drive-workspace.mjs';
 
 process.env.TZ='America/Toronto';
@@ -2157,6 +2157,57 @@ test('four revisions publish atomically and only the chosen snapshot can be invo
   assert.equal(b.items[0].id,'item-2');
   assert.equal(b.quote.tax,10111);
   assert.equal(p.quotes.filter(q=>q.status==='Pending').length,0);
+});
+
+test('attached practice walkthrough preserves the client and original job, separates approval, billing and access',async()=>{
+  const principal={audience:'owner',issuer:'local',subject:'test',authTime:now()};
+  const state=()=>db.transaction(tx=>loadWorkspace(tx,false));
+  const before=await state();
+  await db.exec("INSERT INTO owner_passkey(id,subject,credential_id,public_key,user_handle,counter) VALUES(1,'test','id','key','handle',0); INSERT INTO drive_grant(id,version,sealed) VALUES(1,'test','test')");
+  const command=(action,args={})=>db.transaction(async tx=>changeTrial(tx,principal,{...await trialStatus(tx),...args,action}));
+  await command('startMaster',{source:p.id,revision:before.revision});
+  const trial=await stagingJob(db);
+  const get=async()=>checkedProject(await state(),await stagingJob(db));
+  const demo=await get();
+  assert.equal(demo.clientId,client.id);
+  assert.equal(demo.quotes.length,4);
+  assert.equal(demo.lines.length,13);
+  assert.equal(demo.tasks.length,8);
+  assert.equal(demo.vendors.length,2);
+  const selected=demo.quotes.find(q=>q.option==='Premium');
+  await command('practiceChoice',{ref:selected.ref,total:selected.total});
+  const workspace=await state();
+  const current=workspace.projects.find(j=>j.id===trial.project);
+  assert.deepEqual(workspace.contacts[0],before.contacts[0]);
+  assert.equal(current.quotes.find(q=>q.ref===selected.ref).status,'Accepted');
+  assert.equal((await one(db,"SELECT count(*)::int n FROM accounts WHERE state<>'revoked'")).n,0);
+  const account=billing(current);
+  const fields={...initialDraft(current,account),label:'Practice · Site prep'};
+  current.invoiceDrafts={[account.quote.option]:fields};
+  assert.ok(saveInvoice(current,invoiceDraft(account,fields).bill));
+  assert.ok(recordPayment(current.invoices[0],{id:'testpay',amount:1300,date:iso()}));
+  await db.transaction(async tx=>{
+    await ownerChange(tx,principal,'draft',workspace,true);
+    await capturePracticeBilling(tx);
+  });
+  assert.equal((await get()).invoices[0].status,'Part paid');
+  const other=(await state()).projects.find(j=>j.id===p.id);
+  assert.deepEqual(other,before.projects.find(j=>j.id===p.id));
+  const grant=async(action,values={})=>db.transaction(async tx=>ownerChange(tx,principal,'access',
+    {id:client.id,action,values:{project:demo.id,...values},revision:(await loadWorkspace(tx,true)).revision}));
+  const invite=await grant('grant',{quotes:true,invoices:true});
+  assert.ok(invite.invite);
+  await get();
+  await assert.rejects(command('finish'),{status:409});
+  await grant('cancel');
+  for(const key of [itemKey('client',client.id),itemKey('project-list','client',client.id)])
+    await db.query('INSERT INTO drive_items(item_key,file_id,fingerprint) VALUES($1,$2,$3)',[key,'sample-'+key,'prior']);
+  await command('finish');
+  assert.equal((await db.query('SELECT * FROM drive_items')).rows.length,2);
+  assert.deepEqual((await state()).projects,before.projects);
+  assert.equal((await state()).contacts.length,before.contacts.length);
+  assert.equal((await db.query('SELECT * FROM quotes')).rows.length,0);
+  assert.equal((await db.query('SELECT * FROM drive_masters')).rows.length,0);
 });
 
 test('automatic staging Masters enroll only newly saved Hub projects, once, without granting access',async()=>{
