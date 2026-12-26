@@ -1,0 +1,37 @@
+import {e,icon,ib,btn} from '../ui.mjs';
+import {photoAlbum} from '../hub-data.mjs';
+
+const enabled=()=>document.body.hasAttribute('data-staging-portals')&&document.body.hasAttribute('data-google-owner');
+export const driveControl=()=>enabled()?`<a id="drive-control" href="/admin/drive" target="_blank" rel="noopener" title="Google Drive">
+  ${icon('FolderKanban',17)}<span>Drive</span></a>`:'';
+export const projectFolder=(project,person)=>enabled()?`<a class="hub-folder" target="_blank" rel="noopener"
+  href="/admin/drive/folder?project=${e(project)}${person?'&amp;person='+e(person):''}">${icon('FolderKanban',16)}Project files${icon('ArrowUpRight',14)}</a>`:'';
+
+export function projectStorage(p){
+  if(!enabled())return '';
+  const album=photoAlbum(p.photoAlbum);
+  const manage=p.archivedOn?'':album?ib('hubAlbum','Edit album link','Pencil'):btn('hubAlbum','Link photo album','Image','link');
+  return `<div class="project-storage">${projectFolder(p.id)}
+    <div>${album?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="${e(album)}">${icon('Image',16)}Google Photos${icon('ArrowUpRight',14)}</a>`:''}${manage}</div>
+  </div>`;
+}
+
+let timer,version=0;
+export function refreshDrive(){
+  clearTimeout(timer);
+  const link=document.getElementById('drive-control');
+  if(!link)return;
+  const request=++version;
+  timer=setTimeout(async()=>{
+    const data=await fetch('/admin/drive/status',{signal:AbortSignal.timeout(5000)})
+      .then(r=>r.ok?r.json():null).catch(()=>null);
+    if(request!==version||!link.isConnected)return;
+    const label=!data||!data.configured?'Check Drive':!data.connected?'Connect Drive':data.problem?'Check Drive':
+      data.busy?'Filing…':data.roots.some(f=>f.state!=='ready')?'Set up Drive':data.pending||!data.renewed?'Drive pending':'Drive synced';
+    link.title=label;
+    link.setAttribute('aria-label',label);
+    link.querySelector('span').textContent=label;
+    link.dataset.ready=String(label==='Drive synced');
+    if(data)timer=setTimeout(refreshDrive,data.busy?1800:30000);
+  },250);
+}

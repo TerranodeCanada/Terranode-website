@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 5760" preserveAspectRatio="none">
+  <!-- Preserve highlights along the two black boots in the source photo. -->
+  <path transform="translate(170 3990)" d="M440 -4 Q418 70 369 98 C300 151 233 149 157 201 Q139 215 133 249 L125 256 L123 283 C127 304 235 314 302 317 Q370 308 447 269 L451 251 L492 214 L479 6Z"/>
+  <path transform="translate(1640 4200)" d="M211 46 Q205 51 210 100 L207 124 Q210 159 269 192 L298 182 L312 211 L311 254 C311 307 356 330 418 332 L527 312 L485 234 L369 119Z"/>
+</svg>
