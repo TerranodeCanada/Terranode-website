@@ -113,7 +113,7 @@ function renderTrial({trial:t,connected,busy,pending,problem,roots}){
     if(t.proposal&&!problem&&!pending){
       add('p','Sheet proposes '+t.proposal+'. Confirm this date to update the site visit and save a new revision.');
       button('Apply '+t.proposal,'apply');
-    }else add('p',t.sheet?'Edit B6 in the Sheet as YYYYMMDD. Choose Sync now to check for a proposed date.':'Preparing the job files and schedule…');
+    }else add('p',t.sheet?'Edit B6 as YYYYMMDD. Changes appear here for approval within about a minute. Choose Sync now to check sooner.':'Preparing the job files and schedule…');
     button('Remove practice job from Hub','finish',true);
   }
   panel.append(actions);

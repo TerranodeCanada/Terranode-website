@@ -23,7 +23,7 @@ export function workspacePlan(plan,project){
     permanent.add(key);
     return add(parent,key,'TN - '+name,target);
   };
-  const job=(parent,slug,name,target)=>add(parent,itemKey('job',id,slug),'TN - '+name,target);
+  const job=(parent,slug,name,target)=>add(parent,itemKey('job',id,slug),name.startsWith('TN-')?name:'TN - '+name,target);
   const root=layout(itemKey('project'),'workspace','Staging Workspace');
   const brand=layout(root,'brand','01 - Brand & Design');
   layout(brand,'kit','Brand kit & design system');
@@ -85,22 +85,32 @@ export function scheduleRows(p,edition,folder){
   requireThat(/^[A-Z0-9_-]{1,26}$/.test(p.code)&&validId(folder)&&
     [p.id,p.clientId,...p.vendors.map(v=>v.id)].every(validId)&&/^\d{4}-\d\d-\d\d$/.test(p.tasks[0].start),412,mismatch);
   return [
-    ['TERRANODE STAGING',p.code],
+    ['TN Staging',p.code],
     ['Project',link('project',p.id)],
     ['Project files','https://drive.google.com/drive/folders/'+folder],
-    ['Schedule revision',String(edition)],
-    ['Site visit YYYYMMDD',format(p.tasks[0].start)],
-    ['Proposed YYYYMMDD',format(p.tasks[0].start)],
+    ['Revision',String(edition)],
+    ['Site visit',format(p.tasks[0].start)],
+    ['Proposed',format(p.tasks[0].start)],
     ['Review in Hub',stageOrigin+'/admin/drive'],
     ['Client',link('client',p.clientId)],
     ...p.vendors.map((v,i)=>['Vendor '+(i+1),link('vendor',v.id)]),
-    ['Edit B6 only','The owner reviews each proposed date in the Hub.']
+    ['Edit B6 only','Use YYYYMMDD. The owner reviews the proposed date in the Hub.']
   ];
 }
 export function readProposal(text,expected){
   // These two columns never contain quotes, commas or line breaks. Reject
   // additional data instead of trying to interpret a user-modified schema.
   const cells=text.replace(/^\uFEFF/,'').replace(/\r?\n$/,'').split(/\r?\n/).map(row=>row.split(','));
+  // Read the original layout until the next approved revision. Never
+  // rewrite a working Sheet just to shorten the first column.
+  if(cells[0][0]==='TERRANODE STAGING'){
+    expected=structuredClone(expected);
+    expected[0][0]='TERRANODE STAGING';
+    expected[3][0]='Schedule revision';
+    expected[4][0]='Site visit YYYYMMDD';
+    expected[5][0]='Proposed YYYYMMDD';
+    expected.at(-1)[1]='The owner reviews each proposed date in the Hub.';
+  }
   requireThat(cells.length===expected.length&&cells.every((row,i)=>row.length===2&&
     row[0]===expected[i][0]&&(i===5||row[1]===expected[i][1])),412,'The Sheet layout changed. Restore the exported cells and edit B6 only.');
   const value=cells[5][1],date=dayString(value);
@@ -115,7 +125,7 @@ export async function syncWorkbook(db,request,saved,p,trial){
   const expected=scheduleRows(p,trial.edition,parent);
   const current=saved.get(key);
   const get=id=>request('files/'+id+'?fields='+fields);
-  let file;
+  let file,created=false;
   if(current)file=await get(current.file_id);
   else{
     const q="trashed=false and appProperties has { key='tn' and value='"+key+"' }";
@@ -129,14 +139,23 @@ export async function syncWorkbook(db,request,saved,p,trial){
       const body=['--'+b,'Content-Type: application/json; charset=UTF-8','',JSON.stringify(meta),
         '--'+b,'Content-Type: text/csv; charset=UTF-8','',expected.map(r=>r.join(',')).join('\r\n'),'--'+b+'--',''].join('\r\n');
       file=await request('files?uploadType=multipart&fields='+fields,{method:'POST',body,headers:{'Content-Type':'multipart/related; boundary='+b}},true);
+      created=true;
     }
   }
   check(file,key,parent,current?.file_id);
-  const csv=await request('files/'+file.id+'/export?mimeType=text%2Fcsv',{},false,true);
+  // Native conversion can advance the version after a successful create.
+  // Retry one read of that same new ID. Existing edits must still fail
+  // closed if the version changes during a read or approval.
+  let csv;
+  for(let attempt=0;attempt<2;attempt++){
+    csv=await request('files/'+file.id+'/export?mimeType=text%2Fcsv',{},false,true);
+    const after=await get(file.id);
+    check(after,key,parent,file.id);
+    if(after.version===file.version)break;
+    requireThat(created&&attempt===0,409,stale);
+    file=after;
+  }
   const proposal=readProposal(csv,expected);
-  const after=await get(file.id);
-  check(after,key,parent,file.id);
-  requireThat(after.version===file.version,409,stale);
   // Move the previous revision to history only after its successor is
   // confirmed. Never upload over a Sheet that a person might be editing.
   if(trial.edition>1&&!current){

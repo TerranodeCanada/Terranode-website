@@ -77,8 +77,11 @@ export async function changeTrial(tx,principal,input,worker=null){
   requireThat(![...ids,p.id].some(id=>references.includes(id))&&
     !(await one(tx,'SELECT id FROM accounts WHERE profile=ANY($1::text[]) LIMIT 1',[ids])),409,held);
   const plan=filingPlan(trial.sample);
+  // A previous release can finish its filing pass during a rolling deploy.
+  // Include the sample's old summary keys as well as its new index entries.
+  const original=[...plan.keys()];
   const keep=workspacePlan(plan,p);
-  const keys=[...plan.keys()].filter(k=>!keep.has(k));
+  const keys=[...new Set([...original,...plan.keys()])].filter(k=>!keep.has(k));
   for(let n=1;n<=trial.edition;n++)keys.push(bookKey(p.id,n));
   await tx.query('DELETE FROM drive_items WHERE item_key=ANY($1::text[])',[keys]);
   await tx.query('DELETE FROM drive_rehearsal WHERE project=$1',[p.id]);

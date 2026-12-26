@@ -2067,7 +2067,11 @@ function mockDrive(){
       const key=/value='([a-f0-9]{64})'/.exec(url.searchParams.get('q'))[1];
       return {files:[...files.values()].filter(f=>f.appProperties.tn===key)};
     }
-    if(url.pathname.endsWith('/export'))return files.get(id).content;
+    if(url.pathname.endsWith('/export')){
+      const file=files.get(id);
+      if(provider.editDuringExport)files.set(id,{...file,version:String(Number(file.version)+1)});
+      return file.content;
+    }
     if(!init.method)return files.get(id);
     let info,content;
     if(upload){
@@ -2092,6 +2096,7 @@ function mockDrive(){
       ...files.get(id),...info,...(content?{content,sha256Checksum:hash(content)}:{})};
     writes.push(file.name);
     files.set(file.id,file);
+    if(provider.converting&&info.version==='1')return {...file,version:'0'};
     if(provider.dropShortcut&&file.shortcutDetails){provider.dropShortcut=false;throw Error('Dropped shortcut response')}
     if(provider.drop&&content){provider.drop=false;throw Error('Dropped upload response')}
     return file;
@@ -2101,6 +2106,7 @@ function mockDrive(){
 
 test('Drive rehearsal checks proposals, preserves history and removes only its own job and three profiles',async()=>{
   const remote=mockDrive();
+  remote.converting=true;
   const asOwner={issuer:'test',subject:'owner',audience:'owner'};
   const targets={client:hash('client-parent'),vendor:hash('vendor-parent'),project:hash('project-parent')};
   const state=()=>db.transaction(async tx=>({...await loadWorkspace(tx,false),trial:await stagingJob(tx)}));
@@ -2117,18 +2123,31 @@ test('Drive rehearsal checks proposals, preserves history and removes only its o
   await sync();
   const job=(await state()).trial.project;
   const book=get('schedule',job,1);
-  assert.match(book.content,/Proposed YYYYMMDD/);
+  assert.match(book.content,/Proposed,\d{8}/);
+  assert.equal((await db.transaction(trialStatus)).version,'1');
+  const {trial,...workspace}=await state();
+  const summaries=[...filingPlan(trial.sample).values()].filter(f=>f.content);
+  assert.equal(summaries.length,3);
+  const filed=summary=>[...remote.files.values()].some(f=>f.appProperties.tn===summary.key);
+  assert.ok(!summaries.some(filed));
+  // Simulate a retiring version of the worker finishing one last pass.
+  await syncFiles(db,workspace,remote.request,false,targets);
+  assert.ok(summaries.every(filed));
   const path=returnPath('project',job);
   assert.equal(ownerDestination('?next='+encodeURIComponent(path)),path);
   assert.equal(ownerDestination('?next='+encodeURIComponent(path+'#bad')),'/admin');
   const saved=book.content;
-  book.content=saved.replace(/Proposed YYYYMMDD,\d+/, 'Proposed YYYYMMDD,20270230');
+  book.content=saved.replace(/Proposed,\d+/, 'Proposed,20270230');
   await assert.rejects(sync(),{status:412});
-  book.content=saved.replace(/Proposed YYYYMMDD,\d+/, 'Proposed YYYYMMDD,20280219');
+  book.content=saved.replace(/Proposed,\d+/, 'Proposed,20280219');
   book.version='2';
   book.shared=true;
   await assert.rejects(sync(),{status:412});
   book.shared=false;
+  remote.editDuringExport=true;
+  await assert.rejects(sync(),{status:409});
+  assert.equal((await db.transaction(trialStatus)).proposal,null);
+  remote.editDuringExport=false;
   await sync();
   const pending=await db.transaction(trialStatus);
   assert.equal(pending.proposal,'2028-02-19');
@@ -2144,7 +2163,7 @@ test('Drive rehearsal checks proposals, preserves history and removes only its o
   assert.equal(done.visit,'2028-02-19');
   assert.equal(done.proposal,null);
   assert.equal(done.edition,2);
-  assert.match(get('schedule',job,2).content,/Site visit YYYYMMDD,20280219/);
+  assert.match(get('schedule',job,2).content,/Site visit,20280219/);
   assert.equal(get('schedule',job,1).parents[0],get('job',job,'history').id);
   const count=remote.files.size;
   await sync();
@@ -2152,6 +2171,8 @@ test('Drive rehearsal checks proposals, preserves history and removes only its o
   await command('finish',done);
   const after=await state();
   assert.equal(after.trial,undefined);
+  const leftovers=await db.transaction(tx=>one(tx,'SELECT file_id FROM drive_items WHERE item_key=ANY($1::text[])',[summaries.map(s=>s.key)]));
+  assert.equal(leftovers,undefined);
   assert.deepEqual(after.projects,baseline.projects);
   assert.deepEqual(after.contacts,baseline.contacts);
   assert.ok((await db.transaction(trialStatus)).workspace);
