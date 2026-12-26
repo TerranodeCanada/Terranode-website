@@ -2,6 +2,8 @@ import {randomUUID} from 'node:crypto';
 import {hash,requireThat} from './rules.mjs';
 import {one,rows} from './database.mjs';
 import {filingPlan,itemKey,productionItemKey} from './drive-plan.mjs';
+import {workspacePlan,syncWorkbook} from './drive-workspace.mjs';
+import {checkedProject} from './drive-rehearsal.mjs';
 
 const folder='application/vnd.google-apps.folder';
 const shortcut='application/vnd.google-apps.shortcut';
@@ -38,6 +40,9 @@ function upload(meta,content){
 
 export async function syncFiles(db,workspace,request,full,targets=parents,production=false){
   const plan=filingPlan(workspace,production);
+  const trial=!production&&workspace.trial;
+  const job=trial&&checkedProject(workspace,trial);
+  if(job)workspacePlan(plan,job);
   const activeRoots=production?productionRoots:roots;
   const saved=new Map((await db.transaction(tx=>rows(tx,'SELECT * FROM drive_items'))).map(r=>[r.item_key,r]));
   const pending=[...activeRoots,...plan.values()].filter(f=>!f.target&&!saved.has(f.key));
@@ -143,8 +148,13 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
     if(file.target)include(plan.get(file.target));
   }
   for(const f of plan.values())if(full||saved.get(f.key)?.fingerprint!==f.fingerprint)include(f);
+  if(job){
+    include(plan.get(itemKey('project',job.id)));
+    include(plan.get(itemKey('job',job.id,'history')));
+  }
   for(const f of plan.values())if(dirty.has(f.key)&&!f.target)await ensure(f);
   for(const f of plan.values())if(dirty.has(f.key)&&f.target)await ensureShortcut(f);
+  if(job)await syncWorkbook(db,request,saved,job,trial);
   return true;
 }
 

@@ -1,0 +1,164 @@
+import {randomUUID} from 'node:crypto';
+import {itemKey} from './drive-plan.mjs';
+import {hash,requireThat,stale} from './rules.mjs';
+import {one} from './database.mjs';
+
+export const stageOrigin='https://terranode-admin-staging-rgsi.onrender.com';
+export const bookKey=(id,n)=>itemKey('schedule',id,n);
+export const workspaceKey=itemKey('layout','workspace');
+export const stagingJob=(tx)=>one(tx,'SELECT * FROM drive_rehearsal WHERE id=1');
+export const returnPath=(type,id)=>'/admin?open='+type+'.'+id;
+
+// Only the opt-in job gets the new organization. Existing records keep
+// their original keys and destinations, even during a full sync.
+export function workspacePlan(plan,project){
+  const id=project.id, master=itemKey('project',id);
+  const permanent=new Set();
+  const add=(parent,key,name,target)=>{
+    plan.set(key,{key,parent,name,target,fingerprint:hash(JSON.stringify([name,null,target]))});
+    return key;
+  };
+  const layout=(parent,slug,name,target)=>{
+    const key=itemKey('layout',slug);
+    permanent.add(key);
+    return add(parent,key,'TN - '+name,target);
+  };
+  const job=(parent,slug,name,target)=>add(parent,itemKey('job',id,slug),'TN - '+name,target);
+  const root=layout(itemKey('project'),'workspace','Staging Workspace');
+  const brand=layout(root,'brand','01 - Brand & Design');
+  layout(brand,'kit','Brand kit & design system');
+  layout(brand,'templates','Templates & decks');
+  const work=layout(root,'work','02 - Projects');
+  const active=layout(work,'active','Active');
+  const archive=layout(work,'archive','Archive');
+  const money=layout(root,'finance','03 - Finance, Accounting & Legal');
+  const accounts=layout(money,'accounts','Accounting');
+  layout(money,'legal','Legal');
+  const [quotes,ar,ap]=['Quotes & changes','Receivables','Payables','HST','Costing & expenses','Reconciliation']
+    .map((name,i)=>layout(accounts,'account-'+i,'0'+(i+1)+' - '+name));
+  const system=layout(root,'system','04 - Systems & People');
+  const people=layout(system,'people','PEOPLE');
+  layout(people,'clients','Clients',itemKey('client'));
+  layout(people,'vendors','Vendors',itemKey('vendor'));
+  const ops=layout(system,'operations','Operations System');
+  layout(ops,'intake','Intake & registers');
+  layout(ops,'backup','Backups');
+  layout(ops,'review','99 - Review & Archive');
+  const team=job(master,'team','03 - Team working files');
+  job(team,'history','Schedule history');
+  job(team,'logs','Site logs');
+  job(team,'orders','Procurement');
+  job(master,'close','04 - Closeout & warranty');
+  job(project.archivedOn?archive:active,'index',project.code+' - '+project.name,master);
+  const buyer=['client',project.clientId,id];
+  job(quotes,'quotes',project.code,itemKey(...buyer,'quotes'));
+  job(ar,'receivable',project.code,itemKey(...buyer,'invoices'));
+  job(ar,'payments',project.code+' - Receipts',itemKey(...buyer,'payments'));
+  for(const v of project.vendors){
+    job(ap,'vendor-'+v.id,project.code+' - '+v.name,itemKey('vendor',v.id,id,'invoices'));
+  }
+  // The native job workbook is the schedule and profile index for this job.
+  // Keep the existing plain-text writer intact for every non-enrolled job.
+  for(const [role,contact] of [['client',project.clientId],...project.vendors.map(v=>['vendor',v.id])]){
+    plan.delete(itemKey(role,contact,id,'summary',''));
+    const parent=role==='client'?master:itemKey('project',id,'vendors');
+    job(parent,'profile-'+contact,(role==='client'?'Client':'Vendor')+' profile - '+(role==='client'?project.client:project.vendors.find(v=>v.id===contact).name),itemKey(role,contact));
+  }
+  return permanent;
+}
+
+const mime='application/vnd.google-apps.spreadsheet';
+const fields='id,name,mimeType,appProperties,version,parents,ownedByMe,shared,trashed';
+const mismatch='Check the job Sheet, its location and sharing before syncing.';
+const validId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{10,180}$/.test(s);
+const format=day=>day.replaceAll('-','');
+const dayString=digits=>digits.slice(0,4)+'-'+digits.slice(4,6)+'-'+digits.slice(6);
+function check(file,key,folder,id){
+  requireThat(validId(file?.id)&&(!id||file.id===id)&&file.mimeType===mime&&file.ownedByMe===true&&
+    file.shared===false&&file.trashed===false&&file.appProperties?.tn===key&&
+    file.parents?.length===1&&file.parents[0]===folder&&file.version,412,mismatch);
+}
+// Only unambiguous, server-generated values enter the CSV. No free-text
+// names, formulas, email addresses, billing fields or credentials.
+export function scheduleRows(p,edition,folder){
+  const link=(kind,id)=>stageOrigin+returnPath(kind,id);
+  requireThat(/^[A-Z0-9_-]{1,26}$/.test(p.code)&&validId(folder)&&
+    [p.id,p.clientId,...p.vendors.map(v=>v.id)].every(validId)&&/^\d{4}-\d\d-\d\d$/.test(p.tasks[0].start),412,mismatch);
+  return [
+    ['TERRANODE STAGING',p.code],
+    ['Project',link('project',p.id)],
+    ['Project files','https://drive.google.com/drive/folders/'+folder],
+    ['Schedule revision',String(edition)],
+    ['Site visit YYYYMMDD',format(p.tasks[0].start)],
+    ['Proposed YYYYMMDD',format(p.tasks[0].start)],
+    ['Review in Hub',stageOrigin+'/admin/drive'],
+    ['Client',link('client',p.clientId)],
+    ...p.vendors.map((v,i)=>['Vendor '+(i+1),link('vendor',v.id)]),
+    ['Edit B6 only','The owner reviews each proposed date in the Hub.']
+  ];
+}
+export function readProposal(text,expected){
+  // These two columns never contain quotes, commas or line breaks. Reject
+  // additional data instead of trying to interpret a user-modified schema.
+  const cells=text.replace(/^\uFEFF/,'').replace(/\r?\n$/,'').split(/\r?\n/).map(row=>row.split(','));
+  requireThat(cells.length===expected.length&&cells.every((row,i)=>row.length===2&&
+    row[0]===expected[i][0]&&(i===5||row[1]===expected[i][1])),412,'The Sheet layout changed. Restore the exported cells and edit B6 only.');
+  const value=cells[5][1],date=dayString(value);
+  requireThat(/^20\d{6}$/.test(value)&&Number.isFinite(Date.parse(date))&&
+    new Date(date).toISOString().slice(0,10)===date,412,'Enter a valid visit date in B6 as YYYYMMDD.');
+  return value===expected[4][1]?null:date;
+}
+
+export async function syncWorkbook(db,request,saved,p,trial){
+  const key=bookKey(p.id,trial.edition);
+  const parent=saved.get(itemKey('project',p.id)).file_id;
+  const expected=scheduleRows(p,trial.edition,parent);
+  const current=saved.get(key);
+  const get=id=>request('files/'+id+'?fields='+fields);
+  let file;
+  if(current)file=await get(current.file_id);
+  else{
+    const q="trashed=false and appProperties has { key='tn' and value='"+key+"' }";
+    const list=await request('files?spaces=drive&pageSize=2&q='+encodeURIComponent(q)+'&fields=nextPageToken,incompleteSearch,files('+fields+')');
+    requireThat(!list.incompleteSearch&&!list.nextPageToken&&list.files?.length<=1,412,mismatch);
+    file=list.files[0];
+    if(!file){
+      const meta={name:'TN - 00 - Open project - '+p.code+' - v'+trial.edition,mimeType:mime,
+        description:expected[1][1],parents:[parent],appProperties:{tn:key}};
+      const b=randomUUID();
+      const body=['--'+b,'Content-Type: application/json; charset=UTF-8','',JSON.stringify(meta),
+        '--'+b,'Content-Type: text/csv; charset=UTF-8','',expected.map(r=>r.join(',')).join('\r\n'),'--'+b+'--',''].join('\r\n');
+      file=await request('files?uploadType=multipart&fields='+fields,{method:'POST',body,headers:{'Content-Type':'multipart/related; boundary='+b}},true);
+    }
+  }
+  check(file,key,parent,current?.file_id);
+  const csv=await request('files/'+file.id+'/export?mimeType=text%2Fcsv',{},false,true);
+  const proposal=readProposal(csv,expected);
+  const after=await get(file.id);
+  check(after,key,parent,file.id);
+  requireThat(after.version===file.version,409,stale);
+  // Move the previous revision to history only after its successor is
+  // confirmed. Never upload over a Sheet that a person might be editing.
+  if(trial.edition>1&&!current){
+    const oldKey=bookKey(p.id,trial.edition-1);
+    const old=saved.get(oldKey)?.file_id;
+    const history=saved.get(itemKey('job',p.id,'history')).file_id;
+    requireThat(validId(old),412,mismatch);
+    let prior=await get(old);
+    if(prior.parents?.[0]!==history){
+      check(prior,oldKey,parent,old);
+      prior=await request('files/'+old+'?addParents='+history+'&removeParents='+parent+'&fields='+fields,
+        {method:'PATCH',body:'{}',headers:{'Content-Type':'application/json'}});
+    }
+    check(prior,oldKey,history,old);
+  }
+  await db.transaction(async tx=>{
+    const row=await one(tx,`INSERT INTO drive_items(item_key,file_id,fingerprint) VALUES($1,$2,$3)
+      ON CONFLICT(item_key) DO UPDATE SET fingerprint=$3 WHERE drive_items.file_id=$2 RETURNING item_key`,
+      [key,file.id,hash(csv)]);
+    requireThat(row,412,mismatch);
+    requireThat(await one(tx,`UPDATE drive_rehearsal SET proposal=$1,file_version=$2
+      WHERE project=$3 AND edition=$4 RETURNING id`,[proposal,file.version,p.id,trial.edition]),409,stale);
+  });
+  return {proposal,version:file.version};
+}

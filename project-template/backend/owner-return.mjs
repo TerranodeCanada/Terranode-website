@@ -1,5 +1,5 @@
-// Only known owner screens can survive a fresh sign-in. Keep a single
-// enquiry UUID so an inbox notification returns to the same conversation.
+// Preserve only typed, same-site record paths across authentication.
+export const driveDestination=value=>/^\/admin\?open=(?:project|vendor|client)\.[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
 const inbox='/admin/enquiries';
 export function enquiryDestination(id){
   return typeof id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)
@@ -8,6 +8,7 @@ export function enquiryDestination(id){
 
 export function ownerDestination(search){
   const next=new URLSearchParams(search).get('next');
+  if(driveDestination(next))return next;
   const prefix=inbox+'?request=';
   if(next===inbox||next?.startsWith(prefix)&&next===enquiryDestination(next.slice(prefix.length)))return next;
   return ['/admin/mail','/admin/drive'].includes(next)?next:'/admin';

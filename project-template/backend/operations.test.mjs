@@ -29,6 +29,8 @@ import {defaultInvoiceProfile,invoiceProfile} from '../invoice-profile.mjs';
 import {bundle} from '../bundle.mjs';
 import {loginContext,memberDestination} from './login-context.mjs';
 import {ownerDestination,ownerForward} from './owner-return.mjs';
+import {changeTrial,trialStatus} from './drive-rehearsal.mjs';
+import {stagingJob,returnPath} from './drive-workspace.mjs';
 
 process.env.TZ='America/Toronto';
 const db=new PGlite();
@@ -2065,6 +2067,7 @@ function mockDrive(){
       const key=/value='([a-f0-9]{64})'/.exec(url.searchParams.get('q'))[1];
       return {files:[...files.values()].filter(f=>f.appProperties.tn===key)};
     }
+    if(url.pathname.endsWith('/export'))return files.get(id).content;
     if(!init.method)return files.get(id);
     let info,content;
     if(upload){
@@ -2074,6 +2077,11 @@ function mockDrive(){
       info=JSON.parse(parts[1].split('\r\n\r\n')[1]);
       content=parts[2].slice(parts[2].indexOf('\r\n\r\n')+4,-2);
     }else info=JSON.parse(init.body);
+    if(info.mimeType==='application/vnd.google-apps.spreadsheet'){
+      info.id='synthetic-sheet-'+ ++serial;
+      info.version='1';
+    }
+    if(url.searchParams.has('addParents'))info.parents=[url.searchParams.get('addParents')];
     if(info.shortcutDetails){
       assert.equal(info.id,undefined);
       info.id='synthetic-shortcut-'+ ++serial;
@@ -2090,6 +2098,66 @@ function mockDrive(){
   }};
   return provider;
 }
+
+test('Drive rehearsal checks proposals, preserves history and removes only its own job and three profiles',async()=>{
+  const remote=mockDrive();
+  const asOwner={issuer:'test',subject:'owner',audience:'owner'};
+  const targets={client:hash('client-parent'),vendor:hash('vendor-parent'),project:hash('project-parent')};
+  const state=()=>db.transaction(async tx=>({...await loadWorkspace(tx,false),trial:await stagingJob(tx)}));
+  const get=(...args)=>[...remote.files.values()].find(f=>f.appProperties.tn===itemKey(...args));
+  const sync=async()=>syncFiles(db,await state(),remote.request,false,targets);
+  const command=(action,input={},worker)=>db.transaction(tx=>changeTrial(tx,asOwner,{...input,action},worker));
+  const baseline=await state();
+  await db.exec("INSERT INTO owner_passkey(id,subject,credential_id,public_key,user_handle,counter) VALUES(1,'test','id','key','handle',0); INSERT INTO drive_grant(id,version,sealed) VALUES(1,'test','test')");
+  await assert.rejects(db.transaction(tx=>changeTrial(tx,{audience:'portal'},{action:'start'})),{status:403});
+  await command('start');
+  await assert.rejects(command('start'),{status:409});
+  await sync();
+  for(const key of Object.keys(targets))get(key).parents=[key+'-parent'];
+  await sync();
+  const job=(await state()).trial.project;
+  const book=get('schedule',job,1);
+  assert.match(book.content,/Proposed YYYYMMDD/);
+  const path=returnPath('project',job);
+  assert.equal(ownerDestination('?next='+encodeURIComponent(path)),path);
+  assert.equal(ownerDestination('?next='+encodeURIComponent(path+'#bad')),'/admin');
+  const saved=book.content;
+  book.content=saved.replace(/Proposed YYYYMMDD,\d+/, 'Proposed YYYYMMDD,20270230');
+  await assert.rejects(sync(),{status:412});
+  book.content=saved.replace(/Proposed YYYYMMDD,\d+/, 'Proposed YYYYMMDD,20280219');
+  book.version='2';
+  book.shared=true;
+  await assert.rejects(sync(),{status:412});
+  book.shared=false;
+  await sync();
+  const pending=await db.transaction(trialStatus);
+  assert.equal(pending.proposal,'2028-02-19');
+  assert.notEqual(pending.visit,pending.proposal);
+  await assert.rejects(command('finish',{...pending,project:p.id}),{status:409});
+  await db.exec("UPDATE drive_sync SET worker='lease'");
+  await assert.rejects(command('apply',{...pending,version:'1'},'lease'),{status:409});
+  await command('apply',pending,'lease');
+  await assert.rejects(command('apply',pending,'lease'),{status:409});
+  await db.exec('UPDATE drive_sync SET worker=NULL');
+  await sync();
+  const done=await db.transaction(trialStatus);
+  assert.equal(done.visit,'2028-02-19');
+  assert.equal(done.proposal,null);
+  assert.equal(done.edition,2);
+  assert.match(get('schedule',job,2).content,/Site visit YYYYMMDD,20280219/);
+  assert.equal(get('schedule',job,1).parents[0],get('job',job,'history').id);
+  const count=remote.files.size;
+  await sync();
+  assert.equal(remote.files.size,count);
+  await command('finish',done);
+  const after=await state();
+  assert.equal(after.trial,undefined);
+  assert.deepEqual(after.projects,baseline.projects);
+  assert.deepEqual(after.contacts,baseline.contacts);
+  assert.ok((await db.transaction(trialStatus)).workspace);
+  assert.ok(await db.transaction(tx=>folderLink(tx,p.id,null)));
+  assert.equal(await db.transaction(tx=>folderLink(tx,job,null)),undefined);
+});
 
 test('Drive plan separates clients, trades and issued records and omits drafts, private notes and arbitrary links',()=>{
   const q={...proposal(p),status:'Accepted'};

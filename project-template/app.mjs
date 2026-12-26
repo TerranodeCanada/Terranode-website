@@ -1069,6 +1069,17 @@ async function start(){
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     if(offline)selectProject(null,linkedPage()||'Overview');
     else routes.restore(saved=>{
+      const record=backend&&!document.body.hasAttribute('data-production')&&new URLSearchParams(location.search).get('open');
+      if(record){
+        const [kind,id]=record.split('.');
+        const item=kind==='project'?projects.find(j=>j.id===id):contacts.find(c=>c.kind===kind&&c.id===id);
+        if(!item){
+          selectProject(null,hubName);
+          return notify('This record is unavailable.');
+        }
+        hub.restore(kind,{id,expanded:true,group:item.archivedOn?'archive':'current'});
+        return selectProject(kind==='project'?id:null,hubName);
+      }
       if(saved?.hub&&saved.hash===location.hash)hub.restore(saved.hub.tab,saved.hub);
       selectProject(saved?.project||sessionStorage.getItem('tn-project'),linkedPage()||'Overview',undefined,saved||{});
     });

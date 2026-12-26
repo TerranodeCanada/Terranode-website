@@ -11,7 +11,7 @@ import {memberSignIn} from './member-signin.mjs';
 import {invitationMail} from './invitation-mail.mjs';
 import {driveFiling} from './drive.mjs';
 import {folderLink} from './drive-files.mjs';
-import {enquiryDestination} from './owner-return.mjs';
+import {enquiryDestination,driveDestination} from './owner-return.mjs';
 import {websiteAction,ownerWebsite} from './website-intake.mjs';
 
 const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes','/admin/billing']);
@@ -174,7 +174,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const portalPage=navigation&&path!=='/admin';
       const mailRoute=portals&&(get&&mailReads.has(path)||post&&mailWrites.has(path));
       mailCallback=portals&&get&&path==='/admin/drive/callback'&&url.searchParams.get('state')?.startsWith('gmail.');
-      const driveRoute=!!drive&&(get&&driveReads.has(path)||post&&driveWrites.has(path));
+      const trialRoute=!production&&driveEnv.OPERATIONS_MODE==='admin-staging'&&post&&path==='/admin/drive/rehearsal';
+      const driveRoute=!!drive&&(get&&driveReads.has(path)||post&&driveWrites.has(path)||trialRoute);
       const security=adminOnly&&auth?.google&&(
         get&&['/admin/security','/admin/security/activity'].includes(path)||
         post&&path==='/admin/security/end-others');
@@ -401,6 +402,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           await drive.handle(path,digest('owner'),result,url);
           return redirect('/admin/drive');
         }
+        if(trialRoute)return reply(200,await drive.handle(path,digest('owner'),result,url,body));
         if(post)requireThat(Object.keys(body).length===0);
         return reply(200,await drive.handle(path,digest('owner'),result));
       }
@@ -450,6 +452,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(portals&&path==='/admin/mail')return redirect('/login?next=%2Fadmin%2Fmail');
           if(portals&&path==='/admin/drive')return redirect('/login?next=%2Fadmin%2Fdrive');
           if(portals&&path==='/admin/drive/folder')return redirect('/login?next=%2Fadmin');
+          if(!production&&portals&&driveDestination(req.url))return redirect('/login?next='+encodeURIComponent(req.url));
           if(destination.test(path))return redirect((portals&&path!=='/admin'?'/portal':'')+'/login?next='+encodeURIComponent(path));
         }
         return reply(err.status,{error:err.message});

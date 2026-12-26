@@ -142,6 +142,12 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       #actions>*{margin:0;text-align:center;line-height:1.3}#signin{width:100%;background:#26352f;color:white;padding:14px;border-radius:10px;text-decoration:none;font-weight:bold}
       #disconnect{width:auto;white-space:nowrap}#back{margin:12px auto 0;width:fit-content;font-weight:600}
       #actions{flex-wrap:wrap}#actions button{flex:1 1 auto;width:auto;min-height:46px}
+      #pilot{margin:18px 0;padding:16px;border:1px solid #c8d1c4;border-radius:12px;background:#f4f6ee}
+      #pilot h2{font:normal 29px/1.1 Desk,Georgia,serif;letter-spacing:-.035em;margin:0 0 8px}
+      #pilot div{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+      #pilot a,#pilot button{margin:8px 0 0;min-height:42px;display:inline-flex;align-items:center;font-size:14px}
+      #pilot button{width:auto;padding:9px 14px;border-radius:8px}#pilot .secondary{color:#713d2b}
+      #pilot p{margin:6px 0;font-size:14px}#pilot b{font-size:14px}
       @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
     ${navStyle}</style></head><body ${production?'data-production':''}>${bar(teamNav())}<main>
       <section><span>Private administration · ${phase}</span><h1>Google Drive</h1>
@@ -160,6 +166,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
       <small>info@terranode.ca · Filing continues after sign-out. Disconnect to stop it. Existing files stay in Drive.</small>
+      ${production?'':'<div id="pilot" hidden></div>'}
       <details><summary>What gets saved?</summary><p>The Hub updates private text records and an index of linked files. Each profile’s 02 - Projects folder has shortcuts to its own records. Only the owner has Drive access. Link Google Photos separately from the project in the Hub.</p>
       <p>On first connection, move the new ${environment} folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p>
       <p>Google access is limited to files created by or opened with this app. The Hub encrypts the renewal credential and removes it when you disconnect. Google account permissions are managed separately.</p></details>

@@ -8,14 +8,14 @@ const time=value=>new Date(value).toLocaleTimeString([],{hour:'numeric',minute:'
 const failed=location.search==='?authorization=failed';
 if(failed)history.replaceState(null,'',location.pathname);
 let poll,waiting=false,version=0;
-async function refresh(action='status'){
+async function refresh(action='status',input={}){
   clearTimeout(poll);
   const current=++version;
   waiting=action!=='status';
   if(waiting)sync.disabled=disconnect.disabled=connect.disabled=true;
   try{
     const url='/admin/drive/'+action;
-    const data=waiting?await post(url,{}):await fetch(url).then(async r=>{
+    const data=waiting?await post(url,input):await fetch(url).then(async r=>{
       if(!r.ok)throw Object.assign(Error('Sign in to check your Drive connection.'),{status:r.status});
       return r.json();
     });
@@ -54,9 +54,17 @@ async function refresh(action='status'){
         pending||!confirmed||!renewed?'Saved changes are waiting to be filed.':
         'Up to date · '+documents+(documents===1?' record':' records')+
         (synced?' · Last sync '+new Date(synced).toLocaleDateString()+' at '+time(synced):'');
-    poll=setTimeout(()=>refresh(),busy?1300:move.length?8000:30000);
+    renderTrial(data);
+    poll=setTimeout(()=>refresh(),busy?1800:data.trial?.project?7500:move.length?8000:30000);
   }catch(err){
     if(current!==version)return;
+    if(action==='rehearsal'){
+      error.textContent=err.message;
+      status.textContent='Review needed';
+      detail.textContent='Refresh the saved project and Sheet before continuing.';
+      sync.disabled=false;
+      return;
+    }
     const auth=[401,428].includes(err.status);
     status.textContent=auth?'Confirm your sign-in':'Connection unavailable';
     detail.textContent=auth?'Return here after signing in.':'Reload this page to check Drive again.';
@@ -65,6 +73,50 @@ async function refresh(action='status'){
     if(auth)sync.hidden=connect.hidden=disconnect.hidden=true;
     else sync.disabled=connect.disabled=disconnect.disabled=false;
   }finally{if(current===version)waiting=false}
+}
+function renderTrial({trial:t,connected,busy,pending,problem,roots}){
+  const panel=document.querySelector('#pilot');
+  if(!panel||!t)return;
+  panel.hidden=!connected;
+  if(!connected)return;
+  panel.replaceChildren();
+  const add=(tag,text,parent=panel)=>{
+    const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
+  };
+  add('h2','Staging workspace');
+  const links=add('div','');
+  function link(name,url){
+    const a=add('a',name+' ↗',links);
+    a.target='_blank';a.rel='noopener noreferrer';a.href=url;
+  }
+  if(t.workspace)link('Drive map','https://drive.google.com/drive/folders/'+t.workspace);
+  const actions=document.createElement('div');
+  function button(name,action,secondary=false){
+    const b=add('button',name,actions);
+    if(secondary)b.className='secondary';
+    b.disabled=busy;
+    b.onclick=()=>{
+      if(action==='finish'&&!confirm('Remove this fictional project and its three practice profiles from the Hub? Its Drive files will remain for separate review.'))return;
+      if(waiting)return;
+      for(const el of actions.children)el.disabled=true;
+      refresh('rehearsal',{action,project:t.project,edition:t.edition,revision:t.revision,version:t.version,proposal:t.proposal});
+    };
+  }
+  if(!t.project){
+    add('p','Try one fictional job with a client and two vendors. No invitations or emails are sent.');
+    if(!problem&&!pending&&roots.every(f=>f.state==='ready'))button('Start practice project','start');
+  }else{
+    link('Open project','/admin?open=project.'+t.project);
+    if(t.folder)link('Project files','https://drive.google.com/drive/folders/'+t.folder);
+    if(t.sheet)link('Open Sheet','https://docs.google.com/spreadsheets/d/'+t.sheet+'/edit');
+    add('b',t.code+' · Visit '+t.visit+' · v'+t.edition);
+    if(t.proposal&&!problem&&!pending){
+      add('p','Sheet proposes '+t.proposal+'. Confirm this date to update the site visit and save a new revision.');
+      button('Apply '+t.proposal,'apply');
+    }else add('p',t.sheet?'Edit B6 in the Sheet as YYYYMMDD. Choose Sync now to check for a proposed date.':'Preparing the job files and schedule…');
+    button('Remove practice job from Hub','finish',true);
+  }
+  panel.append(actions);
 }
 connect.onclick=()=>refresh('connect');
 sync.onclick=()=>refresh('sync');

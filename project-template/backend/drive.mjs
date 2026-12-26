@@ -4,6 +4,8 @@ import {driveGrant,recordDrive} from './drive-grant.mjs';
 import {now,Problem,requireThat} from './rules.mjs';
 import {loadWorkspace,one,rows} from './database.mjs';
 import {roots,productionRoots,parents,syncFiles} from './drive-files.mjs';
+import {stageOrigin,stagingJob} from './drive-workspace.mjs';
+import {changeTrial,trialStatus} from './drive-rehearsal.mjs';
 
 const retry='Drive did not confirm the update. Your Hub records are saved. Filing will retry automatically.';
 const again='Reconnect Google Drive to resume filing.';
@@ -16,6 +18,7 @@ export function driveFiling(db,auth,origin,env,production=false){
   const grant=driveGrant(db,auth,origin,env);
   const activeRoots=production?productionRoots:roots;
   const environment=production?'production':'staging';
+  const rehearsal=!production&&origin===stageOrigin&&env.OPERATIONS_MODE==='admin-staging';
   let access,active,poll,wake,queued=false,full=false,closed=false,attempt=0,problem='';
   async function status(p){
     return db.transaction(async tx=>{
@@ -24,7 +27,7 @@ export function driveFiling(db,auth,origin,env,production=false){
         (SELECT count(*)::int FROM drive_items WHERE content_hash IS NOT NULL) AS documents
         FROM workspace w JOIN drive_sync s USING(id) LEFT JOIN drive_grant g USING(id) WHERE w.id=1`);
       const items=await rows(tx,'SELECT * FROM drive_items WHERE item_key=ANY($1::text[])',[activeRoots.map(r=>r.key)]);
-      return {email:ownerEmail,configured:!!grant,connected:!!grant&&!!state.version,renewed:state.renewed_at,
+      return {trial:rehearsal?await trialStatus(tx):undefined,email:ownerEmail,configured:!!grant,connected:!!grant&&!!state.version,renewed:state.renewed_at,
         fresh:p.authTime>=now()-600,pending:state.current!==state.revision,documents:state.documents,
         synced:state.synced_at,busy:!!(active||wake||state.working),problem:grant?problem:'Drive needs '+environment+' configuration.',
         roots:activeRoots.map(({name,key,destination})=>{
@@ -34,14 +37,18 @@ export function driveFiling(db,auth,origin,env,production=false){
     });
   }
   const current=g=>access?.version===g.version&&access.expires>now();
-  async function reconcile(signal,check){
+  async function reconcile(signal,check,decision){
     const worker=randomUUID();
     const snapshot=await db.transaction(async tx=>{
       const g=await one(tx,grantSQL);
       if(!g){access=null;return null}
       const lease=await one(tx,`UPDATE drive_sync SET worker=$1,lease_until=now()+interval '1 minute'
         WHERE id=1 AND (worker IS NULL OR lease_until<now()) RETURNING id`,[worker]);
-      if(lease)return {g,data:await loadWorkspace(tx,false)};
+      if(lease){
+        const data=await loadWorkspace(tx,false);
+        if(rehearsal)data.trial=await stagingJob(tx);
+        return {g,data};
+      }
     });
     if(snapshot===null)return 'off';
     if(!snapshot)return 'busy';
@@ -62,14 +69,19 @@ export function driveFiling(db,auth,origin,env,production=false){
       signal.throwIfAborted();
       access=next;
     };
-    const request=async(path,init={},upload=false)=>{
+    const request=async(path,init={},upload=false,csv=false)=>{
       const url='https://www.googleapis.com/'+(upload?'upload/':'')+'drive/v3/'+path;
       for(let i=0;i<2;i++){
         if(!current(g))await renew();
         await guard();
         const r=await fetch(url,{...init,headers:{...init.headers,Authorization:'Bearer '+access.token},
           redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
-        if(r.ok)return r.json();
+        if(r.ok){
+          if(!csv)return r.json();
+          const value=await r.text();
+          requireThat(value.length<=8192,412,'The schedule Sheet is larger than expected.');
+          return value;
+        }
         if(r.status===401){access=null;continue}
         throw new Problem(r.status,r.status===404?'A managed folder or file is missing. Restore it from Drive trash and check again.':
           r.status===403?'Drive declined access. Check the '+environment+' app permission and the private folders.':retry);
@@ -80,6 +92,11 @@ export function driveFiling(db,auth,origin,env,production=false){
     try{
       if(!current(g))await renew();
       done=await syncFiles(db,data,request,check,parents,production);
+      if(decision){
+        requireThat(done&&data.trial,409,'Check staging before applying a date.');
+        await guard();
+        await db.transaction(tx=>changeTrial(tx,decision.principal,decision.input,worker));
+      }
       return done?'ready':'move';
     }catch(err){
       if(err.status===401){
@@ -153,13 +170,29 @@ export function driveFiling(db,auth,origin,env,production=false){
         const g=await db.transaction(tx=>one(tx,`SELECT g.version,w.revision IS DISTINCT FROM s.revision AS pending
           FROM drive_grant g JOIN workspace w USING(id) JOIN drive_sync s USING(id) WHERE g.id=1`));
         if(!g){access=null;return}
-        if(g.pending||!current(g))schedule(false,0);
+        if(g.pending||!current(g)||rehearsal&&await db.transaction(stagingJob))schedule(false,0);
       }catch{schedule(false,3000)}
     },60000);
     poll.unref();
   }
-  async function handle(path,id,p,url){
+  async function handle(path,id,p,url,input){
     if(path==='/admin/drive/status')return status(p);
+    if(path==='/admin/drive/rehearsal'){
+      requireThat(rehearsal&&p.audience==='owner'&&grant,404);
+      if(input.action==='apply'){
+        requireThat(!active&&!wake,409,'Filing is busy. Try again shortly.');
+        active=new AbortController();
+        try{
+          const result=await reconcile(active.signal,false,{principal:p,input});
+          requireThat(result==='ready',409,'Refresh the Sheet before applying the change.');
+        }finally{
+          active=null;
+          if(queued)schedule(full);
+        }
+      }else await db.transaction(tx=>changeTrial(tx,p,input));
+      schedule(false,0);
+      return status(p);
+    }
     if(path==='/admin/drive/disconnect'){
       // Google's revocation endpoint removes every grant in the same Cloud
       // project, including Gmail. Forget only this integration's credential.

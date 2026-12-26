@@ -12,6 +12,7 @@ export function projectStorage(p){
   const album=photoAlbum(p.photoAlbum);
   const manage=p.archivedOn?'':album?ib('hubAlbum','Edit album link','Pencil'):btn('hubAlbum','Link photo album','Image','link');
   return `<div class="project-storage">${projectFolder(p.id)}
+    ${document.body.hasAttribute('data-production')?'':'<a data-job-sheet="'+e(p.id)+'" class="hub-folder" target="_blank" rel="noopener noreferrer" hidden>Open Sheet ↗</a>'}
     <div>${album?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="${e(album)}">${icon('Image',16)}Google Photos${icon('ArrowUpRight',14)}</a>`:''}${manage}</div>
   </div>`;
 }
@@ -32,6 +33,12 @@ export function refreshDrive(){
     link.setAttribute('aria-label',label);
     link.querySelector('span').textContent=label;
     link.dataset.ready=String(label==='Drive synced');
+    for(const a of document.querySelectorAll('[data-job-sheet]')){
+      const id=data?.connected&&data.trial?.project===a.dataset.jobSheet&&data.trial.sheet;
+      a.hidden=!id;
+      if(id)a.href='https://docs.google.com/spreadsheets/d/'+id+'/edit';
+      else a.removeAttribute('href');
+    }
     if(data)timer=setTimeout(refreshDrive,data.busy?1800:30000);
   },250);
 }
