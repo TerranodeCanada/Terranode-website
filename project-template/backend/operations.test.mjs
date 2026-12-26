@@ -30,6 +30,7 @@ import {bundle} from '../bundle.mjs';
 import {loginContext,memberDestination} from './login-context.mjs';
 import {ownerDestination,ownerForward} from './owner-return.mjs';
 import {masters,masterStatus,applyMaster} from './master-sync.mjs';
+import {workbookTabs} from './master-workbook.mjs';
 import {changeTrial,trialStatus,rememberSample} from './drive-rehearsal.mjs';
 import {stagingJob,returnPath} from './drive-workspace.mjs';
 
@@ -2206,6 +2207,13 @@ test('master Sheet reviews recheck the current edition, register the selected qu
     assert.equal(data.masters[0].edition,input.edition+1);
     return data.projects.find(j=>j.id===id);
   };
+  const costed=await roundtrip({'price.2':'2100.25','line.0.4':'120.5125','line.0.1':'5','line.0.2':'2'});
+  assert.equal(costed.lines[0].rates[0],120.5125);
+  assert.equal(costed.lines[0].pack,2);
+  assert.equal(costed.lines[0].waste,5);
+  assert.equal(proposal({...costed,option:'Premium'}).sales,210025);
+  assert.equal(costed.quotes.length,4);
+  await roundtrip({'price.2':'AUTO','line.0.4':'100','line.0.1':'0','line.0.2':'1'});
   const past=await edit({markup:'20'});
   const stale=await edit({markup:'12'});
   assert.notEqual(past.review,stale.review);
@@ -2215,10 +2223,26 @@ test('master Sheet reviews recheck the current edition, register the selected qu
   assert.equal(first.markup,12);
   assert.equal(first.lines[0].qty,3);
   assert.ok((await state()).entries.some(r=>r.projectId===id&&r.status==='Logged'));
+  const report=p=>{
+    const {tabs}=workbookTabs({p,entries:[]},1,{get:()=>({file_id:'mock-folder'})});
+    return title=>tabs.find(tab=>tab.sheet===title).data.map(row=>row.map(c=>c.value));
+  };
+  const options=report(first)('Client Quote').filter(row=>row[0].endsWith('R02')).map(row=>row[1]);
+  assert.deepEqual(options,['1 · Laminate','2 · Oak','3 · Quartz','4 · Stone & brass']);
+  assert.deepEqual((await status()).choices.map(q=>q.option),options);
   const selected=first.quotes.find(q=>q.ref.endsWith('Q3-R02'));
   await command('practiceChoice',{...await status(),ref:selected.ref,total:selected.total});
   await sync();
-  const invoice=await roundtrip({bill:'100.05',label:'First milestone'});
+  assert.equal(selected.total,259448);
+  const invoice=await roundtrip({bill:'100.05',label:'First milestone',tax:'5'});
+  const sheet=report({...invoice,terms:'Later draft',optionTitles:{...invoice.optionTitles,Premium:'Renamed'}});
+  const settings=Object.fromEntries(sheet('Project Settings'));
+  assert.equal(settings['Accepted option'],'3 · Quartz');
+  assert.equal(settings['Working estimate'],'1 · Laminate');
+  assert.equal(settings['HST rate'],'13%');
+  assert.equal(settings.Terms,selected.terms);
+  assert.equal(sheet('Quote Register').length,9);
+  assert.deepEqual(sheet('Client Quote').slice(1).map(r=>r[0]).filter(Boolean),[selected.ref]);
   assert.equal(invoice.invoices[0].quote,selected.ref);
   assert.equal(invoice.invoices[0].total,11306);
   const key='pay.'+invoice.invoices[0].ref;
@@ -2228,6 +2252,17 @@ test('master Sheet reviews recheck the current edition, register the selected qu
   const paid=await roundtrip({[key]:'63.06'});
   assert.equal(paid.invoices[0].status,'Paid');
   assert.equal(billing(paid).outstanding,0);
+  const contact='practice@example.invalid';
+  for(const [form,status,values] of [
+    ['contact','Logged',{}],['change','Review',{contact}],
+    ['purchase','Review',{amount:'35.62',needed:shift(iso(),3).replaceAll('-',''),reason:'Access',company:'Test supplier'}],
+    ['enquiry','Draft',{contact}],['vendor','Draft',{contact,trade:'Millwork',company:'Test vendor'}]
+  ]){
+    await roundtrip({form,author:'Practice',message:'Practice request',...values});
+    const entry=(await state()).entries.find(r=>r.projectId===id&&r.type===form);
+    assert.equal(entry?.status,status,form);
+    assert.ok(!entry.fields.consent);
+  }
   await command('finish',await status());
   const result=await state();
   for(const key of ['projects','entries','contacts','masters'])assert.deepEqual(result[key],baseline[key]);

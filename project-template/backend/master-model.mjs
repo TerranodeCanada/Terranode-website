@@ -1,5 +1,5 @@
 import {buckets,quoteOptions,optionLabel,proposal,uid,shift,signed,filled} from '../model.mjs';
-import {balance,billing,invoiceDraft,paidAmount,readAmount,recordPayment,validDate} from '../billing.mjs';
+import {balance,billing,invoiceDraft,readAmount,recordPayment,validDate} from '../billing.mjs';
 import {draftEntry,linkDraft,submitEntry,templates} from '../intake-data.mjs';
 import {checkEstimate,requireThat,today} from './rules.mjs';
 
@@ -140,7 +140,7 @@ export function propose(data,project,edits){
       const map=p.optionPrices??={};
       if(text.toUpperCase()==='AUTO')delete map[option];
       else map[option]=num(text,2);
-      summary.push(option+' price before HST · '+text);
+      summary.push('Option '+(+i+1)+' · '+label(p,option)+' price before HST · '+text);
     }
     if(type==='line'){
       const line=p.lines[i],field=fields[j];
@@ -185,7 +185,11 @@ export function propose(data,project,edits){
     summary.push('Record CAD '+cad(payment.amount)+' on '+bill.ref+' · '+payment.date+' · balance '+cad(balance(bill)));
   }
   const entry=intake(next,p,edits);
-  if(entry)summary.push(templates[entry.type].title+' · '+entry.status+' · '+edits.author+' · '+edits.message);
+  if(entry){
+    const f=entry.fields;
+    const details=[f.company,f.trade,f.email||f.contact,f.supplier,f.amount&&'CAD '+f.amount,f.needed,f.reason];
+    summary.push([templates[entry.type].title,entry.status,edits.author,edits.message,...details].filter(Boolean).join(' · '));
+  }
   if(summary.length)p.activity.unshift({label:'Reviewed project Sheet changes',date:today()});
   return {next,p,summary,publishing};
 }

@@ -1,5 +1,5 @@
 import {isDeepStrictEqual} from 'node:util';
-import {blankProject,blankLine,uid,shift,quoteOptions,proposal} from '../model.mjs';
+import {blankProject,blankLine,uid,shift,quoteOptions,optionLabel,optionNumber,proposal} from '../model.mjs';
 import {one,rows,loadWorkspace,persist,audit} from './database.mjs';
 import {filingPlan,itemKey} from './drive-plan.mjs';
 import {workspacePlan,bookKey,workspaceKey,stagingJob} from './drive-workspace.mjs';
@@ -58,7 +58,9 @@ export async function trialStatus(tx){
   const {project,edition,proposal,file_version}=job;
   const p=job.sample.projects[0];
   const {revision}=await one(tx,'SELECT revision FROM workspace WHERE id=1');
-  const choices=job.sample.master?p.quotes.filter(q=>q.status==='Pending').map(({ref,option,total})=>({ref,option,total})):undefined;
+  const choices=job.sample.master?p.quotes.filter(q=>q.status==='Pending')
+    .sort((a,b)=>optionNumber(a.option)-optionNumber(b.option))
+    .map(q=>({ref:q.ref,option:optionNumber(q.option)+' · '+optionLabel(q),total:q.total})):undefined;
   return {project,master:!!job.sample.master,choices,code:p.code,edition,proposal,version:file_version,workspace,revision,
     visit:p.tasks[0].start,sheet:await registered(bookKey(project,edition)),folder:await registered(itemKey('project',project))};
 }

@@ -36,6 +36,10 @@ export function workbookTabs({p,entries},edition,saved){
   const folder=(...parts)=>'https://drive.google.com/drive/folders/'+saved.get(itemKey(...parts)).file_id;
   const schema=inputRows(p,edition);
   const client=clientProject(p);
+  // Keep the estimator's working option independent of the signed scope.
+  const working=optionNumber(p.option)+' · '+(p.optionTitles?.[p.option]||p.option);
+  const accepted=contract&&optionNumber(contract.option)+' · '+optionLabel(contract);
+  const current=client.quotes.filter(q=>contract?q.ref===contract.ref:q.status==='Pending');
   const tabs=[
     tab('Inputs',[27,40,30,64],schema.rows,[],schema.keys),
     tab('Project Settings',[34,78],[
@@ -45,8 +49,10 @@ export function workbookTabs({p,entries},edition,saved){
       ['03  /  Accounting',folder('layout','accounts')],['Quotes & changes',folder(...buyer,'quotes')],
       ['Receivables',folder(...buyer,'invoices')],['Receipts',folder(...buyer,'payments')],
       ['Client profile',link('client',p.clientId)],...(p.vendors||[]).map(v=>[v.name,link('vendor',v.id)]),
-      ['Active option',p.option],['Signed quote',contract?.ref||'Awaiting acceptance'],
-      ['Markup on cost',p.markup+'%'],['HST rate',p.tax+'%'],['Valid for',p.validity+' days'],['Terms',p.terms],
+      ['Working estimate',working],['Accepted option',accepted||'Awaiting acceptance'],
+      ['Signed quote',contract?.ref||'Awaiting acceptance'],
+      ['Markup on cost',p.markup+'%'],['HST rate',(contract?.taxRate??p.tax)+'%'],
+      ['Valid for',(contract?.validity??p.validity)+' days'],['Terms',contract?.terms??p.terms],
       ['Payment schedule','Before HST'],...(contract?.schedule||p.paymentPlan||defaultPlan).map(r=>[r.label,r.share+'%'])
     ]),
     tab('Takeoff, Rates & Costing',[10,44,36,17,16,14,12,12,12,16,16,16,16,16,16,16,16,16,24,38],[
@@ -71,8 +77,8 @@ export function workbookTabs({p,entries},edition,saved){
       })],[4,5,6,7]),
     tab('Client Quote',[36,22,52,44,17,14,18],[
       ['Proposal','Option','Scope of work','Description','Qty','Unit','CAD'],
-      ...client.quotes.flatMap(q=>[
-        [q.ref,optionLabel(q),q.name,q.client,q.date,q.status,''],
+      ...current.flatMap(q=>[
+        [q.ref,optionNumber(q.option)+' · '+optionLabel(q),q.name,q.client,q.date,q.status,''],
         ...q.groups.flatMap(g=>g.items.length?g.items.map(l=>['','',g.name,l.name,l.qty,l.unit,cash(l.amount)]):[['','',g.name,'','','',cash(g.amount)]]),
         ['','','Subtotal before HST','','','',cash(q.sales)],['','','HST '+q.taxRate+'%','','','',cash(q.tax)],
         ['','','Total including HST','','','',cash(q.total)],['','','Terms',q.terms,'','',''],
