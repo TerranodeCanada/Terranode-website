@@ -1420,6 +1420,45 @@ function portalRecipient(visit){
   return {start,answer,enroll,enter};
 }
 
+test('a replacement invitation rejects the old link, then accepts a fresh Google attempt with the new pair',async t=>{
+  const {change}=await portalFixture(t);
+  const original=await change(client);
+  const replacement=await change(client,'resend');
+  const keys=createLocalJWKSet({keys:[{...testIssuer.publicKey.export({format:'jwk'}),kid:'test',alg:'RS256'}]});
+  const member=memberSignIn(db,hostedOrigin,{},'123-portal.apps.googleusercontent.com',keys);
+  const cookies={};
+  const step=(path,body)=>member.step('/auth/portal/'+path,body,name=>hash(cookies[name]||''),
+    (name,value)=>{cookies[name]=value});
+  const login=async details=>{
+    const start=await step('google/start',{kind:'client',next:'/client',remember:false});
+    const credential=await new SignJWT({iss:'https://accounts.google.com',aud:start.clientId,
+      sub:'replacement-client',email:client.email,hd:client.email.split('@')[1],email_verified:true,
+      nonce:start.nonce,iat:now(),exp:now()+300})
+      .setProtectedHeader({alg:'RS256',kid:'test'}).sign(testIssuer.privateKey);
+    return step('google',{...details,remember:true,credential});
+  };
+  await assert.rejects(login({...replacement,invite:original.invite}),{status:403});
+  assert.equal(cookies.portal,undefined);
+  assert.equal((await one(db,'SELECT state FROM accounts WHERE email=$1',[client.email])).state,'pending');
+  assert.equal((await login(replacement)).url,'/client');
+  assert.ok(cookies.portal);
+  assert.equal((await one(db,'SELECT count(*)::int AS n FROM invitations')).n,0);
+  assert.equal((await one(db,'SELECT count(*)::int AS n FROM portal_google')).n,1);
+});
+
+test('email setup rejects replaced invitations before showing a code screen and protects ordinary email privacy',async t=>{
+  const {change}=await portalFixture(t);
+  const original=await change(client);
+  await change(client,'resend');
+  const member=memberSignIn(db,hostedOrigin,{sender:async()=>({version:1}),
+    portalCode:()=>assert.fail('No email should be sent')});
+  const start=body=>member.step('/auth/portal/email/start',{kind:'client',next:'/client',remember:false,...body},
+    ()=>hash(''),()=>assert.fail('No session should be created'));
+  await assert.rejects(start(original),{status:403,message:/newest link/});
+  assert.equal((await start({email:'unknown@example.invalid'})).step,'code');
+  assert.equal((await one(db,'SELECT state FROM accounts WHERE email=$1',[client.email])).state,'pending');
+});
+
 test('invited client uses an email code, then a pinned Google identity without a passkey',async t=>{
   const {change}=await portalFixture(t);
   const invitation=await change(client);
@@ -1438,7 +1477,10 @@ test('invited client uses an email code, then a pinned Google identity without a
     kind:'client',next:'/client',remember:true,...invitation});
   assert.equal(first.step,'code');
   assert.deepEqual(delivered.map(x=>x.to),[client.email]);
-  await assert.rejects(step('/auth/portal/email/verify',{code:'000000'}),{status:403});
+  // Rendering the Google button in another tab must leave the emailed code usable.
+  await step('/auth/portal/google/start',{kind:'client',next:'/client',remember:false});
+  const wrong=delivered[0].code==='000000'?'000001':'000000';
+  await assert.rejects(step('/auth/portal/email/verify',{code:wrong}),{status:403});
   const entered=await step('/auth/portal/email/verify',{code:delivered[0].code});
   assert.equal(entered.url,'/client');
   assert.ok(cookies.portal);
@@ -1551,6 +1593,42 @@ test('staging invitation requires both secrets, the right address and a verified
   const history=(await signed('/admin/security/activity')).body.items;
   assert.ok(history.some(x=>x.title==='Invitation renewed'));
   assert.ok(history.some(x=>x.title==='Portal invitation created'));
+});
+
+test('the invitation page can retry Google without a reload or retaining the secret in the URL',async()=>{
+  const {scripts}=await pages(false,true,true,true);
+  const attempts=[],opened=[],historyEntries=[],nonces=[];
+  const nodes={'#member-form':{reportValidity:()=>true},'#member-google':{clientWidth:320},
+    '#setup-code':{setCustomValidity(){}},'#email':{},'#remember':{},'[role=alert]':{}};
+  const entry={querySelector:key=>nodes[key]};
+  const document={body:{dataset:{step:'invite'}},querySelector:key=>key==='#entry'?entry:null};
+  const location={hash:'#'+'a'.repeat(43),pathname:'/invite',search:'?role=client',replace:url=>opened.push(url)};
+  const history={replaceState:(_,__,url)=>historyEntries.push(url)};
+  let complete;
+  const google={accounts:{id:{initialize({callback,nonce}){complete=callback;nonces.push(nonce)},renderButton(){}}}};
+  const fetch=async(path,req)=>{
+    if(path.endsWith('/config'))return {json:()=>({google:true})};
+    if(path.endsWith('/start'))return {ok:true,json:()=>({clientId:'test',nonce:'flow-'+nonces.length})};
+    attempts.push(JSON.parse(req.body));
+    return attempts.length===1?{ok:false,status:403,json:()=>({error:'Check your details'})}:
+      {ok:true,json:()=>({url:'/client'})};
+  };
+  runInNewContext(scripts.portalLogin,{location,history,document,window:{google},fetch,URLSearchParams});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(historyEntries,['/invite?role=client']);
+  assert.doesNotMatch(entry.innerHTML,/Access for/);
+  nodes['#email'].value='invited@example.invalid';
+  nodes['#setup-code'].value='ABCD-ABCD-ABCD-ABCD';
+  nodes['#remember'].checked=true;
+  await complete({credential:'first'});
+  assert.deepEqual(opened,[]);
+  assert.match(nodes['[role=alert]'].textContent,/newest invitation/);
+  assert.deepEqual(nonces,['flow-0','flow-1']);
+  await complete({credential:'second'});
+  assert.deepEqual(opened,['/client']);
+  assert.deepEqual(attempts[1],{...attempts[0],credential:'second'});
+  assert.equal(attempts[1].invite,location.hash.slice(1));
+  assert.equal(attempts[1].remember,true);
 });
 
 test('the shared login keeps all three roles and offers Google with email fallback',async()=>{
@@ -3133,6 +3211,9 @@ test('an owner can email a client or vendor once, replace the invitation and kee
     const renewed=await invite(user,'resend');
     assert.equal(renewed.body.delivery,'sent');
     assert.equal(accepted.length,count+1);
+    assert.match(accepted.at(-1).raw,/invitation - replacement \(staging\)/);
+    assert.match(accepted.at(-1).plain,/replaces the earlier link and setup code/);
+    assert.ok(!JSON.stringify(accepted.at(-1)).includes(renewed.body.setupCode));
     assert.equal((await signed('/auth/portal/options',body)).status,403);
     const manual=await invite(user,'resend',{delivery:'manual'});
     assert.ok(manual.body.invite&&manual.body.setupCode);

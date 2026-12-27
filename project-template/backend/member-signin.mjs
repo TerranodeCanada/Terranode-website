@@ -6,7 +6,8 @@ import {now,token,hash,today,invitationDigest,requireThat} from './rules.mjs';
 
 const keys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const googleIssuer='https://accounts.google.com';
-const flowCookie='flow-member';
+// Loading the Google button in another tab must not replace a pending email challenge.
+const codeCookie='flow-member',googleCookie='flow-member-google';
 const portal='portal';
 const denied='Check your sign-in details and try again.';
 const guard=(valid,message=denied)=>requireThat(valid,403,message);
@@ -69,12 +70,12 @@ export function memberSignIn(db,origin,mail,clientId,googleKeys=keys){
       await tx.query('INSERT INTO logins(digest,flow,expires) VALUES($1,$2,$3)',
         [hash(secret),JSON.stringify(flow),now()+seconds]);
     });
-    setCookie(flowCookie,secret,seconds);
+    setCookie(googleCookie,secret,seconds);
     return secret;
   }
   async function take(digest){
     const row=await db.transaction(tx=>one(tx,'DELETE FROM logins WHERE digest=$1 AND expires>$2 RETURNING flow',
-      [digest(flowCookie),now()]));
+      [digest(googleCookie),now()]));
     guard(row?.flow?.member===true);
     return row.flow;
   }
@@ -103,8 +104,11 @@ export function memberSignIn(db,origin,mail,clientId,googleKeys=keys){
           memberAccount:account.id,codeHash:codeDigest(hash(secret),code),failures:0}),now()+600]);
       return deliver;
     });
+    // Only a complete invitation can receive setup feedback. Ordinary email
+    // sign-in keeps the same response whether or not the address has access.
+    guard(prepared||!flow.invite,'Check the invited email and use the newest link and matching setup code.');
     if(prepared){
-      setCookie(flowCookie,secret,600);
+      setCookie(codeCookie,secret,600);
       const delivery=await prepared();
       requireThat(delivery==='sent',503,'The code could not be delivered. Try again shortly.');
     }
@@ -125,7 +129,8 @@ export function memberSignIn(db,origin,mail,clientId,googleKeys=keys){
     return session;
   }
   function opened(session,setCookie){
-    setCookie(flowCookie,'',0);
+    setCookie(googleCookie,'',0);
+    setCookie(codeCookie,'',0);
     setCookie(portal,session.secret,session.age);
     return {url:session.path};
   }
@@ -184,7 +189,7 @@ export function memberSignIn(db,origin,mail,clientId,googleKeys=keys){
       guard(path==='/auth/portal/email/verify');
       const code=body.code;
       guard(typeof code==='string'&&/^\d{6}$/.test(code));
-      const secretHash=digest(flowCookie);
+      const secretHash=digest(codeCookie);
       const result=await db.transaction(async tx=>{
         await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
         const row=await one(tx,'SELECT flow FROM logins WHERE digest=$1 AND expires>$2 FOR UPDATE',

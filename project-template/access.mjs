@@ -410,7 +410,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         refresh();
         if(current?.user.id!==id){start(id);render()}
         if(result.invite||result.setupCode){
-          const link=result.invite?location.origin+'/invite#'+result.invite:'';
+          const link=result.invite?location.origin+'/invite?role='+current.user.kind+'#'+result.invite:'';
           if(result.setupCode){
             const copy=(name,label,value)=>`<div class="invite-copy"><label>${label}<input aria-label="${label}" class="invitation-${name}" readonly value="${e(value)}"></label>
               ${btn('copyInvite','Copy '+name,'','btn',name)}</div>`;
@@ -421,7 +421,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
               <div class="mail-outcome ${state}">${deliveryNotes[state]}</div>
               ${link?copy('link','Invitation link for manual sharing',link):''}
               ${copy('code','Give this code separately by phone or text',result.setupCode)}
-              <small>Verify the recipient before giving them the code. If you close this window, use New link to replace both details.</small>
+              <small>Verify the recipient first. This code works only with the latest invitation. A new link replaces both the link and the code.</small>
               <p role="status"></p></div>`,btn('close','Done','','btn primary')));
             const details=$('.invite-share',dialog);
             function clear(){

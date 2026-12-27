@@ -11,15 +11,17 @@ const headers=token=>({Authorization:'Bearer '+token});
 const encode=text=>Buffer.from(text).toString('base64').match(/.{1,76}/g).join('\r\n');
 
 // No free-form headers, message text, project data or setup code enter the MIME template.
-export function mailMessage({to,kind,link,until,proposal,code,website,portalCode,received,followup,production=false}){
+export function mailMessage({to,kind,link,until,proposal,code,website,portalCode,received,followup,replacement=false,production=false}){
   if(portalCode)return websiteMessage(to,{code,portalCode:true,production});
   if(website)return websiteMessage(to,{link,code,received,followup,production});
   const role=proposal?'Private quote':kind?portalName(kind):'';
   const suffix=production?'':' (staging)';
-  const subject=(code?'Your viewing code':proposal?'Your private quote':kind?role+' invitation':'Email test')+suffix;
+  const subject=(code?'Your viewing code':proposal?'Your private quote':kind?role+' invitation'+(replacement?' - replacement':''):'Email test')+suffix;
   const title=code?'Your viewing code is '+code:proposal?'Your proposal is ready':kind?'Your '+role.toLowerCase()+' is ready':'Invitation email test';
   const intro=code?'Use this code once within 10 minutes to view your quote. Never share it.':
-    proposal?'Review your options, project scope and payment schedule. Sign in to approve your quote.':kind?'Terranode has invited you to a private project workspace. Use this email address and the setup code we share separately, then sign in with Google or an email code.':
+    proposal?'Review your options, project scope and payment schedule. Sign in to approve your quote.':kind?
+    (replacement?'This invitation replaces the earlier link and setup code. ':'Terranode has invited you to a private project workspace. ')+
+      'Use the newest email and the matching setup code from Terranode. Sign in with this Google account or request a six-digit code by email.':
     'This test confirms that Terranode can send invitation emails through '+ownerEmail+'. No invitation or project access was created.';
   const expiry=kind?'This one-time link is valid through '+new Date(until+'T12:00Z').toLocaleDateString('en-CA',
     {year:'numeric',month:'long',day:'numeric',timeZone:'America/Toronto'})+' (Toronto time).':'';
@@ -86,7 +88,7 @@ export function invitationMail(db,auth,origin,env,production=false){
       const row=await one(tx,`UPDATE invitations SET delivery='requested'
         WHERE account=$1 AND digest=$2 AND delivery='manual' RETURNING account`,[account.id,proof]);
       requireThat(row,409,'Reopen this contact to review the current invitation.');
-      Object.assign(details,{to:account.email,kind:account.kind,
+      Object.assign(details,{to:account.email,kind:account.kind,replacement:request.action==='resend',
         link:origin+'/invite?role='+account.kind+'#'+result.invite,until:access.inviteUntil});
     }
     const ref=account?.id||'owner';
