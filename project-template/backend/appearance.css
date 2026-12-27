@@ -1,0 +1,113 @@
+/* The wall switch is part of the masthead. Keep the document, imagery and
+   print colours independent of the surrounding stone and work surfaces. */
+.tn-site .wall-switch,.tn-site .wall-switch:hover{
+  flex:none;width:auto;min-width:44px;margin:0 0 0 clamp(14px,1.6vw,28px);
+  padding:0;color:inherit;border:0;background:transparent;line-height:1;
+}
+.tn-site .wall-switch .switch-dial{font-size:14px;gap:.55em}
+@media (max-width:1260px){
+  .tn-site .wall-switch,.tn-site .wall-switch:hover{margin:0 4px 0 0}
+  .tn-site .wall-switch .switch-dial{font-size:12px;gap:.45em}
+  :is(.hub-bar,.portal-nav) .tn-site .tn-desktop{display:none}
+  :is(.hub-bar,.portal-nav) .tn-site .tn-toggle{display:grid}
+  :is(.hub-bar,.portal-nav) .tn-site{order:10;margin:0 0 0 auto}
+  #tn-menu:popover-open{display:block}
+}
+@media(max-width:565px){
+  .hub .hub-bar:has(.tn-site) #saved{font-size:0;gap:0;width:26px;padding:0}
+  .portal-nav:has(.tn-site) .tn-home img{width:clamp(96px,29vw,133px)}
+  .portal-nav:has(.tn-site) .portal-exit{padding-inline:6px;min-width:34px}
+}
+@media(max-width:380px){
+  .tn-site .wall-switch .switch-dial{gap:.25em;font-size:11px}
+  .tn-site .wall-switch,.tn-site .wall-switch:hover{margin-right:0}
+  .tn-site .tn-toggle{width:39px}
+}
+@media screen{
+  body[data-theme]:not(.node-login) :is(.tn-bar,.hub-bar,.portal-nav){
+    color:var(--mast-ink);background:var(--mast-stone);border-bottom:1px solid #8a866443
+  }
+  body[data-theme=light]{
+    --mast-ink:#24372e;--mast-stone:var(--light-stone);--mark:var(--day-mark)
+  }
+  body[data-theme=dark]{
+    --mast-ink:#faf3e4;--mast-stone:var(--dark-stone);--mark:var(--night-mark)
+  }
+  body[data-theme] .tn-home img{content:var(--mark)}
+  body[data-theme] .hub-bar :is(#saved:not(.accent),#saved:not(.accent) svg,.hub-sample){color:var(--mast-ink)}
+  body[data-theme=light] .hub-bar .hub-sample{border-color:#38493640}
+  body[data-theme=light] .hub-bar #saved.accent{color:#8c3818}
+  /* Keep portal previews and native documents legible with their original wordmark. */
+  body[data-theme=dark] :is(.portal-nav,.hub-bar) img[alt=Terranode]{content:var(--night-mark)}
+  body[data-theme=dark]:not(.node-login){
+    --night-ink:#faf3e4;--night-text:#c4d1c6;--night-fill:#20372f;--night-over:#304a40;
+    --night-edge:#52665b;--night-warm:#f2bc94;
+    background:var(--dark-stone)
+  }
+  [data-theme=dark] :is(.hub,.portal,#top,#work){background:var(--dark-stone)}
+  [data-theme=dark] :is(.hub-nav,.portal-nav,#top,#work .heading h1,.hub-closed,.web-shell){
+    color:var(--night-ink);border-color:var(--night-edge)
+  }
+  [data-theme=dark] :is(.hub-nav .hub-tab,.hub-nav .hub-tab:hover,.portal-nav .link,.portal-nav .vendor-company,#top .link,#work .heading .undo){color:var(--night-text)}
+  [data-theme=dark] .hub-nav .hub-tab[aria-pressed=true]{color:var(--night-ink)}
+  [data-theme=dark] .hub-nav .hub-tab[aria-pressed=true] svg{color:var(--night-warm)}
+  [data-theme=dark] .hub-nav .hub-tab[aria-pressed=true]:after{background:var(--night-warm)}
+  [data-theme=dark] .hub-nav .hub-tab span{background:#486052;color:#fff9ee}
+  [data-theme=dark] .hub-nav .hub-tab[aria-pressed=true] span{background:#e1c6a7;color:#26352f}
+  [data-theme=dark] :is(.hub-grid,.portal main,.web-shell,#bd),[data-theme=dark][data-audience=outreach] dialog{
+    color-scheme:dark;--ink:var(--night-ink);--pine:var(--night-ink);--quiet:var(--night-text);
+    --muted:var(--quiet);--line:var(--night-edge);--rule:#e5ebd92e;--paper:var(--night-fill);
+    --wash:#2a4138;--warm:var(--night-warm);color:var(--pine)
+  }
+  [data-theme=dark] :is(.hub-grid,.portal,.web-shell,#bd) :is(.card,.web-form,.web-card,.paper,.tile,.desk,.intro){
+    background-color:var(--night-fill);border-color:var(--rule)
+  }
+  [data-theme=dark] :is(.hub-grid,.portal main,.web-shell,#bd) :is(input:not([type=checkbox]),select,textarea){
+    color:var(--night-ink);background-color:#182e27;border-color:var(--night-edge)
+  }
+  [data-theme=dark] :is(.hub-grid,.portal main,.web-shell,#bd) :is(input,textarea)::placeholder{color:#afc0b7}
+  [data-theme=dark] :is(.hub-segment,.hub-segment span,.hub-launch,.hub-folder,.portal-key,.portal-balance span,.portal-record svg,#bd .mail-row small,.hub-foot,.hub-contact a){color:var(--night-text)}
+  [data-theme=dark] :is(.hub-sub .link,.hub-bill .hub-edit-link,.hub-bottom a,.hub-phase .hub-alert,.portal main .link,.portal-task[data-state=active] b,.web-kicker,.web-error,#bd>nav button[aria-pressed=true],#bd .file>b){color:var(--night-warm)}
+  [data-theme=dark] :is(.hub-row:hover,.hub-jump:hover,.hub-bill:hover,.hub-project-row:has(.hub-row[aria-current=true]),.hub .hub-row[aria-current=true],.hub-launch:hover,.hub-profile,.web-select[aria-current=true],.web-message[data-owner],#bd .record[aria-current=true],#bd button:not(.primary):hover){background-color:var(--night-over);color:var(--night-ink)}
+  [data-theme=dark] :is(.hub .hub-segment[aria-pressed=true],.web-shell .btn.primary,#bd button.primary,#bd button[aria-pressed=true].record){background:#ecc5a0;color:#23362d;border-color:transparent}
+  [data-theme=dark] .hub .hub-segment[aria-pressed=true] span{color:inherit}
+  [data-theme=dark] :is(.web-stage,.web-message,#bd .queue,#bd blockquote,#bd .mini,#bd .file){background:#192d26;color:var(--night-ink)}
+  [data-theme=dark] #bd :is(button,.pills a){border-color:var(--night-edge)}
+  [data-theme=dark] #bd .primary:hover{background:#ffdbb8}
+  [data-theme=dark] .hub :is(.hub-launch,.pf-contact a,.pf-location){color:var(--night-warm)}
+  [data-theme=dark] :is(.hub-tools,.hub-segments,.hub-foot){background:var(--night-fill)}
+  [data-theme=dark] :is(.hub .hub-segment,.portal main .portal-record,.portal main summary):hover{background-color:var(--night-over);color:var(--night-ink)}
+  [data-theme=dark] .hub-grid.is-first{--pine:#26352f;--quiet:#55615a;--paper:#fffefa;color:var(--pine);color-scheme:light}
+}
+@media print{.wall-switch{display:none!important}}
+@media screen {
+  [data-theme=dark] .hub :is(.access-profile,.pf-name,.access-note,.intake-head,.intake-context,.intake-footer,.intake-option.selected,.intake-option:hover,.intake-row:hover,.pf-balance:hover){
+    color:var(--night-ink);background:var(--night-over)
+  }
+  [data-theme=dark] .hub-grid :is(.pf-name .link,.pf-name .pf-kicker,.pf-balance small,.access-identity,.access-identity .link,.access-heading .link,.access-kicker,.access-profile .ib,.access-job-name small span,.hub-sub small,.hub-row>svg,.hub-schedule>svg:first-child,.hub-segment span,.access-event svg,.ib){
+    color:var(--night-text)
+  }
+  [data-theme=dark] .hub-grid :is(.pf-tab[aria-pressed=true],.hub-bottom .link,.hub-launch,.link:not(.hub-access),.hub-folder,.access-job-name small .ended,.pf-name .link:hover,.pf-tab:hover){color:var(--night-warm)}
+  [data-theme=dark] .hub-grid .hub-row[aria-current=true]{box-shadow:inset 3px 0 var(--night-warm)}
+  [data-theme=dark] .hub-grid .pf-tab[aria-pressed=true]{box-shadow:inset 0 -2px var(--night-warm)}
+  [data-theme=dark] .hub-grid .hub-segment[aria-pressed=true] span{color:inherit}
+  [data-theme=dark] .hub-grid :is(.ib,.btn:not(.primary),.hub-launch):hover{background:var(--night-over);color:var(--night-ink)}
+  [data-theme=dark] .portal :is(.portal-head svg,.portal-head .icon,.portal-record svg){color:var(--night-text)}
+  [data-theme=dark] #work #top :is(#saved,#saved svg,.client-button,.switch){color:var(--night-text)}
+  [data-theme=dark] #work #top :is(.quick,.quick:hover){background:#edcfad;color:#23362d}
+  [data-theme=dark] #work #top :is(#saved.accent,#saved.accent svg){color:var(--night-warm)}
+  [data-theme=dark] #work .heading .undo:not(:disabled),[data-theme=dark] .hub-nav>h2{color:var(--night-ink)}
+  [data-theme=dark] .tn-bar+main>section:has(#summary){background:#fffbf4;color:#24372e}
+}
+@media screen{
+  .privacy-page[data-theme=dark]{--pine:var(--night-ink);--quiet:var(--night-text);color:var(--pine)}
+  .privacy-page[data-theme=dark] :is(.privacy-intro span,.privacy-intro p,.privacy-grid small,.privacy-copy p,.privacy-copy li,.privacy-end){color:var(--night-text)}
+  .privacy-page[data-theme=dark] .privacy-copy section{border-color:var(--night-edge)}
+  [data-theme=dark] .hub-grid .hub-segment[aria-pressed=true]:hover{background:#f1d4b4;color:#23362d}
+  [data-theme=dark] .hub-grid .hub-detail .hub-next{background:#334f42;color:var(--night-ink)}
+  [data-theme=dark] .hub-grid .hub-detail .hub-next:hover{background:#405d50}
+  [data-theme=dark] .hub-grid .access-note small{color:var(--night-text)}
+  [data-theme=dark] .hub-grid .hub-bottom :is(.hub-folder,.link){color:var(--night-warm)}
+  [data-theme=dark] #bd .mail-row small{color:var(--night-text)}
+  [data-theme=dark][data-audience=outreach] dialog button.primary{color:#182e27;background:#efd0aa}
+}

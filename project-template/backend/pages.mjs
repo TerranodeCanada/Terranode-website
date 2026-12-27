@@ -1,4 +1,4 @@
-import {home,siteNav,teamNav} from './site-nav.mjs';
+import {home,lightSwitch,siteNav,teamNav} from './site-nav.mjs';
 import {read} from '../bundle.mjs';
 import {browserAssets} from './assets.mjs';
 
@@ -7,8 +7,8 @@ import {browserAssets} from './assets.mjs';
 export async function pages(local,adminOnly=false,googleOwner=false,portals=false,phase='Staging',controlled=false){
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
   const production=phase==='Production',environment=production?'production':'staging';
-  const {entries,assets,stylesheet,image}=await browserAssets({
-    style:'project.css',brand:'brand.css',base:'base.css',admin:'app.mjs',
+  const {entries,assets,stylesheet,appearance,image}=await browserAssets({
+    appearance:'backend/login-theme.mjs',style:'project.css',brand:'brand.css',base:'base.css',admin:'app.mjs',
     login:adminOnly?'backend/owner-login.mjs':'backend/login.mjs',
     ...(!production&&(local||portals)?{outreach:'backend/outreach-ui.mjs'}:{}),
     website:'backend/website-entry.mjs',websiteAdmin:'backend/website-admin.mjs',
@@ -21,11 +21,15 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const licenses=['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt']
     .map(read).join('\n').replaceAll('--','- -');
   const icon=image('../dist/terranode-symbol.svg');
-  const navStyle=read('backend/site-nav.css'),continuity=production?'':read('backend/continuity.css');
-  const head=`<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
+  const dial=read('backend/dial.css');
+  const marks=`:root{--day-mark:url("${image('../dist/terranode-logo-horizontal.svg')}");--night-mark:url("${image('../dist/terranode-logo-reverse.svg')}")}`;
+  const navStyle=read('backend/site-nav.css')+dial+marks+read('backend/appearance.css');
+  const continuity=read('backend/continuity.css');
+  const plainHead=`<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex,nofollow"><link rel="icon" href="${icon}">
     <link rel="stylesheet" href="${stylesheet}">`;
+  const head=plainHead+`<script defer src="${appearance}"></script>`;
   function html(page){
     const security=googleOwner&&page==='admin'?read('backend/security.css'):'';
     return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}${navStyle}${continuity}</style></head>
@@ -62,19 +66,15 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   function entry(step,content){
     const shared=portals&&step==='google';
     const member=shared||step==='invite';
-    return `${head}<title>Node login · Terranode</title><style>${read('backend/owner-login.css')}${nodeStyle}${member?read('backend/portal-login.css'):''}${portals?navStyle:''}</style></head>
+    return `${step==='locked'?plainHead:head}<title>Node login · Terranode</title><style>${read('backend/owner-login.css')}${nodeStyle}${member?read('backend/portal-login.css'):''}${portals?navStyle:dial}</style></head>
       <body class="node-login" data-theme="dark" ${production?'data-production':''} data-step="${step}">
       <header class="node-top">
         <a class="node-brand" href="https://terranode.ca/" aria-label="Terranode home" title="Back to Terranode.ca">
           <img class="day" src="${logo}" alt="Terranode">
           <img class="night" src="${reverse}" alt="Terranode">
         </a>
-        ${portals?siteNav('<a href="/login" aria-current="page">Node login</a>','<a href="/connect?inbox=1">Inquiries</a>'):''}
-        <button class="wall-switch" type="button" hidden role="switch" aria-checked="true" aria-label="Night mode"><span class="switch-dial" aria-hidden="true">
-  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>
-  <span class="toggle-seat"><span class="lever"></span></span>
-  <svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
-</span></button>
+        ${portals?siteNav('<a href="/login" aria-current="page">Node login</a>','<a href="/connect?inbox=1">Inquiries</a>',false):''}
+        ${step==='locked'?'':lightSwitch()}
         ${portals?'':'<a class="node-back" href="https://terranode.ca/">← Back to Terranode.ca</a>'}
       </header>
       <main class="node-layout">

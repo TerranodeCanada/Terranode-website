@@ -36,7 +36,7 @@ test('hosted pages reuse original brand files without exposing the filesystem or
   references.push(css.body.toString());
   const paths=new Set(references.flatMap(body=>body.match(/\/assets\/brand\/[\w.-]+/g)||[]));
   assert.deepEqual(new Set([...paths,sheet]),new Set(content.assets.keys()));
-  const mime={jpg:'image/jpeg',svg:'image/svg+xml',webp:'image/webp',woff2:'font/woff2'};
+  const mime={js:'text/javascript',jpg:'image/jpeg',svg:'image/svg+xml',webp:'image/webp',woff2:'font/woff2'};
   for(const path of paths){
     const {status,headers,body}=await visit(path);
     assert.equal(status,200,path);

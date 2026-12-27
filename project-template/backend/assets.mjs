@@ -57,5 +57,9 @@ export async function browserAssets(entryPoints){
   }
   const stylesheet='/assets/terranode-'+hash(entries.brand).slice(0,16)+'.css';
   assets.set(stylesheet,{type:'text/css; charset=utf-8',bytes:Buffer.from(entries.brand)});
-  return {entries,assets,stylesheet,image};
+  // A single, immutable preference script. Never publish a private entry point.
+  if(entryPoints.appearance!=='backend/login-theme.mjs')throw Error('Unexpected appearance entry');
+  const appearance='/assets/brand/appearance-'+hash(entries.appearance).slice(0,16)+'.js';
+  assets.set(appearance,{type:'text/javascript',bytes:Buffer.from(entries.appearance)});
+  return {entries,assets,stylesheet,appearance,image};
 }

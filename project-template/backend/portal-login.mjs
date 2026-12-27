@@ -1,4 +1,3 @@
-import './login-theme.mjs';
 import {post,portalChanged} from './request.mjs';
 import {loginContext,memberDestination} from './login-context.mjs';
 

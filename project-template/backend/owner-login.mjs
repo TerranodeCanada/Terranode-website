@@ -1,4 +1,3 @@
-import './login-theme.mjs';
 import {startRegistration,startAuthentication} from '@simplewebauthn/browser';
 import {post} from './request.mjs';
 import {ownerDestination,ownerForward} from './owner-return.mjs';

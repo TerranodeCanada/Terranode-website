@@ -77,3 +77,35 @@ test('the same site links accompany only the appropriate workspace',()=>{
     assert.match(memberNav(vendor),vendor?/My work/:/My projects/);
   }
 });
+
+test('the private switch follows the website setting and respects the earlier Node login preference',async()=>{
+  const {preference}=await import('./login-theme.mjs');
+  const read=values=>preference({getItem:key=>values[key]??null});
+  assert.equal(read({}),null);
+  assert.equal(read({'tn-light':'night'}),'dark');
+  assert.equal(read({'tn-light':'day'}),'light');
+  assert.equal(read({'tn-theme':'dark'}),'dark');
+  assert.equal(read({'terranode.appearance':'light','tn-light':'night'}),'light');
+  assert.equal(read({'terranode.appearance':'system','tn-light':'day'}),null);
+  for(const html of [teamNav(),memberNav(true),memberNav(false)]){
+    assert.equal(html.match(/role="switch"/g).length,1);
+    assert.match(html,/type="button" role="switch" aria-checked="false" aria-label="Night mode"/);
+  }
+});
+
+test('a re-rendered toolbar and Node login use the same appearance and one switch',async()=>{
+  const {pages}=await import('./pages.mjs');
+  const page=await pages(false,true,true,true);
+  for(const entry of [page.google['/login'],page.drive,page.mail,page.websiteAdmin,page.outreach,page.website]){
+    assert.equal(entry.match(/role="switch"/g)?.length,1);
+    assert.ok(entry.includes('class="toggle-seat"'));
+  }
+  const matches=[...page.assets.keys()].filter(key=>key.endsWith('.js'));
+  assert.equal(matches.length,1);
+  const js=page.assets.get(matches[0]).bytes.toString();
+  assert.match(js,/terranode\.appearance/);
+  assert.doesNotMatch(js,/fetch\(|@terranode|cookie|\/admin|\/draft|postMessage|XMLHttpRequest/);
+  for(const entry of [page.admin,page.portal,page.mail,page.drive,page.websiteAdmin,page.website,page.outreach,page.privacy,page.google['/login']]){
+    assert.ok(entry.includes('defer src="'+matches[0]+'"'));
+  }
+});
