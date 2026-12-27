@@ -17,8 +17,8 @@ const address=(col,first,last)=>'$'+col+'$'+first+':$'+col+'$'+last;
 // single-cell references on a native row drag. The Overview tracks those
 // references while the nearest heading is always evaluated by physical row.
 export function takeoff(p,make,watch){
-  const tab=make(take,[35,24,24,22,8,9,10,10,10,10,12,10,9,14,14,14,11,11,11,11,11,10,11,30,25,16,9,15],
-    'Choose a category in Move to, or drag the whole row below a green heading. Use heading follows the row’s position.',1);
+  const tab=make(take,[32,20,22,20,7,8,7,8,11,11,12,11,10,14,14,14,10,9,9,9,9,9,10,30,25,16,9,15],
+    'Move to or drag a full row to sync its position. Use + above the columns for rates or measurements.',1);
   const lines=watch(tab,['Qty','Waste %','Pack','Fixed',...buckets]);
   const dims=watch(tab,['Factor 1','Factor 2','Factor 3','Factor 4']);
   const display=watch(tab,['Category','Client quote','Row']);
@@ -33,8 +33,9 @@ export function takeoff(p,make,watch){
   const preview=col=>'INDEX('+ref('Option pricing',col+'4:'+col+'7')+',VALUE($B$3))';
   const summary=col=>calc('IF(ISNUMBER('+preview(col)+'),'+preview(col)+',"Check fixed")');
   row(tab,[label('  Draft option   →',sage),{...choice(null,String(optionNumber(p.option)),scopeOptions.slice(1)),fontWeight:'bold'},
-    text(preview('A'),sage),summary('D'),...band('  HST',2),summary('E'),...band('  Total incl. HST',2),
-    {...summary('F'),columnSpan:2},null,...group('  Preview only. Set a group in C or leave Per item for individual choices.',17,hint)],33);
+    text(preview('A'),sage),summary('D'),label('HST',sage),{...summary('E'),columnSpan:2},null,
+    label('CAD',sage),...band('  Unit rates',5),label('Incl. HST',sage),{...summary('F'),columnSpan:2},null,
+    ...band('  Packs & measurements',7),...group('  Draft only',5,hint)],33);
   table(tab,['Item / main category','Move to','Client quote','Before HST','Scope','Qty','Unit','Waste %',...buckets,'Est. cost',
     'Fixed price','Sell price','Pack size','Factor 1','Factor 2','Factor 3','Factor 4','Packs','Buy qty','Main category','Client sees','In quote','Row','In cost']);
   const first=tab.data.length+1,last=first+groups.length+all.length-1;
@@ -50,7 +51,7 @@ export function takeoff(p,make,watch){
     const members=all.filter(t=>t.l.cat===cat);
     const h=row(tab,[label(categories[cat],sage),text('IF(C'+entry+'=0,"Drop an item below",C'+entry+'&IF(C'+entry+'=1," item"," items"))',sage),
       {...choice(null,individual,[individual,...modes]),...sage}, {...calc('D'+entry),...sage},
-      ...band(cat===blank?'  Add items below. Enter a name, quantity and rate or fixed price. Blank scope means all options.':'',9),
+      ...band(cat===blank?'  Add items below. Use + for rates.':'',4),...band('',5),
       {...calc('E'+entry),...sage},...band('',14)],30);
     headingRows.push(h);
     tab.movement.headings.push({row:h,cat});
@@ -102,7 +103,7 @@ export function takeoff(p,make,watch){
   // A same-sheet source range preserves punctuation and all 23 full names
   // through Drive conversion, without the 255-character inline list limit.
   row(tab,[...band('  Category reference',1),...band('  Drag only item rows. Keep this list and the green headings in place.',27)]);
-  row(tab,[auto,'Heading row','Items','Before HST',...group('Est. cost',2,hint),...group('Group setting',3,hint),...group('  Use heading links an item to the green heading above it.',19,hint)],33);
+  row(tab,[auto,'Heading row','Items','Before HST',...group('Est. cost',2,hint),...group('Group setting',3,hint),...group('  Use heading follows the green heading above the item.',19,hint)],33);
   const span=col=>address(col,first-1,last+1);
   for(const [i,cat] of groups.entries()){
     const j=start+i,h=headingRows[i];

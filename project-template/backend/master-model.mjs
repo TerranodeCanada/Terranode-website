@@ -15,7 +15,7 @@ const kinds=['enquiry','vendor','contact','site','purchase','change'];
 // Never trust a Sheet to choose a project, recipient or field. The server
 // holds the review layout for this edition. Legacy sheets keep their original
 // column-C reader until all pending proposals have been resolved.
-function readReview(lines,schema){
+function readReview(lines,schema,positions){
   const bad='Check the Sheet layout. Move complete Takeoff item rows by the row number. Keep the headings and Overview in place.';
   requireInput(lines.length===schema.rows.length,bad);
   const edits={};
@@ -42,18 +42,19 @@ function readReview(lines,schema){
       edits[key]=value;
     }
   }
-  if(schema.movement)readOrder(edits,schema.movement,bad);
+  if(schema.movement)readOrder(edits,schema.movement,bad,positions);
   return edits;
 }
 
 // Only the positions of known rows are read. The edition binds each key to
 // the original record. Never infer identity from the description or row index.
-function readOrder(edits,{positions,first,last},bad){
+function readOrder(edits,{positions,first,last},bad,observed){
   const used=new Set(),ordered=[];
   let moved=false;
   for(const [key,start] of Object.entries(positions)){
     const n=Number(edits[key]??start);
     requireInput(Number.isInteger(n)&&n>first&&n<=last&&!used.has(n),bad);
+    if(observed)observed[key]=n;
     used.add(n);
     delete edits[key];
     const [kind,i]=key.split('.');
@@ -69,9 +70,9 @@ function readOrder(edits,{positions,first,last},bad){
     edits.sequence=ordered.map(x=>x.key);
 }
 
-export function readInputs(tsv,schema){
+export function readInputs(tsv,schema,observed){
   const lines=tsv.replace(/^\uFEFF/,'').replace(/\r?\n$/,'').split(/\r?\n/);
-  if(schema.version>=2)return readReview(lines,schema);
+  if(schema.version>=2)return readReview(lines,schema,observed);
   const bad='The Inputs tab changed. Restore its layout and edit only the blue cells in column C.';
   requireInput(lines.length===schema.rows.length,bad);
   const edits={};

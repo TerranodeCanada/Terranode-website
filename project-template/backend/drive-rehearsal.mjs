@@ -1,3 +1,4 @@
+import {fixedContent} from './takeoff-sync.mjs';
 import {walkthrough} from './drive-walkthrough.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {blankProject,blankLine,uid,shift,quoteOptions,optionLabel,optionNumber,proposal} from '../model.mjs';
@@ -53,6 +54,20 @@ export function checkedProject(data,trial){
   if(trial.sample.master)requireThat(isDeepStrictEqual(data.entries.filter(r=>r.projectId===job.id),trial.sample.entries),409,held);
   return job;
 }
+// Advance only the movement portion of the practice cleanup guard. Never
+// adopt financial, scope, profile or other changes into the test fixture.
+export async function captureRowMove(tx,data,id){
+  const trial=await stagingJob(tx);
+  if(!trial?.sample.master||trial.project!==id)return;
+  const p=data.projects.find(j=>j.id===id),saved=trial.sample.projects[0];
+  if(fixedContent({lines:p.lines},[])!==fixedContent({lines:saved.lines},[]))return;
+  saved.lines=p.lines;
+  const count=p.activity.length-saved.activity.length;
+  if(count>0&&isDeepStrictEqual(saved.activity,p.activity.slice(count))&&
+    p.activity.slice(0,count).every(a=>/^(Moved |Reordered )/.test(a.label)))saved.activity=p.activity;
+  await tx.query('UPDATE drive_rehearsal SET sample=$1 WHERE project=$2',[JSON.stringify(trial.sample),id]);
+}
+
 // Permit the regular Hub invoice editor on an attached practice job only.
 // Keep the deletion guard intact for scope, profile and unrelated edits.
 export async function capturePracticeBilling(tx){

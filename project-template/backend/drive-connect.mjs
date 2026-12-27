@@ -162,7 +162,8 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
         apply.disabled=busy||pending||!!problem;
         apply.onclick=()=>send({action:'applyMaster',project:job.id,review:job.review,revision:master.revision});
         if(!fresh){signin.hidden=false;add('small','Confirm sign-in for billing and quote changes.',block)}
-      }else if(job.sheet)add('p',job.instantMoves?
+      }else if(job.sheet)add('p',job.syncMoves?
+        'Move existing items in Takeoff or the Hub. The order and categories sync automatically. Use + for rates and measurements. Other Sheet edits still need review.':job.instantMoves?
         'In Takeoff, choose a category in Move to. The row moves in Sheets and resets to Use heading. Approve changes here only when you want to update the Hub.':
         'In Takeoff, drag a whole item row or choose a category in Move to. Review and approve changes here to update the Hub.',block);
     }

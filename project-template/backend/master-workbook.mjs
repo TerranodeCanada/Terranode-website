@@ -36,7 +36,7 @@ export function workbookTabs({p,entries},edition,saved){
     sections.push({tab,names,records});
     return (record,fields,slot)=>records.push({record,fields,slot});
   }
-  const settings=make('Project Settings',[38,44,55],'Blue cells change draft prices only. Accepted terms stay with the signed quote.');
+  const settings=make('Project Settings',[36,40,54],'Blue cells change draft prices only. Accepted terms stay with the signed quote.');
   table(settings,['Project','Value','How it works']);
   const change=watch(settings,['New value']);
   const rate=(key,name,n,note)=>{
@@ -67,7 +67,7 @@ export function workbookTabs({p,entries},edition,saved){
   ])detail(name,link(url,url.origin===stageOrigin?'Open in Hub ↗':'Open in Drive ↗'));
 
   estimateTabs(p,make,watch,{markup,tax});
-  const plan=make('Project Schedule',[45,20,20,23,31],'Dates use YYYY-MM-DD. Status can be Planned, In progress or Complete.',1);
+  const plan=make('Project Schedule',[39,17,17,20,29],'Dates use YYYY-MM-DD. Status can be Planned, In progress or Complete.',1);
   table(plan,['Activity','Start','Finish','Status','Responsible']);
   const task=watch(plan,['Start','Finish','Status']);
   p.tasks.forEach((t,i)=>{
@@ -130,7 +130,7 @@ export function workbookTabs({p,entries},edition,saved){
   for(const b of p.invoices)for(const r of b.payments?.length?b.payments:b.paid?[{date:b.paid,amount:b.total}]:[])
     row(payments,[b.ref,b.quote,r.date,metric(cash(r.amount)),r.id],45);
 
-  const register=make('Quote Register',[38,28,16,16,16,14,17,16,10,16,34],'All issued revisions in CAD. Previous versions are retained for reference.',1);
+  const register=make('Quote Register',[29,18,13,13,14,11,14,14,9,12,18],'All issued revisions in CAD. Previous versions are retained for reference.',1);
   table(register,['Quote ref.','Option','Status','Issued','Before HST','HST','Total CAD','Change pre-tax','HST %','Valid through','Internal note']);
   p.quotes.forEach((q,i)=>{
     const prev=p.quotes.slice(i+1).find(r=>r.option===q.option);

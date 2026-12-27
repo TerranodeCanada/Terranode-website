@@ -15,7 +15,7 @@ export const metric=(value,format=money)=>label(value,{type:format==='@'?String:
 export const calc=(formula,format=money)=>({...metric('',format),type:Number,formula,value:undefined});
 export const input=(key,value='',format='@')=>({key,...label(value,{type:format==='@'?String:Number,format,backgroundColor:'#D9EBF6',
   textColor:'#164E73',bottomBorderColor:'#B9D7E9',bottomBorderStyle:'thin',align:format==='@'?'left':'right'})});
-export const templateVersion=5;
+export const templateVersion=6;
 export const choice=(key,value,choices)=>({...input(key,value),choices});
 
 // Supply the writer's worksheet transform with fixed application lists only.
@@ -84,19 +84,19 @@ function watch(address,base){
 }
 
 export function overview(p,edition,info,sections){
-  const width=10,tab=page('Overview',[38,...Array(9).fill(13)],'Private project workbook    /    '+compact(p.client),p,edition);
+  const width=10,tab=page('Overview',[36,...Array(9).fill(12)],'Private project workbook    /    '+compact(p.client),p,edition);
   const tiles=(items,style)=>items.flatMap((v,i)=>span({...asCell(v),align:'center',...style},i===0?1:3));
   row(tab,tiles(['APPROVED QUOTE','INVOICED','PAID','UNPAID INVOICES'],{...bold,fontSize:9,backgroundColor:ink,textColor:white}),22);
   row(tab,tiles(info.figures.map(v=>v==null?'Awaiting approval':cash(v).toLocaleString('en-CA',{style:'currency',currency:'CAD'})),{...bold,fontSize:15,backgroundColor:pale}),35);
   row(tab,tiles(info.links,{...bold,backgroundColor:sage}),30);
   row(tab,tiles(info.people,{...bold,backgroundColor:paper}),28);
   row(tab,strip('  '+info.status,width,{...bold}),27);
-  row(tab,band('  Start here    /    Edit blue cells. In Takeoff, drag whole item rows or use Move to. Keep headings and tabs in place.',width),25);
+  row(tab,band('  Edit blue cells    /    Existing item moves sync both ways. In Takeoff, use + for rates and measurements.',width),25);
   for(const [name,note] of [
     ['  1    Make an estimate','In Takeoff, add items under Additional work. Pick a draft option and check Client quote before approving.'],
     ['  2    Plan the work','Add tasks in Project Schedule. Update orders in Sourcing and enter receipts in Actual Costs.'],
     ['  3    Quote and bill','Prepare a revision in Client Quote. After acceptance, use Invoice and Payments. See Contract balance for what’s left.'],
-    ['  4    Save to the Hub','Choose Review in Hub above, then Sync now. Check the changes before approving. Reopen the latest Sheet to continue.']
+    ['  4    Review other edits','Moves sync automatically. For other edits choose Review in Hub, approve your changes and reopen the latest Sheet.']
   ])row(tab,[label(name,bold),...group(note,9,{textColor:quiet})],30);
 
   // A live preview is informational only. Neither the quote nor an invoice
@@ -113,7 +113,7 @@ export function overview(p,edition,info,sections){
     preview.push(idx-1);
   }
   row(tab,strip('  Draft prices change as you type. The approved quote and issued invoices at the top stay unchanged.',width,{textColor:quiet}),25);
-  row(tab,band('  Proposed changes    /    A dot means unchanged. Restore a value on its tab to undo your edit.',width),29);
+  row(tab,band('  Changes since this edition opened    /    Moves sync automatically. A dot means unchanged.',width),29);
   tab.stickyRowsCount=2;
   const keys={},locations={};
   const movable=sections.find(s=>s.tab.movement)?.tab;

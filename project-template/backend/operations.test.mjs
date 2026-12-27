@@ -2431,6 +2431,104 @@ test('a blank project accepts items and tasks in the template before the first H
   assert.equal(p.lines.length,0);
 });
 
+test('live row sync keeps one file, applies only verified moves and refuses conflicts',async()=>{
+  const {linkRows,acceptPositions}=await import('./takeoff-sync.mjs');
+  const {persist}=await import('./database.mjs');
+  const remote=mockDrive(),saved={get:k=>({file_id:k})};
+  const state=()=>db.transaction(tx=>loadWorkspace(tx,false));
+  const master=()=>db.transaction(masters).then(a=>a[0]);
+  const first=await state(),job=first.projects[0],id=job.id;
+  const [a,b]=job.lines;
+  assert.deepEqual([a.cat,b.cat],[16,12]);
+  const source=masterData(first,id);
+  const {schema,tabs}=workbookTabs(source,1,saved);
+  schema.instantMoves=true;
+  schema.sync=linkRows(source,31);
+  const file={id:'synthetic-sheet-01',mimeType:'application/vnd.google-apps.spreadsheet',version:'2',
+    shared:false,ownedByMe:true,trashed:false,parents:[itemKey('job',id,'master')],
+    appProperties:{tn:itemKey('master-workbook',id,1,source.sourceHash)}};
+  remote.files.set(file.id,file);
+  await db.query('INSERT INTO drive_masters(project,edition,file_id,source_hash,layout) VALUES($1,1,$2,$3,$4)',
+    [id,file.id,source.sourceHash,JSON.stringify(schema)]);
+  await db.exec("UPDATE drive_sync SET worker='sync',lease_until=now()+interval '10 minutes'");
+  const {first:start,last}=schema.movement;
+  const tab=tabs[2],grid=tab.data.slice(start-1,last).map((r,i)=>({n:i+start,label:r[0].value,choice:r[1].value}));
+  const writes=[];
+  let price='';
+  const freeze=()=>{
+    const delta={};
+    let cat;
+    for(const [i,row] of grid.entries()){
+      const heading=schema.movement.headings.find(h=>h.row===row.n);
+      if(heading){cat=heading.cat;continue}
+      const key=Object.keys(schema.movement.positions).find(k=>schema.movement.positions[k]===row.n);
+      if(i+start!==row.n)delta[key]=String(i+start);
+      if(key.startsWith('row.')&&job.lines[+key.slice(4)].cat!==cat)delta['category.'+key.slice(4)]=categories[cat];
+    }
+    if(price)delta['line.0.4']=price;
+    file.content=reviewExport(schema,delta);
+    file.version=String(+file.version+1);
+  };
+  remote.request.worker='sync';
+  remote.request.sheets=async (book,suffix,requests)=>{
+    assert.equal(book,file.id);
+    if(!requests)return {sheets:[{properties:{title:tab.sheet,sheetId:31},
+      data:[{rowData:grid.map(row=>({values:[{formattedValue:row.label},{formattedValue:row.choice}]}))}]}]};
+    assert.equal(suffix,':batchUpdate');
+    for(const {moveDimension:{source,destinationIndex}} of requests){
+      assert.equal(source.dimension,'ROWS');
+      assert.equal(source.endIndex,source.startIndex+1);
+      const [row]=grid.splice(source.startIndex-start+1,1);
+      assert.match(row.label,/^[0-9]{2}  ·/);
+      grid.splice(destinationIndex-start+1-(source.startIndex<destinationIndex?1:0),0,row);
+    }
+    writes.push(requests);
+    freeze();
+  };
+  const run=async()=>syncMaster(db,remote.request,saved,await state(),await master(),{id:'template'});
+  const reorder=async visible=>db.transaction(async tx=>{
+    const prev=await loadWorkspace(tx,true),next=structuredClone(prev);
+    next.projects[0]=acceptPositions(prev.projects[0],visible);
+    await persist(tx,prev,next);
+  });
+  // Original is heading 12, b, heading 16, a. Move a under 12 after b.
+  grid.splice(2,0,...grid.splice(3,1));
+  price='777';
+  freeze();
+  remote.request.worker='wrong';
+  await assert.rejects(run,{status:409});
+  assert.equal((await state()).revision,first.revision);
+  remote.request.worker='sync';
+  await run();
+  const moved=await state();
+  assert.deepEqual(moved.projects[0].lines.map(l=>[l.id,l.cat]),[[b.id,12],[a.id,12]]);
+  assert.equal(moved.projects[0].lines[1].rates[0],a.rates[0]);
+  assert.equal(moved.revision,first.revision+1);
+  await run();
+  assert.deepEqual((await master()).pending.edits,{'line.1.4':price});
+  price='';
+  freeze();
+  await run();
+  assert.equal((await master()).pending,null);
+  assert.equal((await state()).revision,moved.revision);
+  // Reorder the matching category in the Hub. Re-running cannot loop.
+  await reorder([[a.id,12],[b.id,12]]);
+  await run();
+  assert.deepEqual(grid.slice(1,3).map(r=>r.n),[8,6]);
+  await run();
+  assert.equal(writes.length,1);
+  assert.equal((await master()).file_id,file.id);
+  assert.equal((await master()).pending,null);
+  grid.splice(1,0,...grid.splice(2,1));
+  freeze();
+  await reorder([[b.id,12],[a.id,16]]);
+  await assert.rejects(run,{status:412});
+  assert.equal(writes.length,1);
+  assert.equal((await master()).edition,1);
+  file.shared=true;
+  await assert.rejects(run,{status:412});
+});
+
 test('a pending legacy edit or failed conversion keeps the existing Master Sheet in place',async()=>{
   const p={...blankProject(),code:'TEST',client:'Sample',name:'Example',clientId:'sample'};
   const data={projects:[p],entries:[]},saved={get:k=>({file_id:k})},remote=mockDrive();

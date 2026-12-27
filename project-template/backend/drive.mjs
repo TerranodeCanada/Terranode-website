@@ -13,7 +13,7 @@ const again='Reconnect Google Drive to resume filing.';
 const grantSQL=`SELECT g.version,g.sealed,o.subject,o.credential_id AS passkey
   FROM drive_grant g JOIN owner_passkey o USING(id) WHERE g.id=1`;
 
-// The revision gap is the durable queue. A minute check also picks up a
+// The revision gap is the durable queue. A periodic check also picks up a
 // commit missed during a restart. Never depend on a live owner session.
 export function driveFiling(db,auth,origin,env,production=false){
   const grant=driveGrant(db,auth,origin,env);
@@ -70,8 +70,7 @@ export function driveFiling(db,auth,origin,env,production=false){
       signal.throwIfAborted();
       access=next;
     };
-    const request=async(path,init={},upload=false,csv=false)=>{
-      const url='https://www.googleapis.com/'+(upload?'upload/':'')+'drive/v3/'+path;
+    const authorized=async(url,init,csv=false)=>{
       for(let i=0;i<2;i++){
         if(!current(g))await renew();
         await guard();
@@ -89,6 +88,20 @@ export function driveFiling(db,auth,origin,env,production=false){
       }
       throw new Problem(401,again);
     };
+    const request=(path,init={},upload=false,csv=false)=>
+      authorized('https://www.googleapis.com/'+(upload?'upload/':'')+'drive/v3/'+path,init,csv);
+    if(rehearsal){
+      // The same limited drive.file grant, restricted to private files
+      // already verified by the staging worker. No browser-supplied paths.
+      request.worker=worker;
+      request.sheets=(id,suffix,requests)=>{
+        requireThat(/^[a-zA-Z0-9_-]{10,150}$/.test(id)&&
+          (requests?suffix===':batchUpdate'&&requests.every(r=>r.moveDimension||r.addDimensionGroup||r.updateDimensionGroup):
+            suffix.startsWith('?fields=')||suffix.startsWith('?ranges=')),412,'Check the staging Sheet.');
+        return authorized('https://sheets.googleapis.com/v4/spreadsheets/'+id+suffix,requests?{method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({requests})}:{});
+      };
+    }
     let done=false;
     try{
       if(!current(g))await renew();
@@ -180,7 +193,7 @@ export function driveFiling(db,auth,origin,env,production=false){
         if(!g){access=null;return}
         if(g.pending||!current(g)||rehearsal&&await db.transaction(async tx=>await stagingJob(tx)||await one(tx,'SELECT 1 FROM drive_masters LIMIT 1')))schedule(false,0);
       }catch{schedule(false,3000)}
-    },60000);
+    },rehearsal?20000:60000);
     poll.unref();
   }
   async function handle(path,id,p,url,input){

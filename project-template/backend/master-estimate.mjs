@@ -8,7 +8,7 @@ const numeric=(key,n,fmt=number)=>input(key,filled(n)?Number(n):'',fmt);
 const title=(i,s)=>String(i+1).padStart(2,'0')+'  ·  '+compact(s);
 export function estimateTabs(p,make,watch,settings){
   const {tab,indexed,slots}=takeoff(p,make,watch);
-  const options=make('Option pricing',[37,18,19,18,16,19,19,21],
+  const options=make('Option pricing',[32,15,17,16,14,16,16,18],
     'Draft amounts in CAD. Clear a blue fixed price for calculated pricing. Issued quotes stay unchanged.');
   table(options,['Option','Est. cost','Fixed pre-tax','Before HST','HST','Total CAD','Est. profit','Price check']);
   const priceWatch=watch(options,['Fixed pre-tax']);
@@ -54,12 +54,12 @@ export function estimateTabs(p,make,watch,settings){
   const plan=planningOption(p);
   const selected=indexed.filter(({l})=>l.scope==='Both'||l.scope===plan);
   const scope='Option '+optionNumber(plan)+'   /   ';
-  const supplier=make('Sourcing',[36,13,10,27,16,16,16,22,24],scope+'Order status can be To order, Ordered or Received. Task dates come from the schedule.',1);
+  const supplier=make('Sourcing',[31,10,8,22,10,14,14,17,20],scope+'Order status can be To order, Ordered or Received. Task dates come from the schedule.',1);
   table(supplier,['Product','Buy qty','Unit','Supplier','Lead days','Needed by','Order by','Order status','Reference']);
   const order=watch(supplier,['Supplier','Lead days','Order status','Reference']);
   // Named spreadsheet colours override the workbook ink with neon colours.
   const variance='"+ $"#,##0.00;"− $"#,##0.00;"$0.00"';
-  const actual=make('Actual Costs',[36,16,14,14,14,14,14,16,16,24],scope+'Enter cumulative costs before HST. Positive variance is over budget. Blank means unreported.',1);
+  const actual=make('Actual Costs',[32,14,13,13,13,13,13,14,14,20],scope+'Enter cumulative costs before HST. Positive variance is over budget. Blank means unreported.',1);
   table(actual,['Item','Estimate',...buckets,'Recorded','Over / under','Receipt / note']);
   const record=watch(actual,[...buckets,'Receipt']);
   for(const {l,i,r,name} of selected){

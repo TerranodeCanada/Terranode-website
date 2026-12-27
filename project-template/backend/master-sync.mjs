@@ -8,6 +8,9 @@ import {propose,readInputs} from './master-model.mjs';
 import {choice,heading,row,templateVersion} from './master-layout.mjs';
 import {masterData,workbookTabs,xlsx} from './master-workbook.mjs';
 
+import {acceptPositions,checkGrid,direction,linkRows,otherEdits,prepareTakeoff,readMovement,rowRequests} from './takeoff-sync.mjs';
+import {captureRowMove} from './drive-rehearsal.mjs';
+
 export const masters=tx=>rows(tx,'SELECT * FROM drive_masters ORDER BY project');
 const getMaster=(tx,id)=>one(tx,'SELECT * FROM drive_masters WHERE project=$1',[id]);
 const mime='application/vnd.google-apps.spreadsheet';
@@ -18,7 +21,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
 export async function masterStatus(tx){
   const list=await rows(tx,`SELECT p.id,p.body->>'name' AS name,p.body->>'code' AS code,
-    m.edition,m.file_id AS sheet,m.layout->'instantMoves' AS "instantMoves",m.problem,m.pending->'summary' AS summary,m.pending->>'review' AS review,
+    m.edition,m.file_id AS sheet,m.layout->'instantMoves' AS "instantMoves",m.layout->'sync' IS NOT NULL AS "syncMoves",m.problem,m.pending->'summary' AS summary,m.pending->>'review' AS review,
     p.body->>'phase' AS phase,p.body->>'archivedOn' AS archived FROM projects p LEFT JOIN drive_masters m ON m.project=p.id
     WHERE m.project IS NOT NULL OR NOT (p.body ? 'archivedOn') ORDER BY p.position`);
   return {projects:list,revision:(await one(tx,'SELECT revision FROM workspace WHERE id=1')).revision};
@@ -39,7 +42,7 @@ function checkVersion(before,after){
 }
 
 async function readCurrent(request,m,parent,history){
-  const key=fileKey(m.project,m.edition,m.source_hash);
+  const key=fileKey(m.project,m.edition,m.layout.sync?.fileHash??m.source_hash);
   const file=await request(getPath(m.file_id));
   const archived=file.parents?.[0]===history;
   checkSheet(file,key,archived?history:parent,m.file_id);
@@ -47,7 +50,8 @@ async function readCurrent(request,m,parent,history){
   const after=await request(getPath(file.id));
   checkSheet(after,key,archived?history:parent,file.id);
   checkVersion(file,after);
-  return {version:file.version,edits:readInputs(tsv,m.layout),archived};
+  const observed={};
+  return {version:file.version,edits:readInputs(tsv,m.layout,observed),observed,archived};
 }
 
 // Only the private staging service provisions this script container. It
@@ -112,7 +116,10 @@ async function makeBook(request,data,n,saved,parent,engine){
     }
   }
   checkSheet(file,key,parent);
-  if(engine)schema.instantMoves=true;
+  if(engine){
+    schema.instantMoves=true;
+    if(request.sheets)schema.sync=linkRows(data,await prepareTakeoff(request.sheets,file.id));
+  }
   return {schema,file};
 }
 
@@ -126,12 +133,77 @@ export async function syncMaster(db,request,saved,data,m,engine){
   catch(err){if(!(err instanceof SheetVersionChanged))throw err}
   return syncEdition(db,request,saved,data,m,engine);
 }
+// Hold no database lock over a Google request. Recheck the worker and
+// project snapshot both before a row write and before recording its result.
+async function lockedProject(tx,request,m,sourceHash){
+  const lease=await one(tx,'SELECT worker FROM drive_sync WHERE id=1 AND lease_until>now() FOR UPDATE');
+  requireThat(request.worker&&lease?.worker===request.worker,409,stale);
+  const current=await loadWorkspace(tx,true),master=await getMaster(tx,m.project);
+  requireThat(master&&master.file_id===m.file_id&&master.edition===m.edition&&!master.consumed&&
+    master.source_hash===m.source_hash&&masterData(current,m.project).sourceHash===sourceHash,409,stale);
+  return current;
+}
+
+async function syncPositions(db,request,m,project,previous,parent,history){
+  const {p,entries,sourceHash}=project,{sync}=m.layout;
+  const snapshot=readMovement(m.layout,previous.observed,previous.edits);
+  const action=direction(sync,snapshot,p,entries);
+  if(action==='replace'){
+    // Already synced row markers are not unsaved Sheet edits.
+    previous.edits={};
+    return false;
+  }
+  if(action==='unchanged'&&sourceHash===m.source_hash){
+    previous.edits=otherEdits(p,sync,snapshot);
+    return false;
+  }
+  const id=m.file_id;
+  requireThat(request.sheets&&!previous.archived,412,'Check the current Master Sheet.');
+  await checkGrid(request.sheets,id,m.layout,snapshot.tokens,p);
+  if(action==='to-sheet')await db.transaction(tx=>lockedProject(tx,request,m,sourceHash));
+  const file=await request(getPath(id));
+  checkSheet(file,fileKey(p.id,m.edition,sync.fileHash),parent,id);
+  checkVersion(previous,file);
+  let final=previous,confirmed=snapshot;
+  if(action==='to-sheet'){
+    const steps=rowRequests(m.layout,snapshot.tokens,p);
+    requireThat(steps.length,412,'Check the Takeoff row order.');
+    await request.sheets(id,':batchUpdate',steps);
+    final=await readCurrent(request,m,parent,history);
+    confirmed=readMovement(m.layout,final.observed,final.edits);
+    requireThat(!final.archived&&direction(sync,confirmed,p,entries)==='matched',409,stale);
+    await checkGrid(request.sheets,id,m.layout,confirmed.tokens,p);
+  }
+  await db.transaction(async tx=>{
+    const before=await lockedProject(tx,request,m,sourceHash);
+    let current=before;
+    if(action==='from-sheet'){
+      const next=structuredClone(before);
+      const i=next.projects.findIndex(job=>job.id===p.id);
+      next.projects[i]=acceptPositions(before.projects[i],confirmed.visible);
+      await persist(tx,before,next);
+      current=await loadWorkspace(tx,true);
+    }
+    const {sourceHash:latest}=masterData(current,p.id);
+    await captureRowMove(tx,current,p.id);
+    await audit(tx,'staging:drive','drive.master.move.'+action,p.id,current.revision);
+    const layout={...m.layout,sync:{...sync,last:confirmed.visible}};
+    await tx.query(`UPDATE drive_masters SET source_hash=$1,layout=$2,file_version=$3,
+      pending=NULL,problem=NULL WHERE project=$4 AND edition=$5`,
+      [latest,JSON.stringify(layout),final.version,p.id,m.edition]);
+  });
+  // A following pass re-evaluates independent proposals against fresh IDs.
+  return true;
+}
+
 async function syncEdition(db,request,saved,data,m,engine){
   const id=m.project;
   const {p,entries,sourceHash}=masterData(data,id);
   const parent=saved.get(itemKey('job',id,'master')).file_id;
   const history=saved.get(itemKey('job',id,'editions')).file_id;
   const previous=m.file_id&&await readCurrent(request,m,parent,history);
+  if(previous&&m.layout.sync&&!previous.archived&&!m.consumed&&
+    await syncPositions(db,request,m,{p,entries,sourceHash},previous,parent,history))return;
   // A layout upgrade never consumes outstanding proposals or changes the
   // project. Preserve the old edition until the new review sheet reads back.
   const upgrade=previous&&((m.layout.version??1)<templateVersion||engine&&!m.layout.instantMoves)&&!m.consumed&&!p.archivedOn&&
@@ -164,7 +236,7 @@ async function syncEdition(db,request,saved,data,m,engine){
   }
   if(previous&&!previous.archived){
     const old=await request(getPath(m.file_id));
-    const key=fileKey(id,m.edition,m.source_hash);
+    const key=fileKey(id,m.edition,m.layout.sync?.fileHash??m.source_hash);
     checkSheet(old,key,parent,m.file_id);
     checkVersion(previous,old);
     const moved=await request('files/'+old.id+'?addParents='+history+'&removeParents='+parent+'&fields='+fields,
