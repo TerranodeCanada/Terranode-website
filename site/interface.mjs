@@ -19,9 +19,9 @@ const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-di
   <svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
 </span></button>`;
 const versions = {
-  'rooms.css':13, 'rooms.js':20, 'becoming.css':23, 'becoming.js':16,
+  'rooms.css':13, 'rooms.js':20, 'becoming.css':23, 'becoming.js':17,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':6, 'jabbar.css':5,
-  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':6
+  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':9
 };
 
 // Words carry the link. Use the lens only for the photographs that open
@@ -109,7 +109,7 @@ export function applyInterface(page) {
   if (page.includes('data-page="index"')) {
     page=page.replace(/<section id="(?:approach|selected|residential)"[\s\S]*?<\/section>/g,deferPhotos);
   }
-  const assets = page.includes('data-page="index"') ? {...versions,'rooms.js':22,'becoming.css':24,'becoming.js':20,'home.js':4,'home.css':4} : page.includes('data-page="work"') ? {...versions, 'portfolio.js':5, 'collection.js':2} : versions;
+  const assets = page.includes('data-page="index"') ? {...versions,'rooms.js':22,'becoming.css':24,'becoming.js':20,'home.js':4,'home.css':4} : page.includes('data-page="work"') ? {...versions, 'portfolio.js':5, 'collection.js':5} : versions;
   return simplifyLinks(page
     .replaceAll('href="controls.svg#','href="controls.svg?v=2#')
     .replace(/(href|src)="([\w-]+\.(?:css|js))\?v=\d+"/g,

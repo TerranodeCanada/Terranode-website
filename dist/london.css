@@ -190,3 +190,14 @@
   .film-strip button { min-width:0 }
   .now-playing p { font-size:1.18rem }
 }
+
+/* Close-up during the fourth movement of the London room study. */
+.mp-ceiling{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 39% 51% at 65% 50%,#58675d,#253c32 60%,#0d201a 100%);overflow:hidden}
+.mp-ceiling:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#eddcbc0a 1px,transparent 1px),linear-gradient(#eddcbc0a 1px,transparent 1px);background-size:3.5vw 3.5vw}
+.mp-ceiling>div{position:absolute;inset:9% 1% 14% 31%}
+.mp-ceiling .nd-lamp{mask-image:linear-gradient(transparent,#000 10%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-composite:intersect}
+#jv .jv-film .jv-sticky.mp-inside{--inkfilm:#fff8e9;--rule:#ffffff75}
+#jv .mp-inside .jv-beat{color:var(--inkfilm)}
+#jv .mp-inside .jv-beat em{color:#ffca90}
+#jv .mp-inside .jv-label{visibility:hidden}
+#jv .portrait .mp-ceiling>div{inset:6% 0 37%}
