@@ -5,6 +5,7 @@ import {issue} from './operations.mjs';
 import {itemKey} from './drive-plan.mjs';
 import {stageOrigin,returnPath,checkSheet,sheetFields as fields} from './drive-workspace.mjs';
 import {propose,readInputs} from './master-model.mjs';
+import {templateVersion} from './master-layout.mjs';
 import {masterData,workbookTabs,xlsx} from './master-workbook.mjs';
 
 export const masters=tx=>rows(tx,'SELECT * FROM drive_masters ORDER BY project');
@@ -87,7 +88,7 @@ async function syncEdition(db,request,saved,data,m){
   const previous=m.file_id&&await readCurrent(request,m,parent,history);
   // A layout upgrade never consumes outstanding proposals or changes the
   // project. Preserve the old edition until the new review sheet reads back.
-  const upgrade=previous&&!m.layout.version&&!m.consumed&&!p.archivedOn&&
+  const upgrade=previous&&(m.layout.version??1)<templateVersion&&!m.consumed&&!p.archivedOn&&
     !Object.keys(previous.edits).length&&sourceHash===m.source_hash;
   if(previous){
     const {version,edits,archived}=previous;

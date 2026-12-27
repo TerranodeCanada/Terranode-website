@@ -1,4 +1,5 @@
-import {buckets,quoteOptions,optionLabel,proposal,uid,shift,signed,filled} from '../model.mjs';
+import {blankLine,buckets,categories,editItem,quoteOptions,optionLabel,proposal,uid,units,shift,signed,filled} from '../model.mjs';
+import {jobCategories,orderStates,quoteModes,scopeOptions,taskStates} from './master-fields.mjs';
 import {balance,billing,invoiceDraft,readAmount,recordPayment,validDate} from '../billing.mjs';
 import {draftEntry,linkDraft,submitEntry,templates} from '../intake-data.mjs';
 import {checkEstimate,requireThat,today} from './rules.mjs';
@@ -44,7 +45,7 @@ function readReview(lines,schema){
 
 export function readInputs(tsv,schema){
   const lines=tsv.replace(/^\uFEFF/,'').replace(/\r?\n$/,'').split(/\r?\n/);
-  if(schema.version===2)return readReview(lines,schema);
+  if(schema.version>=2)return readReview(lines,schema);
   const bad='The Inputs tab changed. Restore its layout and edit only the blue cells in column C.';
   requireInput(lines.length===schema.rows.length,bad);
   const edits={};
@@ -89,6 +90,17 @@ function intake(data,p,e){
   return row;
 }
 
+// Assemble each starter row from server-mapped cells. A partial row never
+// creates an unnamed item, and its blank neighbours have no effect.
+function additions(edits,kind){
+  const slots=[];
+  for(const [key,value] of Object.entries(edits)){
+    const [type,i,field]=key.split('.');
+    if(type===kind)(slots[i]??={})[field]=value;
+  }
+  return slots.filter(Boolean);
+}
+
 // A dry run and the locked approval both replay the same existing domain rules.
 export function propose(data,project,edits){
   const next=structuredClone(data);
@@ -99,6 +111,26 @@ export function propose(data,project,edits){
     requireInput(/^\d+(\.\d+)?$/.test(value)&&(value.split('.')[1]||'').length<=precision,'Check decimal places and use positive numbers.');
     return Number(value);
   };
+  for(const v of additions(edits,'item')){
+    const scope=v.scope||'All',unit=v.unit||'LS',cat=jobCategories.indexOf(v.category||'Additional');
+    requireInput(v.name&&v.name.length<=100&&v[0]&&+v[0]>0,'Give each new item a name and a positive quantity.');
+    requireInput(cat>=0&&units.includes(unit)&&scopeOptions.includes(scope),'Use the category, unit and scope lists for new items.');
+    const line={...blankLine(cat),name:v.name,unit,scope:scope==='All'?'Both':quoteOptions[+scope-1],
+      qty:num(v[0]),waste:v[1]?num(v[1]):0,pack:v[2]?num(v[2]):'',fixed:v[3]?num(v[3],2):'',
+      rates:buckets.map((_,i)=>v[i+4]?num(v[i+4]):'')};
+    requireInput(filled(line.fixed)||line.rates.some(filled),'Enter a rate or a fixed price for '+line.name+'.');
+    p.lines.push(line);
+    summary.push(['Add '+line.name,categories[cat],scope==='All'?'All options':'Option '+scope,line.qty+' '+unit,
+      line.waste&&line.waste+'% waste',line.pack&&'Pack '+line.pack,filled(line.fixed)&&'Fixed $'+line.fixed,
+      ...line.rates.map((rate,i)=>filled(rate)&&buckets[i]+' $'+rate)].filter(Boolean).join(' · '));
+  }
+  for(const v of additions(edits,'activity')){
+    const {name,start,end=start,status='Planned'}=v;
+    requireInput(name&&name.length<=100&&start&&validDate(start)&&validDate(end)&&start<=end&&taskStates.includes(status),
+      'Give new tasks a name, a start date (YYYY-MM-DD) and a valid finish and status.');
+    p.tasks.push({id:uid(),name,start,end,status});
+    summary.push(['Add task '+name,start+' to '+end,status].join(' · '));
+  }
   if(edits.visit){
     const task=p.tasks[0],start=day(edits.visit);
     requireInput(task&&/^\d{8}$/.test(edits.visit)&&validDate(start),'Use YYYYMMDD for the task start.');
@@ -115,9 +147,15 @@ export function propose(data,project,edits){
   }
   for(const [key,text] of Object.entries(edits).sort(([a],[b])=>a.localeCompare(b))){
     const [type,i,j]=key.split('.');
+    if(type==='display'){
+      const mode=quoteModes.get(text);
+      requireInput(mode&&(!p.summaryOnly||mode!=='Show price'),'Choose a display option from the Client quote list.');
+      p.lines[i]=editItem(p.lines[i],'display',mode);
+      summary.push(p.lines[i].name+' · client quote → '+text);
+    }
     if(type==='task'){
       const task=p.tasks[i];
-      if(j==='status')requireInput(['Planned','In progress','Complete'].includes(text),'Use Planned, In progress or Complete.');
+      if(j==='status')requireInput(taskStates.includes(text),'Use Planned, In progress or Complete.');
       else requireInput(validDate(text),'Use YYYY-MM-DD for task dates.');
       summary.push(task.name+' · '+j+' · '+task[j]+' → '+text);
       task[j]=text;
@@ -130,7 +168,7 @@ export function propose(data,project,edits){
         values[j]=clear?'':num(text);
         name=type==='dim'?'measurement '+(+j+1):'actual '+buckets[j];
       }else if(type==='order'){
-        if(j==='order')requireInput(['To order','Ordered','Received'].includes(text),'Use To order, Ordered or Received.');
+        if(j==='order')requireInput(orderStates.includes(text),'Use To order, Ordered or Received.');
         if(j==='lead'&&!clear)requireInput(/^\d+$/.test(text)&&+text<=3650,'Use 0 to 3650 whole lead days.');
         requireInput(text.length<=100,'Keep order details under 101 characters.');
         line[j]=clear?'':j==='lead'?+text:text;

@@ -15,6 +15,25 @@ export const metric=(value,format=money)=>label(value,{type:format==='@'?String:
 export const calc=(formula,format=money)=>({...metric('',format),type:Number,formula,value:undefined});
 export const input=(key,value='',format='@')=>({key,...label(value,{type:format==='@'?String:Number,format,backgroundColor:'#D9EBF6',
   textColor:'#164E73',bottomBorderColor:'#B9D7E9',bottomBorderStyle:'thin',align:format==='@'?'left':'right'})});
+export const templateVersion=3;
+export const choice=(key,value,choices)=>({...input(key,value),choices});
+
+// Supply the writer's worksheet transform with fixed application lists only.
+// No project names or editable text are interpolated into these rules.
+export function dropdowns(tabs){
+  function transform(xml,_,{sheetIndex}){
+    const rules=[];
+    tabs[sheetIndex].data.forEach((cells,r)=>cells.forEach((c,j)=>{
+      if(!c?.choices)return;
+      const values=c.choices.join(',');
+      if(values.length>255||!c.choices.every(s=>/^[a-zA-Z0-9+ -]+$/.test(s)))throw Error('Check dropdown choices.');
+      rules.push('<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="'+column(j)+(r+1)+'"><formula1>"'+values+'"</formula1></dataValidation>');
+    }));
+    if(!rules.length)return xml;
+    return xml.replace(/<pageMargins\b|<pageSetup\b|<\/worksheet>/,tag=>'<dataValidations count="'+rules.length+'">'+rules.join('')+'</dataValidations>'+tag);
+  }
+  return {files:{transform:{'xl/worksheets/sheet{id}.xml':{transform}}}};
+}
 export const link=(url,text)=>({...label(text,{...bold,backgroundColor:sage,textColor:'#285440',align:'center'}),
   formula:'HYPERLINK("'+url.href.replaceAll('"','""')+'","'+text+'")'});
 const asCell=x=>x&&typeof x==='object'?x:label(x);
@@ -83,11 +102,11 @@ export function overview(p,edition,info,sections){
     if(!records.length)continue;
     row(tab,heading([sheet,...names,...Array(9-names.length).fill('')]),26);
     const start=tab.data.length;
-    for(const {record,fields} of records){
+    for(const {record,fields,slot} of records){
       const actual=source.data[record-1];
-      const name=actual[0].value;
+      const name=slot||actual[0].value;
       const anchor=ref(sheet,'A'+record);
-      const cells=[{...label(name,{fontSize:9}),formula:'IF(ROW('+anchor+')='+record+','+anchor+',"Check row")'}];
+      const cells=[{...label(name,{fontSize:9}),formula:'IF(ROW('+anchor+')='+record+','+(slot?literal(slot):anchor)+',"Check row")'}];
       for(const i of fields){
         if(i==null){cells.push(label(''));continue}
         const {key,value}=actual[i],address=column(i)+record;
@@ -107,5 +126,5 @@ export function overview(p,edition,info,sections){
   }
   row(tab,band('  End of review    /    '+p.code+'    ·    v'+edition,width),25);
   const rows=tab.data.map(r=>r.map(c=>String(c?.value??'')));
-  return {tab,schema:{version:2,rows,keys,locations}};
+  return {tab,schema:{version:templateVersion,rows,keys,locations}};
 }

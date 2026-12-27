@@ -2354,14 +2354,38 @@ test('template inputs are addressed by the saved edition, including measured lin
   assert.equal(changed.lines[0].receipt,'EXAMPLE');
   assert.equal(totals(changed).actual,12512);
   assert.equal(changed.tasks[0].status,'In progress');
+  assert.equal(run({'display.0':'Item only'}).lines[0].detail,'Hide price');
+  assert.equal(run({'display.0':'Excluded'}).lines[0].quote,false);
   assert.equal(p.tasks[0].status,'Planned');
   assert.equal(p.lines[0].actual[0],'');
   for(const bad of [{'task.0.end':'2026-03-01'},{'order.0.order':'Paid'},{'line.0.4':'=2*3'},
+    {'activity.0.name':'Missing start'},{'item.0.0':'1'},{'item.0.name':'Missing rate','item.0.0':'2'},
+    {'display.0':'invalid'},{'item.0.name':'Unknown','item.0.0':'1','item.0.3':'10','item.0.category':'Invalid'},
     {'line.0.4':''},{'dim.0.0':'Clear','dim.0.1':'Clear'},{'line.0.4':'#REF!'}])
     assert.throws(()=>run(bad),{status:412});
   assert.throws(()=>readInputs(reviewExport(schema).replace('01  ·  Paint','Changed'),schema),{status:412});
   const old={rows:[['Estimate','Markup','','Before tax']],keys:{0:'markup'}};
   assert.deepEqual(readInputs('Estimate\tMarkup\t18\tBefore tax',old),{markup:'18'});
+});
+
+test('a blank project accepts items and tasks in the template before the first Hub estimate',()=>{
+  const p={...blankProject(),name:'New project',code:'TEST',clientId:'sample',client:'Example'};
+  const {schema}=workbookTabs({p,entries:[]},1,{get:()=>({file_id:'folder'})});
+  const edits=readInputs(reviewExport(schema,{
+    'item.0.name':'Wall','item.0.0':'2','item.0.4':'125','item.0.scope':'2','item.0.category':'Framing',
+    'item.3.name':'Access','item.3.0':'1','item.3.3':'275.50',
+    'activity.2.name':'Measure','activity.2.start':'2027-01-20'
+  }),schema);
+  const run=()=>propose({projects:[p]},p.id,edits);
+  const {p:changed,summary}=run();
+  assert.deepEqual(summary,run().summary);
+  assert.equal(changed.lines.length,2);
+  const [line,access]=changed.lines;
+  assert.deepEqual([line.qty,line.rates[0],line.scope,line.cat],[2,125,'Extended',2]);
+  assert.deepEqual([access.scope,access.fixed,access.unit],['Both',275.50,'LS']);
+  assert.equal(changed.tasks[0].status,'Planned');
+  assert.equal(changed.tasks[0].end,'2027-01-20');
+  assert.equal(p.lines.length,0);
 });
 
 test('a pending legacy edit or failed conversion keeps the existing Master Sheet in place',async()=>{
@@ -2587,6 +2611,13 @@ test('master Sheet reviews recheck the current edition, register the selected qu
   const paid=await roundtrip({[key]:'63.06'});
   assert.equal(paid.invoices[0].status,'Paid');
   assert.equal(billing(paid).outstanding,0);
+  const updated=await roundtrip({'item.0.name':'Extra','item.0.0':'2','item.0.4':'100','display.0':'Category only',
+    'activity.0.name':'Final check','activity.0.start':'2027-01-20'});
+  assert.equal(updated.lines.at(-1).name,'Extra');
+  assert.equal(updated.lines[0].detail,'Hide line');
+  assert.equal(updated.tasks.at(-1).name,'Final check');
+  assert.deepEqual(updated.quotes,paid.quotes);
+  assert.deepEqual(updated.invoices,paid.invoices);
   const contact='practice@example.invalid';
   for(const [form,status,values] of [
     ['contact','Logged',{}],['change','Review',{contact}],

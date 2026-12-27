@@ -6,8 +6,9 @@ import {clientProject} from '../client-data.mjs';
 import {stageOrigin,returnPath} from './drive-workspace.mjs';
 import {itemKey} from './drive-plan.mjs';
 import {hash} from './rules.mjs';
+import {taskStates,formTypes} from './master-fields.mjs';
 import {estimateTabs} from './master-estimate.mjs';
-import {overview,page,row,table,empty,band,group,cash,compact,heading,link,input,metric,money,number,ref} from './master-layout.mjs';
+import {overview,page,row,table,empty,band,group,cash,compact,heading,link,input,metric,money,number,ref,choice,dropdowns} from './master-layout.mjs';
 
 const hub=(kind,id)=>new URL(returnPath(kind,id),stageOrigin);
 const description=(q)=>optionNumber(q.option)+' · '+optionLabel(q);
@@ -33,7 +34,7 @@ export function workbookTabs({p,entries},edition,saved){
   function watch(tab,names){
     const records=[];
     sections.push({tab,names,records});
-    return (record,fields)=>records.push({record,fields});
+    return (record,fields,slot)=>records.push({record,fields,slot});
   }
   const settings=make('Project Settings',[38,44,55],'Blue cells change draft prices only. Accepted terms stay with the signed quote.');
   table(settings,['Project','Value','How it works']);
@@ -72,23 +73,29 @@ export function workbookTabs({p,entries},edition,saved){
   p.tasks.forEach((t,i)=>{
     const k='task.'+i+'.';
     task(row(plan,[String(i+1).padStart(2,'0')+'  ·  '+compact(t.name),input(k+'start',t.start),input(k+'end',t.end),
-      input(k+'status',t.status),t.owner],34),[1,2,3]);
+      choice(k+'status',t.status,taskStates),t.owner],34),[1,2,3]);
   });
-  if(!p.tasks.length)empty(plan,'Add tasks in the Hub. Their dates and status will appear here.');
+  row(plan,[...band('  Add tasks',1),...band('  Enter a name and start date. Finish defaults to the same day.',4)]);
+  const addTask=watch(plan,['New task','Start','Finish','Status']);
+  for(let i=0;i<3;i++){
+    const k='activity.'+i+'.';
+    addTask(row(plan,[input(k+'name'),input(k+'start'),input(k+'end'),choice(k+'status','',taskStates),''],33),
+      [0,1,2,3],'New task '+(i+1));
+  }
 
   const quote=make('Client Quote',[39,32,18,13,20,21],
     contract?'Accepted scope    /    Prices are preserved at acceptance.':'Issued proposals    /    Use Option pricing to compare drafts.');
   table(quote,['Proposal / scope','Option / description','Quantity','Unit','Status','CAD']);
   if(!contract){
     const publish=watch(quote,['Option','Note']);
-    publish(row(quote,['New revision',input('publish'),{...input('note'),columnSpan:4},null,null,null],38),[1,2]);
+    publish(row(quote,['New revision',choice('publish','',['ALL','1','2','3','4']),{...input('note'),columnSpan:4},null,null,null],38),[1,2]);
     row(quote,band('  Enter 1–4 or ALL in column B. Add a private note in C. Review in the Hub to publish.',6));
   }
   const current=clientProject(p).quotes.filter(q=>contract?q.ref===contract.ref:q.status==='Pending');
   if(!current.length)empty(quote,'Issued quotes appear here after review.');
   for(const q of current){
-    row(quote,heading([q.ref,description(q),q.date,'',q.status,'CAD']),36);
-    row(quote,band('  '+q.name+'    /    '+q.client,6));
+    row(quote,heading([q.ref,description(q),'','',q.status,'CAD']),36);
+    row(quote,band('  '+q.name+'    /    '+q.client+'    /    Issued '+q.date,6));
     for(const g of q.groups){
       row(quote,[...band('  '+g.name,5),metric(cash(g.amount))]);
       for(const l of g.items)row(quote,[...group(l.name,2),l.qty,l.unit,'',l.amount==null?'Included':metric(cash(l.amount))]);
@@ -148,7 +155,7 @@ export function workbookTabs({p,entries},edition,saved){
     ['message','Description','Work, change, idea or credentials'],['contact','Email or phone','For requests or registrations'],
     ['company','Company or supplier','For registration or purchase'],['trade','Trade','For vendors'],
     ['amount','Purchase amount','Before HST in CAD'],['needed','Needed by','YYYY-MM-DD for a purchase'],['reason','Reason','For a purchase']
-  ])form(row(forms,[name,input(key,'',key==='amount'?money:'@'),note],key==='message'?58:31),[1]);
+  ])form(row(forms,[name,key==='form'?choice(key,'',formTypes):input(key,'',key==='amount'?money:'@'),note],key==='message'?58:31),[1]);
   row(forms,heading(['History','Field','Response']));
   for(const entry of entries){
     row(forms,band('  '+templates[entry.type].title+'    /    '+entry.status+'    /    '+(entry.submitted||entry.created),3));
@@ -159,10 +166,10 @@ export function workbookTabs({p,entries},edition,saved){
   const info={
     figures:[contract?.total,account.paid+account.outstanding,account.paid,account.outstanding],
     links:[link(open,'Open project ↗'),link(project,'Project files ↗'),link(review,'Review in Hub ↗'),link(accounts,'Accounting ↗')],
-    status:[p.phase,p.tasks.filter(t=>t.status==='Complete').length+' of '+p.tasks.length+' tasks complete',
+    status:[p.phase,!p.tasks.length?'Schedule to follow':p.tasks.filter(t=>t.status==='Complete').length+' of '+p.tasks.length+' tasks complete',
       contract?'Accepted    /    '+description(contract):'Awaiting approval','Figures include HST'].map(compact).join('     ·     ')
   };
   const {tab,schema}=overview(p,edition,info,sections);
   return {tabs:[tab,...tabs],schema};
 }
-export const xlsx=tabs=>writeWorkbook(tabs).toBuffer();
+export const xlsx=tabs=>writeWorkbook(tabs,{features:[dropdowns(tabs)]}).toBuffer();
