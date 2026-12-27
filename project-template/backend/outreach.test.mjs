@@ -154,7 +154,11 @@ test('current project links are above retained history and message links open th
   const setup=layout(0,records,'key');
   const t=setup.find(v=>v.updateCells?.start.sheetId===0).updateCells.rows;
   assert.equal(t[4].values[0].userEnteredValue.stringValue,'Relationship ↗ Hub');
-  assert.ok(t[5].values[3].userEnteredFormat.textFormat.link.uri.endsWith('?review='+studio));
+  assert.ok(t[5].values[3].userEnteredValue.formulaValue.startsWith('=HYPERLINK("https://terranode-admin-staging-rgsi.onrender.com/admin/outreach?review='+studio+'",XLOOKUP('));
+  const prospect=layout(0,[{id:studio,body:{name:'Practice'},deals:[null]}],'key');
+  const rowData=prospect.find(v=>v.updateCells?.start.sheetId===0).updateCells.rows;
+  assert.ok(rowData[5].values[3].userEnteredValue.formulaValue.includes('?lead='+studio+'",XLOOKUP('));
+  assert.throws(()=>layout(0,[{id:'forged"',body:r,deals:[null]}],'key'),{status:412});
   assert.match(t[5].values[3].userEnteredValue.formulaValue,/INDEX\(\$AC:\$AC,ROW\(\)\)/);
   const changes=publishRows(records,'key',31,11);
   assert.equal(changes[0].appendDimension.length,3);

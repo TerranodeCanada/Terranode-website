@@ -100,7 +100,7 @@ export async function readCRM(tx,p){
       suppression:stops.get(key(body.email||''))||body.suppression,version:body.draft&&fingerprint(body.draft)})),
     inquiries:(await inquiries(tx)).map(({id,profile,fields,email})=>({id,profile,email,name:fields.company||fields.name})),
     deals,projects,clients:directory,events:await rows(tx,'SELECT action,resource,revision,details,recorded_at FROM bd_activity ORDER BY revision DESC LIMIT 300'),
-    sheet:state.sheet,sync:state.last_sync,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
+    sheet:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
     library:materials.map((m,i)=>({...m,file:resource(i),revision:state.sync?.versions?.[i]}))};
 }

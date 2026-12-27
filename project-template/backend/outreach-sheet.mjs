@@ -45,9 +45,15 @@ function trackerRow({id,body:r}){
     const values=Array.from({length:29},()=>cell());
     const link=root+'?lead='+id;
     values[0]=cell(r.name,link);values[1]=lookup('B');
-    const reference=(col,url)=>({
-      userEnteredValue:lookup(col).userEnteredValue,userEnteredFormat:cell('',url).userEnteredFormat
-    });
+    const reference=(col,url)=>{
+      const value=lookup(col).userEnteredValue;
+      // Sheets drops textFormat.link on formula cells. The URL must be in HYPERLINK itself.
+      if(url){
+        ensure(/^[a-f0-9-]{36}$/.test(id));
+        value.formulaValue='=HYPERLINK("'+url+'",'+value.formulaValue.slice(1)+')';
+      }
+      return {userEnteredValue:value,userEnteredFormat:cell('',null,paper,forest,!!url).userEnteredFormat};
+    };
     values[2]=reference('L');
     values[3]=reference('M',r.draft?root+'?review='+id:link);
     values[4]=reference('N');values[5]=cell(r.person);values[6]=cell(r.email);
@@ -119,7 +125,7 @@ export function publishRows(records,version,feedSize,width){
     commands.push({appendDimension:{sheetId:history,dimension:'COLUMNS',length:3}},
       {updateCells:{start:{sheetId:history,rowIndex:0,columnIndex:11},rows:[head(activityHeaders.slice(11))],fields:'userEnteredValue,userEnteredFormat'}},
       hidden(history,'COLUMNS',9,14));
-  }else ensure(width>=14);
+  }else ensure(width>=14,'Hub updates is missing the PDF, subject or next action columns.');
   const latest=logRows(records,version);
   commands.push({appendCells:{sheetId:history,rows:latest,fields:'userEnteredValue,userEnteredFormat'}});
   // Retain historical snapshots for audit, but only the latest links are visible by default.
@@ -152,16 +158,21 @@ export function additions(records,table,old={}){
 }
 export function mergePractice(records,table,old={}){
   const remote=new Map(),edits=[],base={};
-  ensure([headers,practiceHeaders].some(names=>names.every((h,i)=>field(table[4]?.values||[],i)===h)));
+  const labels=table[4]?.values||[];
+  for(const [i,name] of headers.entries()){
+    const display=field(labels,i).trim();
+    ensure(display===name||display===practiceHeaders[i],'Check heading '+practiceHeaders[i]+' in row 5 of Outreach practice.');
+  }
   for(const {values:v=[]} of table.slice(5)){
     if(!v.some(c=>c?.formattedValue||c?.userEnteredValue))continue;
     const id=field(v,28);
-    ensure(id&&!remote.has(id)&&v[0].hyperlink===root+'?lead='+id);
+    ensure(id&&!remote.has(id),'A record ID in column AC is missing or duplicated. Check the practice rows.');
+    ensure(v[0].hyperlink===root+'?lead='+id,'A relationship link in column A does not match its record ID.');
     remote.set(id,v);
   }
   ensure(remote.size===records.length,'A practice row is missing or duplicated. Restore it before continuing.');
   for(const {id,body:r} of records){
-    const v=remote.get(id);ensure(v&&field(v,0)===r.name);
+    const v=remote.get(id);ensure(v&&field(v,0)===r.name,'A relationship name in column A differs from the original. Check its record ID.');
     const previous=old[id]||{},next={};base[id]=next;
     for(const [col,prop] of [[1,'stage'],[21,'due'],[22,'notes']]){
       const cell=v[col],raw=cell?.userEnteredValue;
@@ -206,7 +217,9 @@ export async function syncPractice(db,request,authorized){
     }
     const ranges=[titles[0]+'!A1:AC60',titles[1]+'!J1:K',titles[2]+'!A1:D26'];
     const book=await call('?'+ranges.map(r=>'ranges='+encodeURIComponent(r)).join('&')+'&fields=sheets(properties(title,sheetId,gridProperties(columnCount)),data(rowData(values(formattedValue,userEnteredValue,hyperlink))))');
-    ensure(book.sheets?.length===3&&book.sheets.every((t,i)=>t.properties.title===titles[i])&&book.sheets[1].properties.sheetId===history&&book.sheets[2].properties.sheetId===catalog);
+    ensure(book.sheets?.length===3&&book.sheets.every((t,i)=>t.properties.title===titles[i])&&
+      book.sheets[1].properties.sheetId===history&&book.sheets[2].properties.sheetId===catalog,
+      'Check the order and identity of Outreach practice, Hub updates and Resources.');
     const reg=readResources(book.sheets);
     const table=book.sheets[0].data[0].rowData;
     const fresh=additions(state.records,table,state.sync?.base);
@@ -215,7 +228,7 @@ export async function syncPractice(db,request,authorized){
       base[id]=Object.fromEntries(['stage','due','notes'].map(p=>[p,{hub:body[p]||'',manual:null}]));
     }
     const feed=book.sheets[1].data[0].rowData;
-    ensure(feed.length<2000&&field(feed[0].values,1)==='Snapshot');
+    ensure(feed.length<2000&&field(feed[0].values,1)==='Snapshot','Check the snapshot heading and history length in Hub updates.');
     const version=fingerprint(state.records);
     const commands=field(feed.at(-1).values,1)===version?[]:publishRows(state.records,version,feed.length,book.sheets[1].properties.gridProperties.columnCount);
     if(fresh.length){

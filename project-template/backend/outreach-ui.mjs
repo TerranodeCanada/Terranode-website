@@ -106,9 +106,14 @@ function sourceReport(){
     <p>All draft links matched. The three PDF checks are part of the review queue. No recorded approvals or sends.</p>
     <p>70 full decks · 55 one-page PDFs · 45 contact chips. No contacts imported.</p></details>`;
 }
+function syncLabel(){
+  if(data.problem)return data.problem+(data.retryAt?' Next check after '+stamp(data.retryAt)+'.':'');
+  if(!data.sheet)return 'Waiting for a private practice tracker';
+  return data.pending?'Saving to tracker…':'Tracker checked '+stamp(data.sync);
+}
 function connections(){
   return `<p>Draft editing and mail events use practice data. Sending is disabled here.</p>
-    <p>${e(data.problem||(!data.sheet?'Practice tracker not connected.':data.pending?'Updates pending':'Tracker checked '+stamp(data.sync)))}</p>
+    <p id="connection-sync">${e(syncLabel())}</p>
     <div class="pills">${data.sheet?link('Practice tracker',openSheet(data.sheet),true):''}${data.tracker?link('Source tracker',openSheet(data.tracker)+'#gid=200614060',true):''}${link('Drive settings','/admin/drive')}</div>
     ${sourceReport()}
     ${data.references?.length?`<details><summary>Original drafts · view in Gmail</summary><div class="pills">${data.references.map((url,i)=>link(['Erin Interiors','Odami','Sansa Interiors','StudioAC','COMN Architects'][i]||'Open thread',url,true)).join('')}</div></details>`:''}`;
@@ -232,7 +237,7 @@ function draw(){
   root.innerHTML=`<div class="between bd-heading"><div><small>${link('← Operating Hub','/admin#operating-hub')} &nbsp; / &nbsp; STAGING</small><h1>Business <em>Development</em></h1></div>
     <div class="pills">${data.sheet?link('Open tracker',openSheet(data.sheet),true):''}${jump('Refresh','refresh')}</div></div>
     <nav aria-label="Business Development">${nav.map(n=>`<button data-do="nav" data-id="${n}" aria-pressed="${n===view}">${n}</button>`).join('')}</nav>
-    <div class="between status"><span>Practice only · Email stays unsent</span><span id="sync">${e(data.problem||(!data.sheet?'Fictional data only':data.pending?'Saving to tracker…':'Tracker checked '+stamp(data.sync)))}</span></div>
+    <div class="between status"><span>Practice only · Email stays unsent</span><span id="sync">${e(syncLabel())}</span></div>
     ${other[view]?other[view]():toolbar()+'<div id="results">'+recordArea()+'</div>'}`;
   root.querySelector('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   const active=root.querySelector('.queue .selected')||root.querySelector('.queue .record');
@@ -379,7 +384,7 @@ async function refresh(poll){
   try{
     const result=await post(path,{action:'read',poll});
     if(busy||modal.open||seq!==fetching)return;
-    const changed=!data||data.revision!==result.revision||data.sheet!==result.sheet||data.problem!==result.problem||
+    const changed=!data||data.revision!==result.revision||data.sheet!==result.sheet||data.problem!==result.problem||data.retryAt!==result.retryAt||
       data.pending!==result.pending||data.tracker!==result.tracker||result.deals.some(d=>dealById(d.id)?.book!==d.book||dealById(d.id)?.folder!==d.folder);
     const first=!data;data=result;
     if(first){
@@ -389,7 +394,9 @@ async function refresh(poll){
     }else if(!poll||changed){
       if(!poll||!document.activeElement.matches('input,select,textarea'))draw();
       else $('#sync').textContent='Updated data · refresh when ready';
-    }else if(data.sync&&!data.pending&&!data.problem)$('#sync').textContent='Tracker checked '+stamp(data.sync);
+    }else if(data.sync&&!data.pending&&!data.problem){
+      for(const s of root.querySelectorAll('#sync,#connection-sync'))s.textContent=syncLabel();
+    }
   }catch(err){
     if(err.status===401){data=null;root.innerHTML=blank('Session ended.')+link('Sign in','/login?role=team&next='+encodeURIComponent(location.pathname+location.search));return}
     if(!data)root.innerHTML=blank('Could not open Business Development.')+jump('Retry','refresh');
