@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {businessMail} from './business-mail.mjs';
 import {contactCards} from './outreach-cards.mjs';
 import {readCRM,changeCRM} from './outreach.mjs';
+import {productionFeatures} from './release.mjs';
 import {stageOrigin} from './drive-workspace.mjs';
 import {createServer} from 'node:http';
 import {hash,Problem,requireThat,now} from './rules.mjs';
@@ -59,13 +60,14 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
   if(!adminOnly&&(!auth||auth.google))throw Error('Invalid sign-in configuration.');
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
   const portalAuth=portals?portalPasskeys(db,origin,production):null;
-  const business=!production&&!!(auth?.local||portals&&origin===stageOrigin&&driveEnv.OPERATIONS_MODE==='admin-staging');
-  const inbox=business&&portals?businessMail(db,auth,origin,driveEnv):null;
+  const live=productionFeatures(origin,driveEnv,production,portals,controlled);
+  const business=production?live.business:!!(auth?.local||portals&&origin===stageOrigin&&driveEnv.OPERATIONS_MODE==='admin-staging');
+  const inbox=business&&portals&&(!production||live.mail)?businessMail(db,auth,origin,driveEnv):null;
   const pilot=portals&&!production&&driveEnv.OPERATIONS_MODE==='admin-staging'?pilotMailbox:null;
   const mail=portals?invitationMail(db,auth,origin,driveEnv,production):null;
   const memberAuth=portals?memberSignIn(db,origin,mail,driveEnv.GOOGLE_PORTAL_CLIENT_ID):null;
   // Each environment uses distinct app-owned folders and opaque keys.
-  const drive=portals?driveFiling(db,auth,origin,driveEnv,production):null;
+  const drive=portals?driveFiling(db,auth,origin,driveEnv,production,live.sheets):null;
   if(secure===!!auth?.local||!secure&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
     throw Error('The local identity chooser can only run on loopback with an isolated database.');
   // A pending check holds no database connection. A short timeout also covers
@@ -186,7 +188,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       businessCallback=!!inbox&&get&&path==='/admin/drive/callback'&&url.searchParams.get('state')?.startsWith('business.');
       mailCallback=portals&&get&&path==='/admin/drive/callback'&&url.searchParams.get('state')?.startsWith('gmail.');
       const trialRoute=!production&&driveEnv.OPERATIONS_MODE==='admin-staging'&&post&&path==='/admin/drive/rehearsal';
-      const driveRoute=!!drive&&(get&&driveReads.has(path)||post&&driveWrites.has(path)||trialRoute);
+      const masterRoute=live.sheets&&post&&path==='/admin/drive/master';
+      const driveRoute=!!drive&&(get&&driveReads.has(path)||post&&driveWrites.has(path)||trialRoute||masterRoute);
       const security=adminOnly&&auth?.google&&(
         get&&['/admin/security','/admin/security/activity'].includes(path)||
         post&&path==='/admin/security/end-others');
@@ -200,7 +203,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(get&&path==='/connect')return reply(200,pages.website,'text/html');
         if(get&&path==='/connect.js')return reply(200,pages.scripts.website,'text/javascript');
         if(post&&path==='/api/enquiry'){
-          const ctx={pilot,production,mail:intake.mail||mail,digest,setCookie,staging:adminOnly&&(!production||controlled),origin,db,portalAuth,local:!!auth?.local};
+          const ctx={chatEnabled:live.chat,pilot,production,mail:intake.mail||mail,digest,setCookie,staging:adminOnly&&(!production||controlled),origin,db,portalAuth,local:!!auth?.local};
           const input=await bodyOf(req);
           const data=await db.transaction(tx=>websiteAction(tx,input,ctx));
           if(data.invalid)return reply(403,{error:'Check your code and try again.'});
@@ -363,19 +366,19 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(outreach){
             if(get)return;
             if(body.action==='read'){
-              const data=await readCRM(tx,principal);
+              const data=await readCRM(tx,principal,production);
               return {...data,inbox:await inbox?.status(tx,principal)};
             }
             requireThat(!body.poll&&typeof body.action==='string',400);
             if(body.action.startsWith('mail.')){requireThat(inbox,403);return principal}
-            const changed=await changeCRM(tx,principal,body);
+            const changed=await changeCRM(tx,principal,body,{production,autoMasters:!!drive?.autoMasters});
             ownerChanged=!!changed.hub;
             return changed;
           }
           if(websiteOwner){
             if(get)return;
             requireThat(post&&path==='/admin/enquiries',405);
-            const ctx={pilot,mail:intake.mail||mail,origin,db,production,controlled};
+            const ctx={chatEnabled:live.chat,pilot,mail:intake.mail||mail,origin,db,production,controlled};
             const data=await ownerWebsite(tx,principal,body,ctx);
             deliver=ctx.deliver;
             ownerChanged=!!ctx.changed;
@@ -421,7 +424,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         }
         if(get&&member){
           const view=await portal(tx,principal,member[1],member[2]);
-          if(member[1]==='client'&&inPilot({production,pilot},principal.email))
+          if(member[1]==='client'&&(live.chat||inPilot({production,pilot},principal.email)))
             for(const row of view.rows)row.chat=true;
           return view;
         }
@@ -447,7 +450,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           await drive.handle(path,digest('owner'),result,url);
           return redirect('/admin/drive');
         }
-        if(trialRoute){
+        if(trialRoute||masterRoute){
           const state=await drive.handle(path,digest('owner'),result,url,body);
           accessRevision++;decisionRevision++;
           for(const check of pending)check.finish();
@@ -519,7 +522,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(portals&&path==='/admin/mail')return redirect('/login?next=%2Fadmin%2Fmail');
           if(portals&&path==='/admin/drive')return redirect('/login?next=%2Fadmin%2Fdrive');
           if(portals&&path==='/admin/drive/folder')return redirect('/login?next=%2Fadmin');
-          if(!production&&portals&&driveDestination(req.url))return redirect('/login?next='+encodeURIComponent(req.url));
+          if(portals&&driveDestination(req.url))return redirect('/login?next='+encodeURIComponent(req.url));
           if(destination.test(path))return redirect((portals&&path!=='/admin'?'/portal':'')+'/login?next='+encodeURIComponent(path));
         }
         return reply(err.status,{error:err.message});

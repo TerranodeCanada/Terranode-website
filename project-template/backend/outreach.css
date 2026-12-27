@@ -35,10 +35,14 @@ h1 em{font-weight:400}
 .tools select{min-width:140px}
 .queue{background:#f5f5ef;border-right:1px solid var(--line);overflow:auto}
 .queue>small{padding:16px 18px}
-#bd .record{padding:16px;display:flex;border:0;border-top:1px solid var(--line);border-radius:0;gap:10px;align-items:flex-start;width:100%;text-align:left;justify-content:space-between}
-.record>span:last-child{text-align:right}
-.record small{margin-top:6px}
-#bd .record.selected,#bd .record:hover{background:#e6ebe1;box-shadow:inset 3px 0 var(--clay)}
+#bd .record{padding:15px 17px;display:grid;grid-template-columns:minmax(0,1fr);border:0;border-top:1px solid var(--line);border-radius:0;gap:6px;width:100%;text-align:left;color:var(--pine);overflow-wrap:break-word}
+.record strong{line-height:1.35;font-size:15px;text-wrap:pretty}
+.record small{color:var(--quiet);font-size:13px;line-height:1.4;font-weight:400;overflow-wrap:anywhere}
+.record .meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
+.record .tag{flex:none;max-width:100%;white-space:normal;overflow-wrap:break-word}
+#bd .record[aria-current=true],#bd .record:hover{background:#e6ebe1;box-shadow:inset 3px 0 var(--clay)}
+#bd .record:focus-visible{outline:2px solid var(--warm);outline-offset:-4px}
+#bd .tiles:has(> :last-child:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
 .desk article{min-width:0}
 .hero{font:400 clamp(33px,3vw,46px)/1.06 Desk,Georgia,serif;letter-spacing:-.04em;margin:14px 0 6px}
 .tag{display:inline-block;padding:4px 9px;border-radius:5px;font-size:12px;font-weight:700;background:#e4ece0;color:#30503b}

@@ -44,13 +44,27 @@ export async function rememberSample(tx,trial){
   await tx.query('UPDATE drive_rehearsal SET sample=$1 WHERE project=$2',[JSON.stringify(sample),p.id]);
 }
 const held='The practice records have changed. Review them before removing or updating this job.';
-export function checkedProject(data,trial){
+// The portal editor adds blank optional fields and an audit trail. These
+// alone must not stop filing when a fictional vendor's access has ended.
+// The destructive cleanup path always requires the original exact match.
+function restoredVendor(actual,expected){
+  if(!actual||actual.portalAccount||expected.kind!=='vendor'||
+      expected.email!=='sample-'+expected.id+'@example.invalid')return false;
+  const copy={...actual};
+  for(const key of ['phone','notes','next','followUp'])
+    if(!(key in expected)&&copy[key]==='')delete copy[key];
+  if(!('accessHistory' in expected)&&Array.isArray(copy.accessHistory))delete copy.accessHistory;
+  return isDeepStrictEqual(copy,expected);
+}
+export function checkedProject(data,trial,strict=false){
   const job=data.projects.find(p=>p.id===trial.project);
   requireThat(job,409,held);
   const {invoiceProfile,...stored}=job;
   if(trial.sample.anchor)delete stored.portalGrants;
-  requireThat(isDeepStrictEqual(stored,trial.sample.projects[0])&&trial.sample.contacts.every(c=>
-    isDeepStrictEqual(data.contacts.find(item=>item.id===c.id),c)),409,held);
+  requireThat(isDeepStrictEqual(stored,trial.sample.projects[0])&&trial.sample.contacts.every(c=>{
+    const current=data.contacts.find(item=>item.id===c.id);
+    return isDeepStrictEqual(current,c)||(!strict&&trial.sample.anchor&&restoredVendor(current,c));
+  }),409,held);
   if(trial.sample.master)requireThat(isDeepStrictEqual(data.entries.filter(r=>r.projectId===job.id),trial.sample.entries),409,held);
   return job;
 }
@@ -148,7 +162,7 @@ export async function changeTrial(tx,principal,input,worker=null){
     return audit(tx,actor(principal),'drive.rehearsal.start','staging',data.revision);
   }
   requireThat(trial&&input.project===trial.project&&trial.edition===input.edition&&before.revision===input.revision,409,stale);
-  const p=checkedProject(before,trial);
+  const p=checkedProject(before,trial,action==='finish');
   if(action==='practiceComplete'||action==='practiceReopen'){
     const close=action==='practiceComplete';
     requireThat(trial.sample.master&&p.code.startsWith('TN-PILOT-')&&!p.archivedOn&&

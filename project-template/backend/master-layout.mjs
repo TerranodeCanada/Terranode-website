@@ -53,12 +53,12 @@ export function row(tab,values,height=29){
   tab.data.push(cells);
   return tab.data.length;
 }
-export function page(name,widths,subtitle,project,edition,freeze=0){
+export function page(name,widths,subtitle,project,edition,freeze=0,production=false){
   const tab={sheet:name,showGridLines:false,stickyColumnsCount:freeze,stickyRowsCount:3,
     columns:widths.map(width=>({width})),data:[]};
   const left=freeze||1,n=widths.length-left;
   row(tab,[...strip('  TERRANODE',left,{...bold,fontSize:14}),
-    ...strip('  '+compact(project.name)+'    /    '+project.code+'    /    STAGING   ·   v'+edition,n,{...bold,textColor:quiet})],28);
+    ...strip('  '+compact(project.name)+'    /    '+project.code+(production?'    /    PRIVATE':'    /    STAGING')+'   ·   v'+edition,n,{...bold,textColor:quiet})],28);
   row(tab,[...strip('  '+name,left,{...bold,fontSize:13}),...strip('  '+subtitle,n,{textColor:rust})],35);
   return tab;
 }
@@ -84,7 +84,7 @@ function watch(address,base){
 }
 
 export function overview(p,edition,info,sections){
-  const width=10,tab=page('Overview',[36,...Array(9).fill(12)],'Private project workbook    /    '+compact(p.client),p,edition);
+  const width=10,tab=page('Overview',[36,...Array(9).fill(12)],'Private project workbook    /    '+compact(p.client),p,edition,0,info.production);
   const tiles=(items,style)=>items.flatMap((v,i)=>span({...asCell(v),align:'center',...style},i===0?1:3));
   row(tab,tiles(['APPROVED QUOTE','INVOICED','PAID','UNPAID INVOICES'],{...bold,fontSize:9,backgroundColor:ink,textColor:white}),22);
   row(tab,tiles(info.figures.map(v=>v==null?'Awaiting approval':cash(v).toLocaleString('en-CA',{style:'currency',currency:'CAD'})),{...bold,fontSize:15,backgroundColor:pale}),35);

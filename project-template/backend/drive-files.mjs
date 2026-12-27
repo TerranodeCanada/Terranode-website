@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {hash,requireThat} from './rules.mjs';
 import {one,rows} from './database.mjs';
 import {filingPlan,itemKey,productionItemKey} from './drive-plan.mjs';
-import {stagingLayout,workspacePlan,syncWorkbook} from './drive-workspace.mjs';
+import {stagingLayout,liveWorkspacePlan,workspacePlan,syncWorkbook} from './drive-workspace.mjs';
 import {checkMasters,ensureProjectLinks} from './master-sync.mjs';
 import {checkedProject} from './drive-rehearsal.mjs';
 
@@ -43,13 +43,14 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
   const plan=filingPlan(workspace,production);
   const trial=!production&&workspace.trial;
   const job=trial&&checkedProject(workspace,trial);
-  const masters=production?[]:workspace.masters||[];
+  const masters=workspace.masters||[];
   if(!production&&Array.isArray(workspace.masters))stagingLayout(plan);
   if(job&&!trial.sample.master)workspacePlan(plan,job);
   for(const row of masters){
     const p=workspace.projects.find(p=>p.id===row.project);
     requireThat(p,409,blocked);
-    workspacePlan(plan,p,true);
+    if(production)liveWorkspacePlan(plan,p);
+    else workspacePlan(plan,p,true);
   }
   const activeRoots=production?productionRoots:roots;
   const saved=new Map((await db.transaction(tx=>rows(tx,'SELECT * FROM drive_items'))).map(r=>[r.item_key,r]));
@@ -179,9 +180,10 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
     include(plan.get(itemKey('project',job.id)));
     include(plan.get(itemKey('job',job.id,'history')));
   }
-  if(masters.length&&workspace.instantMoves)include(plan.get(itemKey('layout','operations')));
+  if(!production&&masters.length&&workspace.instantMoves)include(plan.get(itemKey('layout','operations')));
   for(const row of masters){
-    for(const name of ['master','editions'])include(plan.get(itemKey('job',row.project,name)));
+    const key=production?productionItemKey:itemKey;
+    for(const name of ['master','editions'])include(plan.get(key('job',row.project,name)));
   }
   for(const p of cards)include(plan.get(itemKey('project',p.id)));
   const ordered=[...dirty].map(key=>plan.get(key));

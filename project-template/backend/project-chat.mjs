@@ -11,7 +11,10 @@ export const inPilot=(ctx,email)=>!ctx.production&&ctx.pilot&&hash(email)===ctx.
 // The project ID chooses the job, the profile and account choose the audience.
 // Expired/replaced assignments leave their history with the team alone.
 export async function activeThreads(tx,ctx,member){
-  if(ctx.production||!ctx.pilot||member&&(!inPilot(ctx,member.email)||member.kind!=='client'))return [];
+  const live=ctx.production&&ctx.chatEnabled===true&&!ctx.controlled;
+  const enabled=email=>live||inPilot(ctx,email);
+  if(!live&&(ctx.production||!ctx.pilot))return [];
+  if(member&&(!enabled(member.email)||member.kind!=='client'||!member.id))return [];
   const permitted=await rows(tx,`SELECT a.id AS account,a.profile,a.email,a.person,c.body AS contact,
       p.id AS project,p.body->>'name' AS title,p.body->>'code' AS code,r.id
     FROM accounts a JOIN grants g ON g.account=a.id
@@ -24,7 +27,7 @@ export async function activeThreads(tx,ctx,member){
     ORDER BY p.position`,[member?.id||null,today()]);
   const active=[];
   for(const row of permitted){
-    if(!inPilot(ctx,row.email)||!directory([row.contact]).some(c=>c.kind==='client'&&c.id===row.person&&c.email===row.email))continue;
+    if(!enabled(row.email)||!directory([row.contact]).some(c=>c.kind==='client'&&c.id===row.person&&c.email===row.email))continue;
     const {project,profile,account,email,title,code}=row;
     if(!row.id){
       const fields={name:row.contact.name,company:title,reference:code};
@@ -46,7 +49,7 @@ const checks={
   owner:'Staging check · Received in the Operating Hub. This is the return message.'
 };
 export async function canClear(tx,ctx,r,messages){
-  return !!(r.project&&inPilot(ctx,r.email)&&messages.some(m=>checks[m.author]===m.body)&&
+  return !!(!ctx.production&&r.project&&inPilot(ctx,r.email)&&messages.some(m=>checks[m.author]===m.body)&&
     await one(tx,'SELECT 1 FROM drive_rehearsal WHERE project=$1',[r.project]));
 }
 export async function clearCheck(tx,p,ctx,r,ids){

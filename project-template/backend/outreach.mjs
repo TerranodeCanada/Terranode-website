@@ -5,7 +5,7 @@ import {actor,requireThat,hash,forbidden,stale} from './rules.mjs';
 import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLink} from './outreach-model.mjs';
 import {materials,bindings} from './outreach-catalog.mjs';
 import {ownerChange} from './operations.mjs';
-import {itemKey} from './drive-plan.mjs';
+import {itemKey,productionItemKey} from './drive-plan.mjs';
 import {saveProject} from '../hub-data.mjs';
 import {ownerEmail} from '../access-data.mjs';
 
@@ -16,8 +16,12 @@ const text=(value,max=160,required=false)=>{
   return s.trim();
 };
 const choice=(value,list)=>{check(list.includes(value));return value};
-const email=(value,required=false)=>{
+const email=(value,production,required=false)=>{
   const s=text(value,160,required).toLowerCase();
+  if(production){
+    check(!s||/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(s)&&!/@(?:example\.(com|net|org)|[^@]+\.invalid)$/.test(s),'Enter the contact’s email or leave it blank.');
+    return s;
+  }
   check(!s||/^[a-z0-9._+-]+@example\.com$/.test(s),'Use a fictional @example.com address for practice.');
   return s;
 };
@@ -80,10 +84,10 @@ const profiles=tx=>rows(tx,`SELECT id,body->>'name' AS name,body->>'email' AS em
   WHERE body->>'kind'='client' ORDER BY position`);
 const requireOwner=p=>requireThat(p?.audience==='owner'&&p.email===ownerEmail,403,forbidden);
 const suppressed=async(tx,email)=>!!email&&(await one(tx,'SELECT reason FROM bd_suppressions WHERE address_key=$1',[key(email)]))?.reason;
-export async function readCRM(tx,p){
+export async function readCRM(tx,p,production=false){
   requireOwner(p);
   const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR SHARE');
-  const prepared=!!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1');
+  const prepared=production||!!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1');
   const leads=await rows(tx,'SELECT id,body,created_at FROM bd_relationships ORDER BY created_at,source_key');
   const stops=new Map((await rows(tx,'SELECT * FROM bd_suppressions')).map(s=>[s.address_key,s.reason]));
   const directory=await profiles(tx);
@@ -92,7 +96,7 @@ export async function readCRM(tx,p){
   const deals=[];
   for(const {body,...d} of await rows(tx,`SELECT o.*,m.file_id AS book,m.problem AS issue FROM bd_opportunities o
     LEFT JOIN drive_masters m ON m.project=o.project ORDER BY o.created_at DESC`)){
-    const folder=d.project&&await one(tx,'SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL',[itemKey('project',d.project)]);
+    const folder=d.project&&await one(tx,'SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL',[(production?productionItemKey:itemKey)('project',d.project)]);
     deals.push({...body,...d,folder:folder?.file_id});
   }
   const resources=state.sync?.resources||[];
@@ -101,7 +105,7 @@ export async function readCRM(tx,p){
       suppression:stops.get(key(body.email||''))||body.suppression,version:body.draft&&fingerprint(body.draft)})),
     inquiries:(await inquiries(tx)).map(({id,profile,fields,email})=>({id,profile,email,name:fields.company||fields.name})),
     deals,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
-    sheet:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
+    sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
     library:materials.map((m,i)=>({...m,file:resource(i),revision:state.sync?.versions?.[i]}))};
 }
@@ -116,18 +120,20 @@ const addClient=(w,name,address)=>{
   w.contacts.push({id,kind:'client',name,email:address});
   return id;
 };
-const cleanDeal=input=>{
+const cleanDeal=(input,production)=>{
   const amount=text(input.amount,13);
   check(!amount||/^\d{1,9}(\.\d{1,2})?$/.test(amount),'Enter a positive CAD budget or leave it blank.');
-  return {name:text(input.name,120,true),buyer:text(input.buyer,120,true),email:email(input.email),address:text(input.address,160),
+  return {name:text(input.name,120,true),buyer:text(input.buyer,120,true),email:email(input.email,production),address:text(input.address,160),
     unit:text(input.unit,24),scope:text(input.scope,1200),owner:text(input.owner,100,true),notes:text(input.notes,1200),
     timeline:text(input.timeline),next:text(input.next),discovery:date(input.discovery),role:choice(input.role,roles),
     cents:amount?Math.round(Number(amount)*100):null,stage:choice(input.stage,pipeline)};
 };
 const decisions=['approve','convert','client','project','link','linkClient','award','partner','suppress','referral','create','inquiry','practice'];
-export async function changeCRM(tx,p,input){
+export async function changeCRM(tx,p,input,{production=false,autoMasters=true}={}){
   requireOwner(p);
   const {action,request,id}=input;
+  if(production)requireThat(input.tracker!=='yes'&&
+    !['practice','simulate','approve','edit','verify','hold','revise'].includes(action),403,forbidden);
   check(typeof request==='string'&&/^[0-9a-f-]{36}$/.test(request));
   const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR UPDATE');
   const previous=await one(tx,'SELECT * FROM bd_activity WHERE request_key=$1',[request]);
@@ -163,8 +169,8 @@ export async function changeCRM(tx,p,input){
     check(Number.isInteger(input.days)&&input.days>=1&&input.days<=30);
     await tx.query('UPDATE bd_state SET reminder_days=$1 WHERE id=1',[input.days]);resource='settings';
   }else if(action==='new'){
-    const r={...initial(),name:text(input.name,120,true),person:text(input.person),role:choice(input.role,roles),
-      email:email(input.email),sector:text(input.sector),location:text(input.location),notes:text(input.notes,1200)};
+    const r={...initial(),origin:production?'Manual':'Practice',name:text(input.name,120,true),person:text(input.person),role:choice(input.role,roles),
+      email:email(input.email,production),sector:text(input.sector),location:text(input.location),notes:text(input.notes,1200)};
     if(r.email)check(!await suppressed(tx,r.email),'This address is restricted.');
     check(!(await one(tx,"SELECT id FROM bd_relationships WHERE lower(body->>'name')=lower($1) AND lower(body->>'email')=$2",[r.name,r.email])),'This relationship has a possible match. Search before creating another.');
     if(input.tracker==='yes'){
@@ -186,7 +192,7 @@ export async function changeCRM(tx,p,input){
   }else if(dealAction){
     const d=deal.body;
     if(action==='editDeal'){
-      const next=cleanDeal(deal.client?{...input,email:''}:input);
+      const next=cleanDeal(deal.client?{...input,email:''}:input,production);
       check(next.stage!=='Awarded'||d.stage==='Awarded','Confirm the award separately.');
       check(!deal.project||next.stage==='Awarded','This opportunity already has a project.');
       if(deal.client){next.buyer=d.buyer;next.email=d.email}
@@ -196,7 +202,7 @@ export async function changeCRM(tx,p,input){
       if(d.proposalJob){
         check(await one(tx,"SELECT 1 FROM projects WHERE id=$1 AND client_id=$2 AND NOT (body ? 'archivedOn')",[d.proposalJob,deal.client]),'Check the existing project first.');
         deal.project=d.proposalJob;
-        await tx.query('INSERT INTO drive_masters(project) VALUES($1) ON CONFLICT DO NOTHING',[deal.project]);
+        if(autoMasters)await tx.query('INSERT INTO drive_masters(project) VALUES($1) ON CONFLICT DO NOTHING',[deal.project]);
       }
     }else{
       const w=await loadWorkspace(tx,true);
@@ -219,7 +225,7 @@ export async function changeCRM(tx,p,input){
         }
         details.project=deal.project;
       }
-      if(hub)await ownerChange(tx,p,'draft',w,true);
+      if(hub)await ownerChange(tx,p,'draft',w,autoMasters);
     }
     await tx.query('UPDATE bd_opportunities SET body=$1,client=$2,project=$3 WHERE id=$4',[JSON.stringify(d),deal.client,deal.project,id]);
     details.relationship=deal.relationship;
@@ -231,7 +237,7 @@ export async function changeCRM(tx,p,input){
     if(stop)r.suppression=stop;
     check(['referral','create','convert','partner','person','profile','suppress','clear','edit','verify','approve','hold','revise','simulate'].includes(action));
     if(['referral','create'].includes(action)){
-      const d=cleanDeal(input);
+      const d=cleanDeal(input,production);
       check(!['Awarded','Lost'].includes(d.stage),'Start with an active opportunity.');
       d.referral=action==='referral';
       d.thread=r.draft?.threadId||null;
@@ -247,11 +253,11 @@ export async function changeCRM(tx,p,input){
       const w=await loadWorkspace(tx,true);
       if(input.client){
         check(w.contacts.some(c=>c.id===input.client&&c.kind==='client'));r.client=input.client;
-      }else{r.client=addClient(w,r.name,r.email||'');await ownerChange(tx,p,'draft',w,true);hub=true}
+      }else{r.client=addClient(w,r.name,r.email||'');await ownerChange(tx,p,'draft',w,autoMasters);hub=true}
       details.client=r.client;
     }else if(action==='partner')r.status='Partner';
     else if(action==='person'){
-      const address=email(input.email,true);
+      const address=email(input.email,production,true);
       check(address!==r.email&&!r.people.some(a=>a.email===address)&&!await suppressed(tx,address),'Check the contact and restrictions.');
       r.people.push({id:uuid(),name:text(input.person,100,true),role:choice(input.role,roles),email:address});
     }else if(action==='profile'){

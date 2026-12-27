@@ -4,30 +4,34 @@ import {balance,paidAmount,billing} from '../billing.mjs';
 import {templates,allFields} from '../intake-data.mjs';
 import {clientProject} from '../client-data.mjs';
 import {stageOrigin,returnPath} from './drive-workspace.mjs';
-import {itemKey} from './drive-plan.mjs';
+import {liveOrigin} from './release.mjs';
+import {itemKey,productionItemKey} from './drive-plan.mjs';
 import {hash} from './rules.mjs';
 import {taskStates,formTypes} from './master-fields.mjs';
 import {estimateTabs} from './master-estimate.mjs';
 import {overview,page,row,table,empty,band,group,cash,compact,heading,link,input,metric,money,number,ref,choice,dropdowns} from './master-layout.mjs';
 
-const hub=(kind,id)=>new URL(returnPath(kind,id),stageOrigin);
 const description=(q)=>optionNumber(q.option)+' · '+optionLabel(q);
-const review=new URL('/admin/drive',stageOrigin);
 
 export function masterData(data,id){
   const source=data.projects.find(p=>p.id===id);
   const {portalGrants,activity,...p}=source;
+  if(p.vendors)p.vendors=p.vendors.map(({portalGrants,...vendor})=>vendor);
   const entries=data.entries.filter(r=>r.projectId===id).sort((a,b)=>a.id.localeCompare(b.id));
   return {p,entries,sourceHash:hash(JSON.stringify([p,entries]))};
 }
 
-export function workbookTabs({p,entries},edition,saved){
+export function workbookTabs({p,entries},edition,saved,{production=false,projectChat=false}={}){
+  const origin=production?liveOrigin:stageOrigin;
+  const hub=(kind,id)=>new URL(returnPath(kind,id),origin);
+  const key=production?productionItemKey:itemKey;
+  const review=new URL('/admin/drive',origin);
   const buyer=['client',p.clientId,p.id],contract=signed(p),account=billing(p);
-  const folder=(...parts)=>new URL('https://drive.google.com/drive/folders/'+saved.get(itemKey(...parts)).file_id);
-  const project=folder('project',p.id),open=hub('project',p.id),accounts=folder('layout','accounts');
+  const folder=(...parts)=>new URL('https://drive.google.com/drive/folders/'+saved.get(key(...parts)).file_id);
+  const project=folder('project',p.id),open=hub('project',p.id),accounts=production?folder(...buyer):folder('layout','accounts');
   const tabs=[],sections=[];
   function make(name,widths,note,freeze){
-    const t=page(name,widths,note,p,edition,freeze);
+    const t=page(name,widths,note,p,edition,freeze,production);
     tabs.push(t);
     return t;
   }
@@ -59,12 +63,12 @@ export function workbookTabs({p,entries},edition,saved){
   for(const r of contract?.schedule||p.paymentPlan||defaultPlan)detail(r.label,r.share+'%',r.amount!=null?metric(cash(r.amount)):'');
   row(settings,band('  Project, people & accounting    /    Private links',3));
   for(const [name,url] of [
-    ['Open in Operating Hub',open],['Review Sheet changes',review],['Project files',project],['03  /  Accounting',accounts],
+    ['Open in Operating Hub',open],['Review Sheet changes',review],['Project files',project],[production?'Client billing files':'03  /  Accounting',accounts],
     ['Quotes & changes',folder(...buyer,'quotes')],['Receivables',folder(...buyer,'invoices')],['Receipts',folder(...buyer,'payments')],
     ['Client profile',hub('client',p.clientId)],['Client files',folder('client',p.clientId)],
     ...(p.vendors||[]).flatMap(v=>[[v.name,hub('vendor',v.id)],
-      ...(saved.get(itemKey('vendor',v.id))?[[v.name+' · files',folder('vendor',v.id)]]:[])])
-  ])detail(name,link(url,url.origin===stageOrigin?'Open in Hub ↗':'Open in Drive ↗'));
+      ...(saved.get(key('vendor',v.id))?[[v.name+' · files',folder('vendor',v.id)]]:[])])
+  ])detail(name,link(url,url.origin===origin?'Open in Hub ↗':'Open in Drive ↗'));
 
   estimateTabs(p,make,watch,{markup,tax});
   const plan=make('Project Schedule',[39,17,17,20,29],'Dates use YYYY-MM-DD. Status can be Planned, In progress or Complete.',1);
@@ -163,10 +167,10 @@ export function workbookTabs({p,entries},edition,saved){
       row(forms,['',f.label,entry.fields[f.key]],Math.min(200,Math.max(30,18*Math.ceil(String(entry.fields[f.key]).length/38))));
   }
   if(!entries.length)empty(forms,'Linked requests appear here once recorded.');
-  const info={
+  const info={production,
     figures:[contract?.total,account.paid+account.outstanding,account.paid,account.outstanding],
-    links:[link(open,'Open project ↗'),link(project,'Project files ↗'),link(review,'Review in Hub ↗'),link(accounts,'Accounting ↗')],
-    people:[link(new URL('/admin/enquiries?project='+p.id,stageOrigin),'Project chat ↗'),link(hub('client',p.clientId),'Client profile ↗'),
+    links:[link(open,'Open project ↗'),link(project,'Project files ↗'),link(review,'Review in Hub ↗'),link(accounts,production?'Billing files ↗':'Accounting ↗')],
+    people:[production&&!projectChat?link(folder(...buyer,'payments'),'Payments ↗'):link(new URL('/admin/enquiries?project='+p.id,origin),'Project chat ↗'),link(hub('client',p.clientId),'Client profile ↗'),
       link(folder(...buyer,'quotes'),'Filed quotes ↗'),link(folder(...buyer,'invoices'),'Filed invoices ↗')],
     optionNames:quoteOptions.map((key,i)=>(i+1)+'   ·   '+compact(p.optionTitles?.[key]||key)),
     status:[p.phase,!p.tasks.length?'Schedule to follow':p.tasks.filter(t=>t.status==='Complete').length+' of '+p.tasks.length+' tasks complete',

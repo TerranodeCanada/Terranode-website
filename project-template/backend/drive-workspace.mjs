@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-import {itemKey} from './drive-plan.mjs';
+import {itemKey,productionItemKey} from './drive-plan.mjs';
 import {hash,requireThat,stale} from './rules.mjs';
 import {one} from './database.mjs';
 
@@ -59,6 +59,19 @@ export function stagingLayout(plan){
   layout(ops,'backup','Backups');
   layout(ops,'review','99 - Review & Archive');
   return permanent;
+}
+
+// Live project folders and every issued record keep their existing ID and parent.
+// Only the current Sheet, its history and private profile shortcuts are added.
+export function liveWorkspacePlan(plan,p){
+  const key=productionItemKey;
+  const master=key('project',p.id);
+  const book=add(plan,master,key('job',p.id,'master'),'TN - 00 - Master Sheet');
+  add(plan,master,key('job',p.id,'editions'),'TN - Master history');
+  for(const [role,id] of [['client',p.clientId],...(p.vendors||[]).map(v=>['vendor',v.id])]){
+    if(!plan.has(key(role,id,p.id)))continue;
+    add(plan,key('project-list',role,id),key('job',p.id,'sheet-'+id),p.code+' - Master Sheet',book);
+  }
 }
 
 export function workspacePlan(plan,project,withMaster=false){

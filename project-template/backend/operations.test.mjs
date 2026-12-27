@@ -2456,9 +2456,10 @@ test('a blank project accepts items and tasks in the template before the first H
   assert.equal(p.lines.length,0);
 });
 
-test('live row sync keeps one file, applies only verified moves and refuses conflicts',async()=>{
+for(const production of [false,true])test((production?'production ':'staging ')+'live row sync keeps one file, applies only verified moves and refuses conflicts',async()=>{
   const {linkRows,acceptPositions}=await import('./takeoff-sync.mjs');
   const {persist}=await import('./database.mjs');
+  const key=production?productionItemKey:itemKey;
   const remote=mockDrive(),saved={get:k=>({file_id:k})};
   const state=()=>db.transaction(tx=>loadWorkspace(tx,false));
   const master=()=>db.transaction(masters).then(a=>a[0]);
@@ -2466,12 +2467,18 @@ test('live row sync keeps one file, applies only verified moves and refuses conf
   const [a,b]=job.lines;
   assert.deepEqual([a.cat,b.cat],[16,12]);
   const source=masterData(first,id);
-  const {schema,tabs}=workbookTabs(source,1,saved);
-  schema.instantMoves=true;
+  const {schema,tabs}=workbookTabs(source,1,saved,{production,projectChat:production});
+  if(production){
+    assert.match(JSON.stringify(tabs),/https:\/\/portal\.terranode\.ca/);
+    assert.doesNotMatch(JSON.stringify(tabs),/onrender\.com|STAGING/);
+  }
+  schema.instantMoves=!production;
   schema.sync=linkRows(source,31);
+  schema.sync.nativeMoves=production;
+  remote.request.production=production;
   const file={id:'synthetic-sheet-01',mimeType:'application/vnd.google-apps.spreadsheet',version:'2',
-    shared:false,ownedByMe:true,trashed:false,parents:[itemKey('job',id,'master')],
-    appProperties:{tn:itemKey('master-workbook',id,1,source.sourceHash)}};
+    shared:false,ownedByMe:true,trashed:false,parents:[key('job',id,'master')],
+    appProperties:{tn:key('master-workbook',id,1,source.sourceHash)}};
   remote.files.set(file.id,file);
   await db.query('INSERT INTO drive_masters(project,edition,file_id,source_hash,layout) VALUES($1,1,$2,$3,$4)',
     [id,file.id,source.sourceHash,JSON.stringify(schema)]);
@@ -2489,6 +2496,7 @@ test('live row sync keeps one file, applies only verified moves and refuses conf
       const key=Object.keys(schema.movement.positions).find(k=>schema.movement.positions[k]===row.n);
       if(i+start!==row.n)delta[key]=String(i+start);
       if(key.startsWith('row.')&&job.lines[+key.slice(4)].cat!==cat)delta['category.'+key.slice(4)]=categories[cat];
+      if(production&&key.startsWith('row.')&&row.choice&&row.choice!=='Use heading')delta['category.'+key.slice(4)]=row.choice;
     }
     if(price)delta['line.0.4']=price;
     file.content=reviewExport(schema,delta);
@@ -2500,7 +2508,18 @@ test('live row sync keeps one file, applies only verified moves and refuses conf
     if(!requests)return {sheets:[{properties:{title:tab.sheet,sheetId:31},
       data:[{rowData:grid.map(row=>({values:[{formattedValue:row.label},{formattedValue:row.choice}]}))}]}]};
     assert.equal(suffix,':batchUpdate');
-    for(const {moveDimension:{source,destinationIndex}} of requests){
+    for(const {moveDimension,findReplace} of requests){
+      if(findReplace){
+        const {range,find,replacement,matchCase,matchEntireCell}=findReplace;
+        assert.ok(production&&matchCase&&matchEntireCell);
+        assert.deepEqual(range,{sheetId:31,startRowIndex:7,endRowIndex:8,startColumnIndex:1,endColumnIndex:2});
+        const row=grid[range.startRowIndex-start+1];
+        assert.equal(row.choice,find);
+        assert.equal(replacement,'Use heading');
+        row.choice=replacement;
+        continue;
+      }
+      const {source,destinationIndex}=moveDimension;
       assert.equal(source.dimension,'ROWS');
       assert.equal(source.endIndex,source.startIndex+1);
       const [row]=grid.splice(source.startIndex-start+1,1);
@@ -2510,14 +2529,15 @@ test('live row sync keeps one file, applies only verified moves and refuses conf
     writes.push(requests);
     freeze();
   };
-  const run=async()=>syncMaster(db,remote.request,saved,await state(),await master(),{id:'template'});
+  const run=async()=>syncMaster(db,remote.request,saved,await state(),await master(),production?false:{id:'template'});
   const reorder=async visible=>db.transaction(async tx=>{
     const prev=await loadWorkspace(tx,true),next=structuredClone(prev);
     next.projects[0]=acceptPositions(prev.projects[0],visible);
     await persist(tx,prev,next);
   });
   // Original is heading 12, b, heading 16, a. Move a under 12 after b.
-  grid.splice(2,0,...grid.splice(3,1));
+  if(production)grid[3].choice=categories[12];
+  else grid.splice(2,0,...grid.splice(3,1));
   price='777';
   freeze();
   remote.request.worker='wrong';
@@ -2541,14 +2561,14 @@ test('live row sync keeps one file, applies only verified moves and refuses conf
   await run();
   assert.deepEqual(grid.slice(1,3).map(r=>r.n),[8,6]);
   await run();
-  assert.equal(writes.length,1);
+  assert.equal(writes.length,production?2:1);
   assert.equal((await master()).file_id,file.id);
   assert.equal((await master()).pending,null);
   grid.splice(1,0,...grid.splice(2,1));
   freeze();
   await reorder([[b.id,12],[a.id,16]]);
   await assert.rejects(run,{status:412});
-  assert.equal(writes.length,1);
+  assert.equal(writes.length,production?2:1);
   assert.equal((await master()).edition,1);
   file.shared=true;
   await assert.rejects(run,{status:412});

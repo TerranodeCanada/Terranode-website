@@ -71,7 +71,7 @@
   [data-theme=dark] :is(.hub-segment,.hub-segment span,.hub-launch,.hub-folder,.portal-key,.portal-balance span,.portal-record svg,#bd .mail-row small,.hub-foot,.hub-contact a){color:var(--night-text)}
   [data-theme=dark] :is(.hub-sub .link,.hub-bill .hub-edit-link,.hub-bottom a,.hub-phase .hub-alert,.portal main .link,.portal-task[data-state=active] b,.web-kicker,.web-error,#bd>nav button[aria-pressed=true],#bd .file>b){color:var(--night-warm)}
   [data-theme=dark] :is(.hub-row:hover,.hub-jump:hover,.hub-bill:hover,.hub-project-row:has(.hub-row[aria-current=true]),.hub .hub-row[aria-current=true],.hub-launch:hover,.hub-profile,.web-select[aria-current=true],.web-message[data-owner],#bd .record[aria-current=true],#bd button:not(.primary):hover){background-color:var(--night-over);color:var(--night-ink)}
-  [data-theme=dark] :is(.hub .hub-segment[aria-pressed=true],.web-shell .btn.primary,#bd button.primary,#bd button[aria-pressed=true].record){background:#ecc5a0;color:#23362d;border-color:transparent}
+  [data-theme=dark] :is(.hub .hub-segment[aria-pressed=true],.web-shell .btn.primary,#bd button.primary){background:#ecc5a0;color:#23362d;border-color:transparent}
   [data-theme=dark] .hub .hub-segment[aria-pressed=true] span{color:inherit}
   [data-theme=dark] :is(.web-stage,.web-message,#bd .queue,#bd blockquote,#bd .mini,#bd .file){background:#192d26;color:var(--night-ink)}
   [data-theme=dark] #bd :is(button,.pills a){border-color:var(--night-edge)}
@@ -110,6 +110,8 @@
   [data-theme=dark] .hub-grid .hub-detail .hub-next:hover{background:#405d50}
   [data-theme=dark] .hub-grid .access-note small{color:var(--night-text)}
   [data-theme=dark] .hub-grid .hub-bottom :is(.hub-folder,.link){color:var(--night-warm)}
+  [data-theme=dark] #bd .record[aria-current=true]{background:var(--night-over);box-shadow:inset 3px 0 var(--night-warm)}
+  [data-theme=dark] #bd .record .tag:not(.alert){background:#40584c;color:var(--night-ink)}
   [data-theme=dark] #bd .status{color:var(--night-text)}
   [data-theme=dark] #bd :is(.pills a:hover,button:focus-visible),[data-theme=dark][data-audience=outreach] dialog button:not(.primary):hover{color:var(--night-ink);background:var(--night-over)}
   [data-theme=dark][data-audience=outreach] [role=alert]{color:var(--night-warm)}

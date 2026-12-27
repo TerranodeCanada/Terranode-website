@@ -1,4 +1,5 @@
 import {syncPractice} from './outreach-sheet.mjs';
+import {categories} from '../model.mjs';
 import {randomUUID} from 'node:crypto';
 import {ownerEmail} from '../access-data.mjs';
 import {driveGrant,recordDrive} from './drive-grant.mjs';
@@ -14,13 +15,21 @@ const again='Reconnect Google Drive to resume filing.';
 const grantSQL=`SELECT g.version,g.sealed,o.subject,o.credential_id AS passkey
   FROM drive_grant g JOIN owner_passkey o USING(id) WHERE g.id=1`;
 
+function resetMove(cmd){
+  const range=cmd?.range;
+  return range&&Number.isInteger(range.sheetId)&&Number.isInteger(range.startRowIndex)&&range.startRowIndex>=0&&
+    range.endRowIndex===range.startRowIndex+1&&range.startColumnIndex===1&&range.endColumnIndex===2&&
+    cmd.matchCase&&cmd.matchEntireCell&&!cmd.searchByRegex&&!cmd.allSheets&&categories.includes(cmd.find)&&cmd.replacement==='Use heading';
+}
+
 // The revision gap is the durable queue. A periodic check also picks up a
 // commit missed during a restart. Never depend on a live owner session.
-export function driveFiling(db,auth,origin,env,production=false){
+export function driveFiling(db,auth,origin,env,production=false,enableMasters=false){
   const grant=driveGrant(db,auth,origin,env);
   const activeRoots=production?productionRoots:roots;
   const environment=production?'production':'staging';
   const rehearsal=!production&&origin===stageOrigin&&env.OPERATIONS_MODE==='admin-staging';
+  const sheets=rehearsal||production&&enableMasters;
   let access,active,poll,wake,queued=false,full=false,closed=false,attempt=0,problem='';
   async function status(p){
     return db.transaction(async tx=>{
@@ -29,7 +38,7 @@ export function driveFiling(db,auth,origin,env,production=false){
         (SELECT count(*)::int FROM drive_items WHERE content_hash IS NOT NULL) AS documents
         FROM workspace w JOIN drive_sync s USING(id) LEFT JOIN drive_grant g USING(id) WHERE w.id=1`);
       const items=await rows(tx,'SELECT * FROM drive_items WHERE item_key=ANY($1::text[])',[activeRoots.map(r=>r.key)]);
-      return {master:rehearsal?await masterStatus(tx):undefined,trial:rehearsal?await trialStatus(tx):undefined,email:ownerEmail,configured:!!grant,connected:!!grant&&!!state.version,renewed:state.renewed_at,
+      return {master:sheets?await masterStatus(tx):undefined,trial:rehearsal?await trialStatus(tx):undefined,email:ownerEmail,configured:!!grant,connected:!!grant&&!!state.version,renewed:state.renewed_at,
         fresh:p.authTime>=now()-600,pending:state.current!==state.revision,documents:state.documents,
         synced:state.synced_at,busy:!!(active||wake||state.working),problem:grant?problem:'Drive needs '+environment+' configuration.',
         roots:activeRoots.map(({name,key,destination})=>{
@@ -48,10 +57,10 @@ export function driveFiling(db,auth,origin,env,production=false){
         WHERE id=1 AND (worker IS NULL OR lease_until<now()) RETURNING id`,[worker]);
       if(lease){
         const data=await loadWorkspace(tx,false);
-        if(rehearsal){
-          data.trial=await stagingJob(tx);
+        if(sheets){
+          if(rehearsal)data.trial=await stagingJob(tx);
           data.masters=await masters(tx);
-          data.instantMoves=true;
+          data.instantMoves=rehearsal;
           // Reconcile a saved Hub move before the practice cleanup guard
           // compares this snapshot. Covers restarts between save and filing.
           if(data.trial&&data.masters.some(m=>m.project===data.trial.project&&m.layout?.sync))
@@ -99,15 +108,17 @@ export function driveFiling(db,auth,origin,env,production=false){
     };
     const request=(path,init={},upload=false,csv=false)=>
       authorized('https://www.googleapis.com/'+(upload?'upload/':'')+'drive/v3/'+path,init,csv);
-    if(rehearsal){
+    if(sheets){
       // The same limited drive.file grant, restricted to private files
-      // already verified by the staging worker. No browser-supplied paths.
+      // already verified by this environment’s filing worker. No browser-supplied paths.
       request.worker=worker;
+      request.production=production;
+      request.projectChat=production&&env.PRODUCTION_PROJECT_CHAT==='on';
       request.sheets=(id,suffix,requests)=>{
         requireThat(/^[a-zA-Z0-9_-]{10,150}$/.test(id)&&
-          (requests?suffix===':batchUpdate'&&requests.every(r=>r.moveDimension||r.addDimensionGroup||r.updateDimensionGroup||
+          (requests?suffix===':batchUpdate'&&requests.every(r=>r.moveDimension||production&&resetMove(r.findReplace)||r.addDimensionGroup||r.updateDimensionGroup||
             r.updateSheetProperties?.fields==='gridProperties.columnGroupControlAfter'):
-            suffix.startsWith('?fields=')||suffix.startsWith('?ranges=')),412,'Check the staging Sheet.');
+            suffix.startsWith('?fields=')||suffix.startsWith('?ranges=')),412,'Check the project Sheet.');
         return authorized('https://sheets.googleapis.com/v4/spreadsheets/'+id+suffix,requests?{method:'POST',
           headers:{'Content-Type':'application/json'},body:JSON.stringify({requests})}:{});
       };
@@ -119,7 +130,7 @@ export function driveFiling(db,auth,origin,env,production=false){
       if(done&&rehearsal&&!decision)await syncPractice(db,request,authorized);
       if(decision){
         const master=decision.input.action==='applyMaster';
-        requireThat(done&&(master||data.trial),409,'Check staging before applying a change.');
+        requireThat(done&&(master||data.trial),409,'Check Drive before applying a change.');
         await guard();
         await db.transaction(async tx=>{
           if(!master)return changeTrial(tx,decision.principal,decision.input,worker);
@@ -202,15 +213,17 @@ export function driveFiling(db,auth,origin,env,production=false){
         const g=await db.transaction(tx=>one(tx,`SELECT g.version,w.revision IS DISTINCT FROM s.revision AS pending
           FROM drive_grant g JOIN workspace w USING(id) JOIN drive_sync s USING(id) WHERE g.id=1`));
         if(!g){access=null;return}
-        if(g.pending||!current(g)||rehearsal&&await db.transaction(async tx=>await stagingJob(tx)||await one(tx,'SELECT 1 FROM drive_masters LIMIT 1')))schedule(false,0);
+        if(g.pending||!current(g)||sheets&&await db.transaction(async tx=>rehearsal&&await stagingJob(tx)||await one(tx,'SELECT 1 FROM drive_masters LIMIT 1')))schedule(false,0);
       }catch{schedule(false,3000)}
-    },rehearsal?20000:60000);
+    },sheets?20000:60000);
     poll.unref();
   }
   async function handle(path,id,p,url,input){
     if(path==='/admin/drive/status')return status(p);
-    if(path==='/admin/drive/rehearsal'){
-      requireThat(rehearsal&&p.audience==='owner'&&grant,404);
+    if(path==='/admin/drive/rehearsal'||path==='/admin/drive/master'){
+      const master=path==='/admin/drive/master';
+      requireThat((master?production&&sheets:rehearsal)&&p.audience==='owner'&&grant,404);
+      if(master)requireThat(['enroll','applyMaster'].includes(input?.action),400);
       if(input.action==='enroll')await db.transaction(tx=>enroll(tx,p,input));
       else if(input.action==='apply'||input.action==='applyMaster'){
         requireThat(!active&&!wake,409,'Filing is busy. Try again shortly.');
@@ -252,5 +265,5 @@ export function driveFiling(db,auth,origin,env,production=false){
     }
     return status(p);
   }
-  return {handle,start,schedule,autoMasters:rehearsal,capturePracticeBilling:rehearsal?capturePracticeBilling:null,close(){closed=true;clearInterval(poll);reset()}};
+  return {handle,start,schedule,autoMasters:sheets,capturePracticeBilling:rehearsal?capturePracticeBilling:null,close(){closed=true;clearInterval(poll);reset()}};
 }

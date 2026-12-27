@@ -1080,7 +1080,7 @@ async function start(){
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     if(offline)selectProject(null,linkedPage()||'Overview');
     else routes.restore(saved=>{
-      const record=backend&&!document.body.hasAttribute('data-production')&&new URLSearchParams(location.search).get('open');
+      const record=backend&&new URLSearchParams(location.search).get('open');
       if(record){
         const [kind,id]=record.split('.');
         const item=kind==='project'?projects.find(j=>j.id===id):contacts.find(c=>c.kind===kind&&c.id===id);

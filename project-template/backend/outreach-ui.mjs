@@ -3,6 +3,9 @@ import {post} from './request.mjs';
 import {pipeline,relationships,roles,day,blocked,totals,matchClients} from './outreach-model.mjs';
 
 const $=s=>document.querySelector(s),root=$('#bd'),modal=$('dialog'),path='/admin/outreach';
+const live=document.body.hasAttribute('data-production');
+const distinct=(name,value)=>value&&value.trim().toLowerCase()!==name.trim().toLowerCase()?value:'';
+const quantity=(n,label)=>n+' '+(n===1?label:label==='opportunity'?'opportunities':label+'s');
 const nav=['Overview','Relationships','Outreach','Opportunities','Follow-ups','Library','Gmail','Activity'];
 const jump=(label,action,id='',extra='')=>`<button type="button" data-do="${action}" data-id="${e(id)}" class="${extra}">${e(label)}</button>`;
 const link=(label,href,away=false)=>`<a href="${e(href)}"${away?' target="_blank" rel="noopener noreferrer"':''}>${e(label)}${away?' ↗':''}</a>`;
@@ -60,6 +63,7 @@ function restore(){
   lead=reviewing||p.get('lead')||'';deal=p.get('deal')||'';
   const target=nav.find(n=>'#'+encodeURIComponent(n)===location.hash);
   view=reviewing&&find(lead)?.draft?'Outreach':nav.includes(saved?.view)?saved.view:lead?'Relationships':deal?'Opportunities':target||'Overview';
+  if(data.prepared&&view==='Outreach')view='Relationships';
   search=saved?.search||'';filter=saved?.filter||'';
   if(lead&&!find(lead)||deal&&!dealById(deal)){lead=deal='';view='Overview';flash('Record unavailable.')}
   draw();
@@ -83,16 +87,16 @@ function overview(){
     const entries=groups.get(key)||[];entries.push(r);groups.set(key,entries);
   }
   const hasPractice=data.leads.some(r=>r.origin==='Practice'&&r.conversation);
-  return `${data.prepared?`<div class="intro"><div><small>GMAIL · PRIVATE</small><h2>${data.inbox?.replies||0} replies to review</h2>
+  return `${data.prepared&&data.inbox?.configured?`<div class="intro"><div><small>GMAIL · PRIVATE</small><h2>${data.inbox?.replies===1?'1 reply':(data.inbox?.replies||0)+' replies'} to review</h2>
       <p>${data.inbox?.rows.length||0} linked conversations · ${data.inbox?.connected?'Updating automatically':'Connect Gmail to check for replies'}</p></div>${jump('Open Gmail','nav','Gmail','primary')}</div>`:''}
-    ${!hasPractice&&!data.prepared?`<div class="intro"><div><small>PRIVATE STAGING</small><h2>From first hello to a project.</h2>
+    ${!hasPractice&&!data.prepared&&data.inbox?.configured?`<div class="intro"><div><small>PRIVATE STAGING</small><h2>From first hello to a project.</h2>
     <p>Use a practice tracker to test referrals. Nothing is sent.</p></div>
     ${jump('Start practice','practice','','primary')}</div>`:''}
     <div class="between"><h2>What needs attention</h2>${jump(recent?'Created in last 30 days ▾':'All time ▾','period')}</div>
     <div class="tiles">${workload.map(t=>tile(t,count(t),data.prepared||['Replies','Overdue'].includes(t)?'Relationships':'Outreach',t==='Holds'?'Contact paused':t==='Check PDF'?'Audience mismatch':t==='Overdue'?'Follow-ups':'Relationships')).join('')}</div>
     <div class="columns"><div>${group('Opportunities · CAD',`<div class="summary">${value(active,'Active')}${value(awards,'Awarded')}</div>
       ${[['Estimating','Estimates needed'],['Ready','Ready to create a project'],['Converted','Projects linked']].map(([f,t])=>jump(t+'   ·   '+deals.filter(segments[f]).length+'   ↗','tile','Opportunities|'+f,'plain-row')).join('')}`)}
-      ${group('Website inquiries',data.inquiries.map(r=>jump(r.name||'View inquiry','fromInquiry',r.id,'plain-row')).join('')||blank('New staging inquiries will appear here.'))}</div>
+      ${group('Website inquiries',data.inquiries.map(r=>jump(r.name||'View inquiry','fromInquiry',r.id,'plain-row')).join('')||blank('New inquiries will appear here.'))}</div>
       <div>${group('Relationships · '+leads.length,`<div class="pills">${['Prospects','Approved','Sent','Introductions','Partners','Unverified'].map(k=>jump(k+' · '+count(k),'tile','Relationships|'+k)).join('')}</div>
       <p>Replies from ${leads.filter(r=>r.sent&&r.reply).length} of ${count('Sent')} contacted relationships. Relationship history.</p>
       ${[...groups].map(([k,v])=>`<div class="between rule"><span>${e(k)}</span><b>${v.length}</b></div>`).join('')}`)}
@@ -109,6 +113,7 @@ function sourceReport(){
     <p>70 full decks · 55 one-page PDFs · 45 contact chips. No contacts imported.</p></details>`;
 }
 function syncLabel(){
+  if(live&&!data.inbox?.configured)return 'Private workspace';
   if(data.prepared)return data.inbox?.connected?'Reply sync on':'Gmail disconnected';
   if(data.problem)return data.problem+(data.retryAt?' Next check after '+stamp(data.retryAt)+'.':'');
   if(!data.sheet)return 'Waiting for a private practice tracker';
@@ -127,25 +132,28 @@ function toolbar(){
     <select aria-label="Filter" id="filter"><option value="">All ${view.toLowerCase()}</option>${options(types,filter)}</select>
     ${view==='Opportunities'?jump(mode==='List'?'Pipeline':'List','mode')+jump('Create opportunity','choose','','primary'):view==='Relationships'?jump('New relationship','new','','primary'):''}</div>`;
 }
-function recordRow(r){
-  const job=view==='Opportunities',sub=job?r.buyer:r.person||r.email;
+function recordRow(r,index=0){
+  const job=view==='Opportunities',sub=distinct(r.name,job?r.buyer:r.person);
+  const current=(job?deal:lead);
+  const selected=current?current===r.id:!index&&!(job&&mode==='Pipeline');
   const tag=job?r.stage:r.suppression||r.stage;
   const end=job?fmt(r.cents):needsCheck(r)?'Check PDF':view==='Outreach'?material(r.draft.pdf)?.kind:r.location;
-  return `<button class="record ${(job?deal:lead)===r.id?'selected':''}" data-do="${job?'deal':'lead'}" data-id="${r.id}">
-    <span><strong>${e(r.name)}</strong><small>${e(sub)}</small></span><span>${badge(tag,tag==='Hold'||!!r.suppression)}<small>${e(end)}</small></span></button>`;
+  return `<button class="record" aria-current="${selected}"  data-do="${job?'deal':'lead'}" data-id="${r.id}">
+    <strong>${e(r.name)}</strong>${sub?'<small>'+e(sub)+'</small>':''}
+    <span class="meta">${badge(tag,tag==='Hold'||!!r.suppression)}${end?'<small>'+e(end)+'</small>':''}</span></button>`;
 }
 function recordArea(){
   const items=list(),job=view==='Opportunities',selected=job?dealById(deal):find(lead);
   const current=selected||items[0];
   if(mode==='Pipeline'&&job&&!selected)return `<div class="lanes">${pipeline.map(p=>[p,items.filter(d=>d.stage===p)]).filter(([,a])=>a.length).map(([p,items])=>group(p+' · '+items.length,items.map(recordRow).join(''))).join('')||blank('No opportunities yet.')}</div>`;
-  return `<div class="desk ${selected?'detail':''}"><div class="queue"><small>${items.length} ${view==='Outreach'?'drafts':e(view.toLowerCase())}</small>${items.map(recordRow).join('')||blank('No matches. Try another filter.')}</div>
+  return `<div class="desk ${selected?'detail':''}"><div class="queue"><small>${quantity(items.length,job?'opportunity':view==='Outreach'?'draft':'relationship')}</small>${items.map(recordRow).join('')||blank('No matches. Try another filter.')}</div>
     <article>${selected?jump('← Back to '+view.toLowerCase(),'back','','return'):''}
       ${current?(job?opportunity(current):view==='Outreach'?review(current):relationship(current)):blank('Select a record to get started.')}</article></div>`;
 }
 function relationship(r){
   const jobs=data.deals.filter(d=>d.relationship===r.id);
   return `<div class="between">${badge(r.status)}${badge(r.priority+' priority')}</div>
-    <h2 class="hero">${e(r.name)}</h2><p>${e([r.person,r.role,r.location].filter(Boolean).join(' · '))}</p>
+    <h2 class="hero">${e(r.name)}</h2><p>${e([distinct(r.name,r.person),r.role,r.location].filter(Boolean).join(' · '))}</p>
     <p>${e(r.email)}</p><div class="pills">${jump('Record referral','referral',r.id,'primary')+jump('Create opportunity','create',r.id)+jump('Edit & follow up','profile',r.id)}
     ${r.status!=='Partner'?jump('Establish partnership','partner',r.id):''}
     ${r.client?link('Client profile','/admin?open=client.'+r.client):jump('Convert to client','convert',r.id)}
@@ -213,7 +221,7 @@ function opportunity(d){
     ${d.notes?`<details><summary>Internal notes</summary><p class="prose">${e(d.notes)}</p></details>`:''}
     ${timeline(d.id)}`;
 }
-const names={practice:'Start practice',new:'New relationship',profile:'Edit & follow up',person:'Add contact',create:'Create opportunity',
+const names={'mail.link':'Link conversation',practice:'Start practice',new:'New relationship',profile:'Edit & follow up',person:'Add contact',create:'Create opportunity',
   editDeal:'Edit opportunity',referral:'Record referral',partner:'Establish partnership',suppress:'Do not contact',
   review:'Review',verify:'Verify contact',hold:'Hold',edit:'Edit draft',revise:'Request revisions',approve:'Approve version',
   project:'Create project',award:'Confirm award',link:'Link existing project',client:'Convert to client',linkClient:'Link existing client',
@@ -230,18 +238,19 @@ function tasks(){
     ${data.leads.filter(r=>r.meeting).map(r=>jump(r.meeting+' · '+r.name,'open',r.id,'plain-row')).join('')}`);
 }
 function library(){
-  return `<p>Approved PDF catalogue · snapshot at staging review. Original PDFs open with your Drive permissions.</p>
+  return `<p>Approved PDF catalogue. Original PDFs open with your Drive permissions.</p>
     <div class="columns">${data.library.map(m=>`<section class="paper">${fileCard(m)}
     <details><summary>Version & related drafts</summary><small>SHA-256 · ${e(m.digest)}</small>
     ${m.revision?`<small>Drive revision · ${e(m.revision)}</small>`:''}
-    ${data.leads.filter(r=>r.draft?.pdf===m.key).map(r=>jump(r.name,'review',r.id,'plain-row')).join('')||blank('No linked practice drafts.')}</details></section>`).join('')}</div>`;
+    ${data.leads.filter(r=>r.draft?.pdf===m.key).map(r=>jump(r.name,'review',r.id,'plain-row')).join('')||blank('No linked drafts.')}</details></section>`).join('')}</div>`;
 }
 function gmail(){
   const box=data.inbox;
-  if(!box?.configured)return blank('Gmail is available in private staging.');
+  if(!box?.configured)return blank('Gmail reply tracking requires a separate owner connection.');
   const count=box.rows.filter(r=>r.checked).length;
   const replies=box.rows.filter(r=>r.last_event==='Reply received').length;
   const controls=!box.fresh?link('Confirm sign-in','/login?role=team&next=%2Fadmin%2Foutreach',true):
+    (live&&box.connected?jump('Link conversation','mail.link','','primary'):'')+
     (box.connected?jump('Check connection','mail.check'):jump('Connect Gmail','mail.connect','','primary'))+
     (box.saved?jump('Disconnect','mail.disconnect'):'');
   return group(box.connected?'Connected · '+box.email:'Connect your mailbox',
@@ -255,7 +264,7 @@ function mailRows(){
   return data.inbox.rows.filter(r=>r.title.toLowerCase().includes(search.toLowerCase())).map(r=>
     '<div class="between mail-row"><div><strong>'+link(r.title,r.link,true)+'</strong><small>'+e(r.reply_at?'Reply · '+stamp(r.reply_at):r.checked?'Checked · '+stamp(r.checked):'Pending first check')+'</small></div><div class="pills">'+
     badge(r.issue||r.held||r.last_event||'Linked',!!(r.issue||r.held))+
-    (r.blocked?badge('Save on hold',true):data.inbox.connected?jump(r.copy?'Edit copy':'Open draft','mail.open',r.id):'')+'</div></div>'
+    (r.blocked?badge('Save on hold',true):data.inbox.connected&&(r.copy||r.editable)?jump(r.copy?'Edit copy':'Open draft','mail.open',r.id):'')+'</div></div>'
   ).join('')||blank('No linked conversations found.');
 }
 async function mailAction(action,id){
@@ -266,7 +275,7 @@ async function mailAction(action,id){
     if(action==='mail.connect'){location.assign(r.url);return}
     if(action==='mail.open'){
       command={action:'mail.save',id,version:r.version};
-      modal.innerHTML='<form><small>PRIVATE COPY · NO RECIPIENTS</small><h2 id="title">'+e(data.inbox.rows.find(x=>x.id===id)?.title)+'</h2><p>Only this text is saved to a staging draft. Nothing is sent.</p><label>Message<textarea name="text" rows="12" maxlength="60000" required>'+e(r.text)+'</textarea></label><p role="alert"></p><footer>'+jump('Cancel','cancel')+'<button type="submit" class="primary">Save private copy</button></footer></form>';
+      modal.innerHTML='<form><small>PRIVATE COPY · NO RECIPIENTS</small><h2 id="title">'+e(data.inbox.rows.find(x=>x.id===id)?.title)+'</h2><p>Only this text is saved to a private draft. Nothing is sent.</p><label>Message<textarea name="text" rows="12" maxlength="60000" required>'+e(r.text)+'</textarea></label><p role="alert"></p><footer>'+jump('Cancel','cancel')+'<button type="submit" class="primary">Save private copy</button></footer></form>';
       modal.showModal();return;
     }
     data=await post(path,{action:'read'});draw();
@@ -274,14 +283,14 @@ async function mailAction(action,id){
 }
 function draw(){
   const other={Overview:overview,Gmail:gmail,'Follow-ups':tasks,Activity:()=>group('Activity',connections()+timeline()),Library:library};
-  root.innerHTML=`<div class="between bd-heading"><div><small>${link('← Operating Hub','/admin#operating-hub')} &nbsp; / &nbsp; STAGING</small><h1>Business <em>Development</em></h1></div>
+  root.innerHTML=`<div class="between bd-heading"><div><small>${link('← Operating Hub','/admin#operating-hub')} ${live?'':' / STAGING'}</small><h1>Business <em>Development</em></h1></div>
     <div class="pills">${data.sheet?link('Open tracker',openSheet(data.sheet),true):''}${jump('Refresh','refresh')}</div></div>
     <nav aria-label="Business Development">${nav.filter(n=>!data.prepared||n!=='Outreach').map(n=>`<button data-do="nav" data-id="${n}" aria-pressed="${n===view}">${n}</button>`).join('')}</nav>
-    <div class="between status"><span>Private staging · Sending disabled</span><span id="sync">${e(syncLabel())}</span></div>
+    <div class="between status"><span>${live?'':'Private staging · '}Sending disabled</span><span id="sync">${e(syncLabel())}</span></div>
     ${other[view]?other[view]():toolbar()+'<div id="results">'+recordArea()+'</div>'}`;
   root.querySelector('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
-  const active=root.querySelector('.queue .selected')||root.querySelector('.queue .record');
-  if(active){active.classList.add('selected');active.parentElement.scrollTop=Math.max(0,active.offsetTop-active.parentElement.offsetTop-85)}
+  const active=root.querySelector('.queue [aria-current=true]')||root.querySelector('.queue .record');
+  if(active){active.parentElement.scrollTop=Math.max(0,active.offsetTop-active.parentElement.offsetTop-85)}
   document.title=view+' · Business Development | Terranode';
 }
 function options(choices,value){
@@ -294,12 +303,12 @@ const input=(name,title,value='',type='text',required=false)=>`<label>${e(title)
 const menu=(name,title,items,value)=>`<label>${e(title)}<select name="${name}" ${name==='client'?'':'required'}>${options(items,value)}</select></label>`;
 const memo=(name,title,value='',required=false)=>`<label class="wide">${e(title)}<textarea name="${name}" rows="${name==='body'?9:3}" maxlength="${name==='body'?8000:1200}" ${required?'required':''}>${e(value)}</textarea></label>`;
 function dealFields(r,d,referral){
-  const pre=referral&&r.conversation&&!data.deals.some(j=>j.relationship===r.id);
+  const pre=!live&&referral&&r.conversation&&!data.deals.some(j=>j.relationship===r.id);
   const buyer=referral?(pre?'Maya Brooks':''):r.name;
   const address=pre?'100 Practice Lane, Toronto':'';
   return input('name','Opportunity name',d?.name??(pre?'Practice · Oak stair renovation':''),'text',true)+
     menu('stage','Stage',pipeline.filter(x=>x!=='Awarded'||d?.stage===x),d?.stage||'Discovery')+
-    input('buyer','Paying client',d?.buyer??buyer,'text',true)+input('email','Practice email',d?.email??(referral?pre?'maya.brooks@example.com':'':r.origin==='Practice'?r.email:''),'email')+
+    input('buyer','Paying client',d?.buyer??buyer,'text',true)+input('email',live?'Email':'Practice email',d?.email??(referral?pre?'maya.brooks@example.com':'':live||r.origin==='Practice'?r.email:''),'email')+
     input('address','Site address',d?.address??address)+input('unit','Unit',d?.unit)+
     input('amount','Budget · CAD',d?.cents!=null?String(d.cents/100):'')+input('discovery','Discovery date',d?.discovery,'date')+
     input('timeline','Timeline',d?.timeline??r.timeline)+input('owner','Assigned to',d?.owner||r.owner,'text',true)+
@@ -314,11 +323,15 @@ function form(action,id){
   const existing=match.length?`<p class="notice wide">Possible existing client · ${e(match.map(c=>c.name).join(', '))}. Confirm the correct profile.</p>`:'';
   const intro=message=>`<p class="wide">${e(message)}</p>`;
   switch(action){
+    case 'mail.link':return input('title','Studio or contact','','text',true)+
+      input('thread','Tracker link or thread ID','','text',true)+
+      intro('Only this conversation will be checked for replies.')+
+      '<details class="wide"><summary>Save a private copy of an existing draft</summary>'+input('original','Original draft ID')+'</details>';
     case 'choose':return menu('record','Relationship',[['','Choose a relationship'],...data.leads.map(x=>[x.id,x.name])]);
     case 'practice':return intro('Add five fictional relationships and a private practice tracker. Your source tracker and Gmail stay unchanged.');
     case 'days':return input('days','Business days (1–30)',data.days,'number',true);
-    case 'person':return input('person','Name','','text',true)+menu('role','Role',roles)+input('email','Practice email','','email',true);
-    case 'new':return input('name','Organization or individual','','text',true)+input('person','Contact name')+menu('role','Role',roles)+input('email','Practice email','','email')+input('location','Location','Toronto')+input('sector','Sector')+memo('notes','Research notes')+
+    case 'person':return input('person','Name','','text',true)+menu('role','Role',roles)+input('email',live?'Email':'Practice email','','email',true);
+    case 'new':return input('name','Organization or individual','','text',true)+input('person','Contact name')+menu('role','Role',roles)+input('email',live?'Email':'Practice email','','email')+input('location','Location',live?'':'Toronto')+input('sector','Sector')+memo('notes','Research notes')+
       (data.sheet?menu('tracker','Save to',[['no','Hub only'],['yes','Hub and private practice tracker']])+intro('Use fictional details and an @example.com address for the practice tracker. Nothing is sent.'):'');
     case 'profile':return menu('status','Relationship',relationships.filter(v=>v!=='Partner'||r.status===v),r.status)+menu('priority','Priority',['Normal','High'],r.priority)+input('owner','Assigned to',r.owner,'text',true)+input('next','Next action',r.action)+input('meeting','Meeting date',r.meeting,'date')+
       (r.reply||r.suppression||r.stage==='Hold'?intro('Outreach follow-ups stopped. You can still record a meeting.'):input('due','Follow-up due',r.due,'date'))+memo('notes','Relationship notes',r.notes);
@@ -337,13 +350,13 @@ function form(action,id){
     case 'linkClient':return existing+menu('client','Link a client',[['','Select client'],...buyers]);
     case 'award':return intro('Mark '+deal.name+' as awarded to Terranode. The client and project must each be confirmed separately.');
     case 'link':return menu('project','Existing project',[['','Select a project'],...data.projects.filter(j=>j.client===deal.client).map(j=>[j.id,j.code+' · '+j.name])]);
-    case 'project':return intro('Create '+deal.name+' for '+deal.buyer+' at '+[deal.address,deal.unit].filter(Boolean).join(' · ')+'. The Hub will file a private staging folder and Master Sheet. Scope notes, correspondence and access stay private.');
+    case 'project':return intro('Create '+deal.name+' for '+deal.buyer+' at '+[deal.address,deal.unit].filter(Boolean).join(' · ')+'. The Hub will file this project privately. Scope notes, correspondence and access stay private.');
   }
 }
 let command;
 function ask(action,id){
   command={action,id,revision:data.revision,request:crypto.randomUUID(),confirm:true,version:find(id)?.version};
-  modal.innerHTML=`<form><small>STAGING · PRIVATE</small><h2 id="title">${e(names[action]||'Choose a relationship')}</h2>
+  modal.innerHTML=`<form><small>${live?'BUSINESS DEVELOPMENT':'STAGING'} · PRIVATE</small><h2 id="title">${e(names[action]||'Choose a relationship')}</h2>
     <div class="fields">${form(action,id)}</div><p role="alert"></p>
     <footer>${jump('Cancel','cancel')}<button type="submit" class="primary">${action==='choose'?'Continue':action==='edit'?'Save practice draft':['profile','editDeal','days','new','person'].includes(action)?'Save changes':'Confirm'}</button></footer></form>`;
   modal.showModal();
@@ -363,7 +376,7 @@ function nextRecord(id){
 }
 function actionClick(button){
   const {do:action,id}=button.dataset;
-  if(action.startsWith('mail.'))return mailAction(action,id);
+  if(action.startsWith('mail.')&&action!=='mail.link')return mailAction(action,id);
   if(action==='cancel')return modal.close();
   if(action==='refresh')return refresh(false);
   if(action==='nav'){recent=false;return go(id)}
@@ -404,9 +417,9 @@ modal.addEventListener('submit',async ev=>{
     if(['create','referral','editDeal','client','linkClient','link','project','award'].includes(action))go('Opportunities',{deal:result.id});
     else if(['new','inquiry','practice','partner','convert','person'].includes(action))go('Relationships',{lead:result.id});
     else draw();
-    flash(result.replay?'Already saved · opened existing record':'Saved · staging only');
+    flash(result.replay?'Already saved · opened existing record':live?'Saved':'Saved · staging only');
   }catch(err){
-    alert.textContent=action==='mail.save'?err.message:err.status===409?'Another version is saved. Your entries are still here. Close and refresh before retrying.':err.status===401?'Session ended. Sign in again.':err.message||'Offline. Retry when connected.';
+    alert.textContent=action.startsWith('mail.')?err.message:err.status===409?'Another version is saved. Your entries are still here. Close and refresh before retrying.':err.status===401?'Session ended. Sign in again.':err.message||'Offline. Retry when connected.';
   }finally{busy=false;save.disabled=false}
 });
 root.addEventListener('input',ev=>{

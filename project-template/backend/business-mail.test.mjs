@@ -61,3 +61,27 @@ test('create a recipient-free plain text draft, edit only our copy, block extern
   assert.equal(validDraft('send'),false);
   assert.deepEqual(writes,[['POST','drafts'],['PUT','drafts/r-copy']]);
 });
+
+test('only the fresh owner can link an explicit conversation, with no unlinked draft access',async()=>{
+  const db=new PGlite();
+  try{
+    await migrate(db);
+    const owner=localAuth.local({audience:'owner'},{});
+    const account={...grant,sender:async()=>({subject:owner.subject,version:'test'})};
+    const calls=[];
+    const api=businessMail(db,null,null,{OPERATIONS_MODE:'admin-production'},account,async(url,opts)=>{
+      calls.push(opts.method);
+      assert.equal(new URL(url).searchParams.get('format'),'metadata');
+      return response(url.includes('/threads/')?contact:{id:row.original,message:{threadId:'wrong',labelIds:['DRAFT']}});
+    });
+    const input={action:'mail.link',thread:row.thread,title:row.title,confirm:true};
+    await assert.rejects(api.handle({...owner,authTime:0},'',input),{status:428});
+    await assert.rejects(api.handle(owner,'',{...input,thread:'../bad'}),{status:400});
+    assert.equal(calls.length,0);
+    await assert.rejects(api.handle(owner,'',{...input,original:row.original}),{status:409});
+    const {id}=await api.handle(owner,'',input);
+    await assert.rejects(api.handle(owner,'',input),{status:409});
+    assert.equal((await one(db,'SELECT last_event FROM business_threads WHERE id=$1',[id])).last_event,'Reply received');
+    assert.deepEqual(calls,['GET','GET','GET','GET']);
+  }finally{await db.close()}
+});

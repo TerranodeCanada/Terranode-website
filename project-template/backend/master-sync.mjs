@@ -2,7 +2,8 @@ import {randomUUID} from 'node:crypto';
 import {one,rows,loadWorkspace,persist,audit} from './database.mjs';
 import {actor,hash,ownerFresh,today,editorChanges,requireThat,stale,Problem} from './rules.mjs';
 import {issue} from './operations.mjs';
-import {itemKey} from './drive-plan.mjs';
+import {liveOrigin} from './release.mjs';
+import {itemKey,productionItemKey} from './drive-plan.mjs';
 import {stageOrigin,returnPath,checkSheet,sheetFields as fields} from './drive-workspace.mjs';
 import {propose,readInputs} from './master-model.mjs';
 import {choice,heading,row,group,link,templateVersion} from './master-layout.mjs';
@@ -14,7 +15,8 @@ import {captureRowMove} from './drive-rehearsal.mjs';
 export const masters=tx=>rows(tx,'SELECT * FROM drive_masters ORDER BY project');
 const getMaster=(tx,id)=>one(tx,'SELECT * FROM drive_masters WHERE project=$1',[id]);
 const mime='application/vnd.google-apps.spreadsheet';
-const fileKey=(id,n,source)=>itemKey('master-workbook',id,n,source);
+const keyFor=request=>request.production?productionItemKey:itemKey;
+const fileKey=(request,id,n,source)=>keyFor(request)('master-workbook',id,n,source);
 const getPath=id=>'files/'+id+'?fields='+fields;
 const conflict='The Hub changed while this Sheet had edits. Save your proposals, then undo those edits to refresh.';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -42,7 +44,7 @@ function checkVersion(before,after){
 }
 
 async function readCurrent(request,m,parent,history){
-  const key=fileKey(m.project,m.edition,m.layout.sync?.fileHash??m.source_hash);
+  const key=fileKey(request,m.project,m.edition,m.layout.sync?.fileHash??m.source_hash);
   const file=await request(getPath(m.file_id));
   const archived=file.parents?.[0]===history;
   checkSheet(file,key,archived?history:parent,m.file_id);
@@ -133,12 +135,12 @@ export async function moveTemplate(request,parent){
 }
 
 async function makeBook(request,data,n,saved,parent,engine){
-  const {p,sourceHash}=data,key=fileKey(p.id,n,sourceHash);
-  const {tabs,schema}=workbookTabs(data,n,saved);
+  const {p,sourceHash}=data,key=fileKey(request,p.id,n,sourceHash);
+  const {tabs,schema}=workbookTabs(data,n,saved,request);
   let file=await lookup(request,key);
   if(!file){
     const name='TN - '+p.name.replace(/[\x00-\x1f/\\]/g,' ').trim()+' - Master Sheet - v'+n;
-    const meta={name,mimeType:mime,description:stageOrigin+returnPath('project',p.id),appProperties:{tn:key}};
+    const meta={name,mimeType:mime,description:(request.production?liveOrigin:stageOrigin)+returnPath('project',p.id),appProperties:{tn:key}};
     if(!engine)file=await upload(request,{...meta,parents:[parent]},tabs);
     else{
       // Drive copies the bound onEdit. Import the edition into this new,
@@ -157,9 +159,10 @@ async function makeBook(request,data,n,saved,parent,engine){
     }
   }
   checkSheet(file,key,parent);
-  if(engine){
-    schema.instantMoves=true;
-    if(request.sheets)schema.sync=linkRows(data,await prepareTakeoff(request.sheets,file.id));
+  if(engine)schema.instantMoves=true;
+  if((engine||request.production)&&request.sheets){
+    schema.sync=linkRows(data,await prepareTakeoff(request.sheets,file.id));
+    if(request.production)schema.sync.nativeMoves=true;
   }
   return {schema,file};
 }
@@ -194,25 +197,28 @@ async function syncPositions(db,request,m,project,previous,parent,history){
     previous.edits={};
     return false;
   }
-  if(action==='unchanged'&&sourceHash===m.source_hash){
+  if(!snapshot.moves.size&&action==='unchanged'&&sourceHash===m.source_hash){
     previous.edits=otherEdits(p,sync,snapshot);
     return false;
   }
   const id=m.file_id;
   requireThat(request.sheets&&!previous.archived,412,'Check the current Master Sheet.');
-  await checkGrid(request.sheets,id,m.layout,snapshot.tokens,p);
-  if(action==='to-sheet')await db.transaction(tx=>lockedProject(tx,request,m,sourceHash));
+  const reset=await checkGrid(request.sheets,id,m.layout,snapshot.tokens,p,snapshot.moves);
+  if(action==='to-sheet'||reset.length)await db.transaction(tx=>lockedProject(tx,request,m,sourceHash));
   const file=await request(getPath(id));
-  checkSheet(file,fileKey(p.id,m.edition,sync.fileHash),parent,id);
+  checkSheet(file,fileKey(request,p.id,m.edition,sync.fileHash),parent,id);
   checkVersion(previous,file);
   let final=previous,confirmed=snapshot;
-  if(action==='to-sheet'){
-    const steps=rowRequests(m.layout,snapshot.tokens,p);
+  if(action==='to-sheet'||reset.length){
+    const target=action==='to-sheet'?p:acceptPositions(p,snapshot.visible);
+    const steps=[...reset,...rowRequests(m.layout,snapshot.tokens,target)];
     requireThat(steps.length,412,'Check the Takeoff row order.');
     await request.sheets(id,':batchUpdate',steps);
     final=await readCurrent(request,m,parent,history);
     confirmed=readMovement(m.layout,final.observed,final.edits);
-    requireThat(!final.archived&&direction(sync,confirmed,p,entries)==='matched',409,stale);
+    requireThat(!final.archived&&!confirmed.moves.size&&
+      same(confirmed.visible,action==='to-sheet'?p.lines.map(l=>[l.id,l.cat]).sort((a,b)=>a[1]-b[1]):snapshot.visible)&&
+      same(confirmed.pending,snapshot.pending),409,stale);
     await checkGrid(request.sheets,id,m.layout,confirmed.tokens,p);
   }
   await db.transaction(async tx=>{
@@ -226,8 +232,8 @@ async function syncPositions(db,request,m,project,previous,parent,history){
       current=await loadWorkspace(tx,true);
     }
     const {sourceHash:latest}=masterData(current,p.id);
-    await captureRowMove(tx,current,p.id);
-    await audit(tx,'staging:drive','drive.master.move.'+action,p.id,current.revision);
+    if(!request.production)await captureRowMove(tx,current,p.id);
+    await audit(tx,request.production?'production:drive':'staging:drive','drive.master.move.'+action,p.id,current.revision);
     const layout={...m.layout,sync:{...sync,last:confirmed.visible}};
     await tx.query(`UPDATE drive_masters SET source_hash=$1,layout=$2,file_version=$3,
       pending=NULL,problem=NULL WHERE project=$4 AND edition=$5`,
@@ -240,8 +246,8 @@ async function syncPositions(db,request,m,project,previous,parent,history){
 async function syncEdition(db,request,saved,data,m,engine){
   const id=m.project;
   const {p,entries,sourceHash}=masterData(data,id);
-  const parent=saved.get(itemKey('job',id,'master')).file_id;
-  const history=saved.get(itemKey('job',id,'editions')).file_id;
+  const parent=saved.get(keyFor(request)('job',id,'master')).file_id;
+  const history=saved.get(keyFor(request)('job',id,'editions')).file_id;
   const previous=m.file_id&&await readCurrent(request,m,parent,history);
   if(previous&&m.layout.sync&&!previous.archived&&!m.consumed&&
     await syncPositions(db,request,m,{p,entries,sourceHash},previous,parent,history))return;
@@ -270,14 +276,14 @@ async function syncEdition(db,request,saved,data,m,engine){
   const edition=m.edition+1;
   requireThat(!m.layout?.instantMoves||engine,412,'Check the Master Sheet automation in Operations System.');
   const {schema,file}=await makeBook(request,{p,entries,sourceHash},edition,saved,parent,engine);
-  if(upgrade||engine){
+  if(upgrade||engine||request.production){
     const next={project:id,edition,file_id:file.id,source_hash:sourceHash,layout:schema};
     const converted=await readCurrent(request,next,parent,history);
     requireThat(!converted.archived&&!Object.keys(converted.edits).length,412,'Review the new workbook before switching editions.');
   }
   if(previous&&!previous.archived){
     const old=await request(getPath(m.file_id));
-    const key=fileKey(id,m.edition,m.layout.sync?.fileHash??m.source_hash);
+    const key=fileKey(request,id,m.edition,m.layout.sync?.fileHash??m.source_hash);
     checkSheet(old,key,parent,m.file_id);
     checkVersion(previous,old);
     const moved=await request('files/'+old.id+'?addParents='+history+'&removeParents='+parent+'&fields='+fields,
@@ -291,7 +297,7 @@ async function syncEdition(db,request,saved,data,m,engine){
   });
 }
 export async function checkMasters(db,request,saved,data){
-  const engine=data.instantMoves&&await moveTemplate(request,saved.get(itemKey('layout','operations')).file_id);
+  const engine=!request.production&&data.instantMoves&&await moveTemplate(request,saved.get(itemKey('layout','operations')).file_id);
   for(const m of data.masters){
     try{await syncMaster(db,request,saved,data,m,engine)}
     catch(err){

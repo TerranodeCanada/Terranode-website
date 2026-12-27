@@ -506,3 +506,20 @@ test('a mail outage still saves chat, and cleanup matches only staged checks on 
   assert.equal((await team(clean)).removed,1);
   assert.equal((await member({step:'read'})).requests[0].messages[0].body,'Please keep this');
 });
+
+test('live project chat works without a pilot only while both sides are linked',async()=>{
+  const {ctx,team,thread:{id},account}=await clientChat();
+  const flags={production:true,staging:false,chatEnabled:true,pilot:null,controlled:false};
+  const live=input=>action(input,{...ctx,...flags});
+  assert.deepEqual((await live({step:'read'})).requests.map(r=>r.id),[id]);
+  const reply={id,step:'reply',message:randomUUID(),text:'Mock question'};
+  await live(reply);
+  assert.equal((await team({step:'read',id},flags)).request.messages[0].body,reply.text);
+  await team({...reply,message:randomUUID(),text:'Mock answer'},flags);
+  assert.equal((await live({step:'read'})).requests[0].messages.at(-1).body,'Mock answer');
+  await db.query('DELETE FROM grants WHERE account=$1',[account]);
+  assert.deepEqual((await live({step:'read'})).requests,[]);
+  await assert.rejects(()=>live({...reply,message:randomUUID()}),{status:404});
+  assert.equal((await team({step:'read',id},flags)).request.readOnly,true);
+  assert.equal(sent.length,2);
+});

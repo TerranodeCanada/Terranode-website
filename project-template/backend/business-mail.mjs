@@ -1,7 +1,8 @@
 import {randomUUID} from 'node:crypto';
-import {one} from './database.mjs';
-import {ownerFresh,requireThat,Problem} from './rules.mjs';
+import {one,audit} from './database.mjs';
+import {actor,ownerFresh,requireThat,Problem} from './rules.mjs';
 import {mailAuthorization} from './mail-authorization.mjs';
+import {mailLink} from './outreach-model.mjs';
 import {ownerEmail} from '../access-data.mjs';
 
 const header=(m,key)=>m.payload?.headers?.find(h=>h.name.toLowerCase()===key)?.value||'';
@@ -31,8 +32,9 @@ export function summarize(thread){
 }
 
 // The transport exposes no message delivery, mailbox search or deletion operation.
-// Paths and IDs come from the private import or a successful draft creation.
-export function mailbox(grant,version,fetcher=fetch){
+// Only a confirmed thread, its matched draft or a private copy can be accessed.
+export function mailbox(grant,version,fetcher=fetch,production=false){
+  const marker=production?'X-Terranode-Copy':'X-Terranode-Practice';
   async function request(path,raw,force=false){
     const entry=await grant.access(version,force);
     const options={method:raw?(path==='drafts'?'POST':'PUT'):'GET',redirect:'error',signal:AbortSignal.timeout(9000),
@@ -60,7 +62,7 @@ export function mailbox(grant,version,fetcher=fetch){
     const m=response.message;
     requireThat(response.id===id&&m?.id&&m.labelIds?.includes('DRAFT'),409,'Draft changed or unavailable.');
     if(row.draft){
-      requireThat(id!==row.original&&m.id===row.version&&header(m,'x-terranode-practice')===row.id&&
+      requireThat(id!==row.original&&m.id===row.version&&header(m,marker.toLowerCase())===row.id&&
         !hasAttachment(m.payload)&&!m.payload.headers.some(h=>/^(to|cc|bcc|resent-to|reply-to)$/i.test(h.name)&&h.value?.trim()),
       409,'Copy changed in Gmail. No changes saved.');
     }else requireThat(m.threadId===row.thread,409,'The original thread changed. Review it in Gmail.');
@@ -72,9 +74,9 @@ export function mailbox(grant,version,fetcher=fetch){
     requireThat(typeof form.text==='string'&&form.text.trim()&&Buffer.byteLength(form.text)<=60000,400,'Enter a message up to 60 KB.');
     const current=await open(row);
     requireThat(current.version===form.version&&/^[a-zA-Z0-9-]{1,64}$/.test(row.id),409,'Draft changed. Reopen before saving.');
-    const subject=Buffer.from('[TN STAGING] '+row.title.slice(0,30)).toString('base64');
+    const subject=Buffer.from((production?'[TN COPY] ':'[TN STAGING] ')+row.title.slice(0,30)).toString('base64');
     const body=Buffer.from(form.text).toString('base64').match(/.{1,76}/g).join('\r\n');
-    const raw=Buffer.from(['Subject: =?UTF-8?B?'+subject+'?=','X-Terranode-Practice: '+row.id,
+    const raw=Buffer.from(['Subject: =?UTF-8?B?'+subject+'?=',marker+': '+row.id,
       'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',body].join('\r\n')).toString('base64url');
     // Hold after ambiguous writes. Never retry a create or replace automatically.
     await reserve();
@@ -82,15 +84,22 @@ export function mailbox(grant,version,fetcher=fetch){
     requireThat(validDraft(result.id)&&result.id!==row.original&&(!row.draft||result.id===row.draft)&&result.message?.id,502);
     return {draft:result.id,version:result.message.id};
   }
-  return {inspect,open,save};
+  async function verifyOriginal(original,thread){
+    requireThat(validDraft(original),400,'Check the original draft ID.');
+    const d=await request('drafts/'+encodeURIComponent(original)+'?format=metadata&fields=id,message(id,threadId,labelIds)');
+    requireThat(d.id===original&&d.message?.threadId===thread&&d.message.labelIds?.includes('DRAFT'),
+      409,'The draft does not belong to this conversation.');
+  }
+  return {inspect,open,save,verifyOriginal};
 }
 
 export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,origin,env,'business'),fetcher){
+  const production=env?.OPERATIONS_MODE==='admin-production';
   let timer,working=false;
   const query=(...args)=>db.transaction(tx=>tx.query(...args));
   async function status(tx,p){
     const s=await grant.status(tx,p);
-    const rows=(await tx.query('SELECT id,title,thread,checked,reply_at,held,issue,last_event,draft IS NOT NULL AS copy,busy IS NOT NULL AS blocked FROM business_threads ORDER BY reply_at DESC NULLS LAST,title')).rows;
+    const rows=(await tx.query('SELECT id,title,thread,checked,reply_at,held,issue,last_event,original IS NOT NULL AS editable,draft IS NOT NULL AS copy,busy IS NOT NULL AS blocked FROM business_threads ORDER BY reply_at DESC NULLS LAST,title')).rows;
     return {...s,replies:rows.filter(r=>r.last_event==='Reply received').length,rows:rows.map(({thread,...r})=>({...r,link:'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(s.email)+'#all/'+thread}))};
   }
   async function check(row,client){
@@ -110,7 +119,7 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
       const account=await db.transaction(grant.sender);
       if(!account)return;
       const rows=(await query("UPDATE business_threads SET lease=$1,next_check=now()+interval '3 minutes' WHERE id IN (SELECT id FROM business_threads WHERE next_check<=now() ORDER BY next_check,id LIMIT 10 FOR UPDATE SKIP LOCKED) RETURNING id,thread,lease",[randomUUID()])).rows;
-      const client=mailbox(grant,account.version,fetcher);
+      const client=mailbox(grant,account.version,fetcher,production);
       for(let i=0;i<rows.length;i+=2)await Promise.all(rows.slice(i,i+2).map(r=>check(r,client)));
     }finally{working=false}
   }
@@ -120,12 +129,33 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     if(b.action==='mail.connect'){ownerFresh(p);return grant.begin(key)}
     if(b.action==='mail.disconnect'){await db.transaction(tx=>grant.disconnect(tx,p));return {}}
     if(b.action==='mail.check')return grant.check(p);
-    requireThat(['mail.open','mail.save'].includes(b.action)&&typeof b.id==='string',400);
+    const link=b.action==='mail.link';
+    requireThat(link||(['mail.open','mail.save'].includes(b.action)&&typeof b.id==='string'),400);
     const account=await db.transaction(grant.sender);
     requireThat(account&&account.subject===p.subject,412,'Connect Gmail first.');
+    const client=mailbox(grant,account.version,fetcher,production);
+    if(link){
+      ownerFresh(p);
+      requireThat(production&&b.confirm===true,403);
+      const asText=x=>typeof x==='string'?x.trim():'';
+      const title=asText(b.title),ref=asText(b.thread),original=asText(b.original)||null;
+      const thread=ref.startsWith(mailLink(''))?ref.slice(mailLink('').length):ref;
+      requireThat(validThread(thread)&&title&&title.length<=120&&!/[\u0000-\u001f]/.test(title),400,
+        'Enter a name and a valid thread ID or conversation link from the tracker.');
+      const result=await client.inspect({thread});
+      if(original)await client.verifyOriginal(original,thread);
+      return db.transaction(async tx=>{
+        requireThat((await grant.sender(tx))?.version===account.version,409,'Gmail connection changed. Try again.');
+        const id=randomUUID();
+        const saved=await one(tx,"INSERT INTO business_threads(id,title,thread,original,subject,checked,reply_at,held,last_event,next_check) VALUES($1,$2,$3,$4,'',now(),$5,$6,$7,now()+interval '5 minutes') ON CONFLICT DO NOTHING RETURNING id",
+          [id,title,thread,original,result.reply,result.held,result.event]);
+        requireThat(saved,409,'This conversation or draft is already linked.');
+        await audit(tx,actor(p),'business.link',id,0);
+        return {id};
+      });
+    }
     const row=await db.transaction(tx=>one(tx,'SELECT * FROM business_threads WHERE id=$1',[b.id]));
     requireThat(row,404);
-    const client=mailbox(grant,account.version,fetcher);
     if(b.action==='mail.open')return client.open(row);
     const lock=randomUUID();
     const saved=await client.save(row,b,async()=>{

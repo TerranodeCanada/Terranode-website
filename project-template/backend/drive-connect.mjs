@@ -64,7 +64,7 @@ async function refresh(action='status',input={}){
     poll=setTimeout(()=>refresh(),busy?1800:data.trial?.project||data.master?.projects.some(p=>p.edition!==null)?7500:move.length?8000:30000);
   }catch(err){
     if(current!==version)return;
-    if(action==='rehearsal'){
+    if(action==='rehearsal'||action==='master'){
       error.textContent=err.message;
       previous='';
       status.textContent='Review needed';
@@ -84,14 +84,16 @@ async function refresh(action='status',input={}){
 }
 function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}){
   const panel=document.querySelector('#pilot');
-  if(!panel||!t)return;
+  if(!panel||!t&&!master)return;
+  const live=environment==='production';
+  t??={};
   panel.hidden=!connected;
   if(!connected)return;
   panel.replaceChildren();
   const add=(tag,text,parent=panel)=>{
     const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
   };
-  add('h2','Project folders');
+  add('h2',live?'Project Master Sheets':'Project folders');
   const links=add('div','');
   function link(name,url,parent=links){
     const a=add('a',name+' ↗',parent);
@@ -106,7 +108,7 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
     if(waiting||busy)return;
     confirming=previous='';
     for(const b of panel.querySelectorAll('button'))b.disabled=true;
-    refresh('rehearsal',input);
+    refresh(live?'master':'rehearsal',input);
   }
   function button(name,action,secondary=false,extra={}){
     const b=add('button',name,actions);
@@ -147,7 +149,7 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
       link('View project','/admin?open=project.'+id,row);
       link('Project files','/admin/drive/folder?project='+id,row);
       if(job.sheet)link('Master Sheet','https://docs.google.com/spreadsheets/d/'+job.sheet+'/edit',row);
-      if(!t.project&&job.sheet&&!job.archived&&!job.problem&&!job.review&&!problem&&!pending){
+      if(!live&&!t.project&&job.sheet&&!job.archived&&!job.problem&&!job.review&&!problem&&!pending){
         const copy=add('button','Create practice project for this client',block);
         copy.disabled=busy;
         copy.className='secondary';
@@ -168,6 +170,7 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
         'In Takeoff, drag a whole item row or choose a category in Move to. Review and approve changes here to update the Hub.',block);
     }
   }
+  if(live)return;
   if(t.workspace)link('Administration',driveFolder+t.workspace,add('div',''));
   if(!t.project){
     add('small','Practice uses fictional records and sends no invitations.');

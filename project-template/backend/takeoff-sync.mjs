@@ -29,7 +29,7 @@ export function readMovement(layout,positions,edits){
   const {original}=layout.sync;
   const tokens=Array(last-first+1).fill(null);
   for(const [key,n] of Object.entries(positions))tokens[n-first]=key;
-  const visible=[],pending={};
+  const visible=[],pending={},moves=new Map();
   let group=-1,cat;
   for(const [i,key] of tokens.entries()){
     if(!key){
@@ -41,15 +41,21 @@ export function readMovement(layout,positions,edits){
       // A dropdown may have just changed while the local edit trigger is
       // moving its row. Do not commit an intermediate or partial selection.
       const chosen=edits['category.'+j]??categories[base];
-      check(chosen===categories[cat],'Waiting for the Takeoff row to finish moving. If it stays here, choose Use heading and try again.');
-      visible.push([id,cat]);
+      if(chosen!==categories[cat]){
+        // Production reads the dropdown directly. Verify the same cell in the
+        // grid before moving anything. A dragged row needs no dropdown reset.
+        check(layout.sync.nativeMoves&&categories.includes(chosen),
+          'Waiting for the Takeoff row to finish moving. If it stays here, choose Use heading and try again.');
+        moves.set(key,chosen);
+      }
+      visible.push([id,categories.indexOf(chosen)]);
     }
   }
   check(group===headings.length-1&&visible.length===original.length);
   for(const [key,value] of Object.entries(edits)){
     if(key!=='sequence'&&!key.startsWith('category.'))pending[key]=value;
   }
-  return {tokens,visible:visible.sort(byCategory),pending};
+  return {tokens,visible:visible.sort(byCategory),pending,moves};
 }
 
 export function otherEdits(p,sync,{tokens,pending}){
@@ -126,23 +132,34 @@ export function rowRequests(layout,tokens,p){
   return steps;
 }
 
-export async function checkGrid(sheets,id,layout,tokens,p){
+export async function checkGrid(sheets,id,layout,tokens,p,moves=new Map()){
+  const reset=[];
   const {first,last}=layout.movement;
   const range="'"+take+"'!A"+first+':B'+last;
   const book=await sheets(id,'?ranges='+encodeURIComponent(range)+'&fields=sheets(properties(sheetId,title),data(rowData(values(formattedValue))))');
   const tab=book.sheets?.[0],rows=tab?.data?.[0]?.rowData;
   check(tab?.properties?.title===take&&tab.properties.sheetId===layout.sync.sheetId&&rows?.length===tokens.length);
+  let cat;
   const byId=new Map(p.lines.map(l=>[l.id,l.name]));
   for(const [i,key] of tokens.entries()){
     const [type,n]=key.split('.');
     const [a,b]=rows[i].values||[];
-    if(type==='heading')check(a?.formattedValue===categories[n]);
+    if(type==='heading'){cat=+n;check(a?.formattedValue===categories[n])}
     if(type==='row'){
       const name=byId.get(layout.sync.original[n][0]);
       check(name!==undefined&&a?.formattedValue===String(+n+1).padStart(2,'0')+'  ·  '+compact(name));
-      check(!b?.formattedValue||b.formattedValue==='Use heading','Waiting for the Move to dropdown to reset.');
+      const selected=b?.formattedValue;
+      if(layout.sync.nativeMoves&&selected&&selected!=='Use heading'){
+        check(categories.includes(selected)&&selected===(moves.get(key)||categories[cat]));
+        // Exact-value match on this item's B cell only. A simultaneous edit
+        // cannot be replaced with a blank or applied to another column.
+        const startRowIndex=first-1+i;
+        reset.push({findReplace:{range:{sheetId:layout.sync.sheetId,startRowIndex,endRowIndex:startRowIndex+1,
+          startColumnIndex:1,endColumnIndex:2},find:selected,replacement:'Use heading',matchCase:true,matchEntireCell:true}});
+      }else check(!moves.has(key)&&(!selected||selected==='Use heading'),'Waiting for the Move to dropdown to reset.');
     }
   }
+  return reset;
 }
 
 // Set the default only when creating a new workbook. User expansion and

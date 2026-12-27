@@ -1,3 +1,4 @@
+import {productionFeatures} from './release.mjs';
 import {hkdfSync,randomUUID} from 'node:crypto';
 import {CompactEncrypt,compactDecrypt} from 'jose';
 import * as oidc from 'openid-client';
@@ -17,14 +18,15 @@ export const recordGrant=async(tx,p,service,action)=>audit(tx,actor(p),action,se
 export function offlineGrant(db,auth,origin,env,service){
   if(!['drive','gmail','business'].includes(service))throw Error('Unknown Google integration');
   const business=service==='business',mail=service!=='drive';
-  if(business&&(env.OPERATIONS_MODE!=='admin-staging'||origin!=='https://terranode-admin-staging-rgsi.onrender.com'))return null;
+  if(business&&!(env.OPERATIONS_MODE==='admin-staging'&&origin==='https://terranode-admin-staging-rgsi.onrender.com')&&
+    !productionFeatures(origin,env,true,true).mail)return null;
   const environment=env.OPERATIONS_MODE==='admin-production'?'production':'staging';
   const table=business?'business_grant':mail?'gmail_grant':'drive_grant';
   const scopesNeeded=(business?['gmail.readonly','gmail.compose']:[mail?'gmail.send':'drive.file']).map(s=>'https://www.googleapis.com/auth/'+s);
   const scope=scopesNeeded.join(' ');
   const allowed=new Set([...scopesNeeded,'openid','email','https://www.googleapis.com/auth/userinfo.email']);
   const retry=mail?'Google could not renew Gmail access. Try again later.':'Google could not renew Drive access. Filing will retry automatically.';
-  const reconnect=business?'Reconnect Business Development in staging.':mail?'Connect Gmail again to send email.':'Confirm your Google account again to resume filing.';
+  const reconnect=business?'Reconnect Business Development.':mail?'Connect Gmail again to send email.':'Confirm your Google account again to resume filing.';
   const flowKey=id=>hash(service+':'+id);
   const record=(tx,p)=>recordGrant(tx,p,service,service+'.connect');
   function verifyTokens(tokens,subject,initial){

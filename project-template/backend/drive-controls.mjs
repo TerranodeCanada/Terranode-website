@@ -7,7 +7,7 @@ export const driveControl=()=>enabled()?`<a id="drive-control" href="/admin/driv
 export const projectFolder=(project,person)=>enabled()?`<a class="hub-folder" target="_blank" rel="noopener"
   href="/admin/drive/folder?project=${e(project)}${person?'&amp;person='+e(person):''}">${icon('FolderKanban',16)}Project files${icon('ArrowUpRight',14)}</a>`:'';
 
-export const masterSheet=p=>enabled()&&!document.body.hasAttribute('data-production')?
+export const masterSheet=p=>enabled()&&(!document.body.hasAttribute('data-production')||document.body.hasAttribute('data-masters'))?
   `<a data-job-sheet="${e(p.id)}" class="hub-folder" target="_blank" rel="noopener noreferrer" hidden>Open Master Sheet ↗</a>`:'';
 
 export function projectStorage(p){
@@ -34,7 +34,7 @@ export function refreshDrive(){
       .then(r=>r.ok?r.json():null).catch(()=>null);
     if(request!==version||!anchor.isConnected)return;
     if(link){
-      const label=!data||!data.configured?'Check Drive':!data.connected?'Connect Drive':data.problem?'Check Drive':
+      const label=!data||!data.configured?'Check Drive':!data.connected?'Connect Drive':data.problem?'Check Drive':data.master?.projects.some(j=>j.problem||j.review)?'Review Sheets':
         data.busy?'Filing…':data.roots.some(f=>f.state!=='ready')?'Set up Drive':data.pending||!data.renewed?'Drive pending':'Drive synced';
       link.title=label;
       link.setAttribute('aria-label',label);

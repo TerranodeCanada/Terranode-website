@@ -4,13 +4,13 @@ import {browserAssets} from './assets.mjs';
 
 // No admin or project code is sent to the sign-in page. Each script is served
 // through its own audience check and never copied into the public site.
-export async function pages(local,adminOnly=false,googleOwner=false,portals=false,phase='Staging',controlled=false){
+export async function pages(local,adminOnly=false,googleOwner=false,portals=false,phase='Staging',controlled=false,features={}){
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
   const production=phase==='Production',environment=production?'production':'staging';
   const {entries,assets,stylesheet,appearance,image}=await browserAssets({
     appearance:'backend/login-theme.mjs',style:'project.css',brand:'brand.css',base:'base.css',admin:'app.mjs',
     login:adminOnly?'backend/owner-login.mjs':'backend/login.mjs',
-    ...(!production&&(local||portals)?{outreach:'backend/outreach-ui.mjs'}:{}),
+    ...((production?portals&&features.business:local||portals)?{outreach:'backend/outreach-ui.mjs'}:{}),
     website:'backend/website-entry.mjs',websiteAdmin:'backend/website-admin.mjs',
     ...(!adminOnly||portals?{portal:'backend/portal.mjs'}:{}),
     ...(local||portals?{proposal:'backend/quote-reader.mjs'}:{}),
@@ -33,7 +33,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   function html(page){
     const security=googleOwner&&page==='admin'?read('backend/security.css'):'';
     return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}${navStyle}${continuity}</style></head>
-      <body data-backend ${entries.outreach&&page==='admin'?'data-outreach':''} data-start="operating-hub" ${production?'data-production':''} ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
+      <body data-backend ${features.sheets?'data-masters':''} ${entries.outreach&&page==='admin'?'data-outreach':''} data-start="operating-hub" ${production?'data-production':''} ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
       <!-- ${licenses} -->${read('icons.svg')}
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
       <div id="toast" role="status"></div><script src="/${page}.js"></script></body></html>`;
@@ -50,7 +50,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
   const outreach=entries.outreach&&`${head}<title>Business Development · Terranode</title><style>${base}${navStyle}${read('backend/outreach.css')}${continuity}</style></head>
-    <body data-audience="outreach">${bar(teamNav())}
+    <body data-audience="outreach" ${production?'data-production':''}>${bar(teamNav())}
     <main id="bd"><p role="status">Opening Business Development…</p></main><dialog aria-labelledby="title"></dialog>
     <div id="feedback" role="status"></div><script src="/admin/outreach.js"></script></body></html>`;
   const websitePages={outreach,assets,website:websitePage(),websiteAdmin:websitePage(true)};
@@ -166,9 +166,9 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
     ${navStyle}</style></head><body ${production?'data-production':''}>${bar(teamNav())}<main>
       <section><span>Private administration · ${phase}</span><h1>Google Drive</h1>
-      <p>${production?'Keep project files in <strong>02 — Projects</strong> and connect them to profiles in <strong>TN - PEOPLE</strong>.':'Create a project in the Operating Hub. Its private Master Sheet is created automatically and linked to the client and assigned vendor profiles. No template copy needed.'}</p>
+      <p>${production?'Private project files are in <strong>02 — Projects</strong>. Client and vendor folders link to the same records.':'Create a project in the Operating Hub. Its private Master Sheet is created automatically and linked to the client and assigned vendor profiles. No template copy needed.'}</p>
       <div id="summary" role="status"><b id="status">Checking Drive…</b><small id="detail"></small></div>
-      ${production?'':'<div id="pilot" hidden></div>'}
+      ${production&&!features.sheets?'':'<div id="pilot" hidden></div>'}
       <div id="folders">
         <div><div><b>TN - Clients</b><small>Shortcuts to each client’s project records</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open ${environment} client folder">Open ↗</a></div>
         <div><div><b>TN - Vendors</b><small>Shortcuts to each vendor’s assigned work</small></div><a hidden target="_blank" rel="noopener noreferrer" aria-label="Open ${environment} vendor folder">Open ↗</a></div>

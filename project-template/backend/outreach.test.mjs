@@ -218,3 +218,18 @@ test('an expired connection backs off, disabled sharing is required and retries 
   assert.equal(result.events.filter(e=>e.action==='sheet').length,1);
   assert.equal(writes,1);
 });
+
+test('production accepts business records and blocks simulation, practice writes and draft approval',async()=>{
+  const live=b=>db.transaction(tx=>changeCRM(tx,owner,b,{production:true,autoMasters:false}));
+  for(const action of ['practice','simulate','approve','edit','verify','hold','revise']){
+    await assert.rejects(live(await command(action)),{status:403});
+  }
+  const profile={name:'Test architect',email:'studio@atelier.test',role:'Architect'};
+  await assert.rejects(live(await command('new','',{...profile,tracker:'yes'})),{status:403});
+  await assert.rejects(live(await command('new','',{...profile,email:'x@example.com'})),{status:400});
+  const {id}=await live(await command('new','',profile));
+  const data=await db.transaction(tx=>readCRM(tx,owner,true));
+  assert.equal(data.prepared,true);
+  assert.equal(data.sheet,null);
+  assert.equal(data.leads.find(l=>l.id===id).origin,'Manual');
+});
