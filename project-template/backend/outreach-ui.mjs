@@ -26,10 +26,21 @@ const leadName=id=>find(id)?.name||dealById(id)?.name||'Workspace';
 const recordURL=(k,id)=>path+'?'+k+'='+encodeURIComponent(id);
 const overdue=r=>!!r.due&&!r.suppression&&!r.reply&&r.due<day();
 const openDeal=d=>!['Awarded','Lost','Paused'].includes(d.stage);
-const needsCheck=r=>r.draft&&r.recommended!==r.draft.pdf&&!r.override&&!r.sent;
+const hasDraft=r=>r?.gmail||(!data.prepared&&r?.draft);
+const gmailRow=r=>r.gmail&&data.inbox?.rows.find(t=>t.id===r.gmail.link);
+const reviewStage=r=>{
+  if(!r.gmail||r.suppression||r.stage==='Hold')return r.suppression||r.stage;
+  const thread=gmailRow(r);
+  if(!thread)return 'Check Gmail link';
+  return thread.issue||thread.held||(thread.last_event==='Draft only'?r.stage:thread.last_event);
+};
+const showOutreach=()=>!data.prepared||data.leads.some(r=>r.gmail);
+const needsCheck=r=>r.gmail?
+  reviewStage(r)==='Draft for review'&&['Architect','Designer'].includes(r.role)&&['pdf5','pdf6','pdf7'].includes(r.gmail.pdf):
+  r.draft&&r.recommended!==r.draft.pdf&&!r.override&&!r.sent;
 const segments={
-  'Awaiting review':r=>r.stage==='Draft for review','Check PDF':needsCheck,'Holds':r=>r.stage==='Hold'||r.suppression,
-  'Unverified':r=>!r.verified,'Replies':r=>r.reply,'Overdue':overdue,'Partners':r=>r.status==='Partner',
+  'Awaiting review':r=>reviewStage(r)==='Draft for review','Check PDF':needsCheck,'Holds':r=>r.stage==='Hold'||r.suppression,
+  'Unverified':r=>!r.verified,'Replies':r=>r.reply||gmailRow(r)?.last_event==='Reply received','Overdue':overdue,'Partners':r=>r.status==='Partner',
   'Introductions':r=>r.meeting||r.status==='Introduction scheduled','Prospects':r=>r.stage==='Prospect',
   'Approved':r=>r.stage==='Approved by user','Sent':r=>r.sent,'Follow-ups':r=>r.due&&!r.suppression&&!r.reply,
   'Active':openDeal,'Awarded':r=>r.stage==='Awarded','Estimating':r=>r.stage==='Estimating',
@@ -37,12 +48,13 @@ const segments={
 };
 function matches(r){
   return (!filter||!segments[filter]||segments[filter](r))&&[r.name,r.person,r.email,r.role,r.location,r.buyer,r.address,r.sector,
-    r.owner,r.draft?.subject,...(r.people||[]).flatMap(p=>[p.name,p.email])].join(' ').toLowerCase().includes(search.trim().toLowerCase());
+    r.owner,r.draft?.subject,r.gmail?.subject,r.gmail?.opening,...(r.people||[]).flatMap(p=>[p.name,p.email])].join(' ').toLowerCase().includes(search.trim().toLowerCase());
 }
 function list(){
-  const items=(view==='Opportunities'?data.deals:data.leads).filter(r=>(view!=='Outreach'||r.draft)&&matches(r)&&
+  const items=(view==='Opportunities'?data.deals:data.leads).filter(r=>(view!=='Outreach'||hasDraft(r))&&matches(r)&&
     (!recent||Date.now()-Date.parse(r.created_at)<=30*864e5));
-  if(view==='Outreach')items.sort((a,b)=>Number(b.stage==='Draft for review')-Number(a.stage==='Draft for review'));
+  if(view==='Outreach')items.sort((a,b)=>Number(segments['Awaiting review'](b))-Number(segments['Awaiting review'](a))||
+    (a.gmail?.row||0)-(b.gmail?.row||0));
   return items;
 }
 function flash(value){
@@ -62,8 +74,8 @@ function restore(){
   const reviewing=p.get('review');
   lead=reviewing||p.get('lead')||'';deal=p.get('deal')||'';
   const target=nav.find(n=>'#'+encodeURIComponent(n)===location.hash);
-  view=reviewing&&find(lead)?.draft?'Outreach':nav.includes(saved?.view)?saved.view:lead?'Relationships':deal?'Opportunities':target||'Overview';
-  if(data.prepared&&view==='Outreach')view='Relationships';
+  view=reviewing&&hasDraft(find(lead))?'Outreach':nav.includes(saved?.view)?saved.view:lead?'Relationships':deal?'Opportunities':target||'Overview';
+  if(view==='Outreach'&&(!showOutreach()||lead&&!hasDraft(find(lead))))view='Relationships';
   recent=!!saved?.recent;mode=saved?.mode==='Pipeline'?'Pipeline':'List';
   search=saved?.search||'';filter=saved?.filter||'';
   if(lead&&!find(lead)||deal&&!dealById(deal)){lead=deal='';view='Overview';flash('Record unavailable.')}
@@ -76,7 +88,7 @@ function overview(){
   const within=r=>!recent||Date.now()-Date.parse(r.created_at)<=30*864e5;
   const leads=data.leads.filter(within),deals=data.deals.filter(within);
   const count=k=>leads.filter(segments[k]).length;
-  const workload=data.prepared?['Holds','Overdue']:['Awaiting review','Holds','Check PDF','Replies','Overdue'];
+  const workload=!showOutreach()?['Holds','Overdue']:['Awaiting review','Holds','Check PDF','Replies','Overdue'];
   const active=deals.filter(openDeal),awards=deals.filter(segments.Awarded);
   const value=(items,name)=>{
     const t=totals(items);
@@ -94,7 +106,7 @@ function overview(){
     <p>Use a practice tracker to test referrals. Nothing is sent.</p></div>
     ${jump('Start practice','practice','','primary')}</div>`:''}
     <div class="between"><h2>What needs attention</h2>${jump(recent?'Created in last 30 days ▾':'All time ▾','period')}</div>
-    <div class="tiles">${workload.map(t=>tile(t,count(t),data.prepared||['Replies','Overdue'].includes(t)?'Relationships':'Outreach',t==='Holds'?'Contact paused':t==='Check PDF'?'Audience mismatch':t==='Overdue'?'Follow-ups':'Relationships')).join('')}</div>
+    <div class="tiles">${workload.map(t=>tile(t,count(t),['Replies','Overdue'].includes(t)||data.prepared&&t==='Holds'?'Relationships':'Outreach',t==='Holds'?'Contact paused':t==='Check PDF'?'Audience mismatch':t==='Overdue'?'Follow-ups':t==='Awaiting review'?'Drafts':'Relationships')).join('')}</div>
     <div class="columns"><div>${group('Opportunities · CAD',`<div class="summary">${value(active,'Active')}${value(awards,'Awarded')}</div>
       ${[['Estimating','Estimates needed'],['Ready','Ready to create a project'],['Converted','Projects linked']].map(([f,t])=>jump(t+'   ·   '+deals.filter(segments[f]).length+'   ↗','tile','Opportunities|'+f,'plain-row')).join('')}`)}
       ${group('Website inquiries',data.inquiries.map(r=>jump(r.name||'View inquiry','fromInquiry',r.id,'plain-row')).join('')||blank('New inquiries will appear here.'))}</div>
@@ -104,7 +116,7 @@ function overview(){
       ${group('Connections',connections())}</div></div>`;
 }
 function sourceReport(){
-  if(!data.tracker)return '';
+  if(!data.tracker||data.prepared)return '';
   const source=openSheet(data.tracker)+'#gid=200614060';
   const checks=[['122 awaiting review','2052658314'],['3 address holds','1343437125'],['3 PDF checks','157353973'],['7 prospects','146530817']];
   return `<details><summary>Source review · 26 Dec 2026</summary>
@@ -133,7 +145,7 @@ function connections(){
     ${data.references?.length?`<details><summary>Original drafts · view in Gmail</summary><div class="pills">${data.references.map((url,i)=>link(['Erin Interiors','Odami','Sansa Interiors','StudioAC','COMN Architects'][i]||'Open thread',url,true)).join('')}</div></details>`:''}`;
 }
 function toolbar(){
-  const types=view==='Opportunities'?['Active','Estimating','Awarded','Ready','Converted']:view==='Outreach'?['Awaiting review','Check PDF','Holds','Approved','Sent']:['Partners','Prospects','Holds','Unverified','Replies','Overdue','Follow-ups','Approved','Sent','Introductions'];
+  const types=view==='Opportunities'?['Active','Estimating','Awarded','Ready','Converted']:view==='Outreach'?['Awaiting review','Check PDF','Holds',...(data.prepared?[]:['Approved','Sent'])]:['Partners','Prospects','Holds','Unverified','Replies','Overdue','Follow-ups','Approved','Sent','Introductions'];
   return `<div class="tools"><input type="search" placeholder="Search ${view.toLowerCase()}…" aria-label="Search ${view}" value="${e(search)}">
     <select aria-label="Filter" id="filter"><option value="">All ${view.toLowerCase()}</option>${options(types,filter)}</select>
     ${view==='Opportunities'?jump(mode==='List'?'Pipeline':'List','mode')+jump('Create opportunity','choose','','primary'):view==='Relationships'?jump('New relationship','new','','primary'):''}</div>`;
@@ -142,8 +154,8 @@ function recordRow(r,index=0){
   const job=view==='Opportunities',sub=distinct(r.name,job?r.buyer:r.person);
   const current=(job?deal:lead);
   const selected=current?current===r.id:!index&&!(job&&mode==='Pipeline');
-  const tag=job?r.stage:r.suppression||(view==='Relationships'&&r.status!=='New'?r.status:r.stage);
-  const end=job?fmt(r.cents):needsCheck(r)?'Check PDF':view==='Outreach'?material(r.draft.pdf)?.kind:r.location;
+  const tag=job?r.stage:r.suppression||(view==='Relationships'&&r.status!=='New'?r.status:reviewStage(r));
+  const end=job?fmt(r.cents):needsCheck(r)?'Check PDF':view==='Outreach'?material((r.gmail||r.draft)?.pdf)?.kind:r.location;
   return `<button class="record" aria-current="${selected}" data-do="${job?'deal':'lead'}" data-id="${r.id}">
     <strong>${e(r.name)}</strong>${sub?'<small>'+e(sub)+'</small>':''}
     <span class="meta">${badge(tag,tag==='Hold'||!!r.suppression)}${end?'<small>'+e(end)+'</small>':''}</span></button>`;
@@ -164,7 +176,7 @@ function relationship(r){
     ${r.email?'<p>'+e(r.email)+'</p>':''}<div class="pills">${jump('Create opportunity','create',r.id,'primary')+jump('Edit & follow up','profile',r.id)}
     ${jump('Record referral','referral',r.id)}
     ${r.client?link('Client profile','/admin?open=client.'+r.client):jump('Convert to client','convert',r.id)}
-    ${r.draft&&!data.prepared?jump('Correspondence','review',r.id):''}${r.inquiry?link('Original inquiry','/admin/enquiries?request='+r.inquiry):''}</div>
+    ${hasDraft(r)?jump('Correspondence','review',r.id):''}${r.inquiry?link('Original inquiry','/admin/enquiries?request='+r.inquiry):''}</div>
     <div class="mini">${label('Next step',r.action)+label('Owner',r.owner)+(r.due?label('Follow-up',r.due):'')+(r.meeting?label('Meeting',r.meeting):'')}</div>
     ${r.conversation?`<blockquote>${e(r.conversation)}<small>${live?'Reply':'Practice reply'} · ${e(r.person)}</small></blockquote>`:''}
     <p class="prose">${e(r.notes)}</p><h3>Opportunities & referrals</h3>
@@ -191,7 +203,25 @@ function teamSignature(d){
     <label><input type="checkbox"> Text only</label><div class="cards">${contacts}</div>
     <p class="prose">${e(lines.slice(5).join('\n'))}</p></details>`;
 }
+function gmailReview(r){
+  const d=r.gmail,m=material(d.pdf),thread=gmailRow(r);
+  const hold=r.suppression||r.stage==='Hold'&&'On hold';
+  const status=hold||reviewStage(r);
+  const source=openSheet(d.sheet)+'#gid=200614060&range=A'+d.row+':T'+d.row;
+  return `<div class="between"><strong>${e(r.name)}</strong>${badge(status,!!hold||!!thread?.issue)}
+      ${jump('Next →','next',r.id)}</div>
+    <h2 class="subject">${e(d.subject)}</h2><p>To ${e(r.email)}</p>
+    ${hold?'<p>Contact paused. Review the tracker notes first.</p>':''}
+    ${d.opening?'<blockquote>'+e(d.opening)+'</blockquote>':''}
+    <div class="pills">${thread?link('Open in Gmail',thread.link,true):''}
+      ${link('Tracker row '+d.row,source,true)}${jump('Relationship','open',r.id)}</div>
+    <h3>Attachment at import</h3>${fileCard(m)}
+    ${needsCheck(r)?badge('Check PDF audience',true):''}
+    ${r.notes?'<p class="prose">'+e(r.notes)+'</p>':''}
+    <small>Tracker details reflect the import. Open Gmail for the current message and attachment.</small>`;
+}
 function review(r){
+  if(r.gmail)return gmailReview(r);
   const d=r.draft,reason=blocked(r),m=material(d.pdf),canEdit=!r.sent&&!r.suppression;
   return `<div class="between"><strong>${e(r.name)}</strong>${badge(r.suppression||r.stage,!!reason)}
     ${jump('Next →','next',r.id)}</div><h2 class="subject">${e(d.subject)}</h2>
@@ -215,7 +245,7 @@ function opportunity(d){
     <div class="mini">${label('Client',client?.name||d.buyer)+label(d.referral?'Referred by':'Source',r.name)+label('Budget · CAD',fmt(d.cents))+label('Discovery',d.discovery)+label('Timeline',d.timeline)+label('Owner',d.owner)}</div>
     <h3>Scope</h3><p class="prose">${e(d.scope||'To be confirmed')}</p>
     <p>Next · ${e(d.next||'Set a next step')}</p>
-    <div class="pills">${jump(r.name+' · '+d.role,'open',r.id)}${r.draft&&!data.prepared?jump('Correspondence','review',r.id):''}</div>
+    <div class="pills">${jump(r.name+' · '+d.role,'open',r.id)}${hasDraft(r)?jump('Correspondence','review',r.id):''}</div>
     <hr><h3>${job?'Project linked':'Next decisions'}</h3>
     <div class="pills">${client?link('Open client','/admin?open=client.'+d.client):jump('Convert to client','client',d.id,'primary')+jump('Link existing client','linkClient',d.id)}
     ${!job&&d.stage!=='Awarded'&&d.stage!=='Lost'?jump('Confirm award','award',d.id):''}
@@ -250,7 +280,7 @@ function library(){
     <div class="columns">${data.library.map(m=>`<section class="paper">${fileCard(m)}
     <details><summary>Version & related drafts</summary><small>SHA-256 · ${e(m.digest)}</small>
     ${m.revision?`<small>Drive revision · ${e(m.revision)}</small>`:''}
-    ${data.leads.filter(r=>!data.prepared&&r.draft?.pdf===m.key).map(r=>jump(r.name,'review',r.id,'plain-row')).join('')||blank('No linked drafts.')}</details></section>`).join('')}</div>`;
+    ${data.leads.filter(r=>(r.gmail||!data.prepared&&r.draft)?.pdf===m.key).map(r=>jump(r.name,'review',r.id,'plain-row')).join('')||blank('No linked drafts.')}</details></section>`).join('')}</div>`;
 }
 function gmail(){
   const box=data.inbox;
@@ -325,7 +355,7 @@ function draw(){
   const other={Overview:overview,Gmail:gmail,'Follow-ups':tasks,Activity:()=>group('Activity',connections()+timeline()),Library:library};
   root.innerHTML=`<div class="between bd-heading"><div><small>${link('← Operating Hub','/admin#operating-hub')} ${live?'':' / STAGING'}</small><h1>Business <em>Development</em></h1></div>
     <div class="pills">${data.sheet?link('Open tracker',openSheet(data.sheet),true):''}${jump('Refresh','refresh')}</div></div>
-    <nav aria-label="Business Development">${nav.filter(n=>!data.prepared||n!=='Outreach').map(n=>`<button data-do="nav" data-id="${n}" aria-pressed="${n===view}">${n}</button>`).join('')}</nav>
+    <nav aria-label="Business Development">${nav.filter(n=>n!=='Outreach'||showOutreach()).map(n=>`<button data-do="nav" data-id="${n}" aria-pressed="${n===view}">${n}</button>`).join('')}</nav>
     <div class="between status"><span>${live?'':'Private staging · '}Sending disabled</span><span id="sync">${e(syncLabel())}</span></div>
     ${other[view]?other[view]():toolbar()+'<div id="results">'+recordArea()+'</div>'}`;
   // An automatic reply check must not pull the reader back to the header.
@@ -443,7 +473,7 @@ function actionClick(button){
   if(action==='back')return history.state?.fromList?history.back():go(view,{search,filter});
   if(action==='opportunity')return go('Opportunities',{deal:id});
   if(action==='open')return go('Relationships',{lead:id});
-  if(action==='review')return go(data.prepared?'Relationships':'Outreach',{lead:id});
+  if(action==='review')return go(hasDraft(find(id))?'Outreach':'Relationships',{lead:id});
   if(action==='choose'&&!data.leads.length)return ask('new','');
   ask(action,id);
 }
@@ -488,7 +518,8 @@ async function refresh(poll){
   try{
     const result=await post(path,{action:'read',poll});
     if(busy||modal.open||seq!==fetching)return;
-    const mailChanged=view==='Gmail'&&JSON.stringify(result.inbox)!==JSON.stringify(data?.inbox);
+    const mailChanged=view==='Gmail'?JSON.stringify(result.inbox)!==JSON.stringify(data?.inbox):
+      result.inbox?.rows?.some((r,i)=>r.last_event!==data?.inbox?.rows[i]?.last_event||r.issue!==data?.inbox?.rows[i]?.issue);
     const changed=!data||data.prepared!==result.prepared||result.inbox?.replies!==data.inbox?.replies||mailChanged||data.revision!==result.revision||data.sheet!==result.sheet||data.problem!==result.problem||data.retryAt!==result.retryAt||
       data.pending!==result.pending||data.tracker!==result.tracker||result.deals.some(d=>dealById(d.id)?.book!==d.book||dealById(d.id)?.folder!==d.folder);
     const first=!data;data=result;

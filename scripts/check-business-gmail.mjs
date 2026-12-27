@@ -11,6 +11,11 @@ try{
     page.setDefaultTimeout(5000);
     const inbox={configured:true,email:'owner@example.com',saved:true,connected:true,fresh:true,
       renewed:'2026-01-01T13:00:00Z',problem:'',rows:[],replies:0};
+    const leads=['Draft for review','Hold'].map((stage,i)=>({
+      id:'r'+i,name:'Studio '+i,role:'Designer',location:'Toronto',stage,email:'studio'+i+'@example.org',people:[],
+      gmail:{link:'g'+i,sheet:'fake_tracker_123',row:6+i,pdf:i?'pdf2':'pdf6',subject:'Design & build '+i,opening:'<Review> the brief.'}
+    }));
+    inbox.rows=leads.map((r,i)=>({id:r.gmail.link,title:r.name,link:'https://mail.google.com/mail/#all/fake'+i,last_event:'Draft only'}));
     const calls=[],errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     let result;
@@ -22,7 +27,7 @@ try{
       if(path!=='/admin/outreach')return route.abort();
       if(req.method()==='GET')return route.fulfill({contentType:'text/html',body:built.outreach});
       const {action}=req.postDataJSON();
-      if(action==='read')return route.fulfill({json:{prepared:true,leads:[],deals:[],inquiries:[],inbox}});
+      if(action==='read')return route.fulfill({json:{prepared:true,leads,deals:[],inquiries:[],inbox,activity:[],library:[{key:'pdf2',name:'Design.pdf',size:100},{key:'pdf6',name:'Agents.pdf',size:100}]}});
       calls.push(action);
       if(action!=='mail.check')return route.abort();
       return route.fulfill(await result);
@@ -48,6 +53,24 @@ try{
     await page.getByText('Confirm sign-in',{exact:false}).first().waitFor();
     assert.match(await status.textContent(),/Sign in again/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.getByRole('button',{name:'Outreach',exact:true}).click();
+    const records=page.locator('.record');
+    assert.equal(await records.count(),2);
+    await records.first().click();
+    const panel=page.locator('#results article');
+    await panel.getByText('<Review> the brief.',{exact:true}).waitFor();
+    assert.equal(await panel.getByText('Check PDF audience').count(),1);
+    assert.match(await panel.getByText('Tracker row 6').getAttribute('href'),/gid=200614060&range=A6:T6/);
+    assert.equal(await panel.getByText('Open in Gmail').getAttribute('href'),inbox.rows[0].link);
+    assert.equal(await panel.locator('[data-do=approve],[data-do="mail.save"],[data-do=edit]').count(),0);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.reload();
+    await panel.getByText('Design & build 0').waitFor();
+    await page.getByRole('button',{name:'Outreach',exact:true}).click();
+    await page.locator('#filter').selectOption('Holds');
+    assert.equal(await records.count(),1);
+    await records.first().click();
+    await panel.getByText('On hold',{exact:true}).waitFor();
     assert.deepEqual(calls,['mail.check','mail.check','mail.check']);
     assert.deepEqual(errors,[]);
     await page.close();

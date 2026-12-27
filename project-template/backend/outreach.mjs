@@ -129,6 +129,29 @@ const cleanDeal=(input,production)=>{
     cents:amount?Math.round(Number(amount)*100):null,stage:choice(input.stage,pipeline)};
 };
 const decisions=['approve','convert','client','project','link','linkClient','award','partner','suppress','referral','create','inquiry','practice'];
+// A live draft stays in Gmail. Store only the tracker details and a link to the
+// verified conversation. Both inserts share one transaction and roll back together.
+export async function registerOutreachDraft(tx,p,link,name,input){
+  requireOwner(p);
+  const address=email(input.email,true,true);
+  const pdf=materials.find(m=>m.name===input.pdf);
+  check(pdf&&Number.isSafeInteger(input.row)&&input.row>=2&&input.row<=100000);
+  check(typeof input.sheet==='string'&&/^[\w-]{20,100}$/.test(input.sheet));
+  const stage=choice(input.stage,['Draft for review','Hold']);
+  const record={...initial(),name,email:address,origin:'Outreach tracker',stage,
+    person:text(input.person),role:choice(input.role,roles),priority:choice(input.priority,['High','Normal']),
+    location:text(input.location),sector:text(input.sector),notes:text(input.notes,1200),
+    action:stage==='Hold'?'Review hold before contact':'Review Gmail draft',recommended:pdf.key,
+    gmail:{link,sheet:input.sheet,row:input.row,pdf:pdf.key,subject:text(input.subject,250,true),opening:text(input.opening,600)}};
+  await one(tx,'SELECT revision FROM bd_state WHERE id=1 FOR UPDATE');
+  check(!await suppressed(tx,address),'This address is restricted.');
+  const existing=await one(tx,"SELECT id FROM bd_relationships WHERE lower(body->>'email')=$1 OR source_key=$2",
+    [address,'gmail:'+link]);
+  requireThat(!existing,409,'A relationship already exists. Review the existing record first.');
+  const id=await storeLead(tx,record,'gmail:'+link);
+  await logEvent(tx,actor(p),'Linked Gmail draft',id);
+}
+
 export async function changeCRM(tx,p,input,{production=false,autoMasters=true}={}){
   requireOwner(p);
   const {action,request,id}=input;

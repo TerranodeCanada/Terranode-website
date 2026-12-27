@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {one,audit} from './database.mjs';
 import {actor,ownerFresh,requireThat,Problem} from './rules.mjs';
 import {mailAuthorization} from './mail-authorization.mjs';
+import {registerOutreachDraft} from './outreach.mjs';
 import {mailLink} from './outreach-model.mjs';
 import {ownerEmail} from '../access-data.mjs';
 
@@ -84,10 +85,11 @@ export function mailbox(grant,version,fetcher=fetch,production=false){
     requireThat(validDraft(result.id)&&result.id!==row.original&&(!row.draft||result.id===row.draft)&&result.message?.id,502);
     return {draft:result.id,version:result.message.id};
   }
-  async function verifyOriginal(original,thread){
+  async function verifyOriginal(original,thread,expected){
     requireThat(validDraft(original),400,'Check the original draft ID.');
     const d=await request('drafts/'+encodeURIComponent(original)+'?format=metadata&fields=id,message(id,threadId,labelIds)');
-    requireThat(d.id===original&&d.message?.threadId===thread&&d.message.labelIds?.includes('DRAFT'),
+    requireThat(d.id===original&&d.message?.threadId===thread&&d.message.labelIds?.includes('DRAFT')&&
+      (!expected||d.message.id===expected.message&&typeof expected.message==='string'),
       409,'The draft does not belong to this conversation.');
   }
   return {inspect,open,save,verifyOriginal};
@@ -149,13 +151,15 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
       requireThat(validThread(thread)&&title&&title.length<=120&&!/[\u0000-\u001f]/.test(title),400,
         'Enter a name and a valid thread ID or conversation link from the tracker.');
       const result=await client.inspect({thread});
-      if(original)await client.verifyOriginal(original,thread);
+      if(b.outreach)requireThat(original&&result.event==='Draft only'&&!result.held,409,'Check the current Gmail draft first.');
+      if(original)await client.verifyOriginal(original,thread,b.outreach);
       return db.transaction(async tx=>{
         requireThat((await grant.sender(tx))?.version===account.version,409,'Gmail connection changed. Try again.');
         const id=randomUUID();
         const saved=await one(tx,"INSERT INTO business_threads(id,title,thread,original,subject,checked,reply_at,held,last_event,next_check) VALUES($1,$2,$3,$4,'',now(),$5,$6,$7,now()+interval '5 minutes') ON CONFLICT DO NOTHING RETURNING id",
           [id,title,thread,original,result.reply,result.held,result.event]);
         requireThat(saved,409,'This conversation or draft is already linked.');
+        if(b.outreach)await registerOutreachDraft(tx,p,id,title,b.outreach);
         await audit(tx,actor(p),'business.link',id,0);
         return {id};
       });

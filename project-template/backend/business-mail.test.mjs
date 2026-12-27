@@ -83,6 +83,44 @@ test('create a recipient-free plain text draft, edit only our copy, block extern
   assert.deepEqual(writes,[['POST','drafts'],['PUT','drafts/r-copy']]);
 });
 
+test('tracker links keep original drafts intact, preserve holds and roll back collisions',async()=>{
+  const db=new PGlite();
+  try{
+    await migrate(db);
+    const owner=localAuth.local({audience:'owner'},{});
+    const account={...grant,sender:async()=>({subject:owner.subject,version:'test'})};
+    const threads=[row.thread,'fedcba9876543210'];
+    const api=businessMail(db,null,null,{OPERATIONS_MODE:'admin-production'},account,async(url,opts)=>{
+      const path=new URL(url);
+      assert.equal(opts.method,'GET');
+      assert.equal(path.searchParams.get('format'),'metadata');
+      const id=path.pathname.split('/').pop();
+      if(url.includes('/threads/'))return response({id,messages:[msg(6999,'DRAFT')]});
+      return response({id,message:{threadId:threads[id===row.original?0:1],labelIds:['DRAFT'],id:'version1'}});
+    });
+    const outreach={row:12,sheet:'example_sheet_identifier_1',subject:'Restaurant details',message:'version1',
+      email:'design@studio.test',role:'Designer',pdf:'Terranode-Design-Partners-One-Page.pdf',priority:'High',stage:'Hold'};
+    const input={action:'mail.link',confirm:true,title:row.title,original:row.original,thread:row.thread,outreach};
+    const link=body=>api.handle(owner,'',body);
+    await assert.rejects(api.handle({audience:'portal'},'',input),{status:403});
+    await assert.rejects(link({...input,outreach:{...outreach,message:'changed'}}),{status:409});
+    await assert.rejects(link({...input,outreach:{...outreach,stage:'Sent by user'}}),{status:400});
+    const {id}=await link(input);
+    const {body}=await one(db,'SELECT body FROM bd_relationships');
+    assert.equal(body.stage,'Hold');
+    assert.equal(body.gmail.link,id);
+    assert.equal(body.gmail.pdf,'pdf2');
+    assert.equal(body.draft,undefined);
+    assert.equal(body.sent,undefined);
+    await assert.rejects(link(input),{status:409});
+    const duplicate={...input,thread:threads[1],original:'r-222222'};
+    await assert.rejects(link(duplicate),{status:409});
+    assert.equal((await one(db,'SELECT count(*)::int AS n FROM business_threads')).n,1);
+    await link({...duplicate,outreach:{...outreach,row:14,email:'another@studio.test',stage:'Draft for review'}});
+    assert.equal((await one(db,'SELECT count(*)::int AS n FROM bd_relationships')).n,2);
+  }finally{await db.close()}
+});
+
 test('only the fresh owner can link an explicit conversation, with no unlinked draft access',async()=>{
   const db=new PGlite();
   try{
