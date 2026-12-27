@@ -148,11 +148,16 @@ export async function checkGrid(sheets,id,layout,tokens,p){
 // Set the default only when creating a new workbook. User expansion and
 // custom widths are retained on all later moves.
 export async function prepareTakeoff(sheets,id){
-  const book=await sheets(id,'?fields=sheets(properties(sheetId,title),columnGroups)');
+  const book=await sheets(id,'?fields=sheets(properties(sheetId,title,gridProperties(columnGroupControlAfter)),columnGroups)');
   const tab=book.sheets?.find(t=>t.properties.title===take);
   const sheetId=tab?.properties.sheetId;
   check(Number.isInteger(sheetId));
+  // Put controls before each group. The columns after the last group
+  // contain hidden calculation helpers, which would hide its + button.
   const requests=[];
+  if(tab.properties.gridProperties?.columnGroupControlAfter)
+    requests.push({updateSheetProperties:{properties:{sheetId,gridProperties:{columnGroupControlAfter:false}},
+      fields:'gridProperties.columnGroupControlAfter'}});
   for(const [startIndex,endIndex] of [[8,13],[16,23]]){
     const range={sheetId,dimension:'COLUMNS',startIndex,endIndex};
     const group=tab.columnGroups?.find(g=>g.range.startIndex===startIndex&&g.range.endIndex===endIndex);

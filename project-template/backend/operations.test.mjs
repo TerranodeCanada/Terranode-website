@@ -2239,6 +2239,31 @@ test('four revisions publish atomically and only the chosen snapshot can be invo
   assert.equal(p.quotes.filter(q=>q.status==='Pending').length,0);
 });
 
+test('practice filing recognizes saved Hub moves before verifying the cleanup snapshot and rejects changed costs',async()=>{
+  const {captureRowMove}=await import('./drive-rehearsal.mjs');
+  const {moveLine,keepPriceOrder}=await import('../model.mjs');
+  const principal={audience:'owner',issuer:'local',subject:'test',authTime:now()};
+  const state=()=>db.transaction(tx=>loadWorkspace(tx,false));
+  const before=await state();
+  await db.exec("INSERT INTO owner_passkey(id,subject,credential_id,public_key,user_handle,counter) VALUES(1,'test','id','key','handle',0); INSERT INTO drive_grant(id,version,sealed) VALUES(1,'test','test')");
+  await db.transaction(async tx=>changeTrial(tx,principal,{...await trialStatus(tx),source:p.id,revision:before.revision,action:'startMaster'}));
+  const id=(await stagingJob(db)).project,workspace=await state();
+  const demo=workspace.projects.find(j=>j.id===id),line=demo.lines[1],cat=(line.cat+2)%categories.length;
+  demo.lines=keepPriceOrder(demo.lines,moveLine(demo.lines,line.id,{cat}));
+  demo.activity.unshift({label:'Moved '+line.name+' to '+categories[cat],date:iso()});
+  await db.transaction(tx=>ownerChange(tx,principal,'draft',workspace,true));
+  await db.transaction(async tx=>{
+    const data=await loadWorkspace(tx,false),trial=await stagingJob(tx);
+    assert.throws(()=>checkedProject(data,trial),{status:409});
+    await captureRowMove(tx,data,id,trial);
+    assert.equal(checkedProject(data,trial).lines.find(l=>l.id===line.id).cat,cat);
+    const saved=await stagingJob(tx);
+    checkedProject(data,saved).lines[0].rates[0]=123456;
+    await captureRowMove(tx,data,id,saved);
+    assert.throws(()=>checkedProject(data,saved),{status:409});
+  });
+});
+
 test('attached practice walkthrough preserves the client and original job, separates approval, billing and access',async()=>{
   const principal={audience:'owner',issuer:'local',subject:'test',authTime:now()};
   const state=()=>db.transaction(tx=>loadWorkspace(tx,false));

@@ -53,13 +53,16 @@ test('compact Takeoff keeps essential fields and draft totals visible and groups
   const {tabs}=setup(),tab=tabs[2];
   const groups=[],writes=[];
   const sheets=async(id,path,commands)=>{
-    if(!commands)return {sheets:[{properties:{title:tab.sheet,sheetId:44},columnGroups:groups}]};
+    if(!commands)return {sheets:[{properties:{title:tab.sheet,sheetId:44,gridProperties:{columnGroupControlAfter:!writes.length}},columnGroups:groups}]};
     writes.push(commands);
     for(const {updateDimensionGroup:r} of commands)if(r)groups.push(r.dimensionGroup);
   };
   assert.equal(await prepareTakeoff(sheets,'private'),44);
   await prepareTakeoff(sheets,'private');
   assert.equal(writes.length,1);
+  assert.deepEqual(writes[0][0].updateSheetProperties,{
+    properties:{sheetId:44,gridProperties:{columnGroupControlAfter:false}},fields:'gridProperties.columnGroupControlAfter'
+  });
   assert.deepEqual(groups.map(g=>[g.range.startIndex,g.range.endIndex,g.collapsed]),[[8,13,true],[16,23,true]]);
   const visible=tab.columns.filter((c,i)=>i<8||i>=13&&i<=15);
   assert.ok(visible.reduce((n,c)=>n+c.width,0)*7<=1220);

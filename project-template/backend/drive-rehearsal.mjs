@@ -56,16 +56,22 @@ export function checkedProject(data,trial){
 }
 // Advance only the movement portion of the practice cleanup guard. Never
 // adopt financial, scope, profile or other changes into the test fixture.
-export async function captureRowMove(tx,data,id){
-  const trial=await stagingJob(tx);
+export async function captureRowMove(tx,data,id,snapshot){
+  const trial=snapshot||await stagingJob(tx);
   if(!trial?.sample.master||trial.project!==id)return;
   const p=data.projects.find(j=>j.id===id),saved=trial.sample.projects[0];
+  if(!p?.code.startsWith('TN-PILOT-')||isDeepStrictEqual(p.lines,saved.lines)&&isDeepStrictEqual(p.activity,saved.activity))return;
   if(fixedContent({lines:p.lines},[])!==fixedContent({lines:saved.lines},[]))return;
-  saved.lines=p.lines;
-  const count=p.activity.length-saved.activity.length;
-  if(count>0&&isDeepStrictEqual(saved.activity,p.activity.slice(count))&&
-    p.activity.slice(0,count).every(a=>/^(Moved |Reordered )/.test(a.label)))saved.activity=p.activity;
-  await tx.query('UPDATE drive_rehearsal SET sample=$1 WHERE project=$2',[JSON.stringify(trial.sample),id]);
+  const candidate=structuredClone(trial),next=candidate.sample.projects[0];
+  next.lines=p.lines;
+  // Undo can also remove a movement entry. Only the matching prefix may differ.
+  const [long,short]=p.activity.length>=saved.activity.length?[p.activity,saved.activity]:[saved.activity,p.activity];
+  const count=long.length-short.length;
+  if(isDeepStrictEqual(short,long.slice(count))&&long.slice(0,count).every(a=>
+    /^(Moved |Reordered )/.test(a.label)&&Object.keys(a).every(k=>k==='label'||k==='date')))next.activity=p.activity;
+  checkedProject(data,candidate);
+  await tx.query('UPDATE drive_rehearsal SET sample=$1 WHERE project=$2',[JSON.stringify(candidate.sample),id]);
+  trial.sample=candidate.sample;
 }
 
 // Permit the regular Hub invoice editor on an attached practice job only.

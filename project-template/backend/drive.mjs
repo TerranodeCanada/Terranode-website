@@ -6,7 +6,7 @@ import {loadWorkspace,one,rows} from './database.mjs';
 import {roots,productionRoots,parents,syncFiles} from './drive-files.mjs';
 import {stageOrigin,stagingJob} from './drive-workspace.mjs';
 import {masters,masterStatus,enroll,applyMaster} from './master-sync.mjs';
-import {changeTrial,trialStatus,rememberSample,checkedProject,capturePracticeBilling} from './drive-rehearsal.mjs';
+import {changeTrial,trialStatus,rememberSample,checkedProject,capturePracticeBilling,captureRowMove} from './drive-rehearsal.mjs';
 
 const retry='Drive did not confirm the update. Your Hub records are saved. Filing will retry automatically.';
 const again='Reconnect Google Drive to resume filing.';
@@ -47,7 +47,15 @@ export function driveFiling(db,auth,origin,env,production=false){
         WHERE id=1 AND (worker IS NULL OR lease_until<now()) RETURNING id`,[worker]);
       if(lease){
         const data=await loadWorkspace(tx,false);
-        if(rehearsal){data.trial=await stagingJob(tx);data.masters=await masters(tx);data.instantMoves=true}
+        if(rehearsal){
+          data.trial=await stagingJob(tx);
+          data.masters=await masters(tx);
+          data.instantMoves=true;
+          // Reconcile a saved Hub move before the practice cleanup guard
+          // compares this snapshot. Covers restarts between save and filing.
+          if(data.trial&&data.masters.some(m=>m.project===data.trial.project&&m.layout?.sync))
+            await captureRowMove(tx,data,data.trial.project,data.trial);
+        }
         return {g,data};
       }
     });
@@ -96,7 +104,8 @@ export function driveFiling(db,auth,origin,env,production=false){
       request.worker=worker;
       request.sheets=(id,suffix,requests)=>{
         requireThat(/^[a-zA-Z0-9_-]{10,150}$/.test(id)&&
-          (requests?suffix===':batchUpdate'&&requests.every(r=>r.moveDimension||r.addDimensionGroup||r.updateDimensionGroup):
+          (requests?suffix===':batchUpdate'&&requests.every(r=>r.moveDimension||r.addDimensionGroup||r.updateDimensionGroup||
+            r.updateSheetProperties?.fields==='gridProperties.columnGroupControlAfter'):
             suffix.startsWith('?fields=')||suffix.startsWith('?ranges=')),412,'Check the staging Sheet.');
         return authorized('https://sheets.googleapis.com/v4/spreadsheets/'+id+suffix,requests?{method:'POST',
           headers:{'Content-Type':'application/json'},body:JSON.stringify({requests})}:{});
