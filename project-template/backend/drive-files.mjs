@@ -177,6 +177,7 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
     include(plan.get(itemKey('project',job.id)));
     include(plan.get(itemKey('job',job.id,'history')));
   }
+  if(masters.length&&workspace.instantMoves)include(plan.get(itemKey('layout','operations')));
   for(const row of masters){
     for(const name of ['master','editions'])include(plan.get(itemKey('job',row.project,name)));
   }

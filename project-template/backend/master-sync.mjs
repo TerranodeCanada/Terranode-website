@@ -5,7 +5,7 @@ import {issue} from './operations.mjs';
 import {itemKey} from './drive-plan.mjs';
 import {stageOrigin,returnPath,checkSheet,sheetFields as fields} from './drive-workspace.mjs';
 import {propose,readInputs} from './master-model.mjs';
-import {templateVersion} from './master-layout.mjs';
+import {choice,heading,row,templateVersion} from './master-layout.mjs';
 import {masterData,workbookTabs,xlsx} from './master-workbook.mjs';
 
 export const masters=tx=>rows(tx,'SELECT * FROM drive_masters ORDER BY project');
@@ -50,37 +50,83 @@ async function readCurrent(request,m,parent,history){
   return {version:file.version,edits:readInputs(tsv,m.layout),archived};
 }
 
-async function makeBook(request,data,n,saved,parent){
-  const {p,sourceHash}=data,key=fileKey(p.id,n,sourceHash);
-  const {tabs,schema}=workbookTabs(data,n,saved);
+// Only the private staging service provisions this script container. It
+// contains setup instructions, never project data, grants or credentials.
+const engineKey=itemKey('takeoff-moves',1);
+const engineName='TN - Master Sheet automation';
+async function lookup(request,key){
   const q="trashed=false and appProperties has { key='tn' and value='"+key+"' }";
   const found=await request('files?spaces=drive&pageSize=2&q='+encodeURIComponent(q)+'&fields=nextPageToken,incompleteSearch,files('+fields+')');
   requireThat(!found.incompleteSearch&&!found.nextPageToken&&found.files?.length<=1,412,'Review duplicate project Sheets.');
-  let file=found.files[0];
+  return found.files[0];
+}
+async function upload(request,meta,tabs,id){
+  const b=randomUUID();
+  const body=Buffer.concat([Buffer.from('--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+
+    '\r\n--'+b+'\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n'),
+    await xlsx(tabs),Buffer.from('\r\n--'+b+'--\r\n')]);
+  return request('files'+(id?'/'+id:'')+'?uploadType=multipart&fields='+fields,
+    {method:id?'PATCH':'POST',body,headers:{'Content-Type':'multipart/related; boundary='+b}},true);
+}
+
+export async function moveTemplate(request,parent){
+  const file=await lookup(request,engineKey);
   if(!file){
-    const meta={name:'TN - '+p.name.replace(/[\x00-\x1f/\\]/g,' ').trim()+' - Master Sheet - v'+n,mimeType:mime,description:stageOrigin+returnPath('project',p.id),
-      parents:[parent],appProperties:{tn:key}};
-    const b=randomUUID();
-    const body=Buffer.concat([Buffer.from('--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+
-      '\r\n--'+b+'\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n'),
-      await xlsx(tabs),Buffer.from('\r\n--'+b+'--\r\n')]);
-    file=await request('files?uploadType=multipart&fields='+fields,{method:'POST',body,headers:{'Content-Type':'multipart/related; boundary='+b}},true);
+    const tab={sheet:'Setup',showGridLines:false,columns:[{width:35},{width:78}],data:[]};
+    row(tab,heading(['  TERRANODE    /    STAGING','  Master Sheet automation']));
+    row(tab,['Purpose','Move a Takeoff row when you select a main category in column B.']);
+    row(tab,['Owner setup','Install takeoff-move.gs under Extensions → Apps Script. Choose Enable below.'],42);
+    row(tab,['Automatic moves',choice(null,'Off',['Off','Enable','Ready'])]);
+    row(tab,['Project files','Open your own Master Sheet from the Operating Hub. Keep this private copy here.'],42);
+    const created=await upload(request,{name:engineName,mimeType:mime,parents:[parent],appProperties:{tn:engineKey}},[tab]);
+    checkSheet(created,engineKey,parent);
+    return null;
+  }
+  checkSheet(file,engineKey,parent);
+  const setup=await request('files/'+file.id+'/export?mimeType=text%2Ftab-separated-values',{},false,'inputs');
+  return setup.split(/\r?\n/)[3]==='Automatic moves\tReady'?file:null;
+}
+
+async function makeBook(request,data,n,saved,parent,engine){
+  const {p,sourceHash}=data,key=fileKey(p.id,n,sourceHash);
+  const {tabs,schema}=workbookTabs(data,n,saved);
+  let file=await lookup(request,key);
+  if(!file){
+    const name='TN - '+p.name.replace(/[\x00-\x1f/\\]/g,' ').trim()+' - Master Sheet - v'+n;
+    const meta={name,mimeType:mime,description:stageOrigin+returnPath('project',p.id),appProperties:{tn:key}};
+    if(!engine)file=await upload(request,{...meta,parents:[parent]},tabs);
+    else{
+      // Drive copies the bound onEdit. Import the edition into this new,
+      // private copy only. Never PATCH the template or an existing edition.
+      const temp=itemKey('prepare',key);
+      requireThat(!await lookup(request,temp),412,'Check the unfinished Master Sheet in this project before retrying.');
+      const copied=await request('files/'+engine.id+'/copy?fields='+fields,{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Preparing '+name,parents:[parent],appProperties:{tn:temp}})});
+      checkSheet(copied,temp,parent);
+      requireThat(copied.id!==engine.id,412,'Check the new Sheet copy.');
+      const current=await request(getPath(copied.id));
+      checkSheet(current,temp,parent,copied.id);
+      checkVersion(copied,current);
+      file=await upload(request,meta,tabs,copied.id);
+      checkSheet(file,key,parent,copied.id);
+    }
   }
   checkSheet(file,key,parent);
+  if(engine)schema.instantMoves=true;
   return {schema,file};
 }
 
 // Never replace a workbook. Store the exact reviewed version and move a
 // previous edition only after its replacement has been created successfully.
-export async function syncMaster(db,request,saved,data,m){
+export async function syncMaster(db,request,saved,data,m,engine){
   // Drive may advance the Sheet version as its enclosing folder moves.
   // Re-export once under the same lease. Real edits still stop the move,
   // and makeBook finds the reserved revision instead of creating a second one.
-  try{return await syncEdition(db,request,saved,data,m)}
+  try{return await syncEdition(db,request,saved,data,m,engine)}
   catch(err){if(!(err instanceof SheetVersionChanged))throw err}
-  return syncEdition(db,request,saved,data,m);
+  return syncEdition(db,request,saved,data,m,engine);
 }
-async function syncEdition(db,request,saved,data,m){
+async function syncEdition(db,request,saved,data,m,engine){
   const id=m.project;
   const {p,entries,sourceHash}=masterData(data,id);
   const parent=saved.get(itemKey('job',id,'master')).file_id;
@@ -88,7 +134,7 @@ async function syncEdition(db,request,saved,data,m){
   const previous=m.file_id&&await readCurrent(request,m,parent,history);
   // A layout upgrade never consumes outstanding proposals or changes the
   // project. Preserve the old edition until the new review sheet reads back.
-  const upgrade=previous&&(m.layout.version??1)<templateVersion&&!m.consumed&&!p.archivedOn&&
+  const upgrade=previous&&((m.layout.version??1)<templateVersion||engine&&!m.layout.instantMoves)&&!m.consumed&&!p.archivedOn&&
     !Object.keys(previous.edits).length&&sourceHash===m.source_hash;
   if(previous){
     const {version,edits,archived}=previous;
@@ -109,8 +155,9 @@ async function syncEdition(db,request,saved,data,m){
     }
   }
   const edition=m.edition+1;
-  const {schema,file}=await makeBook(request,{p,entries,sourceHash},edition,saved,parent);
-  if(upgrade){
+  requireThat(!m.layout?.instantMoves||engine,412,'Check the Master Sheet automation in Operations System.');
+  const {schema,file}=await makeBook(request,{p,entries,sourceHash},edition,saved,parent,engine);
+  if(upgrade||engine){
     const next={project:id,edition,file_id:file.id,source_hash:sourceHash,layout:schema};
     const converted=await readCurrent(request,next,parent,history);
     requireThat(!converted.archived&&!Object.keys(converted.edits).length,412,'Review the new workbook before switching editions.');
@@ -131,8 +178,9 @@ async function syncEdition(db,request,saved,data,m){
   });
 }
 export async function checkMasters(db,request,saved,data){
+  const engine=data.instantMoves&&await moveTemplate(request,saved.get(itemKey('layout','operations')).file_id);
   for(const m of data.masters){
-    try{await syncMaster(db,request,saved,data,m)}
+    try{await syncMaster(db,request,saved,data,m,engine)}
     catch(err){
       if(!(err instanceof Problem)||![400,409,412].includes(err.status))throw err;
       await db.transaction(tx=>tx.query('UPDATE drive_masters SET problem=$1,pending=NULL WHERE project=$2',[err.message,m.project]));

@@ -1,3 +1,4 @@
+import {masterSheet} from './backend/drive-controls.mjs';
 import {materials} from './orders.mjs';
 import {buckets,iso,shift,signed} from './model.mjs';
 import {covers,e,money,date,icon,btn,ib,empty,card,metric,sortTasks,progress,go,dueLabel} from './ui.mjs';
@@ -62,7 +63,7 @@ export function overview(p,t) {
     const action=(label,detail,ico,name,id='')=>btn(name,
       `<span class="badge-icon">${icon(ico,20)}</span><span>${label}<small>${detail}</small></span>${icon('ChevronRight',18)}`,'','start-step',id);
     return hero(p)+`<section class="card project-start">
-      <h2>Set up your project</h2>
+      <div class="project-tools"><h2>Set up your project</h2>${masterSheet(p)}</div>
       ${action('Start estimate','Add work, quantities and rates. Choose what the client sees.','Calculator','go','Estimate')}
       ${action('Schedule work','Add the first task and set its dates.','CalendarDays','task')}
       ${action('Manage access','Choose which projects and documents each person can see.','ShieldCheck','projectAccess')}
@@ -73,13 +74,15 @@ export function overview(p,t) {
   const tasks=sortTasks(p).filter(x=>x.status!=='Complete').map(x=>({id:x.id,label:x.name,when:x.end,what:'task',who:x.owner}));
   const orders=materials(t.plan.lines,p.tasks).filter(l=>l.order!=='Received'&&l.deadline).map(l=>({id:l.id,label:(l.order==='Ordered'?'Receive ':'Order ')+l.name,when:l.deadline,what:'order',who:l.supplier||'Choose supplier'}));
   const next=[...tasks,...orders].sort((a,b)=>a.when.localeCompare(b.when)).slice(0,4);
-  return hero(p)+`<div class="metrics">
-    ${metric('Estimated cost',money(t.cost),p.option+' · '+t.lines.length+' line items','Calculator','go','Estimate')}
-    ${published?metric(published.status+' quote',money(published.total),e(published.option)+' · Incl. HST','FileCheck2','showVersion',published.ref):
-      metric('Draft quote',money(t.total),p.option+' · Incl. HST','FileText','go','Quotes')}
-    ${metric('Est. profit',money(t.profit),t.estimateSales?(100*t.profit/t.estimateSales).toFixed(1)+'% of full estimate':t.pricingError?'Check fixed price':'No sales yet','TrendingUp','go','Estimate')}
-    ${metric('Actual costs',money(t.actual),t.plan.option+' · '+t.recorded.length+' of '+t.plan.lines.length+' logged','Wallet','go','Actual costs')}
-    </div><div class="dashboard">
+  return hero(p)+`<section class="project-shortcuts" aria-label="Project shortcuts">
+    <div class="project-tools"><h2>Edit project</h2>${masterSheet(p)}</div>
+    <div class="metrics">
+    ${metric('Estimated cost',money(t.cost),p.option+' · '+t.lines.length+' line items','Calculator','go','Estimate','Edit estimate')}
+    ${published?metric(published.status+' quote',money(published.total),e(published.option)+' · Incl. HST','FileCheck2','showVersion',published.ref,published.status==='Accepted'?'View accepted quote':'View sent quote'):
+      metric('Draft quote',money(t.total),p.option+' · Incl. HST','FileText','go','Quotes','Edit draft quote')}
+    ${metric('Est. profit',money(t.profit),t.estimateSales?(100*t.profit/t.estimateSales).toFixed(1)+'% of full estimate':t.pricingError?'Check fixed price':'No sales yet','TrendingUp','go','Estimate','Edit pricing')}
+    ${metric('Actual costs',money(t.actual),t.plan.option+' · '+t.recorded.length+' of '+t.plan.lines.length+' logged','Wallet','go','Actual costs','Log costs')}
+    </div></section><div class="dashboard">
     ${card('Project schedule',timeline(p)+ (p.tasks.length?`<div class="progress"><div><i style="width:${progress(p)}%"></i></div><span>${done} of ${p.tasks.length} complete</span></div>`:''),go('View schedule','Schedule'),'schedule')}
     ${card('Cost breakdown',ring(t)+`<div class="break-total">Estimated total <b>${money(t.cost)}</b></div>`,go('Estimate','Estimate'),'breakdown')}
     ${card('Up next',next.map(n=>btn(n.what,`<span class="badge-icon">${icon(n.what==='task'?'CalendarDays':'Package')}</span><span class="grow">${e(n.label)}<small>${e(n.who)}</small></span><span class="${n.when<=iso()?'accent':'muted'}">${dueLabel(n.when)}</span>${icon('ChevronRight',15)}`,'','listrow',n.id)).join('')||empty('All caught up.'),btn('task','Add task','Plus','link'))}

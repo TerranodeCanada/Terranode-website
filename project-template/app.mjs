@@ -282,7 +282,7 @@ function nav() {
     <div class="brand">${backend?`<a href="https://terranode.ca/" aria-label="Terranode home">${mark}</a>`:mark}${ib('hide','Close navigation','X','','ib mobile')}</div>
     <nav aria-label="Project">
       ${btn('go','<span>Operating Hub</span>','PanelsTopLeft','nav-item hub-home',hubName,'aria-label="Operating Hub" title="Operating Hub"')}
-      ${group('Project',sections.slice(0,5))}
+      ${group('Edit project',sections.slice(0,5))}
       ${group('Financials',sections.slice(5,7))}
       <div class="rule"></div>
       ${sectionLink(sections[7])}
@@ -399,6 +399,7 @@ function render() {
   }
   const amounts=totals(p);
   $('#app').innerHTML=nav()+`<div id="work">${backend?`<header class="tn-bar">${home(e(logo))}${teamNav()}</header>`:''}${header()}<main>${pages[view](p,amounts,filter)}</main></div>`;
+  if(view==='Overview'&&$('[data-job-sheet]'))refreshDrive();
   $('.project-tabs').addEventListener('scroll',ev=>sectionArrows(ev.currentTarget));
   positionTabs();
   if($('.settings-page')){

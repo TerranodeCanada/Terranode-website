@@ -10,7 +10,7 @@ import {intakeDesk} from './intake.mjs';
 import {portfolioArchive} from './portfolio.mjs';
 import {privateAdmin} from './access.mjs';
 import {securityDesk} from './backend/activity.mjs';
-import {driveControl,projectStorage,refreshDrive} from './backend/drive-controls.mjs';
+import {driveControl,projectStorage,masterSheet,refreshDrive} from './backend/drive-controls.mjs';
 import {photoAlbum,albumError} from './hub-data.mjs';
 import {inScope,needsReview} from './intake-data.mjs';
 import {editor,panel,newProjectForm,projectFields,profileForm,mountClientPicker} from './forms.mjs';
@@ -137,14 +137,14 @@ function archiveRecords({item:p,done,due}) {
 const formsLink=row=>link('hubForms','Forms'+(row.entries.length?' · '+row.entries.length:''),'','FileText');
 function projectActions({item:p,alerts},last) {
   if(p.archivedOn)return '';
-  if(alerts.length)return `<div class="hub-alerts">${alerts.map((a,index)=>
+  const notices=alerts.length?`<div class="hub-alerts">${alerts.map((a,index)=>
     btn('hubAttention',`<span><b>${e(a.title)}</b>${a.detail?`<small>${e(a.detail)}</small>`:''}</span>${a.when?date(a.when,true):''}${arrow}`,
-      'Clock3','hub-action',index)).join('')}</div>`;
+      'Clock3','hub-action',index)).join('')}</div>`:'';
   const next=last&&last!=='Overview'?[last,'Resume '+last.toLowerCase(),'History']:
     p.phase==='Complete'?null:!p.lines.length&&!p.quotes.length?['Estimate','Start estimate','Calculator']:
     !p.quotes.length?['Quotes','Review draft quote','FileText']:
-    !p.tasks.length?['Schedule','Plan schedule','CalendarDays']:null;
-  return next?btn('hubOpen',`<b>${next[1]}</b>${arrow}`,next[2],'hub-action hub-next',next[0]):'';
+    ['Estimate','Edit estimate','Calculator'];
+  return notices+(next?btn('hubOpen',`<b>${next[1]}</b>${arrow}`,next[2],'hub-action hub-next',next[0]):'');
 }
 
 function projectDetail(row,contacts,last) {
@@ -155,7 +155,7 @@ function projectDetail(row,contacts,last) {
   const preview=(label,id='')=>ib('hubPortal',label,'Eye',id);
   const person=(c,label,control)=>`<div class="hub-person">
     ${btn('hubPerson',avatar(c)+text(c.name,label),'','hub-person-link',c.id)}${control}</div>`;
-  const billing=(page,label,value)=>btn('hubOpen',`<span>${label}${icon('ArrowUpRight',14)}</span><b>${value}</b>`,'','hub-bill',page);
+  const billing=(page,label,value)=>btn('hubOpen',`<span>${label}</span><b>${value}</b><span class="hub-edit-link">Open ${page.toLowerCase()}${icon('ArrowUpRight',14)}</span>`,'','hub-bill',page);
   const title=quote?quote.status==='Accepted'?'Accepted quote':quote.status+' quote':'Quotes';
   return `<div class="hub-hero" style="background-image:linear-gradient(95deg,#14271fee,#1c291c77),var(--hub-cover-${Number(p.cover)})">
       <div class="eyebrow">${e(p.code)}<span class="phase"><i></i>${e(p.archivedOn?'Archived':p.phase)}</span></div>
@@ -165,9 +165,10 @@ function projectDetail(row,contacts,last) {
     </div>
     <div class="hub-inside">
       ${notes}
+      ${p.archivedOn?'':heading('Edit project',masterSheet(p))}
       ${projectActions(row,last)}
       ${!p.archivedOn?`<div class="hub-overview">
-        ${btn('hubOpen',`<span>Schedule <small>${p.tasks.length?done+' of '+p.tasks.length+' tasks complete':'No tasks yet'}</small></span>
+        ${btn('hubOpen',`<span>Edit schedule <small>${p.tasks.length?done+' of '+p.tasks.length+' tasks complete':'No tasks yet'}</small></span>
          ${progress!=null?`<b>${progress}%</b>`:''}${arrow}`,'CalendarDays','hub-schedule','Schedule')}
         ${progress!=null?`<div class="hub-meter"><i style="width:${progress}%"></i></div>`:''}
         <div class="hub-billing">${billing('Quotes',title,quote?money(quote.total,true):'No quotes')+billing('Invoices','Client balance',money(due,true))}</div>
@@ -267,9 +268,15 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     const total=shown.length;
     $('.hub-foot span').textContent=total+' '+(total===1?kind:tabs[kind][0].toLowerCase());
     $('.hub-foot button').hidden=!(s.query||s.filter||s.group!=='current');
-    results.innerHTML=shown.map(row=>btn('hubSelect',
-      (kind==='project'?projectRow(row):personRow(row))+arrow,'','hub-row',row.item.id,
-      `aria-current="${row===current}"`)).join('')||
+    results.innerHTML=shown.map(row=>{
+      const direct=kind==='project'&&!row.item.archivedOn;
+      const select=btn('hubSelect',(kind==='project'?projectRow(row):personRow(row))+(direct?'':arrow),'','hub-row',
+        row.item.id,`aria-current="${row===current}"`);
+      if(!direct)return select;
+      const launch=btn('hubLaunch','Open','ArrowUpRight','hub-launch',row.item.id,
+        `aria-label="Open ${e(row.item.name)}"`);
+      return `<div class="hub-project-row">${select}${launch}</div>`;
+    }).join('')||
       `<div class="empty">${icon('Search',24)}${s.query||s.filter?'No matches found.':s.group==='attention'?'Nothing needs attention.':'No '+tabs[kind][0].toLowerCase()+' here yet.'}
         ${s.query||s.filter||s.group!=='current'?link('hubReset','Clear filters'):link('hubNew','New '+kind,'','Plus')}</div>`;
     results.scrollTop=s.top;
@@ -399,7 +406,18 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
         kind='admin';
         admin.start(id,job());
         return render();
+      case 'hubLaunch':{
+        const row=kind==='project'&&rows.find(r=>r.item.id===id&&!r.item.archivedOn&&filtered(r,s.group));
+        if(!row)return;
+        s.id=id;
+        s.expanded=false;
+        rememberSelection(true);
+        return open(row.item,'Overview');
+      }
       case 'hubTab':
+        // An explicit Projects click always brings back all current jobs.
+        // History restoration goes through restore() and keeps the saved filter.
+        if(id==='project'&&!linked)state.project={...initial(),id:state.project.id};
         if(id==='security'&&!security)return;
         if(id==='security'||id==='admin'){
           showSecurity=id==='security'||(!linked&&kind==='admin'&&showSecurity);

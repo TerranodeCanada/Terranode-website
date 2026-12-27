@@ -47,7 +47,7 @@ export function driveFiling(db,auth,origin,env,production=false){
         WHERE id=1 AND (worker IS NULL OR lease_until<now()) RETURNING id`,[worker]);
       if(lease){
         const data=await loadWorkspace(tx,false);
-        if(rehearsal){data.trial=await stagingJob(tx);data.masters=await masters(tx)}
+        if(rehearsal){data.trial=await stagingJob(tx);data.masters=await masters(tx);data.instantMoves=true}
         return {g,data};
       }
     });

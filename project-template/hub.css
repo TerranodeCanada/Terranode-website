@@ -329,3 +329,19 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
   .hub-hero{min-height:100px;padding-block:10px}
   .hub-hero h2{font-size:26px}
 }
+
+.hub-project-row{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.hub-project-row .hub-row{min-width:0;flex:1;padding-right:6px;border-bottom:0}
+.hub-project-row:has(.hub-row[aria-current=true]){background:#eef3ea}
+.hub-project-row .hub-launch{flex:none;align-self:center;gap:4px;min-height:44px;margin-inline:3px 12px;padding:0 9px;color:#85442b;font-size:14px;font-weight:700}
+.hub-launch:hover{background:#f5eae0;border-radius:7px}
+@media(max-width:900px){.hub-grid:not(.show-detail) .hub-project-row{background:none}}
+@media(max-width:620px){
+  .hub-project-row .hub-launch{padding-inline:5px;margin-inline:0 5px;font-size:13px}
+  .hub-launch svg{display:none}
+}
+@media(max-width:420px){.hub-project-row .hub-photo{display:none}}
+.hub-sub+.hub-next{margin-top:0}
+.hub-bill .hub-edit-link{color:#874529;font-weight:700;margin-top:3px;flex-wrap:wrap;gap:3px}
+.hub-bill:hover .hub-edit-link{text-decoration:underline;text-underline-offset:3px}
+.hub-sub .hub-folder{min-height:40px;padding:4px 0;text-align:right}

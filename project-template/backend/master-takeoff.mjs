@@ -18,7 +18,7 @@ const address=(col,first,last)=>'$'+col+'$'+first+':$'+col+'$'+last;
 // references while the nearest heading is always evaluated by physical row.
 export function takeoff(p,make,watch){
   const tab=make(take,[35,24,24,22,8,9,10,10,10,10,12,10,9,14,14,14,11,11,11,11,11,10,11,30,25,16,9,15],
-    'Drag an item by its row number below a green heading, or choose Move to. Select Use heading to follow the row again.',1);
+    'Choose a category in Move to, or drag the whole row below a green heading. Use heading follows the row’s position.',1);
   const lines=watch(tab,['Qty','Waste %','Pack','Fixed',...buckets]);
   const dims=watch(tab,['Factor 1','Factor 2','Factor 3','Factor 4']);
   const display=watch(tab,['Category','Client quote','Row']);
@@ -102,7 +102,7 @@ export function takeoff(p,make,watch){
   // A same-sheet source range preserves punctuation and all 23 full names
   // through Drive conversion, without the 255-character inline list limit.
   row(tab,[...band('  Category reference',1),...band('  Drag only item rows. Keep this list and the green headings in place.',27)]);
-  row(tab,[auto,'Heading row','Items','Before HST',...group('Est. cost',2,hint),...group('Group setting',3,hint),...group('  Move to takes priority over the heading. Clear it to follow the row.',19,hint)],33);
+  row(tab,[auto,'Heading row','Items','Before HST',...group('Est. cost',2,hint),...group('Group setting',3,hint),...group('  Use heading links an item to the green heading above it.',19,hint)],33);
   const span=col=>address(col,first-1,last+1);
   for(const [i,cat] of groups.entries()){
     const j=start+i,h=headingRows[i];

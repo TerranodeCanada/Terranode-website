@@ -552,3 +552,19 @@ body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) #toast .link{flex
   .takeoff-heading .actions .btn span{display:none}
   .takeoff-heading .actions .btn{width:38px;height:38px}
 }
+.project-tools{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.project-tools h2{font-size:17px;letter-spacing:-.02em}
+.project-tools [data-job-sheet]{color:#804329;min-height:42px;font-weight:700;font-size:14px;align-items:center;text-decoration:none}
+.project-tools [data-job-sheet]:hover{text-decoration:underline;text-underline-offset:3px}
+.project-shortcuts .project-tools{min-height:42px;margin:0 0 6px}
+.metric .metric-action{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:8px;color:#874529;font-weight:700;font-size:14px;white-space:normal}
+.metric .metric-action svg{flex:none;color:inherit}
+.metric:is(:hover,:focus-visible) .metric-action{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:620px){
+  .project-tools{column-gap:8px}
+  .project-tools h2{font-size:16px}
+  .project-start .project-tools h2{padding-bottom:4px}
+  .project-tools [data-job-sheet],.metric .metric-action{font-size:13px}
+  .metric .metric-action{padding-top:6px;gap:2px}
+  .metric .metric-action svg{width:13px}
+}

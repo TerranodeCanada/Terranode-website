@@ -7,12 +7,15 @@ export const driveControl=()=>enabled()?`<a id="drive-control" href="/admin/driv
 export const projectFolder=(project,person)=>enabled()?`<a class="hub-folder" target="_blank" rel="noopener"
   href="/admin/drive/folder?project=${e(project)}${person?'&amp;person='+e(person):''}">${icon('FolderKanban',16)}Project files${icon('ArrowUpRight',14)}</a>`:'';
 
+export const masterSheet=p=>enabled()&&!document.body.hasAttribute('data-production')?
+  `<a data-job-sheet="${e(p.id)}" class="hub-folder" target="_blank" rel="noopener noreferrer" hidden>Open Master Sheet ↗</a>`:'';
+
 export function projectStorage(p){
   if(!enabled())return '';
   const album=photoAlbum(p.photoAlbum);
   const manage=p.archivedOn?'':album?ib('hubAlbum','Edit album link','Pencil'):btn('hubAlbum','Link photo album','Image','link');
   return `<div class="project-storage">${projectFolder(p.id)}
-    ${document.body.hasAttribute('data-production')?'':'<a data-job-sheet="'+e(p.id)+'" class="hub-folder" target="_blank" rel="noopener noreferrer" hidden>Open Sheet ↗</a>'}
+    ${p.archivedOn?masterSheet(p):''}
     <div>${album?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="${e(album)}">${icon('Image',16)}Google Photos${icon('ArrowUpRight',14)}</a>`:''}${manage}</div>
   </div>`;
 }
@@ -21,18 +24,21 @@ let timer,version=0;
 export function refreshDrive(){
   clearTimeout(timer);
   const link=document.getElementById('drive-control');
-  if(!link)return;
+  const anchor=link||document.querySelector('[data-job-sheet]');
+  if(!anchor)return;
   const request=++version;
   timer=setTimeout(async()=>{
     const data=await fetch('/admin/drive/status',{signal:AbortSignal.timeout(5000)})
       .then(r=>r.ok?r.json():null).catch(()=>null);
-    if(request!==version||!link.isConnected)return;
-    const label=!data||!data.configured?'Check Drive':!data.connected?'Connect Drive':data.problem?'Check Drive':
-      data.busy?'Filing…':data.roots.some(f=>f.state!=='ready')?'Set up Drive':data.pending||!data.renewed?'Drive pending':'Drive synced';
-    link.title=label;
-    link.setAttribute('aria-label',label);
-    link.querySelector('span').textContent=label;
-    link.dataset.ready=String(label==='Drive synced');
+    if(request!==version||!anchor.isConnected)return;
+    if(link){
+      const label=!data||!data.configured?'Check Drive':!data.connected?'Connect Drive':data.problem?'Check Drive':
+        data.busy?'Filing…':data.roots.some(f=>f.state!=='ready')?'Set up Drive':data.pending||!data.renewed?'Drive pending':'Drive synced';
+      link.title=label;
+      link.setAttribute('aria-label',label);
+      link.querySelector('span').textContent=label;
+      link.dataset.ready=String(label==='Drive synced');
+    }
     for(const a of document.querySelectorAll('[data-job-sheet]')){
       const job=data?.master?.projects.find(j=>j.id===a.dataset.jobSheet);
       const id=data?.connected&&(job?.sheet||(data.trial?.project===a.dataset.jobSheet&&data.trial.sheet));
@@ -47,7 +53,7 @@ export function refreshDrive(){
         a.textContent='Set up Master Sheet ↗';
         a.href='/admin/drive#setup-'+encodeURIComponent(job.id);
       }else if(id){
-        a.textContent=job?.sheet?'Master Sheet ↗':'Open Sheet ↗';
+        a.textContent=job?.sheet?'Open Master Sheet ↗':'Open Sheet ↗';
         a.href='https://docs.google.com/spreadsheets/d/'+id+'/edit';
       }else a.removeAttribute('href');
     }

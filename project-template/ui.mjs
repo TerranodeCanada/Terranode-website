@@ -20,8 +20,9 @@ export const firstStep = (symbol,label,detail,action)=>`<div class="first-step">
   <span class="badge-icon">${icon(symbol,21)}</span>
   <h2>${e(label)}</h2><p>${e(detail)}</p>${action}</div>`;
 export const title = (label,subtitle,actions='')=>`<div class="heading"><div><h1 tabindex="-1">${label}</h1><p>${e(subtitle)}</p></div><div class="actions">${actions}</div></div>`;
-export const metric = (label,value,hint,ico,action,id) =>
-  btn(action,`<span class="metric-name">${icon(ico,17)}${label}</span><strong class="${String(value).startsWith('−')?'negative':''}">${value}</strong><small>${hint}</small>`,'','metric',id);
+export const metric = (label,value,hint,ico,action,id,cta) =>
+  btn(action,`<span class="metric-name">${icon(ico,17)}${label}</span><strong class="${String(value).startsWith('−')?'negative':''}">${value}</strong><small>${hint}</small>
+    <span class="metric-action">${e(cta)}${icon('ArrowUpRight',15)}</span>`,'','metric',id);
 export const card = (label,body,actions='',cls='')=>`<section class="card ${cls}"><div class="card-head"><h2>${label}</h2>${actions}</div>${body}</section>`;
 export function options(choices,value) {
   return choices.map(c=>{
