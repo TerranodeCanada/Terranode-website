@@ -2,15 +2,16 @@ import {generateAuthenticationOptions,generateRegistrationOptions,
   verifyAuthenticationResponse,verifyRegistrationResponse} from '@simplewebauthn/server';
 import {one} from './database.mjs';
 import {destination,signIn} from './auth.mjs';
-import {now,token,hash,today,invitationDigest,requireThat} from './rules.mjs';
+import {now,token,hash,today,requireThat} from './rules.mjs';
 
 const flowCookie='flow-portal';
 const audience='portal';
 const guard=value=>requireThat(value,403,'Check your invitation details or passkey and try again.');
 const hasProject=`EXISTS (SELECT 1 FROM grants g WHERE g.account=a.id AND (g.last_day='' OR g.last_day>=$1))`;
 
-// The owner verifies the recipient separately when handing over the code.
-// Neither half of the invitation is stored. The email alone never signs in.
+// Only legacy two-part invitations can enter passkey enrollment. Never accept
+// a new member link here, even if the caller supplies an arbitrary second value.
+const legacyDigest=(link,code)=>hash('portal:'+link+':'+code.replace(/[\s-]/g,'').toUpperCase());
 async function invited(tx,invite,email){
   const account=await one(tx,`SELECT a.id,a.kind,a.email FROM accounts a JOIN invitations i ON i.account=a.id
     WHERE i.digest=$2 AND a.email=$3 AND a.state='pending' AND a.until_day>=$1 AND ${hasProject}`,
@@ -43,7 +44,7 @@ export function portalPasskeys(db,origin,production=false){
       const {invite,code,email}=body;
       guard(typeof invite==='string'&&/^[\w-]{43}$/.test(invite)&&typeof code==='string'&&
         /^[a-f0-9]{16}$/i.test(code.replace(/[\s-]/g,''))&&typeof email==='string'&&email.length<=160);
-      const proof=invitationDigest(invite,code);
+      const proof=legacyDigest(invite,code);
       const a=await db.transaction(tx=>invited(tx,proof,email.trim().toLowerCase()));
       const options=await generateRegistrationOptions({...base,rpName:production?'Terranode Portals':'Terranode Portals · Staging',
         userName:a.email+' · '+a.kind,userDisplayName:'Terranode '+a.kind,attestationType:'none',

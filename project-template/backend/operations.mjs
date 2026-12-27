@@ -4,7 +4,7 @@ import {quoteOptions,proposal,saveRevision,decideRevision,shift} from '../model.
 import {invoiceProfile} from '../invoice-profile.mjs';
 import {loadWorkspace,persist,one,audit} from './database.mjs';
 import {editorChanges,ownerFresh,token,hash,today,actor,requireThat,forbidden,invalidInvite,stale,
-  setupCode,invitationDigest} from './rules.mjs';
+  memberInviteDigest} from './rules.mjs';
 
 const byPerson=(data,id)=>directory(data.contacts).find(u=>u.id===id);
 const byAccount=(data,id)=>directory(data.contacts).find(u=>u.person.portalAccount?.id===id);
@@ -23,7 +23,7 @@ async function invalidate(tx,id,state='revoked'){
   await tx.query('UPDATE accounts SET state=$2 WHERE id=$1',[id,state]);
 }
 
-async function access(tx,data,{id,action,values={}},passkeys){
+async function access(tx,data,{id,action,values={}},members){
   requireThat(['grant','resend','remove','suspend','resume','cancel','revoke'].includes(action));
   requireThat(values&&(!values.end||typeof values.end==='string'));
   const user=byPerson(data,id);
@@ -52,11 +52,11 @@ async function access(tx,data,{id,action,values={}},passkeys){
     }
   }
   if(a.state==='pending'&&(old!==a||action==='resend'||renew&&action==='grant')){
-    const invite=token(),code=passkeys?setupCode():undefined;
+    const invite=token();
     await tx.query(`INSERT INTO invitations(account,digest) VALUES($1,$2)
-      ON CONFLICT(account) DO UPDATE SET digest=$2,created_at=now(),delivery='manual'`,[a.id,code?invitationDigest(invite,code):hash(invite)]);
+      ON CONFLICT(account) DO UPDATE SET digest=$2,created_at=now(),delivery='manual'`,[a.id,members?memberInviteDigest(invite):hash(invite)]);
     a.delivery='manual';
-    return {...result,invite,setupCode:code};
+    return {...result,invite};
   }
   return result;
 }

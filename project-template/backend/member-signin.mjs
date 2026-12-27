@@ -2,7 +2,7 @@ import {randomInt,timingSafeEqual} from 'node:crypto';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {one,audit} from './database.mjs';
 import {signIn,destination} from './auth.mjs';
-import {now,token,hash,today,invitationDigest,requireThat} from './rules.mjs';
+import {now,token,hash,today,memberInviteDigest,requireThat} from './rules.mjs';
 
 const keys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const googleIssuer='https://accounts.google.com';
@@ -17,14 +17,13 @@ const access=`EXISTS(SELECT 1 FROM grants g WHERE g.account=a.id AND
 const codeDigest=(secret,code)=>hash('member:'+secret+':'+code);
 
 function input(body){
-  const {kind,next,remember,invite,code}=body;
+  const {kind,next,remember,invite}=body;
   guard(['client','vendor'].includes(kind)&&typeof next==='string'&&destination.test(next)&&
     next.split('/')[1]===kind&&typeof remember==='boolean');
   let proof=null;
   if(invite!==undefined){
-    guard(typeof invite==='string'&&/^[\w-]{43}$/.test(invite)&&typeof code==='string'&&
-      /^[a-f0-9]{16}$/i.test(code.replace(/[\s-]/g,'')));
-    proof=invitationDigest(invite,code);
+    guard(typeof invite==='string'&&/^[\w-]{43}$/.test(invite)&&body.code===undefined);
+    proof=memberInviteDigest(invite);
   }
   return {kind,next,remember,invite:proof,audience:portal};
 }
@@ -39,9 +38,9 @@ function emailOf(value){
 // creates a portal account, even when its email address matches a contact.
 async function accountFor(tx,flow,email,issuer){
   if(flow.invite)return one(tx,`SELECT a.id,a.email,a.kind,a.subject,a.issuer,a.state FROM accounts a
-    JOIN invitations i ON i.account=a.id WHERE i.digest=$2 AND a.email=$3 AND
+    JOIN invitations i ON i.account=a.id WHERE i.digest=$2 AND ($3::text IS NULL OR a.email=$3) AND
     a.kind=$4 AND a.state='pending' AND a.until_day>=$1 AND ${access} FOR UPDATE OF a`,
-    [today(),flow.invite,email,flow.kind]);
+    [today(),flow.invite,email??null,flow.kind]);
   return one(tx,`SELECT a.id,a.email,a.kind,a.subject,a.issuer,a.state FROM accounts a
     WHERE a.email=$2 AND a.kind=$3 AND a.issuer=$4 AND a.state='active' AND
     a.until_day>=$1 AND ${access} FOR UPDATE`,[today(),email,flow.kind,issuer]);
@@ -92,27 +91,32 @@ export function memberSignIn(db,origin,mail,clientId,googleKeys=keys){
   async function beginCode(flow,email,setCookie){
     const secret=token(),code=String(randomInt(0,1_000_000)).padStart(6,'0');
     const prepared=await db.transaction(async tx=>{
-      await rate(tx,email,!!flow.googleSubject);
+      // Match the lock order used by verification and by the owner replacing a link.
+      if(flow.invite)await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
+      const account=await accountFor(tx,flow,email,issuer);
+      guard(account||!flow.invite,'Open your newest invitation or ask Terranode for a new link.');
+      // An invitation never accepts a substitute delivery address from the browser.
+      const recipient=account?.email??email;
+      await rate(tx,recipient,!!flow.googleSubject);
       const sender=await mail.sender(tx);
       requireThat(sender,412,'Email sign-in is temporarily unavailable. Contact Terranode.');
-      const account=await accountFor(tx,flow,email,issuer);
       if(!account)return null;
-      const deliver=mail.portalCode(sender,email,code);
-      await tx.query('DELETE FROM logins WHERE expires<=$1',[now()]);
+      const deliver=mail.portalCode(sender,recipient,code);
+      await tx.query(`DELETE FROM logins WHERE expires<=$1 OR
+        (flow->>'invite'=$2 AND flow->>'step'='code' AND flow->>'memberAccount'=$3)`,
+        [now(),flow.invite,account.id]);
       await tx.query('INSERT INTO logins(digest,flow,expires) VALUES($1,$2,$3)',
-        [hash(secret),JSON.stringify({...flow,member:true,step:'code',email,
+        [hash(secret),JSON.stringify({...flow,member:true,step:'code',email:recipient,
           memberAccount:account.id,codeHash:codeDigest(hash(secret),code),failures:0}),now()+600]);
       return deliver;
     });
-    // Only a complete invitation can receive setup feedback. Ordinary email
-    // sign-in keeps the same response whether or not the address has access.
-    guard(prepared||!flow.invite,'Check the invited email and use the newest link and matching setup code.');
     if(prepared){
       setCookie(codeCookie,secret,600);
       const delivery=await prepared();
       requireThat(delivery==='sent',503,'The code could not be delivered. Try again shortly.');
     }
-    return {step:'code',email};
+    // A forwarded link must not reveal the invited address.
+    return flow.invite?{step:'code'}:{step:'code',email};
   }
   async function googleIdentity(credential,nonce){
     guard(typeof credential==='string'&&credential.length<12000);
@@ -141,7 +145,7 @@ export function memberSignIn(db,origin,mail,clientId,googleKeys=keys){
       if(path==='/auth/portal/google/start'){
         requireThat(clientId,503,'Google sign-in is being prepared. Use an email code for now.');
         const flow=input(body);
-        if(flow.invite)flow.email=emailOf(body.email);
+        if(flow.invite&&body.email!==undefined)flow.email=emailOf(body.email);
         const nonce=token();
         await save({...flow,member:true,step:'google',nonce},300,setCookie);
         return {clientId,nonce};
@@ -154,8 +158,9 @@ export function memberSignIn(db,origin,mail,clientId,googleKeys=keys){
         if(body.invite!==undefined){
           const details=input({kind:flow.kind,next:flow.next,remember:flow.remember,
             invite:body.invite,code:body.code});
+          guard(!flow.invite||flow.invite===details.invite);
           flow.invite=details.invite;
-          flow.email=emailOf(body.email);
+          if(body.email!==undefined)flow.email=emailOf(body.email);
         }
         const identity=await googleIdentity(body.credential,flow.nonce);
         guard(!flow.email||flow.email===identity.email);
@@ -183,7 +188,7 @@ export function memberSignIn(db,origin,mail,clientId,googleKeys=keys){
         return beginCode({...flow,googleSubject:identity.subject},identity.email,setCookie);
       }
       if(path==='/auth/portal/email/start'){
-        const flow=input(body),email=emailOf(body.email);
+        const flow=input(body),email=flow.invite&&body.email===undefined?null:emailOf(body.email);
         return beginCode(flow,email,setCookie);
       }
       guard(path==='/auth/portal/email/verify');

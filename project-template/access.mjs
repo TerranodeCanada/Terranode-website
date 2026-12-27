@@ -84,7 +84,7 @@ function confirmation(row,action,job) {
     suspend:['Suspend access?',`${name} will lose access to all projects until you restore this account. Assignments and records stay intact.`,'Suspend access'],
     resume:['Restore access?',`${name} will regain access to ${count}. Expired grants stay closed.`,'Restore access'],
     revoke:['Revoke all access?',`Remove all ${portalName(user.kind).toLowerCase()} permissions for ${name}. A new invitation will be required. Other contacts keep their access.`,'Revoke all'],
-    resend:backend?['Replace invitation link?',`Create a fresh link${passkeys?' and code':''} for ${e(user.email)} covering ${count}. The previous link will stop working immediately.`,'Create new link']:['Resend invitation?',`Renew the invitation for ${e(user.email)} for seven days. It covers ${count}.`,'Resend invitation'],
+    resend:backend?['Replace invitation link?',`Create a fresh link for ${e(user.email)} covering ${count}. The previous link will stop working immediately.`,'Create new link']:['Resend invitation?',`Renew the invitation for ${e(user.email)} for seven days. It covers ${count}.`,'Resend invitation'],
     accept:['Simulate acceptance?',`Preview what happens when ${name} accepts the invitation to ${count}.`,'Simulate acceptance'],
     cancel:['Cancel invitation?',`Cancel the invitation to ${e(user.email)} and clear all pending projects for this contact.`,'Cancel invitation'],
     remove:['Remove project access?',`Remove ${e(job?.p.name)} from ${name}’s portal. Other projects and the underlying assignment stay unchanged.`,'Remove access']
@@ -157,7 +157,7 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
       ${production?'':'<small>Staging only · Use fictional project details.</small>'}</div>
       <ol><li><b>Choose a contact</b>Add a client or vendor and their email address.</li>
       <li><b>Select a project</b>Choose a client’s project or assign a vendor’s scope and tasks.</li>
-      <li><b>Send an invitation</b>Choose permissions, email a one-time link and share the setup code separately.${mailLink()}</li></ol></section>`;
+      <li><b>Send an invitation</b>Choose permissions and send one private link.${mailLink()}</li></ol></section>`;
   }
   function detail(focus=false) {
     const area=$('.access-detail');
@@ -305,20 +305,19 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
   function perform(action,id) {
     if(preview)return preview(action,id);
     if(action==='copyInvite'){
-      const code=id==='code';
-      const input=$(code?'.invitation-code':'.invitation-link',dialog);
+      const input=$('.invitation-link',dialog);
       input.focus();
       input.select();
       const note=$('[role=status]',dialog);
-      note.textContent='Copy the selected '+(code?'code.':'link.');
-      navigator.clipboard?.writeText(input.value).then(()=>{note.textContent=code?'Code copied. Use a separate channel.':'Link copied.'}).catch(()=>{});
+      note.textContent='Copy the selected link.';
+      navigator.clipboard?.writeText(input.value).then(()=>{note.textContent='Link copied.'}).catch(()=>{});
       return;
     }
     if(action==='accessNew')return contactForm(null,id);
     if(action==='accessHelp')return show(panel('Portal access',
       `<div class="access-info"><p><b>Invite once per person.</b> Select Invite beside a project and choose what to share. Additional projects can use the same sign-in.</p>
-      <p>Connect Gmail to send from ${ownerEmail}. Select <b>Send invitation</b> to email the link or clear <b>Email invitation</b> to share it manually. Verify the recipient before giving them the code separately.</p>
-      <p><b>New link</b> replaces both invitation details. <b>Suspend</b> blocks every project until you restore access. If someone loses access to their invited email or Google account, verify them independently before changing their profile or invitation.</p>
+      <p>Connect Gmail to send from ${ownerEmail}. Select <b>Send invitation</b> to email the link or clear <b>Email invitation</b> to share it manually. They can use Google or request one six-digit code at the invited address.</p>
+      <p><b>New link</b> invalidates the previous link and any pending sign-in code. <b>Suspend</b> blocks every project until you restore access. If someone loses access to their invited email or Google account, verify them independently before changing their profile or invitation.</p>
       <p>${production?'An invitation is emailed when you select Send invitation or Replace &amp; send.':'Use fictional project details. Staging sends real email when you select Send invitation or Replace &amp; send.'}</p>${mailLink()}</div>`,btn('close','Done')));
     if(action==='accessInfo')return show(panel('Private administration',
       `<div class="access-info"><b>${ownerEmail} · Company owner</b>
@@ -409,42 +408,25 @@ export function privateAdmin(projects,contacts,{dialog,show,commit,avatar,photo,
         filter={...filter,id,expanded:true,project:projects.find(p=>p.id===filter.project?.id)||null};
         refresh();
         if(current?.user.id!==id){start(id);render()}
-        if(result.invite||result.setupCode){
+        if(result.invite||result.delivery){
+          const state=result.delivery||'manual';
+          const title={sent:'Invitation sent',manual:'Invitation ready',unknown:'Check your Sent folder',failed:'Email not sent'}[state];
           const link=result.invite?location.origin+'/invite?role='+current.user.kind+'#'+result.invite:'';
-          if(result.setupCode){
-            const copy=(name,label,value)=>`<div class="invite-copy"><label>${label}<input aria-label="${label}" class="invitation-${name}" readonly value="${e(value)}"></label>
-              ${btn('copyInvite','Copy '+name,'','btn',name)}</div>`;
-            const state=result.delivery||'manual';
-            const title={sent:'Invitation sent',manual:'Invitation ready',unknown:'Check your Sent folder',failed:'Email not sent'}[state];
-            show(panel(title,
-              `<div class="invite-share"><p>For <b>${e(email)}</b> · ${portalName(current.user.kind)}<br>Valid through ${date(current.inviteUntil,true)} (Toronto time) · Shown once</p>
-              <div class="mail-outcome ${state}">${deliveryNotes[state]}</div>
-              ${link?copy('link','Invitation link for manual sharing',link):''}
-              ${copy('code','Give this code separately by phone or text',result.setupCode)}
-              <small>Verify the recipient first. This code works only with the latest invitation. A new link replaces both the link and the code.</small>
-              <p role="status"></p></div>`,btn('close','Done','','btn primary')));
-            const details=$('.invite-share',dialog);
-            function clear(){
-              if(dialog.open&&details.isConnected)return;
-              details.remove();
-              dialog.removeEventListener('close',clear);
-            }
-            dialog.addEventListener('close',clear);
-            return;
+          show(panel(title,
+            `<div class="invite-share"><p>For <b>${e(email)}</b> · ${portalName(current.user.kind)}<br>Valid through ${date(current.inviteUntil,true)} (Toronto time)</p>
+            <div class="mail-outcome ${state}">${deliveryNotes[state]}</div>
+            ${link?`<div class="invite-copy"><label>Private link · shown once<input class="invitation-link" readonly value="${e(link)}"></label>
+              ${btn('copyInvite','Copy link','','btn')}</div><p role="status"></p>`:''}
+            ${passkeys?'<small>They can use Google or request a six-digit code at the invited email.</small>':''}</div>`,
+            btn('close','Done','','btn primary')));
+          if(!link)return;
+          const details=$('.invite-share',dialog);
+          function clear(){
+            if(dialog.open&&details.isConnected)return;
+            details.remove();
+            dialog.removeEventListener('close',clear);
           }
-          show(panel('Your invitation is ready',
-            `<p>For <b>${e(email)}</b> only. Open this link to test the invitation with that address.</p>
-             <input class="invitation-link" aria-label="Invitation link" readonly value="${e(link)}">
-             <p role="status">Copy it now. Creating another link will invalidate this one.</p>`,
-            btn('close','Done')+btn('copyInvite','Copy link','','btn primary')));
-          const field=$('.invitation-link',dialog);
-          field.select();
-          function clearLink(){
-            if(dialog.open&&field.isConnected)return;
-            field.remove();
-            dialog.removeEventListener('close',clearLink);
-          }
-          dialog.addEventListener('close',clearLink);
+          dialog.addEventListener('close',clear);
         }
       }catch(error){
         if([400,412,429].includes(error.status)&&$('#message',dialog)){

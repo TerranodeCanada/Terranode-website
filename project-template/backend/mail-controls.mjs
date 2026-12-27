@@ -8,7 +8,7 @@ export const mailLink=()=>`<a class="mail-link" href="/admin/mail" target="_blan
 export function deliveryOptions(replace=false){
   return `<div class="full mail-choice" data-replace="${replace}">
     <div><label class="check"><input type="checkbox" name="sendEmail" disabled>Email invitation</label>${mailLink()}</div>
-    <small>From ${ownerEmail} · The link lasts up to 7 days while project access is open. Share the setup code separately.</small>
+    <small>From ${ownerEmail} · One private link, valid for up to 7 days.</small>
   </div>`;
 }
 

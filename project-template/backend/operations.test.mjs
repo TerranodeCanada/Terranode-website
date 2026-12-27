@@ -17,7 +17,7 @@ import {migrate,one,loadWorkspace} from './database.mjs';
 import {localAuth,seed} from './test-data.mjs';
 import {pages} from './pages.mjs';
 import {verifiedPrincipal,cookie} from './auth.mjs';
-import {now,hash} from './rules.mjs';
+import {now,hash,memberInviteDigest} from './rules.mjs';
 import {proposal,shift,iso,totals,blankProject,blankLine,categories,quoteOptions} from '../model.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,recordPayment} from '../billing.mjs';
 import {saveProject,photoAlbum,albumError} from '../hub-data.mjs';
@@ -179,7 +179,7 @@ test('signed items, credits and change orders reconcile to the revised contract'
 });
 
 test('shared invoice details require the owner, survive migration and freeze on each issued client invoice',async t=>{
-  const {visit,signed,change,enter}=await portalFixture(t);
+  const {visit,signed,change,enter}=await passkeyFixture(t);
   const c=await enter(await change(client,'grant',{quotes:true,invoices:true,decide:true}));
   const v=await enter(await change(vendor,'grant',{invoices:true}));
   const read=async()=>{
@@ -302,7 +302,7 @@ test('private link authorizes only published options and a single-use viewing co
   assert.equal(issued.body.projects[0].option,'Base');
   await connect();
   const request=await invite(client,'grant',{delivery:'manual',values:{project:p.id,quotes:true,decide:true}});
-  const c=await enter({email:client.email,invite:request.body.invite,code:request.body.setupCode});
+  const c=await enter(await legacyInvitation(request.body,client.email));
   const manage=(mode,extra={})=>signed('/admin/quote-links',{mode,project:p.id,ref:base.ref,...extra});
   assert.equal((await visit('/admin/quote-links',{mode:'status'},c.session)).status,401);
   const status=(await manage('status')).body;
@@ -1394,10 +1394,28 @@ async function portalFixture(t){
     const {revision}=(await signed('/draft')).body;
     const r=await signed('/admin/access',{id:user.id,action,values:{project:p.id,...values},revision});
     assert.equal(r.status,expected);
-    const {invite,setupCode:code}=r.body;
-    return {invite,code,email:user.email};
+    assert.equal(r.body.setupCode,undefined);
+    return {invite:r.body.invite};
   };
-  return {visit,session,ownerKey,signed,change,...portalRecipient(visit)};
+  return {visit,session,ownerKey,signed,change};
+}
+
+// Reproduce the old database format only in tests for existing passkeys.
+// New links must never grant passkey enrollment on their own.
+async function legacyInvitation({invite},email){
+  if(!invite)return {};
+  const code=randomBytes(8).toString('hex').toUpperCase();
+  const legacy=hash('portal:'+invite+':'+code);
+  const row=await one(db,'UPDATE invitations SET digest=$1 WHERE digest=$2 RETURNING account',
+    [legacy,memberInviteDigest(invite)]);
+  assert.ok(row);
+  return {email,invite,code:code.match(/.{4}/g).join('-')};
+}
+
+async function passkeyFixture(t){
+  const fixture=await portalFixture(t);
+  return {...fixture,...portalRecipient(fixture.visit),
+    change:async(user,...args)=>legacyInvitation(await fixture.change(user,...args),user.email)};
 }
 
 function portalRecipient(visit){
@@ -1422,7 +1440,7 @@ function portalRecipient(visit){
   return {start,answer,enroll,enter};
 }
 
-test('a replacement invitation rejects the old link, then accepts a fresh Google attempt with the new pair',async t=>{
+test('a replacement invitation rejects the old link, then accepts a fresh Google attempt with the new link alone',async t=>{
   const {change}=await portalFixture(t);
   const original=await change(client);
   const replacement=await change(client,'resend');
@@ -1431,15 +1449,16 @@ test('a replacement invitation rejects the old link, then accepts a fresh Google
   const cookies={};
   const step=(path,body)=>member.step('/auth/portal/'+path,body,name=>hash(cookies[name]||''),
     (name,value)=>{cookies[name]=value});
-  const login=async details=>{
+  const login=async(details,email=client.email)=>{
     const start=await step('google/start',{kind:'client',next:'/client',remember:false});
     const credential=await new SignJWT({iss:'https://accounts.google.com',aud:start.clientId,
-      sub:'replacement-client',email:client.email,hd:client.email.split('@')[1],email_verified:true,
+      sub:'replacement-client',email,hd:email.split('@')[1],email_verified:true,
       nonce:start.nonce,iat:now(),exp:now()+300})
       .setProtectedHeader({alg:'RS256',kid:'test'}).sign(testIssuer.privateKey);
     return step('google',{...details,remember:true,credential});
   };
-  await assert.rejects(login({...replacement,invite:original.invite}),{status:403});
+  await assert.rejects(login(replacement,vendor.email),{status:403});
+  await assert.rejects(login(original),{status:403});
   assert.equal(cookies.portal,undefined);
   assert.equal((await one(db,'SELECT state FROM accounts WHERE email=$1',[client.email])).state,'pending');
   assert.equal((await login(replacement)).url,'/client');
@@ -1456,9 +1475,52 @@ test('email setup rejects replaced invitations before showing a code screen and 
     portalCode:()=>assert.fail('No email should be sent')});
   const start=body=>member.step('/auth/portal/email/start',{kind:'client',next:'/client',remember:false,...body},
     ()=>hash(''),()=>assert.fail('No session should be created'));
-  await assert.rejects(start(original),{status:403,message:/newest link/});
+  await assert.rejects(start(original),{status:403,message:/newest invitation/});
   assert.equal((await start({email:'unknown@example.invalid'})).step,'code');
   assert.equal((await one(db,'SELECT state FROM accounts WHERE email=$1',[client.email])).state,'pending');
+});
+
+test('signup codes are browser-bound, rate limited, single use and checked against current access',async t=>{
+  const {change}=await portalFixture(t);
+  const invitation=await change(vendor);
+  const sent=[];
+  const member=memberSignIn(db,hostedOrigin,{sender:async()=>({version:1}),
+    portalCode:(_,to,code)=>async()=>{sent.push({to,code});return 'sent'}});
+  const begin=async details=>{
+    let cookie;
+    const response=await member.step('/auth/portal/email/start',
+      {kind:'vendor',next:'/vendor',remember:false,...details},()=>hash(''),(_,value)=>{cookie=value});
+    assert.deepEqual(response,{step:'code'});
+    assert.equal(sent.at(-1).to,vendor.email);
+    assert.match(sent.at(-1).code,/^\d{6}$/);
+    return {code:sent.at(-1).code,cookie};
+  };
+  const reject=({code,cookie})=>assert.rejects(member.step('/auth/portal/email/verify',
+    {code},()=>hash(cookie),()=>assert.fail('No session expected')),{status:403});
+  const waitMinute=()=>db.query("UPDATE audit SET at=at-interval '61 seconds' WHERE action='mail.portal.request'");
+  const first=await begin(invitation);
+  await assert.rejects(begin(invitation),{status:429});
+  await reject({...first,cookie:'different-browser'});
+  await waitMinute();
+  const second=await begin(invitation);
+  await reject(first);
+  const wrong=second.code==='123456'?'654321':'123456';
+  for(let i=0;i<5;i++)await reject({...second,code:wrong});
+  await reject(second);
+  await waitMinute();
+  const expired=await begin(invitation);
+  await db.query('UPDATE logins SET expires=$1 WHERE digest=$2',[now()-1,hash(expired.cookie)]);
+  await reject(expired);
+  await waitMinute();
+  const replaced=await begin(invitation);
+  const fresh=await change(vendor,'resend');
+  await reject(replaced);
+  await waitMinute();
+  const cancelled=await begin(fresh);
+  await change(vendor,'cancel');
+  await reject(cancelled);
+  assert.equal(sent.length,5);
+  assert.equal((await one(db,"SELECT count(*)::int AS n FROM sessions WHERE audience='portal'")).n,0);
 });
 
 test('invited client uses an email code, then a pinned Google identity without a passkey',async t=>{
@@ -1536,8 +1598,8 @@ test('vendor Google sign-in checks the assigned role and verifies an external em
   assert.equal(await one(db,'SELECT subject FROM portal_google WHERE kind=$1',['vendor']),undefined);
 });
 
-test('staging invitation requires both secrets, the right address and a verified passkey',async t=>{
-  const {visit,signed,change,start,answer,enroll,enter}=await portalFixture(t);
+test('legacy staging passkey enrollment requires both secrets, the right address and a verified passkey',async t=>{
+  const {visit,signed,change,start,answer,enroll,enter}=await passkeyFixture(t);
   assert.match((await signed('/admin')).body,/data-staging-portals/);
   assert.equal((await visit('/admin/access',{action:'grant'})).status,401);
   assert.equal((await visit('/auth/start',{next:'/client',email:client.email})).status,403);
@@ -1601,7 +1663,7 @@ test('the invitation page can retry Google without a reload or retaining the sec
   const {scripts}=await pages(false,true,true,true);
   const attempts=[],opened=[],historyEntries=[],nonces=[];
   const nodes={'#member-form':{reportValidity:()=>true},'#member-google':{clientWidth:320},
-    '#setup-code':{setCustomValidity(){}},'#email':{},'#remember':{},'[role=alert]':{}};
+    '#remember':{},'[role=alert]':{}};
   const entry={querySelector:key=>nodes[key]};
   const document={body:{dataset:{step:'invite'}},querySelector:key=>key==='#entry'?entry:null};
   const location={hash:'#'+'a'.repeat(43),pathname:'/invite',search:'?role=client',replace:url=>opened.push(url)};
@@ -1619,8 +1681,7 @@ test('the invitation page can retry Google without a reload or retaining the sec
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(historyEntries,['/invite?role=client']);
   assert.doesNotMatch(entry.innerHTML,/Access for/);
-  nodes['#email'].value='invited@example.invalid';
-  nodes['#setup-code'].value='ABCD-ABCD-ABCD-ABCD';
+  assert.doesNotMatch(entry.innerHTML,/setup-code|type="email"/);
   nodes['#remember'].checked=true;
   await complete({credential:'first'});
   assert.deepEqual(opened,[]);
@@ -1714,7 +1775,7 @@ async function visiblePortal(visit,member,kind){
 }
 
 test('a client decision wakes open owner screens and merges without erasing edits',{timeout:7000},async t=>{
-  const {visit,signed,change,enter,session}=await portalFixture(t);
+  const {visit,signed,change,enter,session}=await passkeyFixture(t);
   const c=await enter(await change(client,'grant',{quotes:true,decide:true}));
   const state=(await signed('/draft')).body;
   const job=state.projects[0],reviewed=proposal(job);
@@ -1783,7 +1844,7 @@ test('catch-up applies declined and accepted options atomically, including super
 });
 
 test('vendor invoice and two payments reconcile in the portfolio and assigned staging portal',async t=>{
-  const {visit,signed,enter,change}=await portalFixture(t);
+  const {visit,signed,enter,change}=await passkeyFixture(t);
   const recipient=await enter(await change(vendor,'grant',{invoices:true}));
   const second=await enter(await change(other,'grant',{invoices:true}));
   const customer=await enter(await change(client,'grant',{invoices:true}));
@@ -1850,7 +1911,7 @@ test('vendor invoice and two payments reconcile in the portfolio and assigned st
 });
 
 test('open documents disappear on suspension without a refresh or a shared browser',{timeout:12000},async t=>{
-  const {visit,signed,change,enter}=await portalFixture(t);
+  const {visit,signed,change,enter}=await passkeyFixture(t);
   p.vendors[0].invoices.push({ref:'QA-V-001',label:'Test invoice',total:1234,date:iso(),
     due:shift(iso(),30),payments:[],status:'Unpaid'});
   const {revision}=(await signed('/draft',draft)).body;
@@ -1887,7 +1948,7 @@ test('open documents disappear on suspension without a refresh or a shared brows
 });
 
 test('passive checks respect idle expiry and a click cannot reopen stale details',{timeout:10000},async t=>{
-  const {visit,change,enter}=await portalFixture(t);
+  const {visit,change,enter}=await passkeyFixture(t);
   const member=await enter(await change(client,'grant',{quotes:true}));
   const page=await visiblePortal(visit,member,'client');
   await page.click('clientSchedule');
@@ -1910,7 +1971,7 @@ test('passive checks respect idle expiry and a click cannot reopen stale details
 });
 
 test('unrelated access changes preserve a document, but an unverified view clears even on a late response',{timeout:10000},async t=>{
-  const {visit,change,enter}=await portalFixture(t);
+  const {visit,change,enter}=await passkeyFixture(t);
   const member=await enter(await change(client));
   await enter(await change(vendor));
   let finish;
@@ -1936,7 +1997,7 @@ test('unrelated access changes preserve a document, but an unverified view clear
 });
 
 test('staging portals isolate assignments, admin routes, role sign-ins and remembered sessions',async t=>{
-  const {visit,session,signed,change,start,answer,enter,ownerKey}=await portalFixture(t);
+  const {visit,session,signed,change,start,answer,enter,ownerKey}=await passkeyFixture(t);
   const another=draft.projects[1].id;
   await change(client,'grant',{project:another},400);
   await change(vendor,'grant',{project:another},400);
@@ -1992,7 +2053,7 @@ test('staging portals isolate assignments, admin routes, role sign-ins and remem
 
 for(const kind of ['client','vendor']){
   test('staging '+kind+' access lifecycle pauses all sessions and replaces a lost passkey without restoring old grants',async t=>{
-    const {visit,signed,change,start,answer,enter,enroll}=await portalFixture(t);
+    const {visit,signed,change,start,answer,enter,enroll}=await passkeyFixture(t);
     const [user,peer]=kind==='client'?[client,vendor]:[vendor,client];
     const {item}=saveProject(draft.projects,draft.contacts,
       {name:'Second job',code:'PRJ-0202',site:'Toronto',clientId:client.id});
@@ -2084,7 +2145,7 @@ for(const kind of ['client','vendor']){
 }
 
 test('staging changes project access independently and expires invitations during enrollment',async t=>{
-  const {visit,signed,change,start,answer,enroll,enter}=await portalFixture(t);
+  const {visit,signed,change,start,answer,enroll,enter}=await passkeyFixture(t);
   const pending=await change(vendor);
   const v=await enroll(pending);
   await change(vendor,'cancel');
@@ -2116,7 +2177,7 @@ test('staging changes project access independently and expires invitations durin
 });
 
 test('staging requires a fresh owner session and rechecks access before finishing a portal sign-in',async t=>{
-  const {visit,session,signed,change,start,answer,enter}=await portalFixture(t);
+  const {visit,session,signed,change,start,answer,enter}=await passkeyFixture(t);
   const {revision}=(await signed('/draft')).body;
   const grant={id:client.id,revision,action:'grant',values:{project:p.id}};
   const fresh=seconds=>db.query(`UPDATE sessions SET principal=jsonb_set(principal,'{authTime}',to_jsonb($1::int))
@@ -3465,7 +3526,7 @@ test('Gmail serves old quote links without owner sessions and sends invitations 
   const reviewed=proposal(p);
   assert.equal((await signed('/admin/quotes',{revision:draft.revision,project:p.id,reviewed})).status,200);
   const invitation=await invite(client,'grant',{delivery:'manual',values:{project:p.id,quotes:true}});
-  await portalRecipient(visit).enter({email:client.email,invite:invitation.body.invite,code:invitation.body.setupCode});
+  await portalRecipient(visit).enter(await legacyInvitation(invitation.body,client.email));
   const info={project:p.id,ref:reviewed.ref};
   const clientAccount=(await signed('/admin/quote-links',{...info,mode:'status'})).body.people[0];
   const link=await signed('/admin/quote-links',{...info,mode:'email',account:clientAccount.id,recipient:client.email});
@@ -3533,7 +3594,7 @@ test('Gmail renewal survives temporary failures and refuses the wrong key, ident
   assert.equal(accepted.length,0);
 });
 
-test('an owner can email a client or vendor once, replace the invitation and keep codes and project data separate',async t=>{
+test('an owner can email and replace client and vendor invitations without handling a code',async t=>{
   const {signed,connect,invite,accepted,connection}=await mailFixture(t);
   await connect();
   for(const user of [client,vendor]){
@@ -3550,15 +3611,16 @@ test('an owner can email a client or vendor once, replace the invitation and kee
     assert.ok(part.html.includes('cid:'+part.raw.match(/Content-ID: <([^>]+)>/)[1]));
     assert.doesNotMatch(part.html,/src="(?:data:|https?:)/);
     assert.ok(part.plain.includes(user.kind+' portal'));
-    const code=sent.body.setupCode;
-    assert.ok(code&&!JSON.stringify(part).includes(code));
+    assert.equal(sent.body.setupCode,undefined);
+    assert.match(part.plain,/six-digit code/);
+    assert.doesNotMatch(part.plain+part.html,/setup code|separately/i);
     assert.doesNotMatch(JSON.stringify(part),/Cedar House|PRJ-000|Parker Family|Toronto, ON|cabinetry|site lead|Northline/i);
-    const token=link.split('#')[1],body={email:user.email,invite:token,code};
-    assert.equal((await signed('/auth/portal/options',body)).body.step,'register');
+    const token=link.split('#')[1],body={email:user.email,invite:token,code:'1234-1234-1234-1234'};
+    assert.equal((await signed('/auth/portal/options',body)).status,403);
     const saved=(await signed('/draft')).body;
     assert.equal(saved.contacts.find(c=>c.id===user.id).portalAccount.delivery,'sent');
     const audit=JSON.stringify((await db.query('SELECT * FROM audit')).rows);
-    for(const secret of [connection.accessToken,token,code]){
+    for(const secret of [connection.accessToken,token]){
       assert.ok(!audit.includes(secret)&&!JSON.stringify(saved).includes(secret));
     }
     const count=accepted.length;
@@ -3568,11 +3630,11 @@ test('an owner can email a client or vendor once, replace the invitation and kee
     assert.equal(renewed.body.delivery,'sent');
     assert.equal(accepted.length,count+1);
     assert.match(accepted.at(-1).raw,/invitation - replacement \(staging\)/);
-    assert.match(accepted.at(-1).plain,/replaces the earlier link and setup code/);
-    assert.ok(!JSON.stringify(accepted.at(-1)).includes(renewed.body.setupCode));
+    assert.match(accepted.at(-1).plain,/replaces your previous link/);
+    assert.equal(renewed.body.setupCode,undefined);
     assert.equal((await signed('/auth/portal/options',body)).status,403);
     const manual=await invite(user,'resend',{delivery:'manual'});
-    assert.ok(manual.body.invite&&manual.body.setupCode);
+    assert.ok(manual.body.invite&&!('setupCode' in manual.body));
     assert.equal(accepted.length,count+1);
   }
   const history=(await signed('/admin/security/activity')).body.items;
@@ -3581,7 +3643,27 @@ test('an owner can email a client or vendor once, replace the invitation and kee
 
 test('both emailed invitations open only their assigned views, support return visits and revoke independently',async t=>{
   const {visit,signed,connect,invite,accepted}=await mailFixture(t);
-  const {start,answer,enter}=portalRecipient(visit);
+  const start=({kind,invite,email,next='/'+kind},extra={})=>visit('/auth/portal/email/start',
+    {kind,next,remember:false,invite,email,...extra});
+  const verify=(request,code)=>visit('/auth/portal/email/verify',{code},request.cookie);
+  const enter=async details=>{
+    const count=accepted.length;
+    const request=await start(details);
+    assert.equal(request.status,200);
+    assert.deepEqual(request.body,details.invite?{step:'code'}:{step:'code',email:details.email});
+    assert.equal(accepted.length,count+1);
+    const message=accepted.at(-1);
+    const user=details.kind==='client'?client:vendor;
+    assert.ok(message.raw.includes('To: '+user.email+'\r\n'));
+    const code=message.plain.match(/Your code is (\d{6})\./)?.[1];
+    assert.ok(code);
+    assert.equal((await visit('/api/'+user.kind,undefined,request.cookie)).status,401);
+    const result=await verify(request,code);
+    assert.equal(result.status,200);
+    assert.equal((await verify(request,code)).status,403);
+    const session=result.headers['set-cookie'].find(c=>c.startsWith('__Host-tn-portal=')).split(';')[0];
+    return {result,session};
+  };
   const bill={ref:'QA-V-001',label:'Sample work',total:1234,date:iso(),due:shift(iso(),30),payments:[],status:'Unpaid'};
   p.vendors[0].invoices.push(bill);
   const save=await signed('/draft',draft);
@@ -3594,12 +3676,14 @@ test('both emailed invitations open only their assigned views, support return vi
     assert.equal(r.body.delivery,'sent');
     const link=accepted.at(-1).html.match(/href="([^"]+)"/)[1];
     assert.ok(link.startsWith(hostedOrigin+'/invite?role='+user.kind+'#'));
-    return {email:user.email,invite:new URL(link).hash.slice(1),code:r.body.setupCode};
+    return {kind:user.kind,invite:new URL(link).hash.slice(1)};
   };
   const first=await send(client,{quotes:true});
   const second=await send(vendor,{invoices:true});
-  assert.equal((await start({...first,code:second.code})).status,403);
-  assert.equal((await start({...second,email:first.email})).status,403);
+  assert.equal((await start({...first,kind:'vendor'})).status,403);
+  assert.equal((await start({...second,email:client.email})).status,403);
+  assert.equal((await start(first,{next:'/admin'})).status,403);
+  assert.equal(accepted.length,2);
   const c=await enter(first),v=await enter(second);
   const see=(person,kind)=>visit('/api/'+kind+'/'+p.id,undefined,person.session);
   for(const [person,link,kind,otherKind] of [[c,first,'client','vendor'],[v,second,'vendor','client']]){
@@ -3608,7 +3692,10 @@ test('both emailed invitations open only their assigned views, support return vi
     assert.equal((await see(person,otherKind)).status,403);
     assert.equal((await visit('/draft',undefined,person.session)).status,401);
     const next='/'+kind+'/'+p.id;
-    assert.equal((await answer(await start({next}),person.key)).body.url,next);
+    // Returning visitors can go straight to their project with their invited email.
+    await db.query("UPDATE audit SET at=at-interval '61 seconds' WHERE action='mail.portal.request'");
+    const returning=await enter({kind,email:kind==='client'?client.email:vendor.email,next});
+    assert.equal(returning.result.body.url,next);
   }
   const clientView=(await see(c,'client')).body.rows[0].view;
   assert.equal(clientView.tasks.length,2);
@@ -3623,13 +3710,16 @@ test('both emailed invitations open only their assigned views, support return vi
   assert.equal(vendorView.invoices[0].ref,bill.ref);
   assert.equal(vendorView.due,bill.total);
   assert.equal(vendorView.quotes,undefined);
+  await db.query("UPDATE audit SET at=at-interval '61 seconds' WHERE action='mail.portal.request'");
   for(const [user,person] of [[client,c],[vendor,v]]){
     assert.equal((await invite(user,'revoke',{delivery:'manual'})).status,200);
     assert.equal((await see(person,user.kind)).status,401);
-    assert.equal((await answer(await start({next:'/'+user.kind}),person.key)).status,403);
+    const count=accepted.length;
+    assert.equal((await start(user)).status,200);
+    assert.equal(accepted.length,count);
     if(user===client)assert.equal((await see(v,'vendor')).status,200);
   }
-  assert.equal(accepted.length,2);
+  assert.equal(accepted.length,6);
   assert.equal((await one(db,"SELECT count(*)::int AS n FROM sessions WHERE audience='portal'")).n,0);
   assert.equal((await one(db,"SELECT count(*)::int AS n FROM audit WHERE action='invitation.accept'")).n,2);
 });
@@ -3693,7 +3783,7 @@ test('Gmail failures retain the manual option, preserve committed links and neve
     const result=await invite(client,count?'resend':'grant');
     assert.equal(result.status,200);
     assert.equal(result.body.delivery,expected);
-    assert.ok(result.body.invite&&result.body.setupCode);
+    assert.ok(result.body.invite&&!('setupCode' in result.body));
     assert.ok(!JSON.stringify(result).includes(connection.accessToken));
     const stored=(await signed('/draft')).body.contacts.find(c=>c.id===client.id);
     assert.equal(stored.portalAccount.delivery,expected);
@@ -3720,7 +3810,7 @@ test('staging email limits leave manual sharing available and external sessions 
   assert.equal((await invite(client)).status,429);
   const manual=await invite(client,'grant',{delivery:'manual'});
   assert.equal(manual.status,200);
-  assert.ok(manual.body.invite&&manual.body.setupCode);
+  assert.ok(manual.body.invite&&!('setupCode' in manual.body));
   assert.equal(accepted.length,0);
 });
 

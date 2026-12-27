@@ -2,7 +2,7 @@ import {linkedMail,chatNotice} from './mail-content.mjs';
 import {e} from '../escape.mjs';
 import {accessRecord,directory,ownerEmail,portalName} from '../access-data.mjs';
 import {one,audit} from './database.mjs';
-import {actor,invitationDigest,ownerFresh,requireThat,today} from './rules.mjs';
+import {actor,memberInviteDigest,ownerFresh,requireThat,today} from './rules.mjs';
 import {mailAuthorization} from './mail-authorization.mjs';
 
 const sendURL='https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
@@ -11,7 +11,7 @@ const mailbox=/^[a-z0-9_+%-]+(?:[.'][a-z0-9_+%-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z
 const headers=token=>({Authorization:'Bearer '+token});
 const encode=text=>Buffer.from(text).toString('base64').match(/.{1,76}/g).join('\r\n');
 
-// No free-form headers, message text, project data or setup code enter the MIME template.
+// No free-form headers, message text, or project data enter the MIME template.
 export function mailMessage({to,kind,link,until,proposal,code,website,portalCode,received,followup,replacement=false,production=false}){
   if(portalCode)return websiteMessage(to,{code,portalCode:true,production});
   if(website)return websiteMessage(to,{link,code,received,followup,production});
@@ -21,8 +21,8 @@ export function mailMessage({to,kind,link,until,proposal,code,website,portalCode
   const title=code?'Your viewing code is '+code:proposal?'Your proposal is ready':kind?'Your '+role.toLowerCase()+' is ready':'Invitation email test';
   const intro=code?'Use this code once within 10 minutes to view your quote. Never share it.':
     proposal?'Review your options, project scope and payment schedule. Sign in to approve your quote.':kind?
-    (replacement?'This invitation replaces the earlier link and setup code. ':'Terranode has invited you to a private project workspace. ')+
-      'Use the newest email and the matching setup code from Terranode. Sign in with this Google account or request a six-digit code by email.':
+    (replacement?'This invitation replaces your previous link. ':'Terranode has invited you to a private project workspace. ')+
+      'Open the link below. Use this Google account or request one six-digit code at this email address.':
     'This test confirms that Terranode can send invitation emails through '+ownerEmail+'. No invitation or project access was created.';
   const expiry=kind?'This one-time link is valid through '+new Date(until+'T12:00Z').toLocaleDateString('en-CA',
     {year:'numeric',month:'long',day:'numeric',timeZone:'America/Toronto'})+' (Toronto time).':'';
@@ -80,10 +80,10 @@ export function invitationMail(db,auth,origin,env,production=false){
       const person=directory(result.contacts).find(u=>u.id===request.id);
       const access=person&&accessRecord(result.projects,person,today());
       account=access?.account;
-      requireThat(result.invite&&result.setupCode&&access?.state==='pending'&&
+      requireThat(result.invite&&access?.state==='pending'&&
         request.recipient===account.email&&mailbox.test(account.email)&&account.email.length<=160,400,
         'Check the invited email or choose Create link only.');
-      proof=invitationDigest(result.invite,result.setupCode);
+      proof=memberInviteDigest(result.invite);
       const row=await one(tx,`UPDATE invitations SET delivery='requested'
         WHERE account=$1 AND digest=$2 AND delivery='manual' RETURNING account`,[account.id,proof]);
       requireThat(row,409,'Reopen this contact to review the current invitation.');

@@ -19,8 +19,7 @@ const descriptions={
 };
 let teamStarted=false,googleReady,googleConfig;
 const destination=role=>setup?'/'+role:memberDestination(context,role);
-const invitation=()=>setup?{invite,email:entry.querySelector('#email').value,
-  code:entry.querySelector('#setup-code').value}:{};
+const invitation=()=>setup?{invite}:{};
 const remember=()=>entry.querySelector('#remember')?.checked===true;
 const open=url=>{
   portalChanged();
@@ -28,7 +27,7 @@ const open=url=>{
 };
 const errorText=(err,area)=>{
   if(setup&&err.status===403&&entry.querySelector('#member-form')){
-    area.textContent='Check your invited email and Google account. Open the newest invitation and use its matching setup code. Earlier links stop working when replaced.';
+    area.textContent='Use the Google account we invited, or open the newest invitation. Ask Terranode for a new link if needed.';
     return;
   }
   area.textContent=[403,412,429,503].includes(err.status)?err.message:'Sign-in could not finish. Please try again.';
@@ -46,31 +45,63 @@ function googleScript(){
   });
 }
 
+function emailStart(kind,remember,email){
+  return post('/auth/portal/email/start',{kind,next:destination(kind),remember,...(setup?{invite}:{email})});
+}
+
 function codeView(role,email){
-  // Keep first-use details only in this page while the member corrects a typo.
-  const previous={email,code:setup?entry.querySelector('#setup-code').value:'',remember:remember()};
-  entry.innerHTML=`<p id="portal-guide">Check <strong></strong> for a six-digit code. It expires in 10 minutes.</p>
-    <form id="verify-code"><label>Sign-in code<input id="email-code" type="text" inputmode="numeric"
+  const saved=remember();
+  entry.innerHTML=`<p id="portal-guide" role="status">Check <strong></strong>. Your code expires in 10 minutes.</p>
+    <form id="verify-code"><label>6-digit code<input id="email-code" type="text" inputmode="numeric"
       autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
       <button type="submit">Open my workspace</button></form>
     <p role="alert"></p>
-    <button id="another-way" class="secondary" type="button">Change email or request a new code</button>`;
-  entry.querySelector('strong').textContent=email;
+    <div class="code-actions">
+      ${setup?'<button id="resend-code" type="button">Send a new code</button>':''}
+      <button id="another-way" type="button">${setup?'Back':'Change email or request a new code'}</button>
+    </div>`;
+  entry.querySelector('strong').textContent=setup?'your inbox':email;
   const retry=entry.querySelector('#another-way'),code=entry.querySelector('#email-code');
-  retry.onclick=()=>{memberForm(role,previous);entry.querySelector('#email').focus()};
+  retry.onclick=()=>{
+    memberForm(role,{email,remember:saved});
+    entry.querySelector(setup?'[type=submit]':'#email').focus();
+  };
   const form=entry.querySelector('#verify-code'),error=entry.querySelector('[role=alert]');
-  const button=form.querySelector('button');
+  const button=form.querySelector('button'),resend=entry.querySelector('#resend-code');
+  function busy(value){
+    button.disabled=retry.disabled=code.readOnly=value;
+    if(resend)resend.disabled=value;
+    error.textContent='';
+  }
+  if(resend)resend.onclick=async()=>{
+    if(resend.disabled)return;
+    busy(true);
+    resend.textContent='Sending…';
+    try{
+      await emailStart(role,saved);
+      busy(false);
+      code.value='';
+      resend.textContent='Send a new code';
+      entry.querySelector('#portal-guide').textContent='New code sent. Use it within 10 minutes.';
+      code.focus();
+    }catch(err){
+      busy(false);
+      errorText(err,error);
+      resend.textContent='Send a new code';
+    }
+  };
   form.onsubmit=async event=>{
     event.preventDefault();
     if(button.disabled)return;
-    button.disabled=retry.disabled=code.readOnly=true;
-    error.textContent='';
+    busy(true);
+    button.textContent='Opening…';
     try{
       const result=await post('/auth/portal/email/verify',{code:code.value});
       if(form===entry.querySelector('#verify-code')&&!entry.hidden)open(result.url);
     }catch(err){
+      busy(false);
+      button.textContent='Open my workspace';
       errorText(err,error);
-      button.disabled=retry.disabled=code.readOnly=false;
       code.select();
     }
   };
@@ -128,39 +159,25 @@ async function memberGoogle(role){
 
 function memberForm(role,previous){
   const kind=role==='vendor'?'vendor':'client';
-  previous??=setup?{email:entry.querySelector('#email')?.value||'',
-    code:entry.querySelector('#setup-code')?.value||'',remember:remember()}:null;
-  const guide=setup?(namedInvite?(kind==='client'?'Client access. ':'Vendor access. '):'')+
-    'Enter your email and the setup code Terranode shared separately.':descriptions[kind];
+  const guide=setup?'Use the account we invited.':descriptions[kind];
   entry.innerHTML=`<p id="portal-guide">${guide}</p>
     <form id="member-form">
-      ${setup?`<fieldset class="invite-fields">
-        ${namedInvite?'':'<label>Access for<select id="kind"><option value="client">Client</option><option value="vendor">Vendor</option></select></label>'}
-        <label>Invited email<input id="email" type="email" autocomplete="email" maxlength="160" required></label>
-        <label>Setup code<input id="setup-code" autocomplete="off" autocapitalize="characters"
-          spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="24" required></label>
-      </fieldset>`:''}
+      ${setup&&!namedInvite?`<label>Access for<select id="kind"><option value="client">Client</option><option value="vendor">Vendor</option></select></label>`:''}
       <div id="member-google" role="group" aria-label="Sign in with Google">Loading Google sign-in…</div>
       <div class="email-access">
         <span class="alternative">or</span>
         ${setup?'':`<label>Invited email<input id="email" type="email" autocomplete="email" maxlength="160" required></label>`}
-        <button type="submit">Email me a sign-in code</button>
+        <button type="submit">${setup?'Email me a 6-digit code':'Email me a sign-in code'}</button>
       </div>
       <label class="remember"><input type="checkbox" id="remember">Remember me for up to 30 days</label>
     </form><p role="alert"></p>`;
-  if(setup){
-    const picker=entry.querySelector('#kind'),code=entry.querySelector('#setup-code');
-    if(picker){
-      picker.value=kind;
-      picker.onchange=event=>memberForm(event.target.value);
-    }
-    code.value=previous.code;
-    code.oninput=()=>code.setCustomValidity(!code.value||/^[a-f0-9]{16}$/i.test(code.value.replace(/[\s-]/g,''))?
-      '':'Use the 16-character setup code Terranode shared separately.');
-    code.oninput();
+  const picker=entry.querySelector('#kind');
+  if(picker){
+    picker.value=kind;
+    picker.onchange=event=>memberForm(event.target.value,{remember:remember()});
   }
   if(previous){
-    entry.querySelector('#email').value=previous.email;
+    if(!setup)entry.querySelector('#email').value=previous.email;
     entry.querySelector('#remember').checked=previous.remember;
   }
   const error=entry.querySelector('[role=alert]'),form=entry.querySelector('#member-form');
@@ -168,12 +185,12 @@ function memberForm(role,previous){
     event.preventDefault();
     if(form.inert||!form.reportValidity())return;
     form.inert=true;error.textContent='';
+    const send=form.querySelector('[type=submit]'),label=send.textContent;
+    send.textContent='Sending…';
     try{
-      const result=await post('/auth/portal/email/start',{
-        kind,next:destination(kind),remember:remember(),...invitation(),
-        email:entry.querySelector('#email').value});
+      const result=await emailStart(kind,remember(),entry.querySelector('#email')?.value);
       if(form===entry.querySelector('#member-form')&&!entry.hidden)codeView(kind,result.email);
-    }catch(err){errorText(err,error)}finally{form.inert=false}
+    }catch(err){errorText(err,error)}finally{form.inert=false;send.textContent=label}
   };
   memberGoogle(kind);
 }
@@ -198,6 +215,10 @@ function choose(role){
 }
 
 if(!setup){roles.onchange=event=>choose(event.target.value);choose(context.role)}
-else if(/^[\w-]{43}$/.test(invite))memberForm(context.role==='vendor'?'vendor':'client');
+else if(/^[\w-]{43}$/.test(invite)){
+  const heading=document.querySelector('#node-heading');
+  if(namedInvite&&heading)heading.textContent=context.role==='vendor'?'Vendor access.':'Client access.';
+  memberForm(context.role==='vendor'?'vendor':'client');
+}
 else entry.innerHTML='<p>Reopen the newest invitation in your email. Reloading this page clears the private link.</p><a href="/login?role='+
   (context.role==='vendor'?'vendor':'client')+'">Already have access? Sign in</a>';
