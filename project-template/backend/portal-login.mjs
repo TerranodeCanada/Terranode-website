@@ -47,22 +47,40 @@ function googleScript(){
 }
 
 function codeView(role,email){
-  entry.innerHTML=`<p id="portal-guide">Enter the six-digit code sent to <strong></strong>.</p>
+  // Keep first-use details only in this page while the member corrects a typo.
+  const previous={email,code:setup?entry.querySelector('#setup-code').value:'',remember:remember()};
+  entry.innerHTML=`<p id="portal-guide">Check <strong></strong> for a six-digit code. It expires in 10 minutes.</p>
     <form id="verify-code"><label>Sign-in code<input id="email-code" type="text" inputmode="numeric"
       autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
       <button type="submit">Open my workspace</button></form>
-    <button id="another-way" class="secondary" type="button">Start again</button><p role="alert"></p>`;
+    <p role="alert"></p>
+    <button id="another-way" class="secondary" type="button">Change email or request a new code</button>`;
   entry.querySelector('strong').textContent=email;
-  entry.querySelector('#another-way').onclick=()=>memberForm(role);
-  entry.querySelector('#email-code').focus();
+  const retry=entry.querySelector('#another-way'),code=entry.querySelector('#email-code');
+  retry.onclick=()=>{memberForm(role,previous);entry.querySelector('#email').focus()};
   const form=entry.querySelector('#verify-code'),error=entry.querySelector('[role=alert]');
+  const button=form.querySelector('button');
   form.onsubmit=async event=>{
     event.preventDefault();
-    const button=form.querySelector('button');
-    button.disabled=true;error.textContent='';
-    try{open((await post('/auth/portal/email/verify',{code:entry.querySelector('#email-code').value})).url)}
-    catch(err){errorText(err,error)}finally{button.disabled=false}
+    if(button.disabled)return;
+    button.disabled=retry.disabled=code.readOnly=true;
+    error.textContent='';
+    try{
+      const result=await post('/auth/portal/email/verify',{code:code.value});
+      if(form===entry.querySelector('#verify-code')&&!entry.hidden)open(result.url);
+    }catch(err){
+      errorText(err,error);
+      button.disabled=retry.disabled=code.readOnly=false;
+      code.select();
+    }
   };
+  code.oninput=()=>{if(/^[0-9]{6}$/.test(code.value))form.requestSubmit()};
+  code.onpaste=event=>{
+    const digits=event.clipboardData?.getData('text').replace(/[\s-]/g,'');
+    if(!/^[0-9]{6}$/.test(digits))return;
+    event.preventDefault();code.value=digits;form.requestSubmit();
+  };
+  code.focus();
 }
 
 async function memberGoogle(role){
@@ -71,13 +89,7 @@ async function memberGoogle(role){
   try{
     googleConfig??=await fetch('/auth/portal/config').then(r=>r.json());
     if(!current())return;
-    if(!googleConfig.google){
-      area.hidden=true;
-      const fallback=entry.querySelector('details');
-      fallback.querySelector('summary').textContent='Sign in with an email code';
-      fallback.open=true;
-      return;
-    }
+    if(!googleConfig.google){area.hidden=true;return}
     await googleScript();
     if(!current())return;
     const started=await post('/auth/portal/google/start',{
@@ -92,6 +104,7 @@ async function memberGoogle(role){
         try{
           const result=await post('/auth/portal/google',{
             credential:response.credential,remember:remember(),...invitation()});
+          if(!current())return;
           if(result.url)open(result.url);
           else if(result.step==='code')codeView(role,result.email);
         }catch(err){
@@ -108,19 +121,17 @@ async function memberGoogle(role){
       text:'continue_with',width:Math.min(360,area.clientWidth||360)});
   }catch(err){
     if(!current())return;
-    area.hidden=true;error.textContent=err.message;
-    const fallback=entry.querySelector('details');
-    fallback.querySelector('summary').textContent='Sign in with an email code';
-    fallback.open=true;
+    googleReady=undefined;area.hidden=true;
+    if(!error.textContent)error.textContent='Google sign-in is unavailable. You can still use email.';
   }
 }
 
-function memberForm(role){
+function memberForm(role,previous){
   const kind=role==='vendor'?'vendor':'client';
-  const previous=setup?{email:entry.querySelector('#email')?.value||'',
+  previous??=setup?{email:entry.querySelector('#email')?.value||'',
     code:entry.querySelector('#setup-code')?.value||'',remember:remember()}:null;
   const guide=setup?(namedInvite?(kind==='client'?'Client access. ':'Vendor access. '):'')+
-    'Use the latest invitation and the setup code Terranode shared separately.':descriptions[kind];
+    'Enter your email and the setup code Terranode shared separately.':descriptions[kind];
   entry.innerHTML=`<p id="portal-guide">${guide}</p>
     <form id="member-form">
       ${setup?`<fieldset class="invite-fields">
@@ -130,12 +141,12 @@ function memberForm(role){
           spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="24" required></label>
       </fieldset>`:''}
       <div id="member-google" role="group" aria-label="Sign in with Google">Loading Google sign-in…</div>
-      <details class="email-access"><summary>Use an email code instead</summary>
+      <div class="email-access">
+        <span class="alternative">or</span>
         ${setup?'':`<label>Invited email<input id="email" type="email" autocomplete="email" maxlength="160" required></label>`}
-        <button type="submit">Send me a code</button>
-        <p class="hint">We’ll send a six-digit code to the email on your project invitation.</p>
-      </details>
-      <label class="remember"><input type="checkbox" id="remember">Remember this device</label>
+        <button type="submit">Email me a sign-in code</button>
+      </div>
+      <label class="remember"><input type="checkbox" id="remember">Remember me for up to 30 days</label>
     </form><p role="alert"></p>`;
   if(setup){
     const picker=entry.querySelector('#kind'),code=entry.querySelector('#setup-code');
@@ -143,11 +154,13 @@ function memberForm(role){
       picker.value=kind;
       picker.onchange=event=>memberForm(event.target.value);
     }
-    entry.querySelector('#email').value=previous.email;
     code.value=previous.code;
     code.oninput=()=>code.setCustomValidity(!code.value||/^[a-f0-9]{16}$/i.test(code.value.replace(/[\s-]/g,''))?
       '':'Use the 16-character setup code Terranode shared separately.');
     code.oninput();
+  }
+  if(previous){
+    entry.querySelector('#email').value=previous.email;
     entry.querySelector('#remember').checked=previous.remember;
   }
   const error=entry.querySelector('[role=alert]'),form=entry.querySelector('#member-form');
@@ -159,7 +172,7 @@ function memberForm(role){
       const result=await post('/auth/portal/email/start',{
         kind,next:destination(kind),remember:remember(),...invitation(),
         email:entry.querySelector('#email').value});
-      codeView(kind,result.email);
+      if(form===entry.querySelector('#member-form')&&!entry.hidden)codeView(kind,result.email);
     }catch(err){errorText(err,error)}finally{form.inert=false}
   };
   memberGoogle(kind);

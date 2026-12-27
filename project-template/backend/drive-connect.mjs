@@ -206,3 +206,80 @@ disconnect.onclick=()=>{
 addEventListener('focus',()=>{if(!waiting)refresh()});
 addEventListener('pageshow',event=>{if(event.persisted)refresh()});
 refresh();
+
+// Temporary authenticated operator controls for the single approved walkthrough.
+// No actions on navigation. Use the ordinary access checks and current revision.
+if(environment==='production'&&location.hash==='#springbank-check'){
+  const panel=document.createElement('div');
+  document.getElementById('summary').before(panel);
+  const id='0fa37b58-32c4-4d5d-adef-895dccd5b806';
+  const marker='Springbank walkthrough 0fa37b58';
+  const show=(tag,text,parent=panel)=>{
+    const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
+  };
+  function control(name,run){
+    const button=show('button',name);
+    button.type='button';
+    button.onclick=async()=>{
+      for(const b of panel.querySelectorAll('button'))b.disabled=true;
+      try{await run()}catch(err){show('p',err.message);document.title='Walkthrough · Check required'}
+    };
+  }
+  async function inspect(){
+    const [d,mail,drive]=await Promise.all([fetch('/draft').then(r=>r.json()),
+      post('/admin/outreach',{action:'read',poll:true}),fetch('/admin/drive/status').then(r=>r.json())]);
+    const job=d.projects.find(p=>p.code==='TN-DEMO-SPRINGBANK'&&p.name==='Springbank Node · Demo');
+    const buyer=d.contacts.find(c=>c.id===job?.clientId&&c.name==='Club Nomad');
+    const v=d.contacts.find(c=>c.id===id&&c.name===marker);
+    if(!job||!buyer||!v||buyer.email!==v.email||job.vendors.length!==1||job.vendors[0].id!==id||
+      job.lines.length!==2||!job.lines.every(l=>l.name.startsWith(marker+' ')))return;
+    const project=job.id;
+    const digest=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),
+      b=>b.toString(16).padStart(2,'0')).join('');
+    if(await digest(project)!=='e5aec8b3e3744e04858e9f730fa54063b650966378221a81b51a3c7a8193dc47'||
+       await digest(v.email)!=='77ecb508719fe22ec63e8e10ca9f2b74a9d69f78b08bb0b601130360cf305308')return;
+    const client=job.portalGrants||[],vendor=v.portalAccount?.state;
+    if(client.length>1||client.some(g=>g.person!==buyer.id)||!['active','pending','revoked'].includes(vendor))return;
+    const tracking=mail.inbox.rows.find(x=>x.title===marker);
+    const conversation=tracking?.link.split('/').at(-1)||'';
+    panel.replaceChildren();
+    const summary=[vendor,client.length?'shared':'removed',tracking?.last_event||'unlinked',drive.fresh?'confirmed':'confirm sign-in'];
+    document.title='Walkthrough · '+summary.join(' · ');
+    show('b','Springbank demo');
+    show('p','Vendor '+summary[0]+' · Client '+summary[1]+' · '+summary[2]);
+    if(tracking?.checked)show('small','Gmail last checked '+time(tracking.checked));
+    if(!drive.fresh){
+      const link=show('a','Confirm Team sign-in ↗');link.href=signin.href;link.target='_blank';link.rel='noopener';
+    }else{
+      const access=(person,action,options={})=>post('/admin/access',{id:person,action,revision:d.revision,values:{project},...options});
+      if(vendor==='pending')control('Email new vendor invitation',async()=>{
+        const r=await access(id,'resend',{delivery:'email',recipient:v.email});
+        if(!r.setupCode||r.invite||r.delivery!=='sent')throw Error('Check invitation delivery before retrying.');
+        panel.replaceChildren();
+        show('b','Vendor invitation sent');
+        show('p','Open the newest invitation in Club Nomad. Enter this one-time setup code on the invitation page.');
+        show('output',r.setupCode);setTimeout(()=>panel.querySelector('output')?.remove(),300000);
+        document.title='Walkthrough · Invitation sent';
+        control('Refresh check',inspect);
+      });
+      if(vendor!=='revoked')control('Revoke test vendor',async()=>{await access(id,vendor==='active'?'revoke':'cancel');await inspect()});
+      if(client.length)control('Remove test client access',async()=>{await access(buyer.id,'remove');await inspect()});
+      if(vendor==='revoked'&&!client.length&&!drive.pending&&!drive.problem&&!tracking?.blocked){
+        control('Remove walkthrough data',async()=>{
+          panel.replaceChildren();
+          show('p','Remove only the demo vendor, two test rows, two test messages and the Gmail tracking link. Keep Club Nomad, Springbank, the Master Sheet and security history.');
+          control('Confirm cleanup',async()=>{
+            const r=await post('/admin/access',{action:'clear-springbank-0fa37b58',project,revision:d.revision,conversation});
+            panel.replaceChildren();
+            document.title='Walkthrough · Cleaned · '+r.cleared+' messages · '+(r.unlinked?'unlinked':'no thread')+' · '+r.files.length+' files';
+            show('b','Demo restored');show('p','Review the temporary Drive files before moving them to Trash.');
+            for(const id of r.files){const link=show('a','Review file ↗');link.href='https://drive.google.com/open?id='+encodeURIComponent(id);link.target='_blank';link.rel='noopener'}
+          });
+          control('Cancel',inspect);
+        });
+      }
+    }
+    control('Refresh check',inspect);
+  }
+  inspect().catch(()=>{document.title='Walkthrough · Sign in again'});
+}
