@@ -1,4 +1,4 @@
-body[data-audience=website],body[data-audience=websiteAdmin]{--sans:Text,Arial,sans-serif;--muted:#55615a;--ink:var(--pine);min-height:100svh;background:var(--light-stone)}
+body[data-audience=website],body[data-audience=websiteAdmin]{--sans:Text,Arial,sans-serif;--muted:var(--stone-quiet);--quiet:var(--stone-quiet);--ink:var(--pine);min-height:100svh;background:var(--light-stone)}
 [data-audience^=website] #app{display:block;height:auto;overflow:visible}
 .web-shell{width:min(1120px,100%);margin:auto;padding:24px clamp(16px,4vw,42px) 48px}
 .web-top{display:flex;gap:18px;align-items:center;justify-content:space-between;padding-bottom:16px;margin-bottom:clamp(28px,6svh,70px);border-bottom:1px solid #26352f38;flex-wrap:wrap}
@@ -13,7 +13,7 @@ body[data-audience=website],body[data-audience=websiteAdmin]{--sans:Text,Arial,s
 .web-hero>div:first-child{font-size:16px;max-width:40ch}
 .web-hero>div:first-child a{display:inline-flex;align-items:center;min-height:44px}
 .web-hero{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,6vw,80px);align-items:start}
-.web-kicker{font-size:12px;letter-spacing:.17em;text-transform:uppercase;color:#8d4329}
+.web-kicker{font-size:12px;letter-spacing:.17em;text-transform:uppercase;color:#77321f}
 .web-shell h1{font-size:clamp(44px,5.5vw,78px);line-height:1;letter-spacing:-.055em;margin:12px 0 20px;font-weight:400}
 .web-shell h2{font-size:24px;margin:0 0 12px}.web-shell p{line-height:1.6;overflow-wrap:anywhere}
 .web-form,.web-card{padding:clamp(20px,3.5vw,32px);border:1px solid var(--line);border-radius:6px;background:#fffdf7ed;min-width:0}
@@ -38,6 +38,7 @@ body[data-audience=website],body[data-audience=websiteAdmin]{--sans:Text,Arial,s
 .web-auth{width:min(470px,100%);margin:40px auto}.web-auth input[name=code]{font-size:28px;letter-spacing:.25em;text-align:center}
 .web-inbox{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
 .web-list{display:flex;flex-direction:column;gap:8px}.web-select{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:15px;background:var(--paper);color:var(--pine);cursor:pointer;min-width:0}
+.web-select:is(:hover,:focus-visible){background:var(--row-hover)}
 .web-select[aria-current=true]{background:#e7ede3;border-color:#6d8067}.web-select b,.web-select small{display:block;overflow-wrap:anywhere}
 .web-select small{font-size:12px;margin-top:5px;line-height:1.5;color:var(--muted)}
 .web-thread{display:flex;flex-direction:column;gap:12px;margin:20px 0}.web-message{background:#f0f2eb;border-radius:10px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.6}
@@ -70,7 +71,7 @@ body[data-audience=website],body[data-audience=websiteAdmin]{--sans:Text,Arial,s
 .web-thread p{font-size:15px;color:var(--muted)}
 .web-message{align-self:flex-start;max-width:min(90%,54ch);padding:11px 15px;border-radius:14px 14px 14px 3px}
 .web-message[data-owner]{align-self:flex-end;border-radius:14px 14px 3px 14px;background:#e1ebdf}
-.chat-live,.back-project{font-size:13px;color:#425f50}
+.chat-live,.back-project{font-size:13px;color:var(--muted)}
 .web-detail .chat-form{background:transparent;margin:10px 0 0;border:none;border-top:1px solid var(--line);padding:12px 0 0}
 .web-detail .chat-form textarea{min-height:66px;height:75px;margin:6px 0}
 .web-detail .chat-form label{margin:0}

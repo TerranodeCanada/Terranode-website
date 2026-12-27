@@ -23,7 +23,7 @@
 .intake-options:has(:nth-child(4):last-child),.intake-options:not(:has(:nth-child(3))){grid-auto-rows:minmax(76px,105px)}
 .intake-option,.intake-row{width:100%;text-align:left;justify-content:flex-start;padding:12px var(--ip);border-bottom:1px solid var(--line)}
 .intake-option:last-child{border-color:transparent}
-.intake-option:hover,.intake-row:hover{background:#f5f6ef}
+:is(.intake-option,.intake-row):is(:hover,:focus-visible){background:var(--row-hover)}
 .intake-option.selected{background:#eef3e9;box-shadow:inset 4px 0 #53745a}
 .intake-option b,.intake-row b{font-size:16px;letter-spacing:-.02em}
 .intake-option>span:nth-child(2){flex:1}

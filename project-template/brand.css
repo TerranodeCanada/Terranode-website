@@ -6,8 +6,10 @@
 :root{
   --sandstone:url('../dist/assets/limestone-sandstone.webp');
   --basalt:url('../dist/assets/limestone-basalt.webp');
-  --light-stone:linear-gradient(#faf5e9a6,#faf5e9a6),var(--sandstone) center/58rem auto #f5f2e9;
-  --dark-stone:linear-gradient(#1b32298c,#1b32298c),var(--basalt) center/58rem auto #26352f;
+  /* Match the public masthead and canvas. The limestone tiles are already opaque. */
+  --light-stone:#d8c8b5 var(--sandstone);
+  --dark-stone:#26352f var(--basalt);
+  --stone-quiet:#3f4a40;
 }
 @media print,(forced-colors:active),(prefers-contrast:more){
   :root{--sandstone:none;--basalt:none;--light-stone:#f5f2e9;--dark-stone:#26352f}

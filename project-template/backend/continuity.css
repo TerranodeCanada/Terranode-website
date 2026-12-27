@@ -9,7 +9,9 @@
   :is(.hub,.portal) :is(.card,.project-cover),#bd .paper,#bd .tile{
     border-radius:4px;border-color:var(--rule);box-shadow:none;
   }
-  :is(.hub,.portal) .card,#bd .paper,#bd .tile{background-color:var(--paper)}
+  /* One continuous stone canvas under the lists, with a quieter surface for reading. */
+  :is(.hub,.portal) .card{background-color:var(--reading-surface,var(--paper))}
+  #bd .paper,#bd .tile{background-color:var(--paper)}
   .hub :is(.eyebrow,.hub-hero small),.portal .eyebrow,#bd .bd-heading small{
     text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:700;
   }
@@ -22,7 +24,7 @@
   .hub .hub-segment{border-radius:2px;min-height:36px}
   .hub .hub-segment[aria-pressed=true]{background:var(--pine);color:#fffaf1}
   .hub .hub-segment[aria-pressed=true] span{color:#f4ccad}
-  .hub .hub-row[aria-current=true]{background:#f5eee1;box-shadow:inset 3px 0 var(--warm)}
+  .hub .hub-row[aria-current=true]{background:#f2e4d3;box-shadow:inset 3px 0 var(--warm)}
   .hub .hub-row .hub-label b{font-weight:600;letter-spacing:-.018em}
   .hub .hub-folder,.portal .portal-head .link{
     text-underline-offset:4px;color:var(--warm);align-items:center;min-height:38px;
@@ -41,7 +43,8 @@
   #bd .mail-row strong{overflow-wrap:anywhere}
   #bd .mail-row:last-child{border:0}
   [data-audience=outreach] dialog textarea[name=text]{width:100%;min-height:34svh;line-height:1.55}
-  :is(.hub,.portal,#bd) :is(a,button):focus-visible{outline:3px solid #bd7347;outline-offset:-3px}
+  :is(.hub,.portal,#bd) :is(a,button,summary):focus-visible{outline:3px solid var(--focus-ring,#77321f);outline-offset:-3px}
+  :is(.hub,.portal,#bd) :is(.hub-segment[aria-pressed=true],.primary):focus-visible{outline-color:currentColor}
 }
 @media screen and (max-width:640px){
   .hub .hub-segments{padding:9px 10px;justify-content:space-between}

@@ -35,7 +35,7 @@ nav .section-title:first-child{margin-top:14px}
 #work .heading h1{font-size:var(--heading);line-height:1.05;letter-spacing:-.045em}
 #work .heading .actions{margin-left:auto;gap:10px}
 #work .heading :is(.btn,select,.undo){min-height:var(--button)}
-#work .heading .choice{position:relative;display:flex;align-items:center}
+#work .heading .choice{position:relative;display:flex;align-items:center;background:var(--paper);border-radius:8px}
 .choice small,.choice svg{position:absolute;pointer-events:none;color:var(--quiet)}
 .choice small{left:11px;top:3px;font-size:11px;line-height:1.1}
 .choice svg{right:8px}
@@ -69,7 +69,7 @@ nav .section-title:first-child{margin-top:14px}
 .switch{font-weight:700;max-width:100%;gap:9px;min-height:42px;text-align:left;border-radius:6px}
 .switch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .switch:hover{color:var(--clay)}
-#top #saved{font-size:12px;min-height:40px;padding:0 5px}
+#top #saved{font-size:12px;min-height:40px;padding:0 5px;color:var(--stone-quiet)}
 #top #saved.accent,#top #saved.accent svg{color:#9c4226}
 .preview-switch{display:flex;border:1px solid var(--line);border-radius:9px;flex:none}
 .client-button{padding:0 13px;gap:7px;font-size:13px;font-weight:700;min-height:38px;border-radius:8px 0 0 8px}

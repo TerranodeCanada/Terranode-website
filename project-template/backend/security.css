@@ -3,6 +3,7 @@
 .admin-tools,.admin-switch,.security-updated,.security-id,.security-check,.security-heading,
 .security-filters,.security-foot,.security-event,.session-row{display:flex;align-items:center;gap:12px}
 .admin-tools,.security-check,.security-heading,.security-foot{justify-content:space-between}
+.security-updated small{color:var(--stone-quiet)}
 .admin-switch{padding:4px;border:1px solid #dedfd5;border-radius:12px;background:#eaece5;gap:3px}
 .admin-switch button{border-radius:8px;color:#506154;padding:0 16px;font-size:14px;min-height:36px;font-weight:700}
 .admin-switch button[aria-pressed=true]{background:#2c4a3c;color:white;box-shadow:0 1px 3px #1b36221f}
@@ -46,7 +47,7 @@
 .security-heading select{border:1px solid #d6dad2;border-radius:8px;padding:0 10px;height:38px;background:var(--paper);font-size:13px;max-width:45%}
 .security-filters{gap:5px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .security-filters button{border-radius:8px;min-height:34px;font-size:14px;font-weight:700;padding-inline:15px;color:#59685f}
-.security-filters button:hover{background:var(--wash)}
+.security-filters button:is(:hover,:focus-visible){background:var(--row-hover)}
 .security-filters button[aria-pressed=true]{color:#2c523e;background:#e6eee4}
 .security-feed{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .security-feed:focus-visible{outline:2px solid var(--clay);outline-offset:-2px}

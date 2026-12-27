@@ -10,7 +10,7 @@
 .portal-nav>div,.portal main{max-width:var(--max);padding-inline:var(--gutter);margin-inline:auto}
 .portal-nav>div{display:flex;align-items:center;gap:20px;min-height:var(--head)}
 .portal-nav img{width:153px;display:block}
-.portal-nav>div>span{padding-left:20px;border-left:1px solid #d2d8cf;font-weight:700;color:#48594e}
+.portal-nav>div>span{padding-left:20px;border-left:1px solid #d2d8cf;font-weight:700;color:inherit}
 .portal-nav small{margin-left:auto;display:flex;align-items:center;gap:7px}
 .portal-nav .portal-exit{margin-left:auto}
 .portal-nav #saved:not(.accent){display:none}
@@ -93,7 +93,7 @@
   padding:12px var(--unit);min-height:clamp(70px,9.7vh,96px);line-height:1.35;
 }
 .portal-record:last-child{border-radius:0 0 14px 14px}
-.portal-record:hover,.portal-more summary:hover{background:#f0f3ea}
+:is(.portal-record,.portal-more summary):is(:hover,:focus-visible,:active){background:var(--row-hover)}
 .portal-record-name{flex:1;min-width:0}
 .portal-record-name small{font-size:12px;margin-top:4px}
 .portal-record svg{color:#798278}

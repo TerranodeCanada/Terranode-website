@@ -431,7 +431,7 @@ body:has(.takeoff,.quote-work,.planner,.supply-board,.billing) #toast .link{flex
 .estimate-field input:hover,.estimate-field select:hover{border-color:#a1afa3}
 .estimate-field input:focus,.estimate-field select:focus,#markup:focus{background:white;outline:2px solid #ab5938;outline-offset:0;border-color:transparent;color:var(--pine)}
 .rate input,.waste input{background:#f7f8f3}
-.estimate-field.rate input[value="0"]:not(:focus),.waste input[value="0"]:not(:focus){color:#727c72}
+.estimate-field.rate input[value="0"]:not(:focus),.waste input[value="0"]:not(:focus){color:var(--quiet)}
 .item-cost{font-size:13px;overflow-wrap:anywhere}
 .selling input{font-weight:700;color:#904a2e;background:#fff6ec;border-color:#d9b799}
 .selling input:placeholder-shown{background:#fffefa;border-color:#dee3da;color:var(--pine)}

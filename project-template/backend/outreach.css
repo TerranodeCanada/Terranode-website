@@ -14,7 +14,8 @@ h1 em{font-weight:400}
 #bd>nav{display:flex;gap:clamp(12px,2vw,34px);margin-top:16px;border-bottom:1px solid #b7b6aa;overflow:auto;scrollbar-width:thin}
 #bd>nav button{flex:none;background:transparent;border:0;padding:12px 0;border-radius:0;border-bottom:3px solid transparent}
 #bd>nav button[aria-pressed=true]{border-color:var(--clay);color:#873c25}
-.status{margin:12px 0 22px;color:#675849;font-weight:400}
+.bd-heading small,.status{color:var(--stone-quiet)}
+.status{margin:12px 0 22px;font-weight:400}
 .intro,.paper,.desk,.tile,.lanes section,dialog{border:1px solid var(--line);background:var(--paper);border-radius:10px}
 .intro{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:28px;margin-bottom:24px}
 .intro h2{font:400 36px/1 Desk,Georgia,serif;letter-spacing:-.04em;margin:9px 0}

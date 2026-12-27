@@ -1,6 +1,6 @@
 /* Project delivery */
 .plan-progress,.plan-base,.plan-key,.plan-key span,.plan-tools,.period,.zoom,.task-meta,.task-label,.axis-label{display:flex;align-items:center}
-.plan-progress{gap:10px;font-size:13px;color:var(--quiet)}
+.plan-progress{gap:10px;font-size:13px;color:var(--stone-quiet)}
 .plan-progress progress{width:88px;height:6px;border-radius:4px;background:#e4e6dd;border:0;overflow:hidden}
 .plan-progress progress::-webkit-progress-bar{background:#e4e6dd}
 .plan-progress progress::-webkit-progress-value{background:#688770}

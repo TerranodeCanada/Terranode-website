@@ -1,6 +1,7 @@
 :root{
   --pine:#26352f;--lichen:#738273;--stone:#d8c8b5;--chalk:#f5f2e9;--clay:#ac5839;
   --line:#e0ded4;--quiet:#55615a;--wash:#f6f6f1;--paper:#fffefa;
+  --row-hover:#e8ede3;
   --edge:clamp(20px,2.4vw,48px);--gap:clamp(14px,1.35vw,22px);--side:224px;
   --pad:clamp(18px,1.65vw,28px);
   font:14px/1.45 Text,Arial,sans-serif;color:var(--pine);background:var(--wash);
@@ -25,7 +26,7 @@ small{display:block;font-size:12.5px;line-height:1.45;font-weight:400;color:var(
 .spacer,.grow{flex:1}
 .ib,.link{color:var(--quiet);border-radius:7px}
 .ib{width:34px;height:34px;flex:none}
-.ib:hover,.btn:hover{background:#ebeee7;color:var(--pine)}
+.ib:hover,.btn:where(:not(.primary)):hover{background:var(--row-hover);color:var(--pine)}
 .btn{background:var(--paper);color:var(--pine);border-radius:5px;border:1px solid #d9dcd5;padding:0 15px;min-height:39px;font-size:13px;font-weight:700;white-space:nowrap}
 .btn.primary{color:white;background:#a95132;border-color:#a95132}
 .btn.primary:hover{background:#894028}
