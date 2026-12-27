@@ -18,7 +18,7 @@ import {localAuth,seed} from './test-data.mjs';
 import {pages} from './pages.mjs';
 import {verifiedPrincipal,cookie} from './auth.mjs';
 import {now,hash} from './rules.mjs';
-import {proposal,shift,iso,totals,blankProject,blankLine} from '../model.mjs';
+import {proposal,shift,iso,totals,blankProject,blankLine,categories,quoteOptions} from '../model.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,recordPayment} from '../billing.mjs';
 import {saveProject,photoAlbum,albumError} from '../hub-data.mjs';
 import {draftEntry,reviewEntry} from '../intake-data.mjs';
@@ -2345,7 +2345,7 @@ test('template inputs are addressed by the saved edition, including measured lin
   preview[schema.preview[0]][7]='$42.23';
   assert.deepEqual(readInputs(preview.map(r=>r.join('\t')).join('\n'),schema),{});
   assert.ok(!schema.locations['line.0.0']);
-  assert.equal(schema.locations['dim.0.0'],'Takeoff, Rates & Costing!R5');
+  assert.equal(schema.locations['dim.0.0'],'Takeoff, Rates & Costing!R6');
   assert.equal(schema.locations['actual.0.0'],'Actual Costs!C4');
   assert.equal(schema.locations['task.0.start'],'Project Schedule!B4');
   assert.deepEqual(readInputs(reviewExport(schema),schema),{});
@@ -2370,6 +2370,45 @@ test('template inputs are addressed by the saved edition, including measured lin
   assert.throws(()=>readInputs(reviewExport(schema).replace('01  ·  Paint','Changed'),schema),{status:412});
   const old={rows:[['Estimate','Markup','','Before tax']],keys:{0:'markup'}};
   assert.deepEqual(readInputs('Estimate\tMarkup\t18\tBefore tax',old),{markup:'18'});
+});
+
+test('Takeoff follows native row drops, category choices, edited rates and client visibility by identity',()=>{
+  const line=(cat,scope='Both')=>({...blankLine(cat),name:'Same label',scope,rates:[10,0,0,0,0]});
+  const p={...blankProject(),clientId:'c',name:'Practice',client:'Test',code:'ST',
+    lines:[line(0),line(0),line(2),line(2,'Premium')],optionPrices:{Base:100}};
+  const data={projects:[p],entries:[]},book=()=>workbookTabs({p,entries:[]},1,{get:()=>({file_id:'example'})});
+  const {tabs,schema}=book(),take=tabs[2],pos=schema.movement.positions;
+  const run=changes=>propose(data,p.id,readInputs(reviewExport(schema,changes),schema));
+  const [a,b,c,d]=p.lines;
+  const row=take.data[pos['row.0']-1];
+  assert.ok(row[1].choiceRange);
+  assert.deepEqual(row[2].choices,['Show item and price','Show item only','Show category only','Exclude item']);
+  assert.deepEqual(take.data[pos['slot.0']-1][2].choices,row[2].choices);
+  assert.equal(schema.movement.headings.length,categories.length);
+  assert.equal(run({'category.0':categories[2]}).p.lines.at(-1).id,a.id);
+  const drag={'row.0':'9','row.1':'6','row.2':'8','category.0':categories[2]};
+  const moved=run(drag).p;
+  assert.deepEqual(moved.lines.map(l=>l.id),[b,c,a,d].map(l=>l.id));
+  const prices=job=>quoteOptions.map(option=>totals({...job,option}).lines.map(l=>[l.id,l.sell]).sort());
+  assert.deepEqual(prices(moved),prices(p));
+  const edited=run({...drag,'line.0.4':'22.3333','actual.0.1':'17.3','display.0':'Exclude item',
+    'order.0.supplier':'My supplier','display.2':'Show category only'}).p;
+  const changed=edited.lines.find(l=>l.id===a.id);
+  assert.deepEqual([changed.cat,changed.rates[0],changed.actual[1],changed.supplier,changed.quote],[2,22.3333,17.3,'My supplier',false]);
+  assert.equal(edited.lines[1].detail,'Hide line');
+  assert.equal(p.lines[0].rates[0],10);
+  const reordered=run({'row.0':'7','row.1':'6'});
+  assert.deepEqual(reordered.p.lines.map(l=>l.id),[b,a,c,d].map(l=>l.id));
+  assert.match(reordered.summary.join(' '),/Reorder/);
+  const add=run({'item.0.name':'Wall','item.0.category':categories[13],'item.0.display':'Show item only',
+    'item.0.0':'2','item.0.4':'12'}).p.lines.at(-1);
+  assert.deepEqual([add.cat,add.detail,add.quote],[13,'Hide price',true]);
+  for(const bad of [{'row.0':'7'},{'row.1':'6.5'},{'row.0':'3'},{'slot.2':'901'},{'category.0':'Missing'}])
+    assert.throws(()=>run(bad),{status:412});
+  assert.deepEqual(readInputs(reviewExport(schema,{'slot.0':String(pos['slot.1']),'slot.1':String(pos['slot.0'])}),schema),{});
+  p.summaryOnly=true;
+  assert.ok(!book().tabs[2].data[pos['row.0']-1][2].choices.includes('Show item and price'));
+  assert.throws(()=>run({'display.0':'Show item and price'}),{status:412});
 });
 
 test('a blank project accepts items and tasks in the template before the first Hub estimate',()=>{
@@ -2623,6 +2662,12 @@ test('master Sheet reviews recheck the current edition, register the selected qu
   assert.equal(updated.tasks.at(-1).name,'Final check');
   assert.deepEqual(updated.quotes,paid.quotes);
   assert.deepEqual(updated.invoices,paid.invoices);
+  const extra=updated.lines.length-1;
+  const regroup=await roundtrip({['category.'+extra]:categories[2],['display.'+extra]:'Show item only'});
+  const moved=regroup.lines.find(l=>l.id===updated.lines[extra].id);
+  assert.deepEqual([moved.cat,moved.detail,moved.qty],[2,'Hide price',2]);
+  assert.deepEqual(regroup.quotes,paid.quotes);
+  assert.deepEqual(regroup.invoices,paid.invoices);
   const contact='practice@example.invalid';
   for(const [form,status,values] of [
     ['contact','Logged',{}],['change','Review',{contact}],
@@ -3521,4 +3566,3 @@ test('native enquiries use the saved Gmail sender for codes, owner receipts and 
   assert.ok(accepted[3].plain.includes('/connect?inbox=1'));
   assert.doesNotMatch(accepted[3].plain,/private published reply|private detail/);
 });
-

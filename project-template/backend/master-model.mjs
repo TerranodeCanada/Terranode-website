@@ -1,4 +1,5 @@
-import {blankLine,buckets,categories,editItem,quoteOptions,optionLabel,proposal,uid,units,shift,signed,filled} from '../model.mjs';
+import {blankLine,buckets,categories,editItem,keepPriceOrder,moveLine,quoteOptions,optionLabel,proposal,uid,units,shift,signed,filled} from '../model.mjs';
+import {displaySetting} from '../quote-display.mjs';
 import {jobCategories,orderStates,quoteModes,scopeOptions,taskStates} from './master-fields.mjs';
 import {balance,billing,invoiceDraft,readAmount,recordPayment,validDate} from '../billing.mjs';
 import {draftEntry,linkDraft,submitEntry,templates} from '../intake-data.mjs';
@@ -15,7 +16,7 @@ const kinds=['enquiry','vendor','contact','site','purchase','change'];
 // holds the review layout for this edition. Legacy sheets keep their original
 // column-C reader until all pending proposals have been resolved.
 function readReview(lines,schema){
-  const bad='The Overview changed. Restore the original layout and edit only blue cells on the work tabs.';
+  const bad='Check the Sheet layout. Move complete Takeoff item rows by the row number. Keep the headings and Overview in place.';
   requireInput(lines.length===schema.rows.length,bad);
   const edits={};
   for(const [i,row] of schema.rows.entries()){
@@ -41,7 +42,31 @@ function readReview(lines,schema){
       edits[key]=value;
     }
   }
+  if(schema.movement)readOrder(edits,schema.movement,bad);
   return edits;
+}
+
+// Only the positions of known rows are read. The edition binds each key to
+// the original record. Never infer identity from the description or row index.
+function readOrder(edits,{positions,first,last},bad){
+  const used=new Set(),ordered=[];
+  let moved=false;
+  for(const [key,start] of Object.entries(positions)){
+    const n=Number(edits[key]??start);
+    requireInput(Number.isInteger(n)&&n>first&&n<=last&&!used.has(n),bad);
+    used.add(n);
+    delete edits[key];
+    const [kind,i]=key.split('.');
+    if(kind==='slot'&&!edits['item.'+i+'.name'])continue;
+    if(n!==start)moved=true;
+    ordered.push({key,n,start});
+  }
+  if(!moved)return;
+  ordered.sort((a,b)=>a.n-b.n);
+  // A blank starter can be parked in another section without proposing an edit.
+  if(ordered.some(({start},i)=>i&&start<ordered[i-1].start)||
+    Object.keys(edits).some(k=>k.startsWith('category.')||/^item\.\d+\.name$/.test(k)))
+    edits.sequence=ordered.map(x=>x.key);
 }
 
 export function readInputs(tsv,schema){
@@ -99,7 +124,52 @@ function additions(edits,kind){
     const [type,i,field]=key.split('.');
     if(type===kind)(slots[i]??={})[field]=value;
   }
-  return slots.filter(Boolean);
+  return slots.flatMap((v,i)=>({...v,slot:i}));
+}
+
+const categoryOf=name=>categories.includes(name)?categories.indexOf(name):jobCategories.indexOf(name);
+
+function setDisplay(line,text,summaryOnly){
+  const mode=quoteModes.get(text);
+  requireInput(line&&mode&&(!summaryOnly||mode!=='Show price'),'Choose a display option from the Client quote list.');
+  return editItem(line,'display',displaySetting(mode,line,summaryOnly));
+}
+
+// Apply moves last so that simultaneous rate, dimension and sourcing edits
+// always refer to the original line. Reordering must not shift rounding cents.
+function arrange(p,edits,byKey,summary){
+  const before=p.lines;
+  const moves=new Map();
+  for(const [key,value] of Object.entries(edits)){
+    if(!key.startsWith('category.'))continue;
+    const line=byKey.get('row.'+key.split('.')[1]),cat=categoryOf(value);
+    requireInput(line&&cat>=0,'Choose a main category from Move to.');
+    if(line.cat===cat)continue;
+    moves.set(line.id,cat);
+    summary.push('Move '+line.name+' · '+categories[line.cat]+' → '+categories[cat]);
+  }
+  if(!edits.sequence&&!moves.size)return;
+  let moved=before;
+  if(edits.sequence){
+    const ids=edits.sequence.map(key=>byKey.get(key)?.id);
+    requireInput(ids.length===before.length&&!ids.includes(undefined)&&new Set(ids).size===before.length,
+      'Check the Takeoff rows. Drag the whole item using its row number.');
+    const rank=new Map(ids.map((id,i)=>[id,i]));
+    moved=before.map(l=>moves.has(l.id)?{...l,cat:moves.get(l.id)}:l)
+      .sort((a,b)=>a.cat-b.cat||rank.get(a.id)-rank.get(b.id));
+    for(const [cat,title] of categories.entries()){
+      const prior=before.filter(l=>l.cat===cat&&!moves.has(l.id));
+      const current=moved.filter(l=>l.cat===cat);
+      const retained=current.filter(l=>!moves.has(l.id));
+      if(retained.some((l,i)=>l.id!==prior[i]?.id))
+        summary.push('Reorder '+title+' · '+current.map(l=>l.name).join(' → '));
+    }
+    if(!moves.size&&summary.length===0)return;
+  }else{
+    // A dropdown selection, like a drop onto the website heading, appends.
+    for(const [id,cat] of moves)moved=moveLine(moved,id,{cat});
+  }
+  p.lines=keepPriceOrder(before,moved);
 }
 
 // A dry run and the locked approval both replay the same existing domain rules.
@@ -112,17 +182,20 @@ export function propose(data,project,edits){
     requireInput(/^\d+(\.\d+)?$/.test(value)&&(value.split('.')[1]||'').length<=precision,'Check decimal places and use positive numbers.');
     return Number(value);
   };
+  const byKey=new Map(p.lines.map((l,i)=>['row.'+i,l]));
   for(const v of additions(edits,'item')){
-    const scope=v.scope||'All',unit=v.unit||'LS',cat=jobCategories.indexOf(v.category||'Additional');
+    const scope=v.scope||'All',unit=v.unit||'LS',cat=categoryOf(v.category||'Additional');
     requireInput(v.name&&v.name.length<=100&&v[0]&&+v[0]>0,'Give each new item a name and a positive quantity.');
     requireInput(cat>=0&&units.includes(unit)&&scopeOptions.includes(scope),'Use the category, unit and scope lists for new items.');
     const line={...blankLine(cat),name:v.name,unit,scope:scope==='All'?'Both':quoteOptions[+scope-1],
       qty:num(v[0]),waste:v[1]?num(v[1]):0,pack:v[2]?num(v[2]):'',fixed:v[3]?num(v[3],2):'',
       rates:buckets.map((_,i)=>v[i+4]?num(v[i+4]):'')};
     requireInput(filled(line.fixed)||line.rates.some(filled),'Enter a rate or a fixed price for '+line.name+'.');
+    if(v.display)Object.assign(line,setDisplay(line,v.display,p.summaryOnly));
+    byKey.set('slot.'+v.slot,line);
     p.lines.push(line);
     summary.push(['Add '+line.name,categories[cat],scope==='All'?'All options':'Option '+scope,line.qty+' '+unit,
-      line.waste&&line.waste+'% waste',line.pack&&'Pack '+line.pack,filled(line.fixed)&&'Fixed $'+line.fixed,
+      v.display,line.waste&&line.waste+'% waste',line.pack&&'Pack '+line.pack,filled(line.fixed)&&'Fixed $'+line.fixed,
       ...line.rates.map((rate,i)=>filled(rate)&&buckets[i]+' $'+rate)].filter(Boolean).join(' · '));
   }
   for(const v of additions(edits,'activity')){
@@ -149,9 +222,7 @@ export function propose(data,project,edits){
   for(const [key,text] of Object.entries(edits).sort(([a],[b])=>a.localeCompare(b))){
     const [type,i,j]=key.split('.');
     if(type==='display'){
-      const mode=quoteModes.get(text);
-      requireInput(mode&&(!p.summaryOnly||mode!=='Show price'),'Choose a display option from the Client quote list.');
-      p.lines[i]=editItem(p.lines[i],'display',mode);
+      p.lines[i]=setDisplay(p.lines[i],text,p.summaryOnly);
       summary.push(p.lines[i].name+' · client quote → '+text);
     }
     if(type==='task'){
@@ -202,6 +273,7 @@ export function propose(data,project,edits){
     if(kind==='dim')requireInput(l.dimensions.some(filled),'Keep at least one measurement on a measured line.');
     if(kind==='task')requireInput(p.tasks[index].start<=p.tasks[index].end,'The task must finish on or after its start.');
   }
+  arrange(p,edits,byKey,summary);
   checkEstimate(p);
   const publishing=[];
   requireInput(!edits.note||edits.publish,'Choose an option to publish with the revision note.');

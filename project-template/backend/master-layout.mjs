@@ -7,7 +7,7 @@ export const money='"$"#,##0.00;[Red]("$"#,##0.00);"$"0.00';
 export const number='General';
 export const cash=n=>n==null?'':n/100;
 export const compact=s=>String(s??'').replace(/[\u0000-\u001f"\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,110);
-export const column=i=>String.fromCharCode(65+i);
+export const column=i=>(i>=26?column(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26);
 export const ref=(tab,address)=>"'"+tab.replaceAll("'","''")+"'!"+address;
 export const label=(value,style={})=>({type:typeof value==='number'?Number:String,value:value??'',
   fontFamily:'Arial',fontSize:10,textColor:ink,alignVertical:'center',wrap:true,...style});
@@ -15,19 +15,23 @@ export const metric=(value,format=money)=>label(value,{type:format==='@'?String:
 export const calc=(formula,format=money)=>({...metric('',format),type:Number,formula,value:undefined});
 export const input=(key,value='',format='@')=>({key,...label(value,{type:format==='@'?String:Number,format,backgroundColor:'#D9EBF6',
   textColor:'#164E73',bottomBorderColor:'#B9D7E9',bottomBorderStyle:'thin',align:format==='@'?'left':'right'})});
-export const templateVersion=4;
+export const templateVersion=5;
 export const choice=(key,value,choices)=>({...input(key,value),choices});
 
 // Supply the writer's worksheet transform with fixed application lists only.
 // No project names or editable text are interpolated into these rules.
 export function dropdowns(tabs){
   function transform(xml,_,{sheetIndex}){
+    const {helperStart}=tabs[sheetIndex];
+    if(helperStart)xml=xml.replace(/<col min="(\d+)"/g,(tag,n)=>+n>=helperStart?tag+' hidden="1"':tag);
     const rules=[];
     tabs[sheetIndex].data.forEach((cells,r)=>cells.forEach((c,j)=>{
-      if(!c?.choices)return;
-      const values=c.choices.join(',');
-      if(values.length>255||!c.choices.every(s=>/^[a-zA-Z0-9+ -]+$/.test(s)))throw Error('Check dropdown choices.');
-      rules.push('<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="'+column(j)+(r+1)+'"><formula1>"'+values+'"</formula1></dataValidation>');
+      if(!c?.choices&&!c?.choiceRange)return;
+      const values=c.choices?.join(',');
+      if(c.choiceRange?!/^\$A\$\d+:\$A\$\d+$/.test(c.choiceRange):
+        values.length>255||!c.choices.every(s=>/^[a-zA-Z0-9+ -]+$/.test(s)))throw Error('Check dropdown choices.');
+      const list=c.choiceRange||'"'+values+'"';
+      rules.push('<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="'+column(j)+(r+1)+'"><formula1>'+list+'</formula1></dataValidation>');
     }));
     if(!rules.length)return xml;
     return xml.replace(/<pageMargins\b|<pageSetup\b|<\/worksheet>/,tag=>'<dataValidations count="'+rules.length+'">'+rules.join('')+'</dataValidations>'+tag);
@@ -75,7 +79,7 @@ const literal=x=>typeof x==='number'?String(x):'"'+String(x).replaceAll('"','""'
 function watch(address,base){
   const missing=base===''?dot:'Clear';
   const live=address+'&""';
-  const match=base===''?'FALSE()':typeof base==='number'?address+'='+literal(base):'EXACT('+address+','+literal(base)+')';
+  const match=base===''?address+'&""=""':typeof base==='number'?address+'='+literal(base):'EXACT('+address+','+literal(base)+')';
   return 'IF(ISBLANK('+address+'),"'+missing+'",IF('+match+',"'+dot+'",'+live+'))';
 }
 
@@ -87,9 +91,9 @@ export function overview(p,edition,info,sections){
   row(tab,tiles(info.links,{...bold,backgroundColor:sage}),30);
   row(tab,tiles(info.people,{...bold,backgroundColor:paper}),28);
   row(tab,strip('  '+info.status,width,{...bold}),27);
-  row(tab,band('  Start here    /    Change the blue cells only. Keep the rows and tabs in order.',width),25);
+  row(tab,band('  Start here    /    Edit blue cells. In Takeoff, drag whole item rows or use Move to. Keep headings and tabs in place.',width),25);
   for(const [name,note] of [
-    ['  1    Make an estimate','Enter items and rates in Takeoff, Rates & Costing. Compare the totals below. Set a fixed price in Option pricing.'],
+    ['  1    Make an estimate','In Takeoff, add items under Additional work. Pick a draft option and check Client quote before approving.'],
     ['  2    Plan the work','Add tasks in Project Schedule. Update orders in Sourcing and enter receipts in Actual Costs.'],
     ['  3    Quote and bill','Prepare a revision in Client Quote. After acceptance, use Invoice and Payments. See Contract balance for what’s left.'],
     ['  4    Save to the Hub','Choose Review in Hub above, then Sync now. Check the changes before approving. Reopen the latest Sheet to continue.']
@@ -112,6 +116,8 @@ export function overview(p,edition,info,sections){
   row(tab,band('  Proposed changes    /    A dot means unchanged. Restore a value on its tab to undo your edit.',width),29);
   tab.stickyRowsCount=2;
   const keys={},locations={};
+  const movable=sections.find(s=>s.tab.movement)?.tab;
+  const movement=movable?.movement;
   for(const {tab:source,names,records} of sections){
     const sheet=source.sheet;
     if(!records.length)continue;
@@ -121,7 +127,11 @@ export function overview(p,edition,info,sections){
       const actual=source.data[record-1];
       const name=slot||actual[0].value;
       const anchor=ref(sheet,'A'+record);
-      const cells=[{...label(name,{fontSize:9}),formula:'IF(ROW('+anchor+')='+record+','+(slot?literal(slot):anchor)+',"Check row")'}];
+      // A complete drag retargets the name, inputs and row marker together.
+      // Other tabs remain fixed. Reject partial moves instead of reassigning money.
+      const check=source===movable?'AND('+[...new Set([1,2,26,...fields.filter(i=>i!=null)])]
+        .map(i=>'ROW('+ref(sheet,column(i)+record)+')=ROW('+anchor+')').join(',')+')':'ROW('+anchor+')='+record;
+      const cells=[{...label(name,{fontSize:9}),formula:'IF('+check+','+(slot?literal(slot):anchor)+',"Check row")'}];
       for(const i of fields){
         if(i==null){cells.push(label(''));continue}
         const {key,value}=actual[i],address=column(i)+record;
@@ -140,6 +150,14 @@ export function overview(p,edition,info,sections){
     });
   }
   row(tab,band('  End of review    /    '+p.code+'    ·    v'+edition,width),25);
+  if(movement){
+    const {first,last,headings}=movement;
+    const at=row=>'ROW('+ref(movable.sheet,'A'+row)+')';
+    const guard=[at(first)+'='+first,at(last+1)+'='+(last+1),
+      ...headings.slice(1).map((h,i)=>at(h.row)+'>'+at(headings[i].row))];
+    const end=tab.data.at(-1)[0];
+    end.formula='IF(AND('+guard.join(',')+'),'+literal(end.value)+',"Check headings")';
+  }
   const rows=tab.data.map(r=>r.map(c=>String(c?.value??'')));
-  return {tab,schema:{version:templateVersion,rows,keys,locations,preview}};
+  return {tab,schema:{version:templateVersion,rows,keys,locations,preview,movement}};
 }
