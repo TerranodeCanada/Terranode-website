@@ -1,120 +1,168 @@
 import writeWorkbook from 'write-excel-file/node';
-import {quoteOptions,optionNumber,optionLabel,totals,signed,defaultPlan,price,buckets,categories,shift} from '../model.mjs';
+import {optionNumber,optionLabel,signed,defaultPlan,shift} from '../model.mjs';
 import {balance,paidAmount,billing} from '../billing.mjs';
 import {templates,allFields} from '../intake-data.mjs';
-import {quoteDisplay} from '../quote-display.mjs';
 import {clientProject} from '../client-data.mjs';
 import {stageOrigin,returnPath} from './drive-workspace.mjs';
 import {itemKey} from './drive-plan.mjs';
-import {inputRows} from './master-model.mjs';
 import {hash} from './rules.mjs';
+import {estimateTabs} from './master-estimate.mjs';
+import {overview,page,row,table,empty,band,group,cash,compact,heading,link,input,metric,money,number,ref} from './master-layout.mjs';
 
-const cash=n=>n==null?'':n/100;
-const link=(kind,id)=>new URL(returnPath(kind,id),stageOrigin);
-const header={fontWeight:'bold',color:'#FFFFFF',backgroundColor:'#253C33'};
-const input={color:'#174977',backgroundColor:'#DCEEF9'};
-const moneyFormat='"$"#,##0.00;[Red]("$"#,##0.00);"$"0.00';
-const tab=(sheet,widths,rows,money=[],keys={})=>({sheet,stickyRowsCount:1,showGridLines:false,
-  columns:widths.map(width=>({width})),
-  data:rows.map((r,i)=>r.map((v,j)=>{
-    // Only the URLs constructed here become links. Names, notes and every
-    // other user-supplied string stay literal, even when they start with "=".
-    if(v instanceof URL){
-      const label=v.origin===stageOrigin?'Open in Hub ↗':'Open in Drive ↗';
-      return {type:String,value:label,formula:'HYPERLINK("'+v.href.replaceAll('"','""')+'","'+label+'")',
-        color:'#285440',fontWeight:'bold',fontSize:11,backgroundColor:i%2?'#FAF7F0':'#FFFFFF'};
-    }
-    const number=typeof v==='number';
-    return {value:number?v:String(v??''),type:number?Number:String,fontSize:11,
-      ...(number&&money.includes(j)?{format:moneyFormat}:{}),
-      ...(!i?header:j===2&&keys[i]?input:
-        {color:j?'#303D35':'#75472D',backgroundColor:i%2?'#FAF7F0':'#FFFFFF'})};
-  }))});
+const hub=(kind,id)=>new URL(returnPath(kind,id),stageOrigin);
+const description=(q)=>optionNumber(q.option)+' · '+optionLabel(q);
+const review=new URL('/admin/drive',stageOrigin);
 
-// Only changes to the project or its linked intake advance its edition.
-// Sorting by stable IDs avoids creating a new Sheet on every DB read.
 export function masterData(data,id){
   const source=data.projects.find(p=>p.id===id);
   const {portalGrants,activity,...p}=source;
   const entries=data.entries.filter(r=>r.projectId===id).sort((a,b)=>a.id.localeCompare(b.id));
   return {p,entries,sourceHash:hash(JSON.stringify([p,entries]))};
 }
+
 export function workbookTabs({p,entries},edition,saved){
   const buyer=['client',p.clientId,p.id],contract=signed(p),account=billing(p);
   const folder=(...parts)=>new URL('https://drive.google.com/drive/folders/'+saved.get(itemKey(...parts)).file_id);
-  const schema=inputRows(p,edition);
-  const client=clientProject(p);
-  // Keep the estimator's working option independent of the signed scope.
-  const working=optionNumber(p.option)+' · '+(p.optionTitles?.[p.option]||p.option);
-  const accepted=contract&&optionNumber(contract.option)+' · '+optionLabel(contract);
-  const current=client.quotes.filter(q=>contract?q.ref===contract.ref:q.status==='Pending');
-  const tabs=[
-    tab('Inputs',[27,40,30,64],schema.rows,[],schema.keys),
-    tab('Project Settings',[34,78],[
-      ['TERRANODE  /  STAGING','Master project  ·  '+p.code+'  /  v'+edition],
-      ['Project',p.name],['Client',p.client],['Site',p.site],['Open in Operating Hub',link('project',p.id)],
-      ['Review Sheet changes',new URL('/admin/drive',stageOrigin)],['Project files',folder('project',p.id)],
-      ['03  /  Accounting',folder('layout','accounts')],['Quotes & changes',folder(...buyer,'quotes')],
-      ['Receivables',folder(...buyer,'invoices')],['Receipts',folder(...buyer,'payments')],
-      ['Client profile',link('client',p.clientId)],['Client files',folder('client',p.clientId)],
-      ...(p.vendors||[]).flatMap(v=>[[v.name,link('vendor',v.id)],
-        ...(saved.get(itemKey('vendor',v.id))?[[v.name+' · files',folder('vendor',v.id)]]:[])]),
-      ['Working estimate',working],['Accepted option',accepted||'Awaiting acceptance'],
-      ['Signed quote',contract?.ref||'Awaiting acceptance'],
-      ['Markup on cost',p.markup+'%'],['HST rate',(contract?.taxRate??p.tax)+'%'],
-      ['Valid for',(contract?.validity??p.validity)+' days'],['Terms',contract?.terms??p.terms],
-      ['Payment schedule','Before HST'],...(contract?.schedule||p.paymentPlan||defaultPlan).map(r=>[r.label,r.share+'%'])
-    ]),
-    tab('Takeoff, Rates & Costing',[10,44,36,17,16,14,12,12,12,16,16,16,16,16,16,16,16,16,24,38],[
-      ['Item','Category','Description','Option','Qty','Unit','Waste %','Pack','Packs',...buckets,'Cost CAD','Fixed','Standard sell','Actual','Client display','Measurements'],
-      ...p.lines.map((l,i)=>{
-        const r=price(l,p.markup);
-        return [i+1,categories[l.cat],l.name,l.scope==='Both'?'All':l.scope,r.qty,l.unit,l.waste,l.pack,r.packs,
-          ...l.rates,cash(r.cost),l.fixed,cash(r.sell),cash(r.actualCost),quoteDisplay(l,p.summaryOnly).label,(l.dimensions||[]).filter(Boolean).join(' × ')];
-      })],[14,16,17]),
-    tab('Option pricing',[12,31,17,18,17,17,17,19,17,30],[
-      ['Option','Scope','Est. cost','Fixed price','Before HST','HST','Total CAD','Est. profit','Markup %','Check'],
-      ...quoteOptions.map((key,i)=>{
-        const t=totals({...p,option:key});
-        return [i+1,p.optionTitles?.[key]||key,cash(t.cost),cash(t.target),cash(t.sales),cash(t.tax),cash(t.total),cash(t.profit),p.markup,t.pricingError];
-      })],[2,3,4,5,6,7]),
-    tab('Quote Register',[36,29,18,17,16,16,18,18,16,17,44],[
-      ['Quote ref.','Option','Status','Issued','Before HST','HST','Total CAD','Change excl. HST','HST %','Valid through','Internal revision note'],
-      ...p.quotes.map((q,i)=>{
-        const prev=p.quotes.slice(i+1).find(r=>r.option===q.option);
-        return [q.ref,optionNumber(q.option)+' · '+optionLabel(q),q.status,q.date,cash(q.sales),cash(q.tax),cash(q.total),
-          prev?cash(q.sales-prev.sales):'',q.taxRate,shift(q.date,q.validity),q.revisionNote];
-      })],[4,5,6,7]),
-    tab('Client Quote',[36,22,52,44,17,14,18],[
-      ['Proposal','Option','Scope of work','Description','Qty','Unit','CAD'],
-      ...current.flatMap(q=>[
-        [q.ref,optionNumber(q.option)+' · '+optionLabel(q),q.name,q.client,q.date,q.status,''],
-        ...q.groups.flatMap(g=>g.items.length?g.items.map(l=>['','',g.name,l.name,l.qty,l.unit,cash(l.amount)]):[['','',g.name,'','','',cash(g.amount)]]),
-        ['','','Subtotal before HST','','','',cash(q.sales)],['','','HST '+q.taxRate+'%','','','',cash(q.tax)],
-        ['','','Total including HST','','','',cash(q.total)],['','','Terms',q.terms,'','',''],
-        ...(q.schedule||[]).map(r=>['','','Payment before HST',r.label,r.share,'%',cash(r.amount)])
-      ])],[6]),
-    tab('Invoice',[36,35,36,20,16,16,17,18,17,18,17,17,34,22],[
-      ['Invoice','Signed quote','Work billed','Status','Before HST','HST','Total CAD','Received','Amount due','Issue date','Due date','HST %','Billed by','HST no.'],
-      ...p.invoices.map(i=>[i.ref,i.quote,i.label,i.status,cash(i.sales),cash(i.tax),cash(i.total),cash(paidAmount(i)),cash(balance(i)),i.date,i.due,i.taxRate,i.issuer?.name,i.issuer?.hst])
-    ],[4,5,6,7,8]),
-    tab('Payments',[36,36,19,19,46],[
-      ['Invoice','Signed quote','Date','Received CAD','Payment reference'],
-      ...p.invoices.flatMap(i=>(i.payments?.length?i.payments:i.paid?[{date:i.paid,amount:i.total}]:[]).map(r=>[i.ref,i.quote,r.date,cash(r.amount),r.id]))
-    ],[3]),
-    tab('Contract balance',[36,43,17,18],[
-      ['Contract','Milestone or change','Before HST','Unbilled'],
-      ...(contract?[...account.milestones.map(m=>[contract.ref,m.label,cash(m.amount),cash(m.due)]),
-        ...account.changes.map(c=>[c.ref,c.label,cash(c.amount),'']),[contract.ref,'Contract with approved changes',cash(account.contract),cash(account.left)],
-        ['','Invoiced balance incl. HST','',cash(account.outstanding)]]:[])
-    ],[2,3]),
-    tab('Intake forms',[39,26,16,17,34,74],[
-      ['Entry ID','Form','Status','Recorded','Field','Response'],
-      ...entries.flatMap(r=>allFields(r.type).filter(f=>f.key!=='projectId'&&r.fields[f.key]).map(f=>
-        [r.id,templates[r.type].title,r.status,r.submitted||r.created,f.label,r.fields[f.key]]))
-    ]),
-    tab('Project Schedule',[44,20,20,20],[['Task','Start','End','Status'],...p.tasks.map(t=>[t.name,t.start,t.end,t.status])])
-  ];
-  return {tabs,schema};
+  const project=folder('project',p.id),open=hub('project',p.id),accounts=folder('layout','accounts');
+  const tabs=[],sections=[];
+  function make(name,widths,note,freeze){
+    const t=page(name,widths,note,p,edition,freeze);
+    tabs.push(t);
+    return t;
+  }
+  function watch(tab,names){
+    const records=[];
+    sections.push({tab,names,records});
+    return (record,fields)=>records.push({record,fields});
+  }
+  const settings=make('Project Settings',[38,44,55],'Blue cells change draft prices only. Accepted terms stay with the signed quote.');
+  table(settings,['Project','Value','How it works']);
+  const change=watch(settings,['New value']);
+  const rate=(key,name,n,note)=>{
+    const r=row(settings,[name,input(key,n,number),note]);
+    change(r,[1]);
+    return ref(settings.sheet,'B'+r);
+  };
+  const markup=rate('markup','Markup on cost',p.markup,'Enter 15 for 15%. Fixed amounts take priority.');
+  const tax=rate('tax','HST rate for drafts',p.tax,'Enter 13 for 13%.');
+  const detail=(name,value,note='')=>row(settings,[name,value,note],String(value).length>75&&typeof value==='string'?70:30);
+  detail('Project',p.name,p.code);
+  detail('Client',p.client,p.site);
+  detail('Working estimate',optionNumber(p.option)+' · '+(p.optionTitles?.[p.option]||p.option),'See Option pricing for all four amounts.');
+  detail('Accepted option',contract?description(contract):'Awaiting acceptance','Only an accepted quote unlocks billing.');
+  detail('Signed quote',contract?.ref||'Awaiting acceptance');
+  detail('HST rate',(contract?.taxRate??p.tax)+'%',contract?'At acceptance':'Draft rate');
+  detail('Valid for',(contract?.validity??p.validity)+' days');
+  detail('Terms',contract?.terms??p.terms);
+  row(settings,heading(['Payment schedule','Share before HST','Amount before HST']));
+  for(const r of contract?.schedule||p.paymentPlan||defaultPlan)detail(r.label,r.share+'%',r.amount!=null?metric(cash(r.amount)):'');
+  row(settings,band('  Project, people & accounting    /    Private links',3));
+  for(const [name,url] of [
+    ['Open in Operating Hub',open],['Review Sheet changes',review],['Project files',project],['03  /  Accounting',accounts],
+    ['Quotes & changes',folder(...buyer,'quotes')],['Receivables',folder(...buyer,'invoices')],['Receipts',folder(...buyer,'payments')],
+    ['Client profile',hub('client',p.clientId)],['Client files',folder('client',p.clientId)],
+    ...(p.vendors||[]).flatMap(v=>[[v.name,hub('vendor',v.id)],
+      ...(saved.get(itemKey('vendor',v.id))?[[v.name+' · files',folder('vendor',v.id)]]:[])])
+  ])detail(name,link(url,url.origin===stageOrigin?'Open in Hub ↗':'Open in Drive ↗'));
+
+  estimateTabs(p,make,watch,{markup,tax});
+  const plan=make('Project Schedule',[45,20,20,23,31],'Dates use YYYY-MM-DD. Status can be Planned, In progress or Complete.',1);
+  table(plan,['Activity','Start','Finish','Status','Responsible']);
+  const task=watch(plan,['Start','Finish','Status']);
+  p.tasks.forEach((t,i)=>{
+    const k='task.'+i+'.';
+    task(row(plan,[String(i+1).padStart(2,'0')+'  ·  '+compact(t.name),input(k+'start',t.start),input(k+'end',t.end),
+      input(k+'status',t.status),t.owner],34),[1,2,3]);
+  });
+  if(!p.tasks.length)empty(plan,'Add tasks in the Hub. Their dates and status will appear here.');
+
+  const quote=make('Client Quote',[39,32,18,13,20,21],
+    contract?'Accepted scope    /    Prices are preserved at acceptance.':'Issued proposals    /    Use Option pricing to compare drafts.');
+  table(quote,['Proposal / scope','Option / description','Quantity','Unit','Status','CAD']);
+  if(!contract){
+    const publish=watch(quote,['Option','Note']);
+    publish(row(quote,['New revision',input('publish'),{...input('note'),columnSpan:4},null,null,null],38),[1,2]);
+    row(quote,band('  Enter 1–4 or ALL in column B. Add a private note in C. Review in the Hub to publish.',6));
+  }
+  const current=clientProject(p).quotes.filter(q=>contract?q.ref===contract.ref:q.status==='Pending');
+  if(!current.length)empty(quote,'Issued quotes appear here after review.');
+  for(const q of current){
+    row(quote,heading([q.ref,description(q),q.date,'',q.status,'CAD']),36);
+    row(quote,band('  '+q.name+'    /    '+q.client,6));
+    for(const g of q.groups){
+      row(quote,[...band('  '+g.name,5),metric(cash(g.amount))]);
+      for(const l of g.items)row(quote,[...group(l.name,2),l.qty,l.unit,'',l.amount==null?'Included':metric(cash(l.amount))]);
+    }
+    for(const [name,n] of [['Subtotal before HST',q.sales],['HST '+q.taxRate+'%',q.tax],['Total including HST',q.total]])
+      row(quote,[...band(name,5),metric(cash(n))]);
+    row(quote,group(q.terms,6),Math.min(200,Math.max(48,18*Math.ceil((q.terms||'').length/106))));
+    for(const r of q.schedule||[])row(quote,['Payment before HST',r.label,r.share,'%','',metric(cash(r.amount))]);
+  }
+
+  const invoices=make('Invoice',[39,32,16,15,16,17,18],
+    'New invoices use the signed price and HST. Amounts shown below are issued records.');
+  table(invoices,['Invoice','Work billed','Before HST','HST','Total CAD','Received','Balance']);
+  if(contract&&account.left>0){
+    const bill=watch(invoices,['Amount','Milestone','Due date']);
+    row(invoices,band('  New invoice    /    Enter the amount before HST in C. Milestone and due date (YYYY-MM-DD) are optional.',7));
+    bill(row(invoices,['New invoice',input('label'),input('bill','',money),...group('Due date →',2),input('due'),''],30),[2,1,5]);
+    row(invoices,['Available before HST',metric(cash(account.left)),...group('Review in the Hub to issue the invoice.',5)]);
+  }
+  const payments=make('Payments',[39,37,21,22,24],'Enter each new payment once. Approve in the Hub to update the invoice balance.');
+  table(payments,['Invoice','Milestone','Balance CAD','New payment','Date · YYYY-MM-DD']);
+  const pay=watch(payments,['Received','Date']);
+  for(const b of p.invoices){
+    row(invoices,[b.ref,b.label,...[b.sales,b.tax,b.total,paidAmount(b),balance(b)].map(v=>metric(cash(v)))],39);
+    row(invoices,band('  '+b.status+'    /    Issued '+b.date+'    /    Due '+b.due+'    /    '+b.quote+'    /    HST '+b.taxRate+'%',7));
+    row(invoices,group('  '+(b.issuer?.name||account.issuer.name)+'    ·    GST/HST '+(b.issuer?.hst||account.issuer.hst||''),7));
+    if(balance(b)>0)pay(row(payments,[b.ref,b.label,metric(cash(balance(b))),input('pay.'+b.ref,'',money),input('date.'+b.ref)],37),[3,4]);
+  }
+  if(!p.invoices.length)empty(invoices,contract?'No invoices have been issued.':'Accept a quote in the client view before billing.');
+  if(payments.data.length===3)empty(payments,'Every issued invoice is settled or no invoices have been issued.');
+  row(payments,heading(['Recorded payments','Signed quote','Date','Received CAD','Reference']));
+  for(const b of p.invoices)for(const r of b.payments?.length?b.payments:b.paid?[{date:b.paid,amount:b.total}]:[])
+    row(payments,[b.ref,b.quote,r.date,metric(cash(r.amount)),r.id],45);
+
+  const register=make('Quote Register',[38,28,16,16,16,14,17,16,10,16,34],'All issued revisions in CAD. Previous versions are retained for reference.',1);
+  table(register,['Quote ref.','Option','Status','Issued','Before HST','HST','Total CAD','Change pre-tax','HST %','Valid through','Internal note']);
+  p.quotes.forEach((q,i)=>{
+    const prev=p.quotes.slice(i+1).find(r=>r.option===q.option);
+    row(register,[q.ref,description(q),q.status,q.date,metric(cash(q.sales)),metric(cash(q.tax)),metric(cash(q.total)),
+      prev?metric(cash(q.sales-prev.sales)):'',q.taxRate,shift(q.date,q.validity),q.revisionNote],38);
+  });
+  if(!p.quotes.length)empty(register,'Publish from Client Quote to start the register.');
+  const ledger=make('Contract balance',[40,47,21,21],'Approved milestones and changes before HST. Outstanding invoices include HST.');
+  table(ledger,['Contract','Milestone or change','Before HST','Unbilled']);
+  if(contract){
+    for(const m of account.milestones)row(ledger,[contract.ref,m.label,metric(cash(m.amount)),metric(cash(m.due))]);
+    for(const c of account.changes)row(ledger,[c.ref,c.label,metric(cash(c.amount)),'']);
+    row(ledger,[contract.ref,'Contract with approved changes',metric(cash(account.contract)),metric(cash(account.left))]);
+    row(ledger,[...band('  Invoiced balance including HST',3),metric(cash(account.outstanding))]);
+  }else empty(ledger,'The schedule will appear once a proposal is accepted.');
+
+  const forms=make('Intake forms',[35,47,47],'Start one request in blue. Existing submissions are preserved below.');
+  table(forms,['New entry','Input','Guidance']);
+  const form=watch(forms,['New value']);
+  for(const [key,name,note] of [
+    ['form','Type','inquiry / vendor / contact / site / purchase / change'],['author','Contact or author','Required'],
+    ['message','Description','Work, change, idea or credentials'],['contact','Email or phone','For requests or registrations'],
+    ['company','Company or supplier','For registration or purchase'],['trade','Trade','For vendors'],
+    ['amount','Purchase amount','Before HST in CAD'],['needed','Needed by','YYYY-MM-DD for a purchase'],['reason','Reason','For a purchase']
+  ])form(row(forms,[name,input(key,'',key==='amount'?money:'@'),note],key==='message'?58:31),[1]);
+  row(forms,heading(['History','Field','Response']));
+  for(const entry of entries){
+    row(forms,band('  '+templates[entry.type].title+'    /    '+entry.status+'    /    '+(entry.submitted||entry.created),3));
+    for(const f of allFields(entry.type))if(f.key!=='projectId'&&entry.fields[f.key])
+      row(forms,['',f.label,entry.fields[f.key]],Math.min(200,Math.max(30,18*Math.ceil(String(entry.fields[f.key]).length/38))));
+  }
+  if(!entries.length)empty(forms,'Linked requests appear here once recorded.');
+  const info={
+    figures:[contract?.total,account.paid+account.outstanding,account.paid,account.outstanding],
+    links:[link(open,'Open project ↗'),link(project,'Project files ↗'),link(review,'Review in Hub ↗'),link(accounts,'Accounting ↗')],
+    status:[p.phase,p.tasks.filter(t=>t.status==='Complete').length+' of '+p.tasks.length+' tasks complete',
+      contract?'Accepted    /    '+description(contract):'Awaiting approval','Figures include HST'].map(compact).join('     ·     ')
+  };
+  const {tab,schema}=overview(p,edition,info,sections);
+  return {tabs:[tab,...tabs],schema};
 }
 export const xlsx=tabs=>writeWorkbook(tabs).toBuffer();

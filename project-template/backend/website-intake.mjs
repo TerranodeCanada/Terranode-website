@@ -39,7 +39,7 @@ export function websiteSubmission(body) {
       requireThat(!result.callTime||result.callTime.length<=100);
       requireThat(!result.service||result.service.length<=100);
       requireThat([result.idea,result.reference&&'Reference — '+result.reference,result.service&&'Service — '+result.service,
-        result.callTime&&'Preferred call time — '+result.callTime].filter(Boolean).join('\n\n').length<=2000,400,'Keep the enquiry and reference details under 2,000 characters.');
+        result.callTime&&'Preferred call time — '+result.callTime].filter(Boolean).join('\n\n').length<=2000,400,'Keep the inquiry and reference details under 2,000 characters.');
     }
     const entry=draftEntry(kind,result);
     const issue=submitEntry(entry,[],[]);
@@ -102,11 +102,11 @@ async function receive(tx,draft,ctx){
   const previous=await one(tx,'SELECT email,kind,fields FROM website_requests WHERE id=$1',[draft.id]);
   if(previous){
     requireThat(previous.email===draft.email&&previous.kind===draft.kind&&isDeepStrictEqual(previous.fields,draft.fields),
-      409,'This request was already sent. Start a new enquiry for different details.');
+      409,'This request was already sent. Start a new inquiry for different details.');
     return;
   }
   const count=await one(tx,"SELECT count(*)::int AS n FROM website_requests WHERE email=$1 AND created_at>now()-interval '1 day'",[draft.email]);
-  requireThat(count.n<10,429,'You have several requests with us. Add a message to an existing enquiry or email Terranode.');
+  requireThat(count.n<10,429,'You have several requests with us. Add a message to an existing inquiry or email Terranode.');
   await publicProfile(tx,draft);
   ctx.changed=true;
   const sender=await ctx.mail?.sender(tx);
@@ -136,7 +136,7 @@ async function reader(tx,ctx) {
   requireThat(s,401,denied);
   // Reapplying the controlled switch also closes previously issued visitor
   // sessions and prevents them from submitting or reading during a pause.
-  requireThat(!ctx.staging||s.email===ownerEmail,403,'Controlled enquiries are available for info@terranode.ca only.');
+  requireThat(!ctx.staging||s.email===ownerEmail,403,'Controlled inquiries are available for info@terranode.ca only.');
   const states=await rows(tx,'SELECT state FROM accounts WHERE email=$1',[s.email]);
   requireThat(!states.length||states.some(r=>['active','pending'].includes(r.state)),403,'This profile is unavailable. Please contact Terranode.');
   return s.email;
@@ -178,7 +178,7 @@ export async function websiteAction(tx,body,ctx) {
     const email=draft?.email||(typeof body.email==='string'?body.email.trim().toLowerCase():'');
     requireThat(text(email)&&mailbox.test(email),400,'Enter a complete email address.');
     // Hosted staging is deliberately limited to the owner mailbox.
-    requireThat(!ctx.staging||email===ownerEmail,403,'Controlled enquiries are available for info@terranode.ca only.');
+    requireThat(!ctx.staging||email===ownerEmail,403,'Controlled inquiries are available for info@terranode.ca only.');
     await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
     await emailLimit(tx,email);
     const sender=await ctx.mail?.sender(tx);
@@ -219,7 +219,7 @@ export async function websiteAction(tx,body,ctx) {
   if(step==='read')return visible(tx,email);
   requireThat(step==='reply'&&uuid.test(body.id)&&uuid.test(body.message)&&text(body.text,2000)&&body.text.trim(),400,'Write a message, up to 2,000 characters.');
   const r=await one(tx,'SELECT id FROM website_requests WHERE id=$1 AND email=$2 FOR UPDATE',[body.id,email]);
-  requireThat(r,404,'Enquiry unavailable.');
+  requireThat(r,404,'Inquiry unavailable.');
   const count=await one(tx,'SELECT count(*)::int AS n FROM website_messages WHERE request=$1',[r.id]);
   requireThat(count.n<200,429,'Please email Terranode to continue this conversation.');
   const prior=await one(tx,'SELECT request,author,body FROM website_messages WHERE id=$1',[body.message]);
@@ -255,7 +255,7 @@ export async function ownerWebsite(tx,p,body,ctx) {
   requireThat(uuid.test(body.id));
   if(step==='remove-test')await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
   const r=await one(tx,'SELECT * FROM website_requests WHERE id=$1 FOR UPDATE',[body.id]);
-  requireThat(r,404,'Enquiry unavailable.');
+  requireThat(r,404,'Inquiry unavailable.');
   if(step==='read')return {request:{...r,messages:await rows(tx,`SELECT id,author,body,delivery,created_at AS created
     FROM website_messages WHERE request=$1 ORDER BY created_at,id LIMIT 200`,[r.id])}};
   if(step==='remove-test'){

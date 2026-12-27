@@ -42,10 +42,10 @@ export function mailMessage({to,kind,link,until,proposal,code,website,portalCode
 }
 
 function websiteMessage(to,{link,code,portalCode,received,followup,production}){
-  const subject=(portalCode?'Your Node login code':code?'Your verification code':received?(followup?'New message on a website enquiry':'New website enquiry'):'An update from Terranode')+(production?'':' (staging)');
+  const subject=(portalCode?'Your Node login code':code?'Your verification code':received?(followup?'New message on a website inquiry':'New website inquiry'):'An update from Terranode')+(production?'':' (staging)');
   const body=code?'Your code is '+code+'. It expires in 10 minutes. Use it only on the Terranode page where you requested it.':
     received?(followup?'A client or vendor replied in the Operating Hub: ':'A verified website request is ready in the Operating Hub: ')+received:
-    'You have a reply from Terranode. View it in your private enquiry profile: '+link;
+    'You have a reply from Terranode. Open Inquiries to read it. '+link;
   return Buffer.from(['From: Terranode <'+ownerEmail+'>','To: '+to,'Reply-To: '+ownerEmail,
     'Subject: Terranode | '+subject,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8',
     'Content-Transfer-Encoding: base64','',encode((production?'TERRANODE':'TERRANODE / STAGING')+'\r\n\r\n'+body+

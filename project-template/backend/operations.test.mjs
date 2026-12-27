@@ -18,7 +18,7 @@ import {localAuth,seed} from './test-data.mjs';
 import {pages} from './pages.mjs';
 import {verifiedPrincipal,cookie} from './auth.mjs';
 import {now,hash} from './rules.mjs';
-import {proposal,shift,iso,totals} from '../model.mjs';
+import {proposal,shift,iso,totals,blankProject,blankLine} from '../model.mjs';
 import {billing,initialDraft,invoiceDraft,saveInvoice,recordPayment} from '../billing.mjs';
 import {saveProject,photoAlbum,albumError} from '../hub-data.mjs';
 import {draftEntry,reviewEntry} from '../intake-data.mjs';
@@ -30,8 +30,9 @@ import {defaultInvoiceProfile,invoiceProfile} from '../invoice-profile.mjs';
 import {bundle} from '../bundle.mjs';
 import {loginContext,memberDestination} from './login-context.mjs';
 import {ownerDestination,ownerForward} from './owner-return.mjs';
-import {masters,masterStatus,applyMaster} from './master-sync.mjs';
-import {workbookTabs} from './master-workbook.mjs';
+import {masters,masterStatus,applyMaster,syncMaster} from './master-sync.mjs';
+import {workbookTabs,masterData} from './master-workbook.mjs';
+import {propose,readInputs} from './master-model.mjs';
 import {changeTrial,trialStatus,rememberSample,checkedProject,capturePracticeBilling} from './drive-rehearsal.mjs';
 import {stagingJob,returnPath} from './drive-workspace.mjs';
 
@@ -2327,6 +2328,76 @@ test('automatic staging Masters enroll only newly saved Hub projects, once, with
   for(const table of ['grants','accounts','invitations'])assert.equal((await db.query('SELECT * FROM '+table)).rows.length,0);
 });
 
+function reviewExport(layout,values={}){
+  return layout.rows.map((r,i)=>r.map((c,j)=>values[layout.keys[i+':'+j]]??c).join('\t')).join('\n');
+}
+
+test('template inputs are addressed by the saved edition, including measured lines, costs, sourcing and dates',()=>{
+  const p={...blankProject(),name:'Review',clientId:'sample',client:'Practice',code:'TEST',
+    tasks:[{id:'first',name:'Prepare wall',status:'Planned',start:'2027-01-01',end:'2027-01-02'}],
+    lines:[{...blankLine(0),name:'Paint',scope:'Both',rates:[1.95,2,0,0,0],dimensions:[10,2],pack:12,taskId:'first'}]};
+  const data={projects:[p],contacts:[],entries:[]};
+  const {tabs,schema}=workbookTabs({p,entries:[]},2,{get:()=>({file_id:'local-example'})});
+  const inputs=tabs.flatMap(t=>t.data.flat()).filter(c=>c?.key);
+  assert.deepEqual(inputs.map(c=>c.key).sort(),Object.keys(schema.locations).sort());
+  assert.ok(!schema.locations['line.0.0']);
+  assert.equal(schema.locations['dim.0.0'],'Takeoff, Rates & Costing!R5');
+  assert.equal(schema.locations['actual.0.0'],'Actual Costs!C4');
+  assert.equal(schema.locations['task.0.start'],'Project Schedule!B4');
+  assert.deepEqual(readInputs(reviewExport(schema),schema),{});
+  const run=values=>propose(data,p.id,readInputs(reviewExport(schema,values),schema)).p;
+  const changed=run({'dim.0.1':'2.55','actual.0.0':'125.12','order.0.order':'Ordered','order.0.lead':'2',
+    'task.0.start':'2027-02-01','task.0.end':'2027-02-03','task.0.status':'In progress','receipt.0':'EXAMPLE'});
+  assert.equal(changed.lines[0].qty,25.5);
+  assert.equal(changed.lines[0].order,'Ordered');
+  assert.equal(changed.lines[0].lead,2);
+  assert.equal(changed.lines[0].receipt,'EXAMPLE');
+  assert.equal(totals(changed).actual,12512);
+  assert.equal(changed.tasks[0].status,'In progress');
+  assert.equal(p.tasks[0].status,'Planned');
+  assert.equal(p.lines[0].actual[0],'');
+  for(const bad of [{'task.0.end':'2026-03-01'},{'order.0.order':'Paid'},{'line.0.4':'=2*3'},
+    {'line.0.4':''},{'dim.0.0':'Clear','dim.0.1':'Clear'},{'line.0.4':'#REF!'}])
+    assert.throws(()=>run(bad),{status:412});
+  assert.throws(()=>readInputs(reviewExport(schema).replace('01  ·  Paint','Changed'),schema),{status:412});
+  const old={rows:[['Estimate','Markup','','Before tax']],keys:{0:'markup'}};
+  assert.deepEqual(readInputs('Estimate\tMarkup\t18\tBefore tax',old),{markup:'18'});
+});
+
+test('a pending legacy edit or failed conversion keeps the existing Master Sheet in place',async()=>{
+  const p={...blankProject(),code:'TEST',client:'Sample',name:'Example',clientId:'sample'};
+  const data={projects:[p],entries:[]},saved={get:k=>({file_id:k})},remote=mockDrive();
+  const source=masterData(data,p.id);
+  const parent=itemKey('job',p.id,'master'),history=itemKey('job',p.id,'editions');
+  const old={id:'original-file-id',mimeType:'application/vnd.google-apps.spreadsheet',version:'4',
+    shared:false,ownedByMe:true,trashed:false,parents:[parent],content:'Estimate\tMarkup\t17\tPercent',
+    appProperties:{tn:itemKey('master-workbook',p.id,8,source.sourceHash)}};
+  remote.files.set(old.id,old);
+  const legacy={file_id:old.id,project:p.id,source_hash:source.sourceHash,edition:8,
+    layout:{rows:[['Estimate','Markup','','Percent']],keys:{0:'markup'}}};
+  const writes=[],db={transaction:fn=>fn({query:async(sql,args)=>{writes.push(args);return {rows:[{}]}}})};
+  const sync=()=>syncMaster(db,remote.request,saved,data,legacy);
+  await sync();
+  assert.equal(JSON.parse(writes[0][0]).edits.markup,'17');
+  assert.equal(remote.files.size,1);
+  old.content='Estimate\tMarkup\t\tPercent';
+  const request=remote.request;
+  remote.request=async(...args)=>{
+    const r=await request(...args);
+    if(args[1]?.method==='POST')r.content='Invalid sheet';
+    return r;
+  };
+  await assert.rejects(sync(),{status:412});
+  assert.equal(remote.files.get(old.id).parents[0],parent);
+  const fresh=[...remote.files.values()].find(f=>f.id!==old.id);
+  fresh.content=reviewExport(workbookTabs(source,9,saved).schema);
+  await sync();
+  assert.equal(remote.files.get(old.id).parents[0],history);
+  assert.equal(remote.files.size,2);
+  assert.equal(writes.at(-1)[2],fresh.id);
+  assert.equal(writes.at(-1)[0],9);
+});
+
 test('master Sheet reviews recheck the current edition, register the selected quote, invoice, receipts and intake, then clean up',async()=>{
   const remote=mockDrive(),principal={audience:'owner',issuer:'local',subject:'test',authTime:now()};
   const targets={client:hash('client-parent'),vendor:hash('vendor-parent'),project:hash('project-parent')};
@@ -2370,7 +2441,9 @@ test('master Sheet reviews recheck the current edition, register the selected qu
     const folder=get(itemKey(person.kind,person.id)).id;
     assert.ok(cells[client?'Client files':person.name+' · files'].formula.includes('/drive/folders/'+folder+'"'));
   }
-  assert.equal(tabs.flatMap(t=>t.data.flat()).filter(c=>c.formula).length,13);
+  assert.equal(tabs[0].sheet,'Overview');
+  assert.equal(tabs.flatMap(t=>t.data.flat()).filter(c=>c?.formula?.startsWith('HYPERLINK(')).length,17);
+  assert.ok(tabs.every(t=>t.showGridLines===false&&t.stickyRowsCount>=2));
   function checkLinks(){
     assert.equal(job('master').id,book);
     for(const person of people){
@@ -2411,7 +2484,7 @@ test('master Sheet reviews recheck the current edition, register the selected qu
       const result=await originalRequest(...args);
       if(args[1]?.method==='POST'&&result.mimeType?.endsWith('.spreadsheet')){
         previous.version=String(1+Number(previous.version));
-        if(edit)previous.content=m.layout.rows.map((r,i)=>r.map((c,j)=>j===2&&m.layout.keys[i]==='markup'?'14':c).join('\t')).join('\n');
+        if(edit)previous.content=reviewExport(m.layout,{markup:'14'});
       }
       return result;
     };
@@ -2445,7 +2518,7 @@ test('master Sheet reviews recheck the current edition, register the selected qu
     file.version=String(1+Number(file.version));
     const keys=Object.values(m.layout.keys);
     for(const key in values)assert.ok(keys.includes(key),key);
-    file.content=m.layout.rows.map((r,i)=>r.map((c,j)=>j===2&&m.layout.keys[i]?values[m.layout.keys[i]]||'':c).join('\t')).join('\n');
+    file.content=reviewExport(m.layout,values);
     await sync();
     const {projects,revision}=await db.transaction(masterStatus);
     const job=projects.find(p=>p.id===id);
@@ -2487,7 +2560,7 @@ test('master Sheet reviews recheck the current edition, register the selected qu
   assert.ok((await state()).entries.some(r=>r.projectId===id&&r.status==='Logged'));
   const report=p=>{
     const {tabs}=workbookTabs({p,entries:[]},1,{get:()=>({file_id:'mock-folder'})});
-    return title=>tabs.find(tab=>tab.sheet===title).data.map(row=>row.map(c=>c.value));
+    return title=>tabs.find(tab=>tab.sheet===title).data.map(row=>row.map(c=>c?.value??''));
   };
   const options=report(first)('Client Quote').filter(row=>row[0].endsWith('R02')).map(row=>row[1]);
   assert.deepEqual(options,['1 · Laminate','2 · Oak','3 · Quartz','4 · Stone & brass']);
@@ -2503,8 +2576,8 @@ test('master Sheet reviews recheck the current edition, register the selected qu
   assert.equal(settings['Working estimate'],'1 · Laminate');
   assert.equal(settings['HST rate'],'13%');
   assert.equal(settings.Terms,selected.terms);
-  assert.equal(sheet('Quote Register').length,9);
-  assert.deepEqual(sheet('Client Quote').slice(1).map(r=>r[0]).filter(Boolean),[selected.ref]);
+  assert.equal(sheet('Quote Register').filter(r=>/-Q\d-R\d+$/.test(r[0])).length,8);
+  assert.deepEqual(sheet('Client Quote').map(r=>r[0]).filter(v=>/-Q\d-R\d+$/.test(v)),[selected.ref]);
   assert.equal(invoice.invoices[0].quote,selected.ref);
   assert.equal(invoice.invoices[0].total,11306);
   const key='pay.'+invoice.invoices[0].ref;
@@ -3396,7 +3469,7 @@ test('native enquiries use the saved Gmail sender for codes, owner receipts and 
   const noted=await visit('/api/enquiry',followup,visitor);
   assert.equal(noted.status,200);assert.equal(noted.body.delivery,'sent');
   assert.equal(accepted.length,3);
-  assert.match(accepted[2].raw,/New message on a website enquiry/);
+  assert.match(accepted[2].raw,/New message on a website inquiry/);
   assert.ok(accepted[2].plain.includes('/admin/enquiries?request='+id));
   assert.doesNotMatch(accepted[2].plain,/private follow-up|private detail/);
   assert.equal((await visit('/api/enquiry',followup,visitor)).status,200);

@@ -9,6 +9,7 @@ import {reviewEntry} from '../intake-data.mjs';
 import {service} from './http.mjs';
 import {pages} from './pages.mjs';
 import {contactDefaults} from './website-view.mjs';
+import {memberNav,teamNav} from './site-nav.mjs';
 import {localAuth} from './test-data.mjs';
 import {request} from 'node:http';
 import {once} from 'node:events';
@@ -254,11 +255,22 @@ test('production health probes accept only the designated hosts and expose no ot
     assert.equal(await visit('/connect','portal.terranode.ca'),404);
   }finally{await new Promise(resolve=>target.close(resolve))}
 });
+test('Inquiries has one label across desktop and mobile, preserving bookmarks and request types',()=>{
+  for(const html of [memberNav(false),memberNav(true),teamNav(),rendered.website,rendered.websiteAdmin]){
+    assert.match(html,/>Inquiries<\/a>/);
+    assert.doesNotMatch(html,/>My (?:i|e)nquiries<|>Enquiries</i);
+  }
+  assert.match(memberNav(false),/href="\/connect\?inbox=1">Inquiries/);
+  assert.match(teamNav(),/href="\/admin\/enquiries">Inquiries/);
+  assert.match(rendered.website,/>New inquiry<\/a>/);
+  assert.equal(websiteSubmission(draft()).kind,'enquiry');
+});
+
 test('production enquiry pages distinguish controlled setup from the client-facing release',async()=>{
   const controlled=await pages(false,true,true,true,'Production',true);
   const open=await pages(false,true,true,true,'Production',false);
-  assert.match(controlled.website,/Controlled enquiries/);
-  assert.doesNotMatch(open.website,/Private staging|Controlled enquiries/);
+  assert.match(controlled.website,/Controlled inquiries/);
+  assert.doesNotMatch(open.website,/Private staging|Controlled inquiries/);
   assert.match(open.admin,/data-production/);
   assert.ok(open.portalLogin===open.google['/login']);
   assert.ok(open.portalLogin.includes('aria-label="Choose access"'));
@@ -376,7 +388,7 @@ test('production enquiry notices use production branding without exposing privat
   const received='https://portal.terranode.ca/admin/enquiries?request=12345678-1234-1234-1234-123456789012';
   const raw=Buffer.from(mailMessage({to:'info@terranode.ca',website:true,received,followup:true,production:true}),'base64url').toString();
   const body=Buffer.from(raw.split('\r\n\r\n')[1].replace(/\s/g,''),'base64').toString();
-  assert.match(raw,/Subject: Terranode \| New message on a website enquiry/);
+  assert.match(raw,/Subject: Terranode \| New message on a website inquiry/);
   assert.doesNotMatch(raw,/staging/i);assert.doesNotMatch(body,/staging/i);
   assert.ok(body.includes(received));
   assert.doesNotMatch(body,/client name|project detail/i);
@@ -402,6 +414,7 @@ test('active project members can open their enquiries without another email code
   ctx.setCookie('portal','fixture-session',3600);
   await db.query("INSERT INTO sessions(digest,audience,principal,expires,last_seen) VALUES($1,'portal',$2,$3,$4)",[hash('fixture-session'),JSON.stringify(principal),now()+3600,now()]);
   assert.equal((await action({step:'read'},ctx)).requests.length,1);
+  await assert.rejects(()=>action({step:'read'},{...ctx,staging:true}),{status:403});
   assert.equal(sent.filter(m=>m.code).length,1);
   await action({step:'leave'},ctx);
   await assert.rejects(()=>action({step:'read'},ctx),{status:401});

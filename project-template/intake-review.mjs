@@ -32,7 +32,7 @@ export function responseDetail(r,p,person,readOnly=false) {
   const actions=[];
   if(closed)actions.push(jump('Open archived project','project'));
   else if(needsReview(r)){
-    const label={enquiry:'Review enquiry',vendor:'Review vendor',purchase:'Review purchase',change:'Review change'};
+    const label={enquiry:'Review inquiry',vendor:'Review vendor',purchase:'Review purchase',change:'Review change'};
     actions.push(command('Decline','decline'),command(label[r.type],'approve',true));
   }else if(r.status==='Logged'&&r.type==='site'){
     if(r.shared)actions.push(command('Remove summary','withdraw'));
@@ -74,7 +74,7 @@ function profileDecision(r,contacts){
   const select=`<label class="full">${client?'Client':'Vendor'} profile<select name="person" required>${options(choices,selected)}</select></label>`;
   if(client){
     const proposed=((f.company||f.name)+' · '+f.space.split(' / ')[0]).slice(0,70);
-    return editor('Review enquiry',hint(note)+select+
+    return editor('Review inquiry',hint(note)+select+
       input('Project name','name',proposed,'required maxlength="70"','full')+
       input('Project lead (optional)','lead','','maxlength="70"','full')+
       hint('A blank project will be created at '+f.location+' and linked to the chosen client.'),'Create project');

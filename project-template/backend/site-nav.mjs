@@ -23,10 +23,10 @@ export function siteNav(workspace='',extra=''){
 
 export function teamNav(active=false,inbox=false){
   const hub=`<a href="/admin#operating-hub"${active?' aria-current="location"':''}>Operating Hub</a>`;
-  return siteNav(hub,`<a href="/admin/enquiries"${inbox?' aria-current="page"':''}>Enquiries</a>`);
+  return siteNav(hub,`<a href="/admin/enquiries"${inbox?' aria-current="page"':''}>Inquiries</a>`);
 }
 
 export function memberNav(vendor){
   return siteNav(`<a href="/${vendor?'vendor':'client'}" aria-current="location">${vendor?'My work':'My projects'}</a>`,
-    '<a href="/connect?inbox=1">My enquiries</a>');
+    '<a href="/connect?inbox=1">Inquiries</a>');
 }

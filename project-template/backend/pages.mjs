@@ -37,11 +37,11 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const reverse=image('../dist/terranode-logo-reverse.svg');
   const bar=nav=>`<header class="tn-bar">${home(reverse)}${nav}</header>`;
   function websitePage(owner=false){
-    return `${head}<title>${owner?'Website inbox':'Your enquiry'} · Terranode</title><style>${base}${read('backend/website.css')}${navStyle}</style></head>
+    return `${head}<title>Inquiries · Terranode</title><style>${base}${read('backend/website.css')}${navStyle}</style></head>
       <body ${production?'data-production':''} ${production&&controlled?'data-controlled':''} data-audience="${owner?'websiteAdmin':'website'}">
       ${bar(owner?teamNav(false,true):siteNav('<a class="tn-workspace" href="/login">Node login</a>'))}
-      <main class="web-shell">${owner?'':'<header class="web-top"><nav aria-label="Enquiries"><a href="/connect" id="website-new">New enquiry</a><a href="/connect?inbox=1" id="website-inbox">My enquiries</a></nav></header>'}
-      ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional enquiries only':production?'Private setup · Controlled enquiries for info@terranode.ca only':'Private staging · Controlled enquiries for info@terranode.ca only'}</div>`}
+      <main class="web-shell">${owner?'':'<header class="web-top"><nav aria-label="Inquiries"><a href="/connect" id="website-new">New inquiry</a><a href="/connect?inbox=1" id="website-inbox">Inquiries</a></nav></header>'}
+      ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional inquiries only':production?'Private setup · Controlled inquiries for info@terranode.ca only':'Private staging · Controlled inquiries for info@terranode.ca only'}</div>`}
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
   const websitePages={assets,website:websitePage(),websiteAdmin:websitePage(true)};
@@ -64,7 +64,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
           <img class="day" src="${logo}" alt="Terranode">
           <img class="night" src="${reverse}" alt="Terranode">
         </a>
-        ${portals?siteNav('<a href="/login" aria-current="page">Node login</a>','<a href="/connect?inbox=1">My enquiries</a>'):''}
+        ${portals?siteNav('<a href="/login" aria-current="page">Node login</a>','<a href="/connect?inbox=1">Inquiries</a>'):''}
         <button class="wall-switch" type="button" hidden role="switch" aria-checked="true" aria-label="Night mode"><span class="switch-dial" aria-hidden="true">
   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>
   <span class="toggle-seat"><span class="lever"></span></span>
@@ -115,7 +115,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
   const ownerLogin=entry('broker','<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button>');
   const privacy=`${head.replace('<meta name="robots" content="noindex,nofollow">','')}<title>Node Login privacy · Terranode</title><style>${base}${navStyle}${read('backend/privacy.css')}</style></head>
-    <body class="privacy-page">${bar(siteNav('<a href="/login">Node login</a>','<a href="/connect?inbox=1">My enquiries</a>'))}
+    <body class="privacy-page">${bar(siteNav('<a href="/login">Node login</a>','<a href="/connect?inbox=1">Inquiries</a>'))}
       <main class="privacy-shell">
         <header class="privacy-intro"><span>Terranode · Node Login</span><h1>Your project stays yours.</h1>
           <p>How we handle information in Node Login and the private project workspace.</p></header>

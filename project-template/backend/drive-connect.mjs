@@ -162,7 +162,7 @@ function renderTrial({trial:t,master,connected,busy,pending,problem,roots,fresh}
         apply.disabled=busy||pending||!!problem;
         apply.onclick=()=>send({action:'applyMaster',project:job.id,review:job.review,revision:master.revision});
         if(!fresh){signin.hidden=false;add('small','Confirm sign-in for billing and quote changes.',block)}
-      }else if(job.sheet)add('p','Edit the blue cells in Inputs, column C. Review changes here before they take effect.',block);
+      }else if(job.sheet)add('p','Edit blue cells in the Master Sheet. Choose Sync now, then review the changes here before approving.',block);
     }
   }
   if(t.workspace)link('Administration',driveFolder+t.workspace,add('div',''));

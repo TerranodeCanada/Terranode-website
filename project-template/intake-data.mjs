@@ -14,14 +14,14 @@ const consent=label=>field('consent',label,'checkbox',{wide:true});
 const pick=(key,label,choices,required=false)=>field(key,label,'select',{choices,required});
 
 export const templates={
-  enquiry:{title:'Project enquiry',icon:'FolderPlus',hint:'Meet a new client or start another project',action:'Send to review',person:'client',
+  enquiry:{title:'Project inquiry',icon:'FolderPlus',hint:'Meet a new client or start another project',action:'Send to review',person:'client',
     fields:[
       field('name','Contact name','text',{max:70}),field('email','Email address','email'),
       optional('phone','Phone number','tel'),optional('company','Company or organization','text',{max:70}),
       pick('space','Type of space',['Residential renovation or improvement','Restaurant / hospitality buildout','Commercial / retail renovation','Commercial kitchen','Design + project coordination','Other / not sure'],true),
       field('location','Project location','text',{max:100}),
       paragraph('idea','What would you like to create or improve?'),
-      consent('The client has given Terranode permission to contact them about this enquiry.')
+      consent('The client has given Terranode permission to contact them about this inquiry.')
     ],more:'Planning, budget & reply preferences',extras:[
       pick('stage','Planning stage',['Other / not sure','Early planning','Site secured','Design underway','Permits / landlord review','Ready to build','Existing space in operation']),
       pick('budget','Budget range',['Not sure','Under CAD 50,000','CAD 50,000–150,000','CAD 150,000–500,000','CAD 500,000+','Prefer to discuss']),
@@ -156,7 +156,7 @@ function convert(r,decision,projects,contacts){
     r.projectId=project.id;
     r.projectName=project.name;
     r.code=project.code;
-    log(project,'Created from project enquiry');
+    log(project,'Created from project inquiry');
   }
   if(!existing)contacts.push(person);
   r[kind+'Id']=person.id;

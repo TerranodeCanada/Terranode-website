@@ -173,7 +173,7 @@ export function intakeDesk(projects,contacts,entries,{commit,autosave,dialog,sho
       ${btn('intakeActivity','Activity · '+scoped().length+chevron,'','link intake-mobile')}</div>
       ${context?`<div class="intake-context">${back('intakeReturn',e(context.name))}${ib('intakeAll','Clear record filter','X')}</div>`:''}
       <div class="intake-options">${context?.archivedOn?empty('Reopen this project to add entries.'):links}</div>
-      ${document.body.hasAttribute('data-staging-portals')?'<div class="intake-footer"><a class="btn" href="/admin/enquiries">Website inbox</a><a class="link" href="/connect" target="_blank" rel="noopener">Preview enquiry form</a></div>':''}
+      ${document.body.hasAttribute('data-staging-portals')?'<div class="intake-footer"><a class="btn" href="/admin/enquiries">Inquiries</a><a class="link" href="/connect" target="_blank" rel="noopener">Preview inquiry form</a></div>':''}
     </section>`;
   }
   function inbox() {

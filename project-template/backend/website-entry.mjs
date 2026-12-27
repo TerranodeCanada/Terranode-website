@@ -51,7 +51,7 @@ function requestForm(){
     kind==='vendor'?field('company','Business name','text',f.company,true)+nameEmail+
     '<div class="web-fields">'+field('trade','Trade or service','text',f.trade,true)+field('region','Regions served','text',f.region)+'</div>'+field('phone','Phone number','tel',f.phone)+textarea('credentials','Licences and insurance · Optional',f.credentials,false):
     nameEmail+field('reference','Project reference or site address','text',f.reference,true)+textarea('detail','What would you like to change?',f.detail)+textarea('timing','Timing or budget · Optional',f.timing,false);
-  area.innerHTML=`<div class="web-hero"><div><span class="web-kicker">${titles[kind]}</span><h1>${kind==='enquiry'?'Request a <em>call.</em>':kind==='vendor'?'Work with <em>us.</em>':'Request a <em>change.</em>'}</h1><p>${kind==='enquiry'?'A rough idea is enough. Tell us about your space and we’ll be in touch.':kind==='vendor'?'Introduce your work. We’ll follow up when a project fits.':'We’ll review the impact together before any work changes.'}</p><p>${data?.email?'You can follow the conversation in My enquiries.':'Verify your email once to follow the conversation in My enquiries.'}</p><a href="mailto:info@terranode.ca">Email Terranode</a></div>
+  area.innerHTML=`<div class="web-hero"><div><span class="web-kicker">${titles[kind]}</span><h1>${kind==='enquiry'?'Request a <em>call.</em>':kind==='vendor'?'Work with <em>us.</em>':'Request a <em>change.</em>'}</h1><p>${kind==='enquiry'?'A rough idea is enough. Tell us about your space and we’ll be in touch.':kind==='vendor'?'Introduce your work. We’ll follow up when a project fits.':'We’ll review the impact together before any work changes.'}</p><p>${data?.email?'You can follow the conversation in Inquiries.':'Verify your email once to follow the conversation in Inquiries.'}</p><a href="mailto:info@terranode.ca">Email Terranode</a></div>
     <form class="web-form">${fields}<label class="web-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label><label class="web-check"><input type="checkbox" name="consent" required ${f.consent?'checked':''}>I agree that Terranode may contact me about this request.</label><p class="web-error" role="alert" tabindex="-1"></p>${button('Continue')}</form></div>`;
   const form=area.querySelector('form');
   const address=form.elements.email||form.elements.contact;
@@ -78,7 +78,7 @@ function requestForm(){
 }
 function login(){
   activeLink('inbox');
-  area.innerHTML='<section class="web-auth"><div class="web-card"><span class="web-kicker">Your private profile</span><h1>Welcome back.</h1><p>We’ll email a code to open your enquiries.</p><form class="web-form">'+field('email','Email','email',data?.email||'',true)+'<p class="web-error" role="alert" tabindex="-1"></p>'+button('Email my code')+'</form></div></section>';
+  area.innerHTML='<section class="web-auth"><div class="web-card"><span class="web-kicker">Your private profile</span><h1>Inquiries</h1><p>We’ll email a code to open your inquiries.</p><form class="web-form">'+field('email','Email','email',data?.email||'',true)+'<p class="web-error" role="alert" tabindex="-1"></p>'+button('Email my code')+'</form></div></section>';
   bind(area.querySelector('form'),async values=>{const result=await api({step:'login',email:values.email});challenge=result.challenge;verify(result.delivery)});
 }
 function verify(delivery){
@@ -97,9 +97,9 @@ function inbox(navigate=false,collapsed=false){
   const r=data.requests.find(r=>r.id===selected);
   const move=navigate&&(selected!==history.state?.selected||collapsed!==history.state?.collapsed);
   history[move?'pushState':'replaceState']({selected,collapsed},'','/connect?inbox=1');
-  area.innerHTML='<span class="web-kicker">Your private profile</span><h1>Your enquiries.</h1><div class="web-actions"><span>'+e(data.email)+'</span><button class="btn" id="refresh">Refresh</button><button class="btn" id="leave">Sign out</button></div>'+
+  area.innerHTML='<span class="web-kicker">Your private profile</span><h1>Inquiries</h1><div class="web-actions"><span>'+e(data.email)+'</span><button class="btn" id="refresh">Refresh</button><button class="btn" id="leave">Sign out</button></div>'+
     '<div class="web-inbox" '+(r&&!collapsed?'data-open':'')+'><div class="web-list">'+list(data.requests,selected)+'</div><section class="web-card">'+(r?
-    '<button class="btn web-back" id="back">All enquiries</button><h2>'+e(titles[r.kind])+'</h2><p>'+e(r.status)+'</p><details><summary>Your submitted details</summary>'+summary(r)+'</details><div class="web-thread">'+messageList(r.messages)+'</div><form class="web-form">'+textarea('text','Add a message')+'<p class="web-error" role="alert" tabindex="-1"></p>'+button('Send message')+'</form>':'<p>Start a request to see it here.</p>')+'</section></div>';
+    '<button class="btn web-back" id="back">All inquiries</button><h2>'+e(titles[r.kind])+'</h2><p>'+e(r.status)+'</p><details><summary>Your submitted details</summary>'+summary(r)+'</details><div class="web-thread">'+messageList(r.messages)+'</div><form class="web-form">'+textarea('text','Add a message')+'<p class="web-error" role="alert" tabindex="-1"></p>'+button('Send message')+'</form>':'<p>Start a request to see it here.</p>')+'</section></div>';
   area.querySelectorAll('[data-request]').forEach(b=>b.onclick=()=>{selected=b.dataset.request;inbox(true)});
   document.querySelector('#back')?.addEventListener('click',()=>inbox(true,true));
   document.querySelector('#refresh').onclick=async()=>{try{data=await api({step:'read'});inbox()}catch{data=null;login()}};
@@ -113,7 +113,14 @@ function inbox(navigate=false,collapsed=false){
   if(r){const message=crypto.randomUUID();bind(area.querySelector('form'),async values=>{data=await api({step:'reply',id:r.id,message,text:values.text});inbox()})}
 }
 async function start(){
-  try{data=await api({step:'read'})}catch{}
+  try{data=await api({step:'read'})}catch(err){
+    // A restricted, signed-in account cannot unlock this inbox with another code.
+    if(params.has('inbox')&&err.status===403){
+      activeLink('inbox');
+      area.innerHTML='<section class="web-auth"><div class="web-card"><h1>Inquiries</h1><p>'+e(err.message)+'</p><a class="btn primary tn-workspace" href="/login">Node login</a></div></section>';
+      return workspaceLink();
+    }
+  }
   if(params.has('inbox')){
     selected=history.state?.selected;
     data?inbox(false,history.state?.collapsed):login();

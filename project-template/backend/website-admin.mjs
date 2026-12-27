@@ -9,7 +9,7 @@ async function show(id,navigate=false){
   selected=id;
   drawList();
   const detail=document.querySelector('.web-detail');
-  detail.textContent='Opening enquiry…';
+  detail.textContent='Opening inquiry…';
   let r;
   try{({request:r}=await api({step:'read',id}))}
   catch(err){if(selected===id&&detail.isConnected)throw err;return}
@@ -18,15 +18,15 @@ async function show(id,navigate=false){
   if(navigate&&location.pathname+location.search!==enquiryDestination(id))history.pushState(null,'',enquiryDestination(id));
   document.querySelector('.web-inbox').setAttribute('data-open','');
   const rehearsal=document.body.hasAttribute('data-controlled')&&r.email==='info@terranode.ca'&&r.fields.name==='Rehearsal '+r.id;
-  detail.innerHTML='<button class="btn web-back" id="back">All enquiries</button><span class="web-kicker">'+e(titles[r.kind])+'</span><h2>'+e(r.fields.company||r.fields.name)+'</h2>'+
-    '<div class="web-actions"><a class="btn" href="/admin?entry='+encodeURIComponent(r.entry)+'#forms">Review form & profile</a><a class="btn" href="mailto:'+encodeURIComponent(r.email)+'?subject='+encodeURIComponent('Terranode enquiry')+'">Reply by email</a>'+(rehearsal?'<button class="btn" id="remove-rehearsal">Remove rehearsal</button>':'')+'</div>'+summary(r)+
+  detail.innerHTML='<button class="btn web-back" id="back">All inquiries</button><span class="web-kicker">'+e(titles[r.kind])+'</span><h2>'+e(r.fields.company||r.fields.name)+'</h2>'+
+    '<div class="web-actions"><a class="btn" href="/admin?entry='+encodeURIComponent(r.entry)+'#forms">Review form & profile</a><a class="btn" href="mailto:'+encodeURIComponent(r.email)+'?subject='+encodeURIComponent('Terranode inquiry')+'">Reply by email</a>'+(rehearsal?'<button class="btn" id="remove-rehearsal">Remove rehearsal</button>':'')+'</div>'+summary(r)+
     '<div class="web-thread">'+messageList(r.messages).replaceAll('>You ·','>Visitor ·')+'</div><form class="web-form"><label>Reply in their profile<textarea name="text" maxlength="2000" required></textarea></label><label class="web-check"><input type="checkbox" name="email">Also email a notification</label><p class="web-error" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Send reply</button></form>';
   document.querySelector('#back').onclick=()=>{
     if(busy)return;
     selected=null;
     drawList();
     document.querySelector('.web-inbox').removeAttribute('data-open');
-    detail.textContent='Select an enquiry to review or reply.';
+    detail.textContent='Select an inquiry to review or reply.';
     history.pushState(null,'',enquiryDestination());
   };
   document.querySelector('#remove-rehearsal')?.addEventListener('click',async()=>{
@@ -59,14 +59,14 @@ function drawList(){
 }
 async function load(){
   requests=(await api({step:'list'})).requests;
-  area.innerHTML='<span class="web-kicker">Operating Hub</span><h1>Website inbox.</h1><p>Verified enquiries and introductions, linked to their profiles.</p><div class="web-actions"><input type="search" aria-label="Search enquiries" placeholder="Find a person or enquiry"><button class="btn" id="refresh">Refresh</button></div><div class="web-inbox"><div class="web-list"></div><section class="web-card web-detail"><p>Select an enquiry to review or reply.</p></section></div>';
+  area.innerHTML='<span class="web-kicker">Operating Hub</span><h1>Inquiries</h1><p>Verified inquiries and introductions, linked to their profiles.</p><div class="web-actions"><input type="search" aria-label="Search inquiries" placeholder="Find a person or inquiry"><button class="btn" id="refresh">Refresh</button></div><div class="web-inbox"><div class="web-list"></div><section class="web-card web-detail"><p>Select an inquiry to review or reply.</p></section></div>';
   area.querySelector('input').value=query;
   area.querySelector('input').oninput=ev=>{query=ev.target.value.toLowerCase();drawList()};
   document.querySelector('#refresh').onclick=()=>!busy&&load().catch(fail);
   drawList();
   if(requests.some(r=>r.id===selected))await show(selected);
 }
-function fail(err){area.innerHTML='<h1>Website inbox</h1><p>'+e(err.message)+'</p><a href="/login?next='+encodeURIComponent(enquiryDestination(selected))+'">Sign in to administration</a>'}
+function fail(err){area.innerHTML='<h1>Inquiries</h1><p>'+e(err.message)+'</p><a href="/login?next='+encodeURIComponent(enquiryDestination(selected))+'">Sign in to administration</a>'}
 load().catch(fail);
 
 addEventListener('popstate',()=>{

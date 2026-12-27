@@ -12,7 +12,7 @@ const getMaster=(tx,id)=>one(tx,'SELECT * FROM drive_masters WHERE project=$1',[
 const mime='application/vnd.google-apps.spreadsheet';
 const fileKey=(id,n,source)=>itemKey('master-workbook',id,n,source);
 const getPath=id=>'files/'+id+'?fields='+fields;
-const conflict='The Hub changed while this Sheet had edits. Copy your proposals, then clear the blue cells to refresh.';
+const conflict='The Hub changed while this Sheet had edits. Save your proposals, then undo those edits to refresh.';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
 export async function masterStatus(tx){
@@ -57,7 +57,7 @@ async function makeBook(request,data,n,saved,parent){
   requireThat(!found.incompleteSearch&&!found.nextPageToken&&found.files?.length<=1,412,'Review duplicate project Sheets.');
   let file=found.files[0];
   if(!file){
-    const meta={name:'TN - '+p.code+' - Master Sheet - v'+n,mimeType:mime,description:stageOrigin+returnPath('project',p.id),
+    const meta={name:'TN - '+p.name.replace(/[\x00-\x1f/\\]/g,' ').trim()+' - Master Sheet - v'+n,mimeType:mime,description:stageOrigin+returnPath('project',p.id),
       parents:[parent],appProperties:{tn:key}};
     const b=randomUUID();
     const body=Buffer.concat([Buffer.from('--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+
@@ -85,12 +85,16 @@ async function syncEdition(db,request,saved,data,m){
   const parent=saved.get(itemKey('job',id,'master')).file_id;
   const history=saved.get(itemKey('job',id,'editions')).file_id;
   const previous=m.file_id&&await readCurrent(request,m,parent,history);
+  // A layout upgrade never consumes outstanding proposals or changes the
+  // project. Preserve the old edition until the new review sheet reads back.
+  const upgrade=previous&&!m.layout.version&&!m.consumed&&!p.archivedOn&&
+    !Object.keys(previous.edits).length&&sourceHash===m.source_hash;
   if(previous){
     const {version,edits,archived}=previous;
     const changed=sourceHash!==m.source_hash||!!m.consumed;
     const input=Object.keys(edits).length;
     if(input&&changed)requireThat(m.consumed===version,412,conflict);
-    if(!changed){
+    if(!changed&&!upgrade){
       requireThat(!archived,412,'Return the current Sheet to the TN - 00 - Master Sheet folder.');
       let pending=null;
       if(input){
@@ -105,6 +109,11 @@ async function syncEdition(db,request,saved,data,m){
   }
   const edition=m.edition+1;
   const {schema,file}=await makeBook(request,{p,entries,sourceHash},edition,saved,parent);
+  if(upgrade){
+    const next={project:id,edition,file_id:file.id,source_hash:sourceHash,layout:schema};
+    const converted=await readCurrent(request,next,parent,history);
+    requireThat(!converted.archived&&!Object.keys(converted.edits).length,412,'Review the new workbook before switching editions.');
+  }
   if(previous&&!previous.archived){
     const old=await request(getPath(m.file_id));
     const key=fileKey(id,m.edition,m.source_hash);
