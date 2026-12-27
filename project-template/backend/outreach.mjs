@@ -84,7 +84,7 @@ const profiles=tx=>rows(tx,`SELECT id,body->>'name' AS name,body->>'email' AS em
   WHERE body->>'kind'='client' ORDER BY position`);
 const requireOwner=p=>requireThat(p?.audience==='owner'&&p.email===ownerEmail,403,forbidden);
 const suppressed=async(tx,email)=>!!email&&(await one(tx,'SELECT reason FROM bd_suppressions WHERE address_key=$1',[key(email)]))?.reason;
-export async function readCRM(tx,p,production=false){
+export async function readCRM(tx,p,production=false,sheets=!production){
   requireOwner(p);
   const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR SHARE');
   const prepared=production||!!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1');
@@ -94,14 +94,14 @@ export async function readCRM(tx,p,production=false){
   const projects=await rows(tx,`SELECT id,client_id AS client,body->>'name' AS name,body->>'code' AS code FROM projects
     WHERE NOT (body ? 'archivedOn') ORDER BY position`);
   const deals=[];
-  for(const {body,...d} of await rows(tx,`SELECT o.*,m.file_id AS book,m.problem AS issue FROM bd_opportunities o
+  for(const {body,...d} of await rows(tx,`SELECT o.*,m.project IS NOT NULL AS enrolled,m.file_id AS book,m.problem AS issue FROM bd_opportunities o
     LEFT JOIN drive_masters m ON m.project=o.project ORDER BY o.created_at DESC`)){
     const folder=d.project&&await one(tx,'SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL',[(production?productionItemKey:itemKey)('project',d.project)]);
-    deals.push({...body,...d,folder:folder?.file_id});
+    deals.push({...body,...d,folder:folder?.file_id,...(!sheets?{enrolled:false,book:null,issue:null}:{})});
   }
   const resources=state.sync?.resources||[];
   const resource=i=>typeof resources[i]==='string'&&hash(resources[i])===bindings[i]?resources[i]:'';
-  return {prepared,revision:state.revision,days:state.reminder_days,leads:leads.map(({id,body,created_at})=>({...body,id,created_at,
+  return {prepared,sheets,revision:state.revision,days:state.reminder_days,leads:leads.map(({id,body,created_at})=>({...body,id,created_at,
       suppression:stops.get(key(body.email||''))||body.suppression,version:body.draft&&fingerprint(body.draft)})),
     inquiries:(await inquiries(tx)).map(({id,profile,fields,email})=>({id,profile,email,name:fields.company||fields.name})),
     deals,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),

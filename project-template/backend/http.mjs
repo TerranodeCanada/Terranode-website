@@ -366,7 +366,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(outreach){
             if(get)return;
             if(body.action==='read'){
-              const data=await readCRM(tx,principal,production);
+              const data=await readCRM(tx,principal,production,!!drive?.autoMasters);
               return {...data,inbox:await inbox?.status(tx,principal)};
             }
             requireThat(!body.poll&&typeof body.action==='string',400);

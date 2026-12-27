@@ -1,11 +1,17 @@
-# Business Development in staging
+# Private Business Development
 
-Open **Operating Hub → Business Development → Gmail** with the enrolled Workspace owner. This feature runs only on the private staging service. The production service has no Business Development route.
+Open **Operating Hub → Business Development → Gmail** with the enrolled Workspace owner. The private staging workspace is ready for review. Production uses [separate switches](LAUNCH.md#private-release-controls), starts with Gmail off and requires a new owner authorization. An invitation-mail connection cannot read replies.
+
+## First production connection
+
+At the approved release, sign in with the company account, choose **Connect Gmail** in Business Development and check the connection. Under **Link conversation**, enter the studio name and paste its conversation link from the outreach tracker or its Gmail thread ID. The tracker link ends in `#all/` and the thread ID. Leave the original draft ID empty for reply tracking alone. If you choose to provide a draft ID, the server checks that the draft belongs to this exact conversation before linking it.
+
+Only linked conversations are checked. A Gmail reply does not award work, modify a quote, invite a client or change the activity of another project. Production copies use the label `TN COPY`. Sending stays disabled. The Gmail connection and conversation records are separate in each environment.
 
 ## Daily use
 
 - Look for **Connected** and the number of checked conversations. Select a studio name to open its original thread in the signed-in company mailbox.
-- Use **Open draft** to inspect plain text. **Cancel** makes no change. **Save private copy** creates a separate Gmail draft labelled TN STAGING with no recipients or attachments. **Edit copy** works only on the version created here. The original and its PDF stay unchanged.
+- Use **Open draft** to inspect plain text. **Cancel** makes no change. **Save private copy** creates a separate Gmail draft labelled TN STAGING in staging or TN COPY in production with no recipients or attachments. **Edit copy** works only on the version created here. The original and its PDF stay unchanged.
 - When a copy changes in Gmail, the Hub refuses to replace it. If Gmail does not acknowledge a write, stop and compare the mailbox with the record before retrying. A hold is intentional. Check the draft ID, version, recipient fields and practice marker before resolving it.
 - Use **Opportunities** for proposals. The imported proposal has a client and a project already. Record an award only with evidence. Awarding that proposal reuses its project and queues a working Master Sheet. Check the original workbook before entering any amount.
 - Never use an imported contact as evidence of permission to contact them. Opening a record grants no portal access.
@@ -16,7 +22,7 @@ Business Development has a separate encrypted authorization with the [Gmail scop
 
 A background task checks up to ten due thread IDs every 25 seconds. Each request checks the current owner grant. The task never searches the entire inbox, loads new message bodies, or marks messages read. A linked conversation is eligible again after five minutes. A later incoming message after a sent item is a reply candidate. Drafts, spam, trash, self messages and known automatic responses do not count. Review the thread before any follow-up. This is a status indicator. An independently composed email on a different Gmail thread is outside the list.
 
-Use **Check connection** to verify renewal without sending anything. **Disconnect** removes the Business Development grant from staging and stops new checks. It leaves the invitation grant, source tracker, Gmail messages and saved copies in place. Confirm the Google identity again when prompted. Owner recovery clears saved grants.
+Use **Check connection** to verify renewal without sending anything. **Disconnect** removes the Business Development grant from the current environment and stops new checks. It leaves the invitation grant, source tracker, Gmail messages and saved copies in place. Confirm the Google identity again when prompted. Owner recovery clears saved grants.
 
 ## Which records to update
 

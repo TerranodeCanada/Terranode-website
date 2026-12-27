@@ -82,6 +82,8 @@ footer{justify-content:end;margin-top:16px}
  .columns,.desk{display:block}.paper,.columns>div{margin-bottom:12px}
  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
  .desk.detail .queue,.desk:not(.detail) article{display:none}
+ #bd .queue .record{position:relative;padding-right:38px}
+ .queue .record::after{content:'';position:absolute;right:19px;top:50%;width:7px;height:7px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(-50%) rotate(45deg)}
  #bd .return{display:flex;margin-bottom:14px}
  .tools input{flex-basis:100%}
  .intro{align-items:start;flex-direction:column}

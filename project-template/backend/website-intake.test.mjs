@@ -282,11 +282,15 @@ test('production enquiry pages distinguish controlled setup from the client-faci
   assert.ok(open.invite.includes('By invitation'));
   assert.ok(!open.invite.includes('name="access"'));
 });
-test('controlled production blocks outside enquiries and keeps Drive owner-only',async()=>{
+async function privateService(controlled){
   const prod='https://portal.terranode.ca',host=new URL(prod).host;
-  const content=await pages(false,true,true,true,'Production',true);
+  const driveEnv={OPERATIONS_MODE:'admin-production',PRODUCTION_INTAKE:controlled?'owner':'open',
+    PRODUCTION_SHEETS:'on',PRODUCTION_PROJECT_CHAT:'on',PRODUCTION_BUSINESS:'on',PRODUCTION_BUSINESS_GMAIL:'on'};
+  const {productionFeatures}=await import('./release.mjs');
+  const flags=productionFeatures(prod,driveEnv,true,true,controlled);
+  const content=await pages(false,true,true,true,'Production',controlled,flags);
   const auth={google:true,owner:{},accepts:async()=>true};
-  const target=service({origin:prod,db,auth,pages:content,adminOnly:true,portals:true,production:true,controlled:true,intake:{mail}});
+  const target=service({origin:prod,db,auth,pages:content,adminOnly:true,portals:true,production:true,controlled,driveEnv,intake:{mail}});
   const cookie='__Host-tn-owner=fictional-owner';
   await db.query('INSERT INTO sessions(digest,audience,principal,expires,last_seen) VALUES($1,$2,$3,$4,$5)',
     [hash('fictional-owner'),'owner',JSON.stringify({...owner,audience:'owner'}),now()+3600,now()]);
@@ -299,7 +303,36 @@ test('controlled production blocks outside enquiries and keeps Drive owner-only'
       res.on('end',()=>resolve({status:res.statusCode,location:res.headers.location,headers:res.headers,text}));
     });req.on('error',reject);req.end(body?JSON.stringify(body):undefined);
   });
+  return {target,visit,cookie};
+}
+test('production release isolates new services from signed-out visitors and ordinary portal sessions',async()=>{
+  const {target,visit,cookie}=await privateService(false);
   try{
+    const path='/admin/outreach',read={action:'read'};
+    assert.equal((await visit(path)).location,'/login?role=team&next=%2Fadmin%2Foutreach');
+    assert.equal((await visit(path,read)).status,401);
+    assert.equal((await visit(path,read,cookie,'https://terranode.ca')).status,403);
+    assert.equal((await visit(path,read,'__Host-tn-portal=fictional-owner')).status,401);
+    const page=await visit(path,undefined,cookie);
+    assert.equal(page.status,200);
+    assert.ok(page.headers['cache-control'].includes('no-store'));
+    assert.equal((await visit(path+'.js',undefined,cookie)).status,200);
+    const data=JSON.parse((await visit(path,read,cookie)).text);
+    assert.ok(data.prepared&&data.sheets);
+    assert.equal(data.inbox.configured,false);
+    assert.equal((await visit(path,{action:'practice'},cookie)).status,403);
+    assert.equal((await visit(path,{action:'mail.send',id:'unavailable'},cookie)).status,400);
+    assert.equal((await visit('/admin/drive/master',{action:'enroll'})).status,401);
+    assert.equal((await visit('/admin/drive/rehearsal',{action:'start'},cookie)).status,404);
+    const status=JSON.parse((await visit('/admin/drive/status',undefined,cookie)).text);
+    assert.ok(status.master&&!status.trial);
+    assert.equal(sent.length,0);
+  }finally{await new Promise(resolve=>target.close(resolve))}
+});
+test('controlled production blocks outside enquiries and keeps Drive owner-only',async()=>{
+  const {target,visit,cookie}=await privateService(true);
+  try{
+    assert.equal((await visit('/admin/outreach',{action:'read'},cookie)).status,404);
     const before=(await one(db,"SELECT last_seen FROM sessions WHERE digest=$1",[hash('fictional-owner')])).last_seen;
     for(const site of ['https://terranode.ca','https://www.terranode.ca']){
       const res=await visit('/api/navigation',undefined,cookie,site);

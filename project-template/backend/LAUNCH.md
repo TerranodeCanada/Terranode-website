@@ -25,10 +25,27 @@ Use [Projects](https://terranode-admin-staging-rgsi.onrender.com/admin#operating
 
 The staging data is a reference set. The production database, Google grants and project roots are separate. Never replace a production database with staging or move a whole staging folder into production.
 
-1. Match real projects to existing production records by stable identity. Check addresses, clients and existing assignments. Exclude both demo projects, rehearsal backups, unverified client placeholders, test invoices and permissions. Keep an unaccepted quote as a proposal.
+1. Match real projects to existing production records by stable identity. Check addresses, clients and existing assignments. Keep the existing Springbank demo separate from real work. Do not copy other demos, rehearsal backups, unverified client placeholders, test invoices or permissions. Keep an unaccepted quote as a proposal.
 2. Rebuild approved links against the production workspace. Keep Google Photos private to administration. Confirm all return links use the intended host. Historical projects have a small Project links page. A live master belongs to the working project.
-3. Keep [Business Development](OUTREACH.md) in staging. Moving that integration to a production service requires separate authorization and release configuration. Do not copy grant rows.
+3. Release [Business Development](OUTREACH.md) separately from its Gmail connection. Keep the 125 staging conversation links, grants and draft references in staging. Link approved production conversations individually.
 4. Record the production revision, take a recovery point, and retain the prior working routes and forms. After any release, check public pages, signed-out boundaries, owner access, role isolation and accepted quotes. On a failed check, halt new imports and invitations, return to the prior revision, preserve incoming submissions and reconcile writes before retrying.
+
+## Private release controls
+
+The public site, its forms and DNS stay on their current services. These settings apply only to the private production web service. Record the previous deployed commit and the previous settings before making a change. Leave each switch absent or off until its release is authorized. The server also checks the existing production host, open intake and active portals. Never open intake just to test a switch.
+
+| Turn on at the approved release | What the team will see | First check |
+| --- | --- | --- |
+| `PRODUCTION_SHEETS=on` | A Master Sheet for new projects. An older active project has **Set up Master Sheet**. | Open one approved project, check its folder and return links, then move a demo item in both directions. Check the Sheet ID and the accepted amounts. |
+| `PRODUCTION_PROJECT_CHAT=on` | **Message Terranode** on an assigned client project and **Inquiries** in the Hub. | Confirm the same project opens on both sides. Check a second role cannot see the thread. Verify notifications only with an approved test recipient. |
+| `PRODUCTION_BUSINESS=on` | Owner-only relationships, follow-ups and opportunities. | Match an inquiry to one client. Verify its project and filing status. Keep pending quotes unawarded. |
+| `PRODUCTION_BUSINESS_GMAIL=on` | Gmail controls when Business Development is on. | Use the company account to authorize once at cutover. Check renewal and link one approved conversation. Confirm the existing notification connection still works. |
+
+**How changes travel.** The Hub holds the approved record. In production the filing worker checks enrolled Sheets about every 20 seconds while available. Moving an existing row or choosing a category updates the Hub automatically. The dropdown may take a cycle to move the row. No staging script is required. Prices, new work, quote publication, invoices and payments require review. If both sides change, stop and compare the Sheet with the Hub. Keep both versions until reconciled. Only file a new edition after verifying its contents. A profile shortcut gives the team a route to the private folder. It grants no portal user access to the Sheet.
+
+**If a check fails.** Stop the affected workflow. For mail, disconnect Business Development before switching it off if its grant should be removed. Restore the previous switch values on the private service and redeploy the last verified private commit if needed. Keep the same database, files and incoming requests. Check the public forms, team login, role boundaries and existing mail connection. Compare changes since the recorded revision before resuming. Switching a feature off stops new activity but does not undo a recorded decision or a Drive write.
+
+**Verified in staging on 27 December 2026.** Springbank’s existing Sheet and Hub exchanged a category move. The original row order and checked quote, invoice, payment and balance values matched after restoration. A temporary vendor used an email code, signed out, returned through Google and saw two assigned tasks. Revocation closed the session. The original contact and client access were confirmed. Both chat views opened the same thread. All 125 linked Gmail conversations had a check time. No real draft edits or new chat messages were part of this run. Production authorization, a live incoming business reply and the separately deferred recovery drill remain unverified.
 
 ## Before the first real project
 

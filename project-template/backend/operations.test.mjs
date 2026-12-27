@@ -3052,6 +3052,62 @@ test('Production filing keeps its roots, records and links separate from staging
   assert.notEqual(stage,live);
 });
 
+test('production enrolment keeps the existing folders and archives only after reviewing the next edition',async()=>{
+  const remote=mockDrive(),key=productionItemKey;
+  const targets={client:hash('client-parent'),vendor:hash('vendor-parent'),project:hash('project-parent')};
+  const get=(...parts)=>[...remote.files.values()].find(f=>f.appProperties.tn===key(...parts));
+  const state=()=>db.transaction(tx=>loadWorkspace(tx,false));
+  const master=()=>db.transaction(masters).then(rows=>rows[0]);
+  const run=async()=>syncFiles(db,{...await state(),masters:await db.transaction(masters)},remote.request,true,targets,true);
+  remote.request.production=true;
+  remote.request.worker='production-sync';
+  assert.equal(await run(),false);
+  for(const root of productionRoots)get(root.role).parents=[root.role+'-parent'];
+  assert.equal(await run(),true);
+  const id=p.id,folder=get('project',id).id;
+  assert.equal(await master(),undefined);
+  await db.query('INSERT INTO drive_masters(project) VALUES($1)',[id]);
+  await db.exec("UPDATE drive_sync SET worker='production-sync',lease_until=now()+interval '10 minutes'");
+  remote.request.sheets=async(file,path,requests)=>{
+    const metadata=remote.files.get(file);
+    assert.ok(metadata.description==='https://portal.terranode.ca/admin?open=project.'+id);
+    const source=masterData(await state(),id);
+    const {schema}=workbookTabs(source,(await master()).edition+1,{get:k=>({file_id:k})},{production:true});
+    metadata.content=reviewExport(schema);
+    if(requests){
+      assert.equal(path,':batchUpdate');
+      assert.ok(requests.some(r=>r.addDimensionGroup));
+      return {};
+    }
+    return {sheets:[{properties:{sheetId:77,title:'Takeoff, Rates & Costing'}}]};
+  };
+  await run();
+  const m=await master();
+  assert.equal(m.problem,null);
+  assert.equal(m.edition,1);
+  assert.ok(m.layout.sync.nativeMoves);
+  assert.equal(get('job',id,'master').parents[0],folder);
+  const file=remote.files.get(m.file_id);
+  file.content=reviewExport(m.layout,{markup:'17'});
+  file.version='2';
+  await run();
+  const current=await state(),review=(await master()).pending.review;
+  const input={project:id,review,revision:current.revision};
+  const owner={audience:'owner',issuer:'local',subject:'test',authTime:now()};
+  const apply=change=>db.transaction(tx=>applyMaster(tx,owner,change,'production-sync'));
+  await assert.rejects(apply({...input,review:'stale'}),{status:409});
+  assert.equal((await state()).revision,current.revision);
+  await apply(input);
+  await run();
+  assert.equal((await master()).problem,null);
+  assert.equal((await master()).edition,2);
+  assert.equal(remote.files.get(m.file_id).parents[0],get('job',id,'editions').id);
+  assert.equal(get('project',id).id,folder);
+  assert.equal(get('job',id,'sheet-'+client.id).shortcutDetails.targetId,get('job',id,'master').id);
+  await run();
+  assert.equal((await master()).edition,2);
+});
+
 async function driveFixture(t){
   const remote=mockDrive();
   const original={...parents};
