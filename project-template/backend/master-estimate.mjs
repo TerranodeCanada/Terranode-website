@@ -106,7 +106,8 @@ export function estimateTabs(p,make,watch,settings){
   const supplier=make('Sourcing',[36,13,10,27,16,16,16,22,24],scope+'Order status can be To order, Ordered or Received. Task dates come from the schedule.',1);
   table(supplier,['Product','Buy qty','Unit','Supplier','Lead days','Needed by','Order by','Order status','Reference']);
   const order=watch(supplier,['Supplier','Lead days','Order status','Reference']);
-  const variance='[Red]"+ $"#,##0.00;[Green]"− $"#,##0.00;"$0.00"';
+  // Named spreadsheet colours override the workbook ink with neon colours.
+  const variance='"+ $"#,##0.00;"− $"#,##0.00;"$0.00"';
   const actual=make('Actual Costs',[36,16,14,14,14,14,14,16,16,24],scope+'Enter cumulative costs before HST. Positive variance is over budget. Blank means unreported.',1);
   table(actual,['Item','Estimate',...buckets,'Recorded','Over / under','Receipt / note']);
   const record=watch(actual,[...buckets,'Receipt']);
