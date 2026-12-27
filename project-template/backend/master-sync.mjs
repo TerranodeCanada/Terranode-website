@@ -5,7 +5,7 @@ import {issue} from './operations.mjs';
 import {itemKey} from './drive-plan.mjs';
 import {stageOrigin,returnPath,checkSheet,sheetFields as fields} from './drive-workspace.mjs';
 import {propose,readInputs} from './master-model.mjs';
-import {choice,heading,row,templateVersion} from './master-layout.mjs';
+import {choice,heading,row,group,link,templateVersion} from './master-layout.mjs';
 import {masterData,workbookTabs,xlsx} from './master-workbook.mjs';
 
 import {acceptPositions,checkGrid,direction,linkRows,otherEdits,prepareTakeoff,readMovement,rowRequests} from './takeoff-sync.mjs';
@@ -71,6 +71,47 @@ async function upload(request,meta,tabs,id){
     await xlsx(tabs),Buffer.from('\r\n--'+b+'--\r\n')]);
   return request('files'+(id?'/'+id:'')+'?uploadType=multipart&fields='+fields,
     {method:id?'PATCH':'POST',body,headers:{'Content-Type':'multipart/related; boundary='+b}},true);
+}
+
+// A single native reference page in each imported folder. No shadow
+// accounting ledger. No script or mailbox permissions on the file.
+export function projectLinks(p){
+  const t={sheet:'Project links',columns:[{width:29},{width:53}],showGridLines:false,data:[]};
+  const item=(title,url,caption)=>row(t,[link(new URL(url),title),caption],40);
+  const quote=p.sourceQuote;
+  row(t,heading(['   TERRANODE','   PRIVATE   /   '+p.code]),34);
+  row(t,group('  '+p.name,2,{fontFamily:'Georgia',fontSize:18,textColor:'#253830',backgroundColor:'#F6F0E5'}),46);
+  row(t,group('   '+p.site,2,{fontWeight:'bold',textColor:'#864B35',backgroundColor:'#F6F0E5'}),27);
+  row(t,group(quote?.scope||p.closeout,2),53);
+  row(t,heading(['   OPEN','   WHAT YOU WILL FIND']),26);
+  item('Operating Hub',stageOrigin+returnPath('project',p.id),'Open this project and its client record in staging.');
+  const album=p.photoAlbum||p.originalAlbum;
+  if(/^https:\/\/photos\.google\.com\/(album|share)\/[A-Za-z0-9_-]{12,200}$/.test(album))
+    item('Google Photos',album,'Open the album with your Terranode account.');
+  if(quote&&/^[\w-]{10,180}$/.test(quote.sheet))
+    item('Original quote','https://docs.google.com/spreadsheets/d/'+quote.sheet+'/edit',quote.ref+' · Check the original terms before reissuing.');
+  if(/^[\w-]{10,180}$/.test(p.folder))
+    item('Original files','https://drive.google.com/drive/folders/'+p.folder,quote?'Photos and plans. Ignore examples marked TEST ONLY.':'Original project documents in Drive.');
+  if(/^[a-z0-9-]+$/.test(p.portfolioPath||''))
+    item('View project story','https://terranode.ca/'+p.portfolioPath,'Open the published project on Terranode.ca.');
+  row(t,group('  Private reference only. Make project changes in the Operating Hub.',2,{backgroundColor:'#F6F0E5',textColor:'#53655B'}),31);
+  return t;
+}
+
+export async function ensureProjectLinks(db,request,saved,p,parent,full=false){
+  const key=itemKey('project-links',p.id);
+  const stored=saved.get(key);
+  if(stored&&!full)return;
+  // Reconcile an interrupted create by the app's own key. An existing
+  // workbook is never overwritten, recreated in place or moved.
+  let file=stored?await request(getPath(stored.file_id)):await lookup(request,key);
+  if(!file&&!stored){
+    const meta={name:'TN - '+p.code+' - Project links',mimeType:mime,parents:[parent],appProperties:{tn:key},
+      description:stageOrigin+returnPath('project',p.id)};
+    file=await upload(request,meta,[projectLinks(p)]);
+  }
+  checkSheet(file,key,parent,stored?.file_id);
+  if(!stored)await db.transaction(tx=>tx.query("INSERT INTO drive_items(item_key,file_id,fingerprint) VALUES($1,$2,'reference') ON CONFLICT(item_key) DO NOTHING",[key,file.id]));
 }
 
 export async function moveTemplate(request,parent){

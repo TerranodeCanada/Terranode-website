@@ -83,11 +83,11 @@ function overview(){
     const entries=groups.get(key)||[];entries.push(r);groups.set(key,entries);
   }
   const hasPractice=data.leads.some(r=>r.origin==='Practice'&&r.conversation);
-  return `${data.prepared?`<div class="intro"><div><small>GMAIL · PRIVATE</small><h2>${data.inbox?.rows.filter(r=>r.last_event==='Reply received').length||0} replies to review</h2>
+  return `${data.prepared?`<div class="intro"><div><small>GMAIL · PRIVATE</small><h2>${data.inbox?.replies||0} replies to review</h2>
       <p>${data.inbox?.rows.length||0} linked conversations · ${data.inbox?.connected?'Updating automatically':'Connect Gmail to check for replies'}</p></div>${jump('Open Gmail','nav','Gmail','primary')}</div>`:''}
-    ${(data.preview||!hasPractice)&&!data.prepared?`<div class="intro"><div><small>PRIVATE STAGING</small><h2>From first hello to a project.</h2>
-    <p>${e(data.preview?.blocked||'Use the reviewed import to replace practice records. Your original tracker stays unchanged.')}</p></div>
-    ${data.preview?jump('Prepare workspace','prepare','','primary'):jump('Start practice','practice','','primary')}</div>`:''}
+    ${!hasPractice&&!data.prepared?`<div class="intro"><div><small>PRIVATE STAGING</small><h2>From first hello to a project.</h2>
+    <p>Use a practice tracker to test referrals. Nothing is sent.</p></div>
+    ${jump('Start practice','practice','','primary')}</div>`:''}
     <div class="between"><h2>What needs attention</h2>${jump(recent?'Created in last 30 days ▾':'All time ▾','period')}</div>
     <div class="tiles">${workload.map(t=>tile(t,count(t),data.prepared||['Replies','Overdue'].includes(t)?'Relationships':'Outreach',t==='Holds'?'Contact paused':t==='Check PDF'?'Audience mismatch':t==='Overdue'?'Follow-ups':'Relationships')).join('')}</div>
     <div class="columns"><div>${group('Opportunities · CAD',`<div class="summary">${value(active,'Active')}${value(awards,'Awarded')}</div>
@@ -213,7 +213,7 @@ function opportunity(d){
     ${d.notes?`<details><summary>Internal notes</summary><p class="prose">${e(d.notes)}</p></details>`:''}
     ${timeline(d.id)}`;
 }
-const names={prepare:'Prepare staging',practice:'Start practice',new:'New relationship',profile:'Edit & follow up',person:'Add contact',create:'Create opportunity',
+const names={practice:'Start practice',new:'New relationship',profile:'Edit & follow up',person:'Add contact',create:'Create opportunity',
   editDeal:'Edit opportunity',referral:'Record referral',partner:'Establish partnership',suppress:'Do not contact',
   review:'Review',verify:'Verify contact',hold:'Hold',edit:'Edit draft',revise:'Request revisions',approve:'Approve version',
   project:'Create project',award:'Confirm award',link:'Link existing project',client:'Convert to client',linkClient:'Link existing client',
@@ -315,8 +315,6 @@ function form(action,id){
   const intro=message=>`<p class="wide">${e(message)}</p>`;
   switch(action){
     case 'choose':return menu('record','Relationship',[['','Choose a relationship'],...data.leads.map(x=>[x.id,x.name])]);
-    case 'prepare':return intro('Keep '+data.preview.keep.join(' and '))+intro(data.preview.blocked||('Remove '+data.preview.remove+' and five practice contacts. Add 24 completed projects, one pending proposal and 125 Gmail links. No invitations or emails.'))+
-      '<label class="wide">Reviewed file<input type="file" name="file" accept=".json" required></label><label class="wide">Private album links<textarea name="links" required></textarea></label><p id="review" class="wide" role="status"></p>';
     case 'practice':return intro('Add five fictional relationships and a private practice tracker. Your source tracker and Gmail stay unchanged.');
     case 'days':return input('days','Business days (1–30)',data.days,'number',true);
     case 'person':return input('person','Name','','text',true)+menu('role','Role',roles)+input('email','Practice email','','email',true);
@@ -391,14 +389,6 @@ document.addEventListener('click',event=>{
   const b=event.target.closest('button[data-do]');
   if(b&&!busy)actionClick(b);
 });
-modal.addEventListener('input',async ev=>{
-  if(command?.action!=='prepare')return;
-  const f=ev.target.form,review=f.querySelector('#review');
-  try{
-    const data=JSON.parse(await f.elements.file.files[0].text()),albums=JSON.parse(f.elements.links.value);
-    review.textContent=Object.keys(data.jobs).length+' projects · '+Object.keys(albums).length+' albums · '+data.threads.length+' conversations';
-  }catch{review.textContent='Select the reviewed file and album list.'}
-});
 modal.addEventListener('submit',async ev=>{
   ev.preventDefault();if(busy)return;
   const values=Object.fromEntries(new FormData(ev.target)),{action,id}=command;
@@ -408,11 +398,6 @@ modal.addEventListener('submit',async ev=>{
   const save=modal.querySelector('[type=submit]');save.disabled=true;busy=true;
   const alert=modal.querySelector('[role=alert]');alert.textContent='Saving…';
   try{
-    if(action==='prepare'){
-      if(data.preview.blocked)throw Error(data.preview.blocked);
-      values.raw=await values.file.text();values.albums=JSON.parse(values.links);
-      delete values.file;delete values.links;
-    }
     const result=await post(path,{...command,...values});
     const next=await post(path,{action:'read'});data=next;
     modal.close();
@@ -421,7 +406,7 @@ modal.addEventListener('submit',async ev=>{
     else draw();
     flash(result.replay?'Already saved · opened existing record':'Saved · staging only');
   }catch(err){
-    alert.textContent=['prepare','mail.save'].includes(action)?err.message:err.status===409?'Another version is saved. Your entries are still here. Close and refresh before retrying.':err.status===401?'Session ended. Sign in again.':err.message||'Offline. Retry when connected.';
+    alert.textContent=action==='mail.save'?err.message:err.status===409?'Another version is saved. Your entries are still here. Close and refresh before retrying.':err.status===401?'Session ended. Sign in again.':err.message||'Offline. Retry when connected.';
   }finally{busy=false;save.disabled=false}
 });
 root.addEventListener('input',ev=>{
@@ -441,7 +426,8 @@ async function refresh(poll){
   try{
     const result=await post(path,{action:'read',poll});
     if(busy||modal.open||seq!==fetching)return;
-    const changed=!data||data.prepared!==result.prepared||['Gmail','Overview'].includes(view)&&JSON.stringify(result.inbox)!==JSON.stringify(data.inbox)||data.revision!==result.revision||data.sheet!==result.sheet||data.problem!==result.problem||data.retryAt!==result.retryAt||
+    const mailChanged=view==='Gmail'&&JSON.stringify(result.inbox)!==JSON.stringify(data?.inbox);
+    const changed=!data||data.prepared!==result.prepared||result.inbox?.replies!==data.inbox?.replies||mailChanged||data.revision!==result.revision||data.sheet!==result.sheet||data.problem!==result.problem||data.retryAt!==result.retryAt||
       data.pending!==result.pending||data.tracker!==result.tracker||result.deals.some(d=>dealById(d.id)?.book!==d.book||dealById(d.id)?.folder!==d.folder);
     const first=!data;data=result;
     if(first){

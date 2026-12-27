@@ -3,7 +3,7 @@ import {hash,requireThat} from './rules.mjs';
 import {one,rows} from './database.mjs';
 import {filingPlan,itemKey,productionItemKey} from './drive-plan.mjs';
 import {stagingLayout,workspacePlan,syncWorkbook} from './drive-workspace.mjs';
-import {checkMasters} from './master-sync.mjs';
+import {checkMasters,ensureProjectLinks} from './master-sync.mjs';
 import {checkedProject} from './drive-rehearsal.mjs';
 
 const folder='application/vnd.google-apps.folder';
@@ -164,6 +164,8 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
   // A routine save only checks affected branches. Always verify every
   // ancestor of a write. The manual check verifies every managed item.
   const dirty=new Set();
+  const cards=!production&&Array.isArray(workspace.masters)?workspace.projects.filter(p=>
+    plan.get(itemKey('project',p.id))?.description&&(full||!saved.has(itemKey('project-links',p.id)))):[];
   function include(file){
     if(!file||dirty.has(file.key))return;
     include(plan.get(file.parent));
@@ -181,11 +183,13 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
   for(const row of masters){
     for(const name of ['master','editions'])include(plan.get(itemKey('job',row.project,name)));
   }
+  for(const p of cards)include(plan.get(itemKey('project',p.id)));
   const ordered=[...dirty].map(key=>plan.get(key));
   for(const f of ordered)if(!f.target)await ensure(f);
   for(const f of ordered)if(f.target)await ensureShortcut(f);
   if(job&&!trial.sample.master)await syncWorkbook(db,request,saved,job,trial);
   if(masters.length)await checkMasters(db,request,saved,workspace);
+  for(const p of cards)await ensureProjectLinks(db,request,saved,p,saved.get(itemKey('project',p.id)).file_id,full);
   return true;
 }
 

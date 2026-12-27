@@ -91,7 +91,7 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
   async function status(tx,p){
     const s=await grant.status(tx,p);
     const rows=(await tx.query('SELECT id,title,thread,checked,reply_at,held,issue,last_event,draft IS NOT NULL AS copy,busy IS NOT NULL AS blocked FROM business_threads ORDER BY reply_at DESC NULLS LAST,title')).rows;
-    return {...s,rows:rows.map(({thread,...r})=>({...r,link:'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(s.email)+'#all/'+thread}))};
+    return {...s,replies:rows.filter(r=>r.last_event==='Reply received').length,rows:rows.map(({thread,...r})=>({...r,link:'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(s.email)+'#all/'+thread}))};
   }
   async function check(row,client){
     const keys=[row.id,row.lease];

@@ -1,4 +1,3 @@
-import {prepare,importPreview} from './handover.mjs';
 import {portfolio} from './portfolio-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {businessMail} from './business-mail.mjs';
@@ -365,13 +364,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             if(get)return;
             if(body.action==='read'){
               const data=await readCRM(tx,principal);
-              const preview=inbox&&!data.prepared?await importPreview(tx):null;
-              return {...data,preview,inbox:await inbox?.status(tx,principal)};
+              return {...data,inbox:await inbox?.status(tx,principal)};
             }
             requireThat(!body.poll&&typeof body.action==='string',400);
             if(body.action.startsWith('mail.')){requireThat(inbox,403);return principal}
-            if(body.action==='prepare')requireThat(inbox,403);
-            const changed=body.action==='prepare'?await prepare(tx,principal,body):await changeCRM(tx,principal,body);
+            const changed=await changeCRM(tx,principal,body);
             ownerChanged=!!changed.hub;
             return changed;
           }

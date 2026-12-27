@@ -4,7 +4,8 @@ import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
 import {migrate,loadWorkspace,persist} from './database.mjs';
 import {portfolio} from './portfolio-catalog.mjs';
-import {importedProjects,prepare} from './handover.mjs';
+import {importedProjects} from './handover.mjs';
+import {projectLinks,ensureProjectLinks} from './master-sync.mjs';
 import {editorChanges} from './rules.mjs';
 import {filingPlan,itemKey} from './drive-plan.mjs';
 import {stagingLayout,workspacePlan} from './drive-workspace.mjs';
@@ -41,6 +42,26 @@ test('private handover creates only one folder per historical job, preserves own
     const next=filingPlan({...reopen,masters});stagingLayout(next);workspacePlan(next,active,true);
     assert.equal(next.get(key).parent,itemKey('layout','active'));
     assert.throws(()=>importedProjects(input,{...albums,garthdale:'https://example.org'},before));
-    await assert.rejects(prepare(db,{audience:'portal'},{confirm:true}),{status:403});
+    const sheet=projectLinks(job);
+    const formulas=sheet.data.flat().filter(x=>x?.formula).map(x=>x.formula);
+    assert.ok(formulas.some(f=>f.includes(job.photoAlbum)));
+    assert.ok(formulas.some(f=>f.includes('/admin?open=project.'+job.id)));
+    assert.ok(!JSON.stringify(sheet).includes('Client to confirm'));
+    const parent='verified-drive-folder',files=new Map();
+    let writes=0;
+    const request=async(path,opts)=>{
+      if(!opts)return {files:[]};
+      assert.equal(opts.method,'POST');
+      assert.ok(Buffer.isBuffer(opts.body));
+      writes++;
+      const key=itemKey('project-links',job.id);
+      return {id:'private-sheet-id',name:'Project links',appProperties:{tn:key},parents:[parent],version:'1',
+        shared:false,trashed:false,ownedByMe:true,mimeType:'application/vnd.google-apps.spreadsheet'};
+    };
+    await ensureProjectLinks(db,request,files,job,parent);
+    const saved=new Map((await db.query('SELECT * FROM drive_items')).rows.map(r=>[r.item_key,r]));
+    await ensureProjectLinks(db,request,saved,job,parent);
+    assert.equal(writes,1);
+    await assert.rejects(ensureProjectLinks(db,async()=>({files:[{shared:true}]}),files,job,parent),{status:412});
   }finally{await db.close()}
 });
