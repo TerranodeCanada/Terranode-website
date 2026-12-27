@@ -1,46 +1,39 @@
-# Business Development · staging
+# Business Development in staging
 
-## Boundary and ownership before writes
+Open **Operating Hub → Business Development → Gmail** with the enrolled Workspace owner. This feature runs only on the private staging service. The production service has no Business Development route.
 
-Base 148e69de898c529e4f819fea757899dff6bfe81b, TerranodeCanada/Terranode-website, codex/staging-drive-workspace. Render is manually pinned to a revision. The private staging web process uses the Ohio staging PostgreSQL 18 service and the existing leased Drive filing loop. Never deploy this branch to a public site. The database is private. No network allowlist change is needed.
+## Daily use
 
-| Fields | Authority | Write rule |
+- Look for **Connected** and the number of checked conversations. Select a studio name to open its original thread in the signed-in company mailbox.
+- Use **Open draft** to inspect plain text. **Cancel** makes no change. **Save private copy** creates a separate Gmail draft labelled TN STAGING with no recipients or attachments. **Edit copy** works only on the version created here. The original and its PDF stay unchanged.
+- When a copy changes in Gmail, the Hub refuses to replace it. If Gmail does not acknowledge a write, stop and compare the mailbox with the record before retrying. A hold is intentional. Check the draft ID, version, recipient fields and practice marker before resolving it.
+- Use **Opportunities** for proposals. The imported proposal has a client and a project already. Record an award only with evidence. Awarding that proposal reuses its project and queues a working Master Sheet. Check the original workbook before entering any amount.
+- Never use an imported contact as evidence of permission to contact them. Opening a record grants no portal access.
+
+## Authorization and reply tracking
+
+Business Development has a separate encrypted authorization with the [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) `gmail.readonly` and `gmail.compose`. Google includes sending capability in the second scope. The Business Development transport exposes only thread metadata reads, linked draft reads, and the creation and update of its own private copies. The operational invitation sender remains separate. Avoid putting OAuth responses, drafts, personal data or album URLs in tickets, logs or source control.
+
+A background task checks up to ten due thread IDs every 25 seconds. Each request checks the current owner grant. The task never searches the entire inbox, loads new message bodies, or marks messages read. A linked conversation is eligible again after five minutes. A later incoming message after a sent item is a reply candidate. Drafts, spam, trash, self messages and known automatic responses do not count. Review the thread before any follow-up. This is a status indicator. An independently composed email on a different Gmail thread is outside the list.
+
+Use **Check connection** to verify renewal without sending anything. **Disconnect** removes the Business Development grant from staging and stops new checks. It leaves the invitation grant, source tracker, Gmail messages and saved copies in place. Confirm the Google identity again when prompted. Owner recovery clears saved grants.
+
+## Which records to update
+
+| Record | Where to work | How to handle a conflict |
 | --- | --- | --- |
-| Organization, related people and roles, partner, stable record ID, link to inquiry | Staging database | Explicit selection. Ambiguous matches stay separate. |
-| A, D and AB Gmail links, F contact, G channel, H recommendation, I–T research, U–W follow-up, X–AA milestones | Outreach research team | Live source is read-only. Only the isolated practice tracker exchanges changes. Keep the hidden historical tab out. |
-| Draft, recipient list, subject, text, signature, actual C attachment, send and thread events | Gmail | The operational grant is send-only. Never borrow it for this feature. Sample drafts and events stay in the rehearsal. Approval is specific to one version. No dispatch path. |
-| File identity, bytes, revision, access, folder | Drive | Only app-created private staging files under verified roots. Use the active generated workbook and existing template-copy service. |
-| Status, holds, suppression, follow-up, approval identity, history | Private CRM | No proof of approval or delivery from an edited cell. Stop on conflicting edits, missing IDs and unexpected links. |
-| Opportunity, referral, site, owner, scope, amount, timeline, next step | Private CRM | Separate confirmation per decision. Only selected name, address and client are copied into a new job. |
-| Inquiry, client, project, billing, portal access and project files | Existing Hub | Reuse website_requests, contacts, projects, grants and drive_masters. Never invite or change grants during conversion. |
+| Contact, inquiry, client, project, invoice, portal access | Operating Hub | Match by record ID. Keep ambiguous contacts separate. Linking a proposal never invites anyone. |
+| Relationships, proposal stage, follow-up and holds | Business Development | Confirm decisions individually. A tracker edit cannot approve a message or establish delivery. |
+| Research and original contact links | Outreach tracker | The Hub reads these references. Resolve missing or conflicting links before matching records. |
+| Mail, recipients and attachments | Gmail | Leave originals unchanged. Use the Hub only for its own recipient-free staging copies. |
+| Project files and estimates | Project folder and its working Master Sheet | Check the project ID and pending changes before editing. The original template and Operations Hub workbook are references. |
 
-The Operations Hub workbook has a unified contact ID and source key, a company-to-project index, a register with folder links, form response tabs feeding inquiries and client contact, configuration tabs for forms and website bindings and an activity log. Treat them as references, not a second writer. The deployed inquiry route uses PostgreSQL. The original ten-tab v1 workbook is a reference. The current provisioning path generates the working Master Sheet from master-workbook and the move-enabled copy in staging Operations System. Project-local Master Sheet folders belong to their own project IDs.
+## Records and rollback
 
-## Deployment gate
+The one-time handover preserved the two demo projects and their assignments, removed the separate fictional referral from active lists, and retained an audit trail and a private recovery snapshot. The import route was retired after verification. The original outreach tracker stays read-only. The practice tracker and related files are under Operations System → Backups. Do not edit the retired tracker to update a working record.
 
-Keep the live tracker and mailbox read-only. Stage with fictional identities and unshared files. Review every real match before a separate rollout. No bulk mailing, invitation, sharing or production migration is part of this change. The existing staging app has independent mail features that can send real email. They must never be invoked from this module.
+Database migrations 015 and 016 are additive. Use the existing staging service and its verified private database. Run `npm run check:operations` and `npm run check:project`. Verify the project folder, original links and workbook after deployment. For a code rollback, disconnect this integration and redeploy the previous verified revision on the private service. A code rollback does not restore deleted data. For record recovery, inspect the snapshot on an isolated database with mail and filing disabled, compare revisions and restore only the affected records. Retain the live audit history.
 
-## Review and rehearsal
+## Verification
 
-1. In Operating Hub, open Business Development and choose Start practice once. Select Outreach. Use J and K or Next to move between messages. Verify a fictional address and record the basis. Check the PDF, add a reason for an audience override in Edit draft and approve only the reviewed version. The approval never sends. Edit again to invalidate it. Contact holds, bounces and opt-outs stop reminders. The interval is in Follow-ups.
-2. In Relationships, open Cedar Line Studio and choose Record referral. Confirm the separate buyer, site, scope, discovery, next step and budget. The client decision and award are independent. Link a client by ID or confirm a new one. Confirm the award, then select the matching existing project or Create project. Reopening the same opportunity is safe. Look for links to its folder and Master Sheet.
-3. In Drive, open the staging Operations System practice tracker. The first column opens the authenticated relationship. Message opens its practice review. Hub updates shows current client, opportunity, project, folder and Sheet links. Older snapshots remain available by expanding hidden rows. A link never mutates state. Edit follow-up dates as YYYY-MM-DD and notes in V/W. A typed Hold in B stops outreach. Missing rows are not deletions. To reconcile a conflict, compare the manual value to the Hub updates log, retain the intended value and restore the lookup formula from that cell's version history when clearing an override. Formulas and independent edits are never replaced by the worker.
-4. Website inquiries can open the same workflow. Confirm linking to their existing client. The tracker starts with five practice rows. Choose New relationship → Save to → Hub and private practice tracker to include another fictional contact with an @example.com address. This is opt-in, with up to 55 rows. No inquiry, real draft or internal project cost is copied into the practice tracker. Only the verified owner can access these routes. Client, vendor and unprovisioned staff identities have no access. Do not treat aliases as staff accounts.
-
-## Audit and release gate
-
-December 26, Toronto time. The read-only tracker check found 132 rows and 45 native contact chips. 125 distinct draft IDs matched the linked threads, recipient addresses, subjects and PDF filenames. 122 await review, 3 are held and 7 have no draft. 70 full decks and 55 single-page documents. Three attachment choices need human review. No approvals or sends shown. The visible legacy unified directory had no matching email or company names. This is not a production account match. A live import is disabled. No production IDs or live draft bodies are in this repository. The private Resources tab can resolve only approved IDs using fingerprints checked on the server. File revisions and SHA-256 are point-in-time checks, not a live revalidation.
-
-The separate practice mail model has no Gmail client. Real draft editing, new mail events and live tracking require a separate Workspace authorization and security review. Do not reuse the send-only grant. Keep all production clients and production Drive destinations out of a rehearsal. Before any live rollout, verify a current backup and restoration in isolation, approve matching and suppression outcomes, verify account-level permissions, limit Google scopes and validate revocations. Check current [CRTC guidance](https://crtc.gc.ca/eng/com500/faq500.htm) and [privacy principles](https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/p_principle/) for the proposed use. Never infer consent from a public address, a stage or a draft.
-
-## Evidence and limits
-
-The Toronto rehearsal created one private project from a Sheet link after a Hub referral, separate client confirmation and award. Its 13-tab Master Sheet and practice tracker point back to the same project, client and folder. The isolated date and note entered in Sheets reached the relationship. The two lookups were restored before clearing the values in the Hub, then verified blank on the next update. No records were deleted. This test did not overwrite a manual override. For repeat edits in both directions, treat an edited cell as a manual override until its lookup is restored. Conflicts stop the tracker and are visible in Connections.
-
-The current source count is a dated snapshot. The source views and five matching threads open directly in the signed-in Google account. The private tracker holds approved file and conversation references, separate from the source spreadsheet. Resource IDs and hashes are hidden in Resources. The practice message body and provider events are simulations. The two unmodified public contact-card PNGs are served locally to the signed-in owner without loading tracking pixels. Both source PNGs decoded at 130 px. Text only keeps email and phone links. No Gmail autosave, MIME replacement, inbound capture or remote delivery is tested or enabled by this module.
-
-Automated tests cover owner isolation, the website intake path, version-specific approval, incorrect audiences, holds, expiry, shared files, provider retries, duplicate submissions and repeated referrals. They also simulate the lost acknowledgement after a Sheets update and after a project folder was created. No project or access grant is created by opening a link. The private tracker supports links on mobile, without a bound Apps Script. There are no new staff permissions.
-
-## Installation and rollback
-
-No new secrets. Use the existing staging APP_ORIGIN, OPERATIONS_MODE, DATABASE_URL and Google owner and Drive configuration. The server requires the exact staging origin and admin-staging mode, or an isolated loopback fixture. The standard npm run migrate:operations command applies 015.sql twice safely. There is no new background worker. Run npm run check:operations and the model tests. Confirm the pinned staging revision and /health before testing an owner session. To roll back, redeploy the base SHA on the private service. The additive tables and private file can remain for recovery. No rollback deletes projects, accounts, files or migrations. Do not deploy this change to production without an approved release plan.
+The linked-thread check completed for all 125 matched original drafts in December 2026. They were all unsent. The live check opened and cancelled a single draft in the editor. Automated tests cover synthetic replies and automatic messages, stale versions, recipient exclusion, role isolation, duplicate submissions, workbook creation and lost acknowledgements. An actual incoming reply and a live draft write remain unverified.
