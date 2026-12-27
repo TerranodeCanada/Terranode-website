@@ -36,7 +36,9 @@
   body[data-theme] .tn-home img{content:var(--mark)}
   body[data-theme] .hub-bar :is(#saved:not(.accent),#saved:not(.accent) svg,.hub-sample){color:var(--mast-ink)}
   body[data-theme=light] .hub-bar .hub-sample{border-color:#38493640}
-  body[data-theme=light] .hub-bar #saved.accent{color:#8c3818}
+  body[data-theme=light] .hub-bar #drive-control{color:var(--mast-ink)}
+  body[data-theme=light] .hub-bar #drive-control[data-ready=true]{color:#30583b}
+  body[data-theme=light] .hub-bar :is(#saved.accent,#drive-control[data-ready=false]){color:#8c3818}
   /* Keep portal previews and native documents legible with their original wordmark. */
   body[data-theme=dark] :is(.portal-nav,.hub-bar) img[alt=Terranode]{content:var(--night-mark)}
   body[data-theme=dark]:not(.node-login){
@@ -108,6 +110,9 @@
   [data-theme=dark] .hub-grid .hub-detail .hub-next:hover{background:#405d50}
   [data-theme=dark] .hub-grid .access-note small{color:var(--night-text)}
   [data-theme=dark] .hub-grid .hub-bottom :is(.hub-folder,.link){color:var(--night-warm)}
-  [data-theme=dark] #bd .mail-row small{color:var(--night-text)}
+  [data-theme=dark] #bd .status{color:var(--night-text)}
+  [data-theme=dark] #bd :is(.pills a:hover,button:focus-visible),[data-theme=dark][data-audience=outreach] dialog button:not(.primary):hover{color:var(--night-ink);background:var(--night-over)}
+  [data-theme=dark][data-audience=outreach] [role=alert]{color:var(--night-warm)}
+  [data-theme=dark][data-audience=outreach] #feedback:not(:empty){color:#182e27;background:#efd0aa}
   [data-theme=dark][data-audience=outreach] dialog button.primary{color:#182e27;background:#efd0aa}
 }
