@@ -10,9 +10,14 @@
 *{box-sizing:border-box}
 body,h1,h2,h3,p,fieldset,legend{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
-button{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:0;padding:0;cursor:pointer;background:transparent;transition:background-color .15s,color .15s}
+button{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:0;padding:0;cursor:pointer;background:transparent}
+/* Keep ink and surface changes simultaneous when switching themes. */
+@media(prefers-reduced-motion:no-preference){
+  button{transition:box-shadow .15s, border-color .15s}
+}
+:where(input,textarea)::placeholder{color:var(--quiet);opacity:1}
 button:active{opacity:.85}
-a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #c16d47;outline-offset:2px}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #a74e2f;outline-offset:2px}
 :focus:not(:focus-visible),h1:focus{outline:none}
 button,section,main,.grow,aside,.card-head>*{min-width:0}
 h1,h2,h3{line-height:1.15;letter-spacing:-.035em;text-wrap:balance}

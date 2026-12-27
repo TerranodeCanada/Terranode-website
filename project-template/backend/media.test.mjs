@@ -10,6 +10,15 @@ test('hosted pages reuse original brand files without exposing the filesystem or
   const content=await pages(false,true,true,true);
   const login=content.google['/login'];
   const {admin,portal}=content.scripts;
+  // Keep the private editor out of client and vendor page payloads.
+  const inlineStyle=page=>page.match(/<style>([^]*?)<\/style>/)[1];
+  const team=inlineStyle(content.admin),member=inlineStyle(content.portal),quote=inlineStyle(content.proposal);
+  for(const rule of ['.estimate-pricing','.vendor-grid','.invoice-paper','.offer-summary'])assert(team.includes(rule),rule);
+  for(const rule of ['.vendor-grid','.invoice-paper','.offer-summary'])assert(member.includes(rule),rule);
+  assert(quote.includes('.offer-summary'));
+  assert(!member.includes('.estimate-pricing')&&!member.includes('.access-rights'));
+  assert(!quote.includes('.vendor-grid')&&!quote.includes('.estimate-pricing'));
+  assert(member.length<team.length/2&&quote.length<team.length/4);
   const references=[login,admin,portal,content.website,content.privacy,content.proposal,...Object.values(content.scripts)];
   for(const body of references)assert.doesNotMatch(body,/data:(?:image|font)\//);
   const origin='https://staging.example';

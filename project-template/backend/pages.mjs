@@ -8,7 +8,13 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
   const production=phase==='Production',environment=production?'production':'staging';
   const {entries,assets,stylesheet,appearance,image}=await browserAssets({
-    appearance:'backend/login-theme.mjs',style:'project.css',brand:'brand.css',base:'base.css',admin:'app.mjs',
+    appearance:'backend/login-theme.mjs',brand:'brand.css',base:'base.css',admin:'app.mjs',
+    // The editor includes its previews. Members only receive documents and their own controls.
+    editorStyle:'project.css',sharedStyle:'shared.css',memberStyle:'portal.css',
+    nav:'backend/site-nav.css',dial:'backend/dial.css',theme:'backend/appearance.css',continuity:'backend/continuity.css',
+    workspace:'backend/staging.css',entry:'backend/entry.css',security:'backend/security.css',connections:'backend/connections.css',
+    ownerStyle:'backend/owner-login.css',accessStyle:'backend/portal-login.css',privacyStyle:'backend/privacy.css',
+    inquiryStyle:'backend/website.css',outreachStyle:'backend/outreach.css',
     login:adminOnly?'backend/owner-login.mjs':'backend/login.mjs',
     ...((production?portals&&features.business:local||portals)?{outreach:'backend/outreach-ui.mjs'}:{}),
     website:'backend/website-entry.mjs',websiteAdmin:'backend/website-admin.mjs',
@@ -17,22 +23,21 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
     ...(adminOnly?{nodeStyle:'backend/node-login.css'}:{}),
     ...(portals?{portalLogin:'backend/portal-login.mjs',mail:'backend/mail-connect.mjs',drive:'backend/drive-connect.mjs'}:{})
   });
-  const {style,login,admin,portal,portalLogin,mail,drive,base,proposal,website,websiteAdmin,nodeStyle}=entries;
+  const {dial,continuity,login,admin,portal,portalLogin,mail,drive,base,proposal,website,websiteAdmin,nodeStyle}=entries;
   const licenses=['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt']
     .map(read).join('\n').replaceAll('--','- -');
   const icon=image('../dist/terranode-symbol.svg');
-  const dial=read('backend/dial.css');
   const marks=`:root{--day-mark:url("${image('../dist/terranode-logo-horizontal.svg')}");--night-mark:url("${image('../dist/terranode-logo-reverse.svg')}")}`;
-  const navStyle=read('backend/site-nav.css')+dial+marks+read('backend/appearance.css');
-  const continuity=read('backend/continuity.css');
+  const navStyle=entries.nav+dial+marks+entries.theme;
   const plainHead=`<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex,nofollow"><link rel="icon" href="${icon}">
     <link rel="stylesheet" href="${stylesheet}">`;
   const head=plainHead+`<script defer src="${appearance}"></script>`;
+  const styles={admin:entries.editorStyle,portal:entries.memberStyle,proposal:entries.sharedStyle,login:entries.sharedStyle};
   function html(page){
-    const security=googleOwner&&page==='admin'?read('backend/security.css'):'';
-    return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}${navStyle}${continuity}</style></head>
+    const security=googleOwner&&page==='admin'?entries.security:'';
+    return `${head}<title>Terranode · Project workspace</title><style>${styles[page]}${page==='admin'?entries.workspace:entries.entry}${security}${navStyle}${continuity}</style></head>
       <body data-backend ${features.sheets?'data-masters':''} ${entries.outreach&&page==='admin'?'data-outreach':''} data-start="operating-hub" ${production?'data-production':''} ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
       <!-- ${licenses} -->${read('icons.svg')}
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
@@ -42,14 +47,14 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const reverse=image('../dist/terranode-logo-reverse.svg');
   const bar=nav=>`<header class="tn-bar">${home(reverse)}${nav}</header>`;
   function websitePage(owner=false){
-    return `${head}<title>Inquiries · Terranode</title><style>${base}${read('backend/website.css')}${navStyle}</style></head>
+    return `${head}<title>Inquiries · Terranode</title><style>${base}${entries.inquiryStyle}${navStyle}</style></head>
       <body ${production?'data-production':''} ${production&&controlled?'data-controlled':''} ${entries.outreach&&owner?'data-outreach':''} data-audience="${owner?'websiteAdmin':'website'}">
       ${bar(owner?teamNav(false,true):siteNav('<a class="tn-workspace" href="/login">Node login</a>'))}
       <main class="web-shell">${owner?'':'<header class="web-top"><nav aria-label="Inquiries"><a href="/connect" id="website-new">New inquiry</a><a href="/connect?inbox=1" id="website-inbox">Inquiries</a></nav></header>'}
       ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional inquiries only':production?'Private setup · Controlled inquiries for info@terranode.ca only':'Private staging · Invitations and test inquiries only'}</div>`}
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
-  const outreach=entries.outreach&&`${head}<title>Business Development · Terranode</title><style>${base}${navStyle}${read('backend/outreach.css')}${continuity}</style></head>
+  const outreach=entries.outreach&&`${head}<title>Business Development · Terranode</title><style>${base}${navStyle}${entries.outreachStyle}${continuity}</style></head>
     <body data-audience="outreach" ${production?'data-production':''}>${bar(teamNav())}
     <main id="bd"><p role="status">Opening Business Development…</p></main><dialog aria-labelledby="title"></dialog>
     <div id="feedback" role="status"></div><script src="/admin/outreach.js"></script></body></html>`;
@@ -66,7 +71,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   function entry(step,content){
     const shared=portals&&step==='google';
     const member=shared||step==='invite';
-    return `${step==='locked'?plainHead:head}<title>Node login · Terranode</title><style>${read('backend/owner-login.css')}${nodeStyle}${member?read('backend/portal-login.css'):''}${portals?navStyle:dial}</style></head>
+    return `${step==='locked'?plainHead:head}<title>Node login · Terranode</title><style>${entries.ownerStyle}${nodeStyle}${member?entries.accessStyle:''}${portals?navStyle:dial}</style></head>
       <body class="node-login" data-theme="dark" ${production?'data-production':''} data-step="${step}">
       <header class="node-top">
         <a class="node-brand" href="https://terranode.ca/" aria-label="Terranode home" title="Back to Terranode.ca">
@@ -119,7 +124,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   };
   const locked=entry('locked','<p>This workspace is locked. Owner sign-in is awaiting setup.</p>');
   const ownerLogin=entry('broker','<p>Use your company Google Workspace account to open the Operating Hub.</p><button>Sign in with Google Workspace</button>');
-  const privacy=`${head.replace('<meta name="robots" content="noindex,nofollow">','')}<title>Node Login privacy · Terranode</title><style>${base}${navStyle}${read('backend/privacy.css')}</style></head>
+  const privacy=`${head.replace('<meta name="robots" content="noindex,nofollow">','')}<title>Node Login privacy · Terranode</title><style>${base}${navStyle}${entries.privacyStyle}</style></head>
     <body class="privacy-page">${bar(siteNav('<a href="/login">Node login</a>','<a href="/connect?inbox=1">Inquiries</a>'))}
       <main class="privacy-shell">
         <header class="privacy-intro"><span>Terranode · Node Login</span><h1>Your project stays yours.</h1>
@@ -137,34 +142,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <footer class="privacy-end"><span>Terranode</span><a href="/login">Return to Node Login →</a></footer>
       </main></body></html>`;
   if(portals)return {...websitePages,google,admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,portalLogin,mail,drive,proposal,website,websiteAdmin,outreach:entries.outreach},
-    drive:`${head}<title>Google Drive · Operating Hub | Terranode</title><style>${read('backend/owner-login.css')}
-      main{grid-template-columns:minmax(0,540px);gap:18px}section{max-width:none;padding:clamp(20px,5vw,32px)}
-      h1{margin:8px 0 12px}p{font-size:15px}#summary{background:#eef2e9;border-radius:10px;padding:13px 16px;margin:18px 0 12px}
-      #summary b{font-size:16px}#summary small{font-size:13px;margin-top:3px}
-      #folders>div{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e2e5dc}
-      #folders b{display:block;font-size:15px}#folders a{margin:0;padding:8px 0;white-space:nowrap;font-weight:600}
-      #folders a[hidden],a[hidden]{display:none}#actions{display:flex;gap:10px;align-items:baseline;margin:16px 0 10px}
-      #actions>*{margin:0;text-align:center;line-height:1.3}#signin{width:100%;background:#26352f;color:white;padding:14px;border-radius:10px;text-decoration:none;font-weight:bold}
-      #disconnect{width:auto;white-space:nowrap}#back{margin:12px auto 0;width:fit-content;font-weight:600}
-      #actions{flex-wrap:wrap}#actions button{flex:1 1 auto;width:auto;min-height:46px}
-      #pilot{margin:18px 0;padding:16px;border:1px solid #c8d1c4;border-radius:12px;background:#f4f6ee}
-      #pilot h2{font:normal 29px/1.1 Desk,Georgia,serif;letter-spacing:-.035em;margin:0 0 8px}
-      #pilot div{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
-      #pilot .directory{gap:6px;margin:12px 0}
-      #pilot .directory a{flex:1 1 auto;justify-content:center;min-height:46px;padding:0 10px;margin:0;
-        border-radius:8px;background:#24362f;color:#fffdf9;text-decoration:none;font-weight:600}
-      #pilot .directory a:hover{background:#395447}
-      @media(max-width:570px){#pilot .directory a{flex-basis:100%}}
-      #pilot article a{margin:0;font-weight:600}#pilot article div{gap:0 15px}
-      #pilot a,#pilot button{margin:8px 0 0;min-height:42px;display:inline-flex;align-items:center;font-size:14px}
-      #pilot button{width:auto;padding:9px 14px;border-radius:8px}#pilot .secondary{color:#713d2b}
-      #pilot article{padding-block:14px;border-block:1px solid #d6d9cd;overflow-wrap:anywhere;margin:8px 0}
-      #pilot select{width:100%;min-width:0;max-width:100%;padding:12px 9px;border:1px solid #c4cabd;background:#fffdf9;font:inherit;color:inherit;border-radius:8px;margin-top:12px}
-      #pilot article ul{padding-left:16px;font-size:14px;line-height:1.6}
-      #pilot .warning{color:#873b19}#pilot h3{font-size:16px;margin-bottom:0}
-      #pilot p{margin:6px 0;font-size:14px}#pilot b{font-size:14px}
-      @media(max-width:400px){#actions{flex-direction:column}#actions>*{width:100%;box-sizing:border-box}}
-    ${navStyle}</style></head><body ${production?'data-production':''}>${bar(teamNav())}<main>
+    drive:`${head}<title>Google Drive · Operating Hub | Terranode</title><style>${entries.ownerStyle}${entries.connections}${navStyle}</style></head><body ${production?'data-production':''}>${bar(teamNav())}<main class="drive">
       <section><span>Private administration · ${phase}</span><h1>Google Drive</h1>
       <p>${production?'Private project files are in <strong>02 — Projects</strong>. Client and vendor folders link to the same records.':'Create a project in the Operating Hub. Its private Master Sheet is created automatically and linked to the client and assigned vendor profiles. No template copy needed.'}</p>
       <div id="summary" role="status"><b id="status">Checking Drive…</b><small id="detail"></small></div>
@@ -186,20 +164,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <p>On first connection, move the new ${environment} folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p>
       <p>Google access is limited to files created by or opened with this app. The Hub encrypts the renewal credential and removes it when you disconnect. Google account permissions are managed separately.</p></details>
       <a id="back" href="/admin#operating-hub">Back to Operating Hub</a></section></main><script src="/admin/drive.js"></script></body></html>`,
-    mail:`${head}<title>Project email · Terranode</title><style>${read('backend/owner-login.css')}
-      main{gap:20px;grid-template-columns:minmax(0,500px)}section{max-width:none;padding:clamp(20px,5vw,32px)}
-      #summary{margin:18px 0 12px;border-radius:12px;background:#f1f0e9;padding:15px 16px}
-      #summary.ready{background:#e7efe4}
-      #summary b{display:flex;align-items:center;gap:9px;font-size:15px}
-      #summary b:before{content:'';width:9px;height:9px;background:#b06b40;border-radius:50%;flex:none}
-      #summary.ready b:before{background:#477053}
-      #sender{display:block;overflow-wrap:anywhere;margin:3px 0;font-weight:550}
-      #detail{font-size:13px}p{font-size:15px}h1{margin:8px 0 12px}
-      button{margin-top:14px}#disconnect{font-size:14px;padding:10px}
-      #signin{font-weight:650}#back{margin:20px auto 0;width:fit-content;font-weight:600}
-      #test{margin-top:10px}button+small{margin-top:8px}
-      [hidden]{display:none}
-    ${navStyle}</style></head><body>${bar(teamNav())}<main>
+    mail:`${head}<title>Project email · Terranode</title><style>${entries.ownerStyle}${entries.connections}${navStyle}</style></head><body>${bar(teamNav())}<main class="mail">
       <section><span>Private administration · ${phase}</span><h1>Project email</h1>
       <p>Send client and vendor invitations and let clients request a quote verification code, even when you’re signed out.</p>
       <div id="summary" role="status"><b id="status">Checking Gmail…</b>

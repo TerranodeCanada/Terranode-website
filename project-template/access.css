@@ -108,16 +108,6 @@
 .fields:has([name=profile]) label[hidden]{display:none}
 .fields:has([name=profile]) :is(select,input){min-width:0}
 .fields:has(.access-to){gap:12px}
-.client-picker{border-radius:7px;background:#20382daa;border:1px solid #ffffff88;padding:6px 10px;font-size:13px;letter-spacing:0;text-transform:none}
-.portal-grid:has(.portal-documents:not(:has(section))){grid-template-columns:1fr}
-.portal-grid .portal-documents:not(:has(section)){display:none}
-@media(min-width:961px){
-  .vendor-grid:not(:has(.vendor-invoices)){grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
-}
-.vendor-grid:not(:has(.vendor-invoices)):has(.vendor-job:only-child){grid-template-columns:1fr}
-@media(max-width:960px){
-  .vendor-grid:not(:has(.vendor-invoices)){grid-template-columns:1fr}
-}
 @media(max-width:1150px){
   .access-grid .hub-segment{padding-inline:7px}
   .access-grid .hub-row{padding-inline:12px;gap:8px}

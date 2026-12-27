@@ -240,3 +240,12 @@ dialog .vendor-detail,.vendor-detail .vendor-lines{line-height:1.55}
 .vendor-tasks .check{min-height:48px;gap:12px;border-top:1px solid var(--line);padding-block:6px;cursor:pointer;overflow-wrap:anywhere}
 .vendor-tasks .check input{flex:none}
 .fields:has(.vendor-tasks) label[hidden]{display:none}
+
+/* Restricted assignments have no invoice column. */
+@media(min-width:961px){
+  .vendor-grid:not(:has(.vendor-invoices)){grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
+}
+.vendor-grid:not(:has(.vendor-invoices)):has(.vendor-job:only-child){grid-template-columns:1fr}
+@media(max-width:960px){
+  .vendor-grid:not(:has(.vendor-invoices)){grid-template-columns:1fr}
+}

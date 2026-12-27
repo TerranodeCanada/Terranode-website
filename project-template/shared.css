@@ -1,0 +1,83 @@
+/* Used by the editor, member portals and standalone quote. */
+@import './proposal-reader.css';
+@import './base.css';
+
+#saved,.details,.details span,.eyebrow,.phase,.actions,.split,.card-head,.progress,.break-total,.metric-name,.legend-line span,.task-name{display:flex;align-items:center}
+main{padding:var(--edge);max-width:1630px;margin:auto;display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.eyebrow{font-weight:700;font-size:12px;letter-spacing:.13em;gap:15px}
+.phase{font-weight:400;font-size:12px;letter-spacing:.01em;border:1px solid #ffffff40;border-radius:20px;background:#192b2270;padding:4px 10px;gap:7px}
+.phase i,.event i{width:7px;height:7px;border-radius:50%;background:#b9dcaa}
+.card,.metric{border:1px solid var(--line);border-radius:6px;background:var(--paper);box-shadow:0 2px 4px #33291603}
+.card-head,.split,.break-total{justify-content:space-between;gap:10px}
+.card-head{min-height:62px;padding:11px var(--pad) 9px}
+.card-head .link{color:#8d482f}
+.listrow,.event{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:14px;padding:14px var(--pad);border-top:1px solid var(--line);overflow-wrap:anywhere}
+.listrow:last-child{border-radius:0 0 14px 14px}
+.listrow .grow{font-weight:700}
+.listrow small{margin-top:2px}
+.badge-icon{background:#eef0e9;display:grid;place-items:center;width:35px;aspect-ratio:1;color:#59705e;border-radius:9px}
+.tag{font-size:12px;display:inline-flex;padding:4px 9px;border-radius:20px;white-space:nowrap;background:#f0efe8;color:#565c56}
+.green{background:#e6efdf;color:#3e654a}.clay{background:#f5e7dc;color:#994525}
+.muted{color:var(--quiet)}.accent,.danger{color:#9c4226}
+.empty{display:grid;justify-items:center;gap:15px;padding:40px 20px;color:var(--quiet);text-align:center;margin:auto}
+.heading,.toolbar,.totalbar,dialog header,dialog footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.heading,.actions,.toolbar{flex-wrap:wrap}
+.actions{gap:10px}
+.pad{padding:12px var(--pad) var(--pad)}
+
+/* Inputs and dialogs */
+input,select,textarea{border:1px solid #cfd3c8;border-radius:7px;height:39px;padding:0 10px;min-width:0;max-width:100%;background:var(--paper)}
+textarea{height:auto;resize:vertical;padding-top:8px}
+select{cursor:pointer}
+input[type=checkbox]{accent-color:var(--pine);height:17px;width:17px;cursor:pointer}
+input[type=number]{appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none}
+body:has(dialog[open]){overflow:hidden}
+dialog{background:var(--paper);border:0;padding:0;border-radius:16px;color:inherit;box-shadow:0 14px 80px #10191142;max-width:96vw;max-height:95dvh}
+dialog::backdrop{background:#16251e66;backdrop-filter:blur(3px)}
+.modal{width:min(540px,96vw);max-height:92dvh;display:flex;flex-direction:column}
+.modal.wide{width:min(790px,96vw)}
+dialog header,dialog footer{padding:16px 22px;flex:none}
+dialog header{border-bottom:1px solid var(--line)}
+dialog footer{justify-content:flex-end;border-top:1px solid var(--line);flex-wrap:wrap}
+dialog footer .ib{margin-right:auto}
+.scroll{padding:22px;overflow:auto;overscroll-behavior:contain}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fields label,legend{display:grid;gap:6px;font-weight:700;font-size:13px}
+.fields label :is(input,textarea,select){font-weight:400;width:100%;font-size:14px}
+.fields .check{display:flex;align-items:center}
+.fields .check input{width:18px}
+.fields .hint{font-size:13px;margin:0}
+.fields h3{padding-top:10px}
+.full{grid-column:1/-1}
+fieldset,legend{padding:0;border:0;min-width:0}
+#message{color:#942f22}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,15px);background:var(--pine);color:white;z-index:10;border-radius:10px;box-shadow:0 5px 20px #0002;opacity:0;pointer-events:none;max-width:90vw;display:flex;align-items:center;padding:12px 18px;gap:18px}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast .link{color:#ffd5ab}
+@media(prefers-reduced-motion:no-preference){
+  #toast{transition:opacity .15s,transform .15s}
+}
+
+@media(max-width:760px){
+  :root{--edge:14px;--gap:12px}
+  .listrow{font-size:12px;gap:10px;flex-wrap:wrap}
+  .listrow .grow{min-width:88px}
+  .listrow .badge-icon{display:none}
+  dialog header,dialog footer,.scroll{padding:14px}
+  .btn{padding:0 11px}
+  .actions{gap:7px}
+  #toast{width:max-content;font-size:13px}
+  .fields label :is(input,select,textarea),input,select,textarea{font-size:16px}
+  .fields{gap:12px}
+}
+@media(max-width:550px){
+  .card-head h2{font-size:17px}
+  .card-head .link{font-size:12px}
+}
+@media print{
+  body:has(dialog[open]){overflow:visible}
+  #app,#toast,dialog header,dialog footer{display:none}
+  dialog[open],.modal.wide,.scroll{display:block;position:static;overflow:visible;width:100%;max-height:none;max-width:none;padding:0;box-shadow:none}
+  dialog::backdrop{background:none}
+}

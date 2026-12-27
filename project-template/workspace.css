@@ -68,7 +68,7 @@ nav .section-title:first-child{margin-top:14px}
 #top .popover{max-height:min(70dvh,calc(100dvh - var(--bar-height) - 14px));overflow:auto;color:var(--pine)}
 .switch{font-weight:700;max-width:100%;gap:9px;min-height:42px;text-align:left;border-radius:6px}
 .switch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.switch:hover{color:var(--clay)}
+.switch:is(:hover,:focus-visible){color:var(--focus-ring,#77321f)}
 #top #saved{font-size:12px;min-height:40px;padding:0 5px;color:var(--stone-quiet)}
 #top #saved.accent,#top #saved.accent svg{color:#9c4226}
 .preview-switch{display:flex;border:1px solid var(--line);border-radius:9px;flex:none}
@@ -116,7 +116,7 @@ nav .section-title:first-child{margin-top:14px}
   #top{background:var(--dark-stone);color:#fffdf6;border-color:#ffffff18;gap:9px}
   #top .mobile{width:40px;height:42px;color:inherit;margin-left:-8px}
   #top .mobile:hover,.client-button:hover{background:#ffffff10}
-  #top .switch:hover,#top #saved.accent,#top #saved.accent svg{color:#ffc29e}
+  #top .switch:is(:hover,:focus-visible),#top #saved.accent,#top #saved.accent svg{color:#ffc29e}
   #top #saved,#top #saved svg{color:#cad2c9}
   #top .preview-switch,.client-button+.client-button{border-color:#ffffff30}
   #top .quick{background:#f2e3ce;color:var(--pine)}

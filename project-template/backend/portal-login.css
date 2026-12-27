@@ -119,9 +119,6 @@
   .node-login:has(#entry:not([hidden])) .node-layout{grid-template-rows:1fr auto 1fr;align-items:center}
   .node-login:has(#entry:not([hidden])) .node-content{margin-top:6px}
 }
-@media(prefers-reduced-motion:no-preference){
-  .node-roles span{transition:background-color .16s,color .16s}
-}
 @media(forced-colors:active){
   .node-roles input:checked+span{outline:2px solid Highlight}
   .node-roles input:focus-visible+span{outline:3px double ButtonText}

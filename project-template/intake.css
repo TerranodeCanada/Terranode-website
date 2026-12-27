@@ -71,9 +71,6 @@
 .intake-reading dt{color:var(--quiet);font-size:12px;letter-spacing:.005em}
 .intake-reading dd{margin:4px 0 0;font-size:15px;font-weight:500;white-space:pre-wrap}
 .intake-reading h3{padding-top:12px}
-.portal-updates details{padding:11px var(--unit);border-top:1px solid var(--line);font-size:14px}
-.portal-updates summary{cursor:pointer;font-weight:700}
-.portal-updates p{white-space:pre-wrap}
 @media(max-height:815px){
   .hub .intake{--ip:17px}
   .intake-head{min-height:56px;padding-block:9px}

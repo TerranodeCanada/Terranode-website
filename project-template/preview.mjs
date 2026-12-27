@@ -18,7 +18,7 @@ const admin=process.argv.includes('--private-administration');
 const hub=portfolio||forms||admin||process.argv.includes('--operating-hub');
 const readOnly=vendorOnly||process.argv.includes('--client-view');
 async function page() {
-  const [brand,css,content] = await Promise.all([bundle('brand.css'),bundle('project.css'),readOnly?example():bundle('app.mjs')]);
+  const [brand,css,content] = await Promise.all([bundle('brand.css'),bundle(readOnly?'portal.css':'project.css'),readOnly?example():bundle('app.mjs')]);
   const start=hub?'operating-hub':['estimate','quotes','schedule','sourcing','invoices','actual-costs','project-settings'].find(key=>process.argv.includes('--'+key))||'overview';
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">

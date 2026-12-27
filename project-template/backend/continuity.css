@@ -58,8 +58,3 @@
   #bd .mail-row{display:grid;grid-template-columns:minmax(0,1fr)}
   #bd .mail-row .pills{justify-content:space-between}
 }
-@media (prefers-reduced-motion:no-preference){
-  :is(.hub,.portal,#bd) :is(.hub-row,.hub-segment,.portal-record,.tile,.btn){
-    transition:background-color 150ms ease,color 150ms ease,box-shadow 150ms ease;
-  }
-}

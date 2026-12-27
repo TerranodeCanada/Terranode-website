@@ -12,7 +12,8 @@ const vendor=location.pathname.startsWith('/vendor');
 const kind=vendor?'vendor':'client';
 const done=btn('close','Done');
 let rows=[],index=-1,busy=false;
-let generation=0,ended=false,tag='',pending,watchTimer;
+// A refresh supersedes one read. Leaving the page also cancels pending confirmations.
+let visit=0,generation=0,ended=false,tag='',pending,watchTimer;
 function stopCheck(){
   generation++;
   clearTimeout(watchTimer);
@@ -20,6 +21,7 @@ function stopCheck(){
   pending=null;
 }
 function clearProject(){
+  visit++;
   stopCheck();
   tag='';
   rows=[];
@@ -212,11 +214,14 @@ async function perform({action,id}){
       button('returnQuote','Back to quote')+button(accept?'Accepted':'Declined','Confirm '+(accept?'acceptance':'decline'),'btn primary'));
   }
   if(['Accepted','Declined'].includes(action)){
-    const request=generation;
+    const started=visit;
     const result=await post('/api/decision',{project:current.id,ref:q.ref,total:q.total,decision:action});
-    if(generation!==request)return;
-    await openProject();
-    if(rows[index]?.id===current.id)show(result.message,`<p>${e(q.ref)} · ${action}</p>`);
+    // A watch may have refreshed the quote while the decision was in flight.
+    // Only show confirmation for a decision visible in the current grant.
+    const confirmed=()=>started===visit&&rows[index]?.id===current.id&&
+      rows[index].view.quotes?.some(item=>item.ref===q.ref&&item.status===action);
+    if(started===visit&&!confirmed())await openProject();
+    if(confirmed())show(result.message,`<p>${e(q.ref)} · ${action}</p>`);
   }
 }
 

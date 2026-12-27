@@ -279,3 +279,12 @@
   .portal-task,.portal-record{break-inside:avoid}
   .project-cover,.portal-meter,.portal-rail{print-color-adjust:exact}
 }
+/* Project switching and updates also appear on restricted accounts. */
+.client-picker{border-radius:7px;background:#20382daa;border:1px solid #ffffff88;padding:6px 10px;font-size:13px;letter-spacing:0;text-transform:none}
+.portal-grid:not(:has(.portal-documents section)){grid-template-columns:1fr}
+.portal-grid .portal-documents:not(:has(section)){display:none}
+.portal-updates details{padding:11px var(--unit);border-top:1px solid var(--line);font-size:14px}
+.portal-updates summary{cursor:pointer;font-weight:700}
+.portal-updates p{white-space:pre-wrap}
+.portal-meta .project-chat-link{display:inline-flex;align-items:center;min-height:42px;padding:0 15px;border-radius:6px;background:#f8f4e9;color:#26352f;font-size:14px;font-weight:600;text-decoration:none}
+.portal-meta .project-chat-link:hover{background:white;text-decoration:underline}
