@@ -26,7 +26,7 @@ async function show(id,navigate=false){
     (!r.readOnly?'<a class="btn" href="/admin/drive/folder?project='+encodeURIComponent(r.project)+'&amp;person='+encodeURIComponent(r.profile)+'&amp;fallback=project">Client files ↗</a>':''):
     '<a class="btn" href="/admin?entry='+encodeURIComponent(r.entry)+'#forms">Review form & profile</a><a class="btn" href="mailto:'+encodeURIComponent(r.email)+'?subject='+encodeURIComponent('Terranode inquiry')+'">Reply by email</a>';
   detail.innerHTML='<button class="btn web-back" id="back">All inquiries</button><span class="web-kicker">'+e(r.project?'Project chat · '+r.fields.name:titles[r.kind])+'</span><h2>'+e(r.fields.company||r.fields.name)+'</h2>'+
-    '<div class="web-actions">'+actions+(rehearsal?'<button class="btn" id="remove-rehearsal">Remove rehearsal</button>':'')+'</div>'+
+    '<div class="web-actions">'+actions+(document.body.hasAttribute('data-outreach')&&!r.project&&r.kind==='enquiry'?'<a class="btn" href="/admin/outreach?inquiry='+encodeURIComponent(r.id)+'">Business Development</a>':'')+(rehearsal?'<button class="btn" id="remove-rehearsal">Remove rehearsal</button>':'')+'</div>'+
     (r.project?'':'<details><summary>Submitted details</summary>'+summary(r)+'</details>')+thread+
     (r.readOnly?'<p>This assignment has ended. Conversation history is read only.</p>':
       '<form class="web-form chat-form"><label>Reply to '+e(r.fields.name)+'<textarea name="text" rows="3" maxlength="2000" required></textarea></label><label class="web-check"><input type="checkbox" name="email" checked>Notify by email</label><p class="web-error" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Send reply</button></form>')+

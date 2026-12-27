@@ -3689,3 +3689,52 @@ test('native enquiries use the saved Gmail sender for codes, owner receipts and 
   assert.ok(accepted[3].plain.includes('/connect?inbox=1'));
   assert.doesNotMatch(accepted[3].plain,/private published reply|private detail/);
 });
+
+test('Business Development is owner only and shares neither records nor scripts with a portal',async()=>{
+  const signed=await enroll(client,{quotes:true});
+  const trade=await enroll(vendor,{});
+  for(const cookie of ['',signed,trade]){
+    const page=await http('/admin/outreach',undefined,cookie);
+    assert.ok([302,303,401].includes(page.status));
+    assert.equal((await http('/admin/outreach.js',undefined,cookie)).status,401);
+    assert.equal((await http('/admin/outreach',{action:'read'},cookie)).status,401);
+  }
+  const result=await call('/admin/outreach',{action:'read'});
+  assert.equal(result.body.leads.length,0);
+  const code=await call('/admin/outreach.js');
+  assert.ok(code.body.length>1000);
+  assert.ok(!localPages.scripts.portal.includes('bd_relationships'));
+  assert.equal((await http('/admin/outreach',{action:'read'},owner,{origin:'https://example.com'})).status,403);
+});
+
+test('the same referral resumes provisioning after a lost project folder response',async()=>{
+  const remote=mockDrive(),targets={client:hash('client-parent'),vendor:hash('vendor-parent'),project:hash('project-parent')};
+  const get=k=>[...remote.files.values()].find(f=>f.appProperties.tn===k);
+  const path='/admin/outreach';
+  const change=async(action,id,fields={})=>{
+    const {revision}= (await call(path,{action:'read'})).body;
+    return (await call(path,{action,id,request:crypto.randomUUID(),revision,confirm:true,...fields})).body;
+  };
+  const partner=(await change('new','',{name:'Toronto demo',role:'Designer'})).id;
+  const {id}=await change('referral',partner,{name:'Demo reno',role:'Designer',buyer:'Private example',email:'new@example.com',
+    stage:'Discovery',owner:'Team',address:'1 Example St'});
+  await change('client',id);await change('award',id);
+  const {project}=await change('project',id);
+  const target=itemKey('project',project);
+  await reload();
+  let lost=false;
+  const sync=()=>syncFiles(db,draft,async(...args)=>{
+    const f=await remote.request(...args);
+    if(f?.appProperties?.tn===target&&!lost&&args[1]?.method==='POST'){lost=true;throw Error('Simulated timeout')}
+    return f;
+  },true,targets);
+  assert.equal(await sync(),false);
+  for(const k of Object.keys(targets))get(itemKey(k)).parents=[k+'-parent'];
+  await assert.rejects(sync(),/Simulated timeout/);
+  const folder=get(target).id;
+  assert.equal((await change('project',id)).project,project);
+  await reload();
+  assert.equal(await sync(),true);
+  assert.equal(get(target).id,folder);
+  assert.equal([...remote.files.values()].filter(f=>f.appProperties.tn===target).length,1);
+});

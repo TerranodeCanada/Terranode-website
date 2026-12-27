@@ -1,3 +1,4 @@
+import {syncPractice} from './outreach-sheet.mjs';
 import {randomUUID} from 'node:crypto';
 import {ownerEmail} from '../access-data.mjs';
 import {driveGrant,recordDrive} from './drive-grant.mjs';
@@ -115,6 +116,7 @@ export function driveFiling(db,auth,origin,env,production=false){
     try{
       if(!current(g))await renew();
       done=await syncFiles(db,data,request,check,parents,production);
+      if(done&&rehearsal&&!decision)await syncPractice(db,request,authorized);
       if(decision){
         const master=decision.input.action==='applyMaster';
         requireThat(done&&(master||data.trial),409,'Check staging before applying a change.');

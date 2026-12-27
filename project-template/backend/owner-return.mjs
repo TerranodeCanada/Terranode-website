@@ -1,5 +1,6 @@
 // Preserve only typed, same-site record paths across authentication.
 export const driveDestination=value=>/^\/admin\?open=(?:project|vendor|client)\.[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
+export const businessDestination=value=>/^\/admin\/outreach(?:\?(?:lead|deal|inquiry)=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/.test(value);
 const inbox='/admin/enquiries';
 export function enquiryDestination(id,project){
   if(!id&&driveDestination('/admin?open=project.'+project))return inbox+'?project='+project;
@@ -9,7 +10,7 @@ export function enquiryDestination(id,project){
 
 export function ownerDestination(search){
   const next=new URLSearchParams(search).get('next');
-  if(driveDestination(next))return next;
+  if(driveDestination(next)||businessDestination(next))return next;
   const job=inbox+'?project=';
   if(next?.startsWith(job)&&next===enquiryDestination(null,next.slice(job.length)))return next;
   const prefix=inbox+'?request=';

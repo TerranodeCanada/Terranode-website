@@ -1,3 +1,5 @@
+import {readCRM,changeCRM} from './outreach.mjs';
+import {stageOrigin} from './drive-workspace.mjs';
 import {createServer} from 'node:http';
 import {hash,Problem,requireThat,now} from './rules.mjs';
 import {session,logout,signIn,cookie,cookieName,flowFor,destination} from './auth.mjs';
@@ -11,7 +13,7 @@ import {memberSignIn} from './member-signin.mjs';
 import {invitationMail} from './invitation-mail.mjs';
 import {driveFiling} from './drive.mjs';
 import {folderLink} from './drive-files.mjs';
-import {enquiryDestination,driveDestination} from './owner-return.mjs';
+import {enquiryDestination,driveDestination,businessDestination} from './owner-return.mjs';
 import {pilotMailbox,inPilot} from './project-chat.mjs';
 import {websiteAction,ownerWebsite} from './website-intake.mjs';
 
@@ -53,6 +55,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
   if(!adminOnly&&(!auth||auth.google))throw Error('Invalid sign-in configuration.');
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
   const portalAuth=portals?portalPasskeys(db,origin,production):null;
+  const business=!production&&!!(auth?.local||portals&&origin===stageOrigin&&driveEnv.OPERATIONS_MODE==='admin-staging');
   const pilot=portals&&!production&&driveEnv.OPERATIONS_MODE==='admin-staging'?pilotMailbox:null;
   const mail=portals?invitationMail(db,auth,origin,driveEnv,production):null;
   const memberAuth=portals?memberSignIn(db,origin,mail,driveEnv.GOOGLE_PORTAL_CLIENT_ID):null;
@@ -183,6 +186,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         post&&path==='/admin/security/end-others');
       if(!get)requireThat((post||method==='PUT')&&headers.origin===origin&&
         headers['content-type']==='application/json'&&(!headers['sec-fetch-site']||headers['sec-fetch-site']==='same-origin'),403);
+      const outreach=business&&(get&&(path==='/admin/outreach'||path==='/admin/outreach.js')||post&&path==='/admin/outreach');
       const websiteOwner=!!intake&&['/admin/enquiries','/admin/enquiries.js'].includes(path);
       if(intake){
         if(get&&path==='/connect')return reply(200,pages.website,'text/html');
@@ -279,7 +283,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
         const portalRoute=portals&&(managing||viewing||portalPage||get&&(path==='/portal.js'||member)||
           post&&(path==='/admin/access'||path==='/api/decision'));
-        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute||driveRoute||mailCallback||websiteOwner,404,'Page unavailable.');
+        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute||driveRoute||mailCallback||outreach||websiteOwner,404,'Page unavailable.');
         if(!auth){
           if(get&&['/','/admin','/login'].includes(path))return reply(403,pages.locked,'text/html');
           throw new Problem(403,'Administration is locked.');
@@ -318,7 +322,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(proposals&&audience==='portal')setCookie('proposal','',0);
         return reply(200,{ok:true});
       }
-      const owner=managing||editorPaths.has(path)||path==='/admin/access'||security||mailRoute||driveRoute||mailCallback||websiteOwner;
+      const owner=managing||editorPaths.has(path)||path==='/admin/access'||security||mailRoute||driveRoute||mailCallback||outreach||websiteOwner;
       const audience=owner?'owner':'portal';
       const page=owner?'admin':'portal';
       const script=get&&path==='/'+page+'.js';
@@ -330,7 +334,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const since=revisionCheck&&url.searchParams.has('since')?Number(url.searchParams.get('since')):null;
       let deliver,ownerChanged=false;
       const result=await db.transaction(async tx=>{
-        const principal=await session(tx,digest(audience),audience,!(websiteOwner&&body?.poll===true)&&!watching&&!revisionCheck&&path!=='/admin/drive/status'&&path!=='/admin/mail/status');
+        const principal=await session(tx,digest(audience),audience,!((websiteOwner||outreach)&&body?.poll===true)&&!watching&&!revisionCheck&&path!=='/admin/drive/status'&&path!=='/admin/mail/status');
         if(adminOnly&&!owner){
           requireThat(portalAuth?.accepts(principal),401,'Please sign in again.');
           if(portalPage)requireThat(path.split('/')[1]===principal.kind,401);
@@ -348,6 +352,14 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(viewing)return viewed(tx,principal,body);
         if(owner){
           if(mailCallback)return principal;
+          if(outreach){
+            if(get)return;
+            if(body.action==='read')return readCRM(tx,principal);
+            requireThat(!body.poll,400);
+            const changed=await changeCRM(tx,principal,body);
+            ownerChanged=!!changed.hub;
+            return changed;
+          }
           if(websiteOwner){
             if(get)return;
             requireThat(post&&path==='/admin/enquiries',405);
@@ -429,6 +441,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       }
       // Enqueue only committed edits. No Drive outage can roll back a Hub save.
       if(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes','/api/decision'].includes(path))drive?.schedule();
+      if(outreach&&post&&body.action!=='read')drive?.schedule();
       if(ownerChanged){
         decisionRevision++;
         for(const check of pending)if(check.person===ownerWatch)check.finish();
@@ -459,6 +472,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         return res.writeHead(204).end();
       }
       if(deliver)result.delivery=await deliver();
+      if(outreach&&get)return path.endsWith('.js')?reply(200,pages.scripts.outreach,'text/javascript'):reply(200,pages.outreach,'text/html');
       if(websiteOwner&&get)return path.endsWith('.js')?reply(200,pages.scripts.websiteAdmin,'text/javascript'):reply(200,pages.websiteAdmin,'text/html');
       if(path==='/admin/mail')return reply(200,pages.mail,'text/html');
       if(path==='/admin/mail.js')return reply(200,pages.scripts.mail,'text/javascript');
@@ -473,6 +487,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       if(err instanceof Problem){
         if(err.status===401&&method==='GET'){
           const {pathname:path,searchParams}=new URL(req.url,origin);
+          if(business&&businessDestination(req.url))return redirect('/login?role=team&next='+encodeURIComponent(req.url));
           if(intake&&path==='/admin/enquiries')return redirect('/login?next='+encodeURIComponent(enquiryDestination(searchParams.get('request'),searchParams.get('project'))));
           if(portals&&path==='/admin/mail')return redirect('/login?next=%2Fadmin%2Fmail');
           if(portals&&path==='/admin/drive')return redirect('/login?next=%2Fadmin%2Fdrive');

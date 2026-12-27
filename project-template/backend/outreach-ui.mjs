@@ -1,0 +1,379 @@
+import {e} from '../escape.mjs';
+import {post} from './request.mjs';
+import {pipeline,relationships,roles,day,blocked,totals,matchClients} from './outreach-model.mjs';
+
+const $=s=>document.querySelector(s),root=$('#bd'),modal=$('dialog'),path='/admin/outreach';
+const nav=['Overview','Relationships','Outreach','Opportunities','Follow-ups','Library','Activity'];
+const jump=(label,action,id='',extra='')=>`<button type="button" data-do="${action}" data-id="${e(id)}" class="${extra}">${e(label)}</button>`;
+const link=(label,href,away=false)=>`<a href="${e(href)}"${away?' target="_blank" rel="noopener noreferrer"':''}>${e(label)}${away?' ↗':''}</a>`;
+const openDoc=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
+const openSheet=id=>'https://docs.google.com/spreadsheets/d/'+encodeURIComponent(id)+'/edit';
+const fmt=v=>v==null?'Budget unknown':new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD',maximumFractionDigits:2,minimumFractionDigits:0}).format(v/100);
+const stamp=t=>new Date(t).toLocaleString('en-CA',{timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'short'});
+const badge=(s,flag=false)=>`<span class="tag${flag?' alert':''}">${e(s)}</span>`;
+const blank=message=>`<p class="empty-state">${e(message)}</p>`;
+const group=(heading,content)=>`<section class="paper"><h2>${e(heading)}</h2>${content}</section>`;
+const label=(title,detail)=>`<div class="datum"><small>${e(title)}</small><strong>${e(detail||'—')}</strong></div>`;
+const query=new URLSearchParams(location.search);
+let data,view='Overview',filter='',search='',lead='',deal='',busy=false,mode='List',recent=false,feedbackTimer;
+const find=id=>data.leads.find(r=>r.id===id);
+const dealById=id=>data.deals.find(d=>d.id===id);
+const material=id=>data.library.find(m=>m.key===id);
+const leadName=id=>find(id)?.name||dealById(id)?.name||'Workspace';
+const recordURL=(k,id)=>path+'?'+k+'='+encodeURIComponent(id);
+const overdue=r=>!!r.due&&!r.suppression&&!r.reply&&r.due<day();
+const openDeal=d=>!['Awarded','Lost','Paused'].includes(d.stage);
+const needsCheck=r=>r.draft&&r.recommended!==r.draft.pdf&&!r.override&&!r.sent;
+const segments={
+  'Awaiting review':r=>r.stage==='Draft for review','Check PDF':needsCheck,'Holds':r=>r.stage==='Hold'||r.suppression,
+  'Unverified':r=>!r.verified,'Replies':r=>r.reply,'Overdue':overdue,'Partners':r=>r.status==='Partner',
+  'Introductions':r=>r.meeting||r.status==='Introduction scheduled','Prospects':r=>r.stage==='Prospect',
+  'Approved':r=>r.stage==='Approved by user','Sent':r=>r.sent,'Follow-ups':r=>r.due&&!r.suppression&&!r.reply,
+  'Active':openDeal,'Awarded':r=>r.stage==='Awarded','Estimating':r=>r.stage==='Estimating',
+  'Ready':r=>r.stage==='Awarded'&&!r.project,'Converted':r=>!!r.project
+};
+function matches(r){
+  return (!filter||!segments[filter]||segments[filter](r))&&[r.name,r.person,r.email,r.role,r.location,r.buyer,r.address,r.sector,
+    r.owner,r.draft?.subject,...(r.people||[]).flatMap(p=>[p.name,p.email])].join(' ').toLowerCase().includes(search.trim().toLowerCase());
+}
+function list(){
+  const items=(view==='Opportunities'?data.deals:data.leads).filter(r=>(view!=='Outreach'||r.draft)&&matches(r)&&
+    (!recent||Date.now()-Date.parse(r.created_at)<=30*864e5));
+  if(view==='Outreach')items.sort((a,b)=>Number(b.stage==='Draft for review')-Number(a.stage==='Draft for review'));
+  return items;
+}
+function flash(value){
+  clearTimeout(feedbackTimer);$('#feedback').textContent=value;
+  feedbackTimer=setTimeout(()=>$('#feedback').textContent='',3900);
+}
+function go(next,params={}){
+  view=next;search=params.search??'';filter=params.filter??'';lead=params.lead||'';deal=params.deal||'';
+  const url=lead?recordURL('lead',lead):deal?recordURL('deal',deal):path+'#'+encodeURIComponent(next);
+  const state={view,search,filter,lead,deal};
+  history.pushState(state,'',url);draw();
+  root.scrollIntoView({block:'start'});
+}
+function restore(){
+  const saved=history.state;
+  const p=new URLSearchParams(location.search);
+  lead=p.get('lead')||'';deal=p.get('deal')||'';
+  const target=nav.find(n=>'#'+encodeURIComponent(n)===location.hash);
+  view=nav.includes(saved?.view)?saved.view:lead?'Relationships':deal?'Opportunities':target||'Overview';
+  search=saved?.search||'';filter=saved?.filter||'';
+  if(lead&&!find(lead)||deal&&!dealById(deal)){lead=deal='';view='Overview';flash('Record unavailable.')}
+  draw();
+}
+function tile(title,number,target,sub='',value=''){
+  return `<button class="tile" data-do="tile" data-id="${e(target+'|'+title)}"><small>${e(title)} ↗</small><strong>${e(value||number)}</strong><small>${e(sub)}</small></button>`;
+}
+function overview(){
+  const within=r=>!recent||Date.now()-Date.parse(r.created_at)<=30*864e5;
+  const leads=data.leads.filter(within),deals=data.deals.filter(within);
+  const count=k=>leads.filter(segments[k]).length;
+  const workload=['Awaiting review','Holds','Check PDF','Replies','Overdue'];
+  const active=deals.filter(openDeal),awards=deals.filter(segments.Awarded);
+  const value=(items,name)=>{
+    const t=totals(items);
+    return tile(name,items.length,'Opportunities',items.length+' opportunities · '+t.unknown+' unknown',t.unknown===items.length&&items.length?'Unknown':fmt(t.value));
+  };
+  const groups=new Map();
+  for(const r of leads){
+    const key=(r.sector||'Other')+' · '+(r.location||'Unspecified');
+    const entries=groups.get(key)||[];entries.push(r);groups.set(key,entries);
+  }
+  const hasPractice=data.leads.some(r=>r.origin==='Practice'&&r.conversation);
+  return `${!hasPractice?`<div class="intro"><div><small>PRIVATE REHEARSAL</small><h2>From first hello to a project.</h2>
+    <p>Try a fictional studio referral, two drafts and an address hold. The tracker stays separate from the live list.</p></div>
+    ${jump('Start practice','practice','','primary')}</div>`:''}
+    <div class="between"><h2>What needs attention</h2>${jump(recent?'Created in last 30 days ▾':'All time ▾','period')}</div>
+    <div class="tiles">${workload.map(t=>tile(t,count(t),['Replies','Overdue'].includes(t)?'Relationships':'Outreach',t==='Holds'?'Contact paused':t==='Check PDF'?'Audience mismatch':t==='Overdue'?'Follow-ups':'Relationships')).join('')}</div>
+    <div class="columns"><div>${group('Opportunities · CAD',`<div class="summary">${value(active,'Active')}${value(awards,'Awarded')}</div>
+      ${[['Estimating','Estimates needed'],['Ready','Ready to create a project'],['Converted','Projects linked']].map(([f,t])=>jump(t+'   ·   '+deals.filter(segments[f]).length+'   ↗','tile','Opportunities|'+f,'plain-row')).join('')}`)}
+      ${group('Website inquiries',data.inquiries.map(r=>jump(r.name||'View inquiry','fromInquiry',r.id,'plain-row')).join('')||blank('New staging inquiries will appear here.'))}</div>
+      <div>${group('Relationships · '+leads.length,`<div class="pills">${['Prospects','Approved','Sent','Introductions','Partners','Unverified'].map(k=>jump(k+' · '+count(k),'tile','Relationships|'+k)).join('')}</div>
+      <p>${count('Replies')} replies across ${count('Sent')} contacted relationships. Practice events only.</p>
+      ${[...groups].map(([k,v])=>`<div class="between rule"><span>${e(k)}</span><b>${v.length}</b></div>`).join('')}`)}
+      ${group('Connections',connections())}</div></div>`;
+}
+function connections(){
+  return `<p>Gmail review is a simulation. Only you can send in Gmail.</p>
+    <p>${e(data.problem||(!data.sheet?'Practice tracker not connected.':data.pending?'Updates pending':'Tracker checked '+stamp(data.sync)))}</p>
+    <div class="pills">${data.sheet?link('Practice tracker',openSheet(data.sheet),true):''}${data.tracker?link('Source tracker',openSheet(data.tracker)+'#gid=200614060',true):''}${link('Drive settings','/admin/drive')}</div>
+    ${data.references?.length?`<details><summary>Original drafts · view in Gmail</summary><div class="pills">${data.references.map((url,i)=>link(['Erin Interiors','Odami','Sansa Interiors','StudioAC','COMN Architects'][i]||'Open thread',url,true)).join('')}</div></details>`:''}`;
+}
+function toolbar(){
+  const types=view==='Opportunities'?['Active','Estimating','Awarded','Ready','Converted']:view==='Outreach'?['Awaiting review','Check PDF','Holds','Approved','Sent']:['Partners','Prospects','Holds','Unverified','Replies','Overdue','Follow-ups','Approved','Sent','Introductions'];
+  return `<div class="tools"><input type="search" placeholder="Search ${view.toLowerCase()}…" aria-label="Search ${view}" value="${e(search)}">
+    <select aria-label="Filter" id="filter"><option value="">All ${view.toLowerCase()}</option>${options(types,filter)}</select>
+    ${view==='Opportunities'?jump(mode==='List'?'Pipeline':'List','mode')+jump('Create opportunity','choose','','primary'):view==='Relationships'?jump('New relationship','new','','primary'):''}</div>`;
+}
+function recordRow(r){
+  const job=view==='Opportunities',sub=job?r.buyer:r.person||r.email;
+  const tag=job?r.stage:r.suppression||r.stage;
+  const end=job?fmt(r.cents):needsCheck(r)?'Check PDF':view==='Outreach'?material(r.draft.pdf)?.kind:r.location;
+  return `<button class="record ${(job?deal:lead)===r.id?'selected':''}" data-do="${job?'deal':'lead'}" data-id="${r.id}">
+    <span><strong>${e(r.name)}</strong><small>${e(sub)}</small></span><span>${badge(tag,tag==='Hold'||!!r.suppression)}<small>${e(end)}</small></span></button>`;
+}
+function recordArea(){
+  const items=list(),job=view==='Opportunities',selected=job?dealById(deal):find(lead);
+  const current=selected||items[0];
+  if(mode==='Pipeline'&&job&&!selected)return `<div class="lanes">${pipeline.map(p=>[p,items.filter(d=>d.stage===p)]).filter(([,a])=>a.length).map(([p,items])=>group(p+' · '+items.length,items.map(recordRow).join(''))).join('')||blank('No opportunities yet.')}</div>`;
+  return `<div class="desk ${selected?'detail':''}"><div class="queue"><small>${items.length} ${view==='Outreach'?'drafts':e(view.toLowerCase())}</small>${items.map(recordRow).join('')||blank('No matches. Try another filter.')}</div>
+    <article>${selected?jump('← Back to '+view.toLowerCase(),'back','','return'):''}
+      ${current?(job?opportunity(current):view==='Outreach'?review(current):relationship(current)):blank('Select a record to get started.')}</article></div>`;
+}
+function relationship(r){
+  const jobs=data.deals.filter(d=>d.relationship===r.id);
+  return `<div class="between">${badge(r.status)}${badge(r.priority+' priority')}</div>
+    <h2 class="hero">${e(r.name)}</h2><p>${e([r.person,r.role,r.location].filter(Boolean).join(' · '))}</p>
+    <p>${e(r.email)}</p><div class="pills">${jump('Record referral','referral',r.id,'primary')+jump('Create opportunity','create',r.id)+jump('Edit & follow up','profile',r.id)}
+    ${r.status!=='Partner'?jump('Establish partnership','partner',r.id):''}
+    ${r.client?link('Client profile','/admin?open=client.'+r.client):jump('Convert to client','convert',r.id)}
+    ${r.draft?jump('Correspondence','review',r.id):''}${r.inquiry?link('Original inquiry','/admin/enquiries?request='+r.inquiry):''}</div>
+    <div class="mini">${label('Next step',r.action)+label('Owner',r.owner)+label('Follow-up',r.due)+label('Meeting',r.meeting)}</div>
+    ${r.conversation?`<blockquote>${e(r.conversation)}<small>Practice reply · ${e(r.person)}</small></blockquote>`:''}
+    <p class="prose">${e(r.notes)}</p><h3>Opportunities & referrals</h3>
+    ${jobs.map(d=>jump(d.name+' · '+d.buyer+' · '+d.stage,'opportunity',d.id,'plain-row')).join('')||blank('No opportunities recorded yet.')}
+    <details><summary>Contacts & source</summary><p>${e(r.origin)} · ${e(r.sector)} · ${e(r.basis||'Contact basis unverified')}</p>
+    ${r.people.map(p=>`<p>${e([p.name,p.role,p.email].join(' · '))}</p>`).join('')}
+    <div class="pills">${jump('Add contact','person',r.id)}${r.suppression?badge(r.suppression,true):r.email?jump('Do not contact','suppress',r.id):''}</div></details>
+    ${timeline(r.id)}`;
+}
+function fileCard(m){
+  if(!m)return '';
+  return `<div class="file"><b>PDF</b><span><strong>${e(m.audience)} · ${e(m.kind)}</strong><small>${(m.size/1e6).toFixed(2)} MB · ${e(m.name)}</small></span>
+    ${m.file?link('View',openDoc(m.file),true):''}</div>`;
+}
+function review(r){
+  const d=r.draft,reason=blocked(r),m=material(d.pdf),canEdit=!r.sent&&!r.suppression;
+  return `<div class="between"><strong>${e(r.name)}</strong>${badge(r.suppression||r.stage,!!reason)}
+    ${jump('Next →','next',r.id)}</div><h2 class="subject">${e(d.subject)}</h2>
+    <p>To ${e(d.to.join(', '))} · From ${e(d.from)}</p>${fileCard(m)}
+    <p>Recommended · ${e(material(r.recommended)?.audience)} · ${e(material(r.recommended)?.kind)} ${r.override?' / '+e(r.override):''}</p>
+    <section class="email"><p class="prose">${e(d.body)}</p><details><summary>Team signature</summary><p class="prose sig">${e(d.signature)}</p></details></section>
+    <div class="pills">${canEdit?jump('Edit draft','edit',r.id)+jump('Verify contact','verify',r.id)+jump('Request revisions','revise',r.id)+jump('Hold','hold',r.id):''}
+    ${!reason&&!r.approval?jump('Approve version','approve',r.id,'primary'):''}${jump('Relationship','open',r.id)}</div>
+    ${reason||r.approval?`<p class="notice">${e(reason||'Approved for practice · '+stamp(r.approval.at))}</p>`:''}
+
+    ${r.conversation?`<blockquote>${e(r.conversation)}</blockquote>`:''}
+    <details><summary>Research, comments & version</summary><p>${e(r.observation)} · ${e(r.evidence)}</p>
+    <p>${e(r.comment||r.notes)}</p><p>${e(r.basis||'Contact basis unverified')} · Version ${e(r.version.slice(0,12))}</p>
+    ${(r.history||[]).map(h=>`<details><summary>${e(h.draft.subject)} · ${stamp(h.at)}</summary><p class="prose">${e(h.draft.body)}</p></details>`).join('')}</details>
+    <div class="pills">${jump('Follow-up','profile',r.id)}${!r.suppression?jump('Simulate mail event','simulate',r.id):''}</div>`;
+}
+function opportunity(d){
+  const r=find(d.relationship),client=data.clients.find(c=>c.id===d.client),job=data.projects.find(j=>j.id===d.project);
+  return `<div class="between">${badge(d.stage)}${jump('Edit opportunity','editDeal',d.id)}</div>
+    <h2 class="hero">${e(d.name)}</h2><p>${e([d.address,d.unit].filter(Boolean).join(' · '))}</p>
+    <div class="mini">${label('Client',client?.name||d.buyer)+label(d.referral?'Referred by':'Source',r.name)+label('Budget · CAD',fmt(d.cents))+label('Discovery',d.discovery)+label('Timeline',d.timeline)+label('Owner',d.owner)}</div>
+    <h3>Scope</h3><p class="prose">${e(d.scope||'To be confirmed')}</p>
+    <p>Next · ${e(d.next||'Set a next step')}</p>
+    <div class="pills">${jump(r.name+' · '+d.role,'open',r.id)}${r.draft?jump('Correspondence','review',r.id):''}</div>
+    <hr><h3>${job?'Project linked':'Next decisions'}</h3>
+    <div class="pills">${client?link('Open client','/admin?open=client.'+d.client):jump('Convert to client','client',d.id,'primary')+jump('Link existing client','linkClient',d.id)}
+    ${!job&&d.stage!=='Awarded'&&d.stage!=='Lost'?jump('Confirm award','award',d.id):''}
+    ${!job&&client&&d.stage==='Awarded'?jump('Create project','project',d.id,'primary')+jump('Link existing project','link',d.id):''}
+    ${job?link('Open '+job.code,'/admin?open=project.'+d.project):''}
+    ${d.folder?link('Project files','https://drive.google.com/drive/folders/'+d.folder,true):''}
+    ${d.book?link('Master Sheet',openSheet(d.book),true):''}</div>
+    ${job&&!d.book?`<p class="notice">${e(d.issue||'Filing in Drive. This view updates automatically.')} ${link('View progress','/admin/drive')}</p>`:''}
+    ${d.notes?`<details><summary>Internal notes</summary><p class="prose">${e(d.notes)}</p></details>`:''}
+    ${timeline(d.id)}`;
+}
+const names={practice:'Start practice',new:'New relationship',profile:'Edit & follow up',person:'Add contact',create:'Create opportunity',
+  editDeal:'Edit opportunity',referral:'Record referral',partner:'Establish partnership',suppress:'Do not contact',
+  review:'Review',verify:'Verify contact',hold:'Hold',edit:'Edit draft',revise:'Request revisions',approve:'Approve version',
+  project:'Create project',award:'Confirm award',link:'Link existing project',client:'Convert to client',linkClient:'Link existing client',
+  convert:'Convert to client',simulate:'Simulate mail event',clear:'Complete follow-up',days:'Reminder timing',inquiry:'Link website inquiry',sheet:'Updated from Sheets'};
+function timeline(id){
+  const events=data.events.filter(a=>!id||a.resource===id||a.details.relationship===id);
+  return `<details ${id?'':'open'}><summary>Activity · Toronto time</summary>${events.map(a=>`<div class="between rule"><span>${e(names[a.action]||a.action)} · ${e(leadName(a.resource))} ${e(a.details.event||'')}</span><small>${stamp(a.recorded_at)} · ${a.action==='sheet'?'Sheets':'Team'}</small></div>`).join('')||blank('No activity yet.')}</details>`;
+}
+function tasks(){
+  const due=data.leads.filter(r=>r.due&&!r.reply&&!r.suppression).sort((a,b)=>a.due.localeCompare(b.due));
+  return group('Follow-ups',`<div class="between"><p>One reminder after ${data.days} business days, excluding weekends. No automatic email.</p>${jump('Change timing','days')}</div>
+    ${due.map(r=>`<div class="between rule"><div>${badge(r.due,overdue(r))} <strong>${e(r.name)}</strong><p>${e(r.action)} · ${e(r.owner)}</p></div><div class="pills">${jump('Open','open',r.id)+jump('Reschedule','profile',r.id)+jump('Complete','clear',r.id)}</div></div>`).join('')||blank('No pending reminders.')}
+    <h3>Discovery & meetings</h3>${data.deals.filter(d=>d.discovery).map(d=>jump(d.discovery+' · '+d.name,'opportunity',d.id,'plain-row')).join('')}
+    ${data.leads.filter(r=>r.meeting).map(r=>jump(r.meeting+' · '+r.name,'open',r.id,'plain-row')).join('')}`);
+}
+function library(){
+  return `<p>Approved PDF catalogue · snapshot at staging review. Original PDFs open with your Drive permissions.</p>
+    <div class="columns">${data.library.map(m=>`<section class="paper">${fileCard(m)}
+    <details><summary>Version & related drafts</summary><small>SHA-256 · ${e(m.digest)}</small>
+    ${m.revision?`<small>Drive revision · ${e(m.revision)}</small>`:''}
+    ${data.leads.filter(r=>r.draft?.pdf===m.key).map(r=>jump(r.name,'review',r.id,'plain-row')).join('')||blank('No linked practice drafts.')}</details></section>`).join('')}</div>`;
+}
+function draw(){
+  const other={Overview:overview,'Follow-ups':tasks,Activity:()=>group('Activity',connections()+timeline()),Library:library};
+  root.innerHTML=`<div class="between bd-heading"><div><small>${link('← Operating Hub','/admin#operating-hub')} &nbsp; / &nbsp; STAGING</small><h1>Business <em>Development</em></h1></div>
+    <div class="pills">${data.sheet?link('Open tracker',openSheet(data.sheet),true):''}${jump('Refresh','refresh')}</div></div>
+    <nav aria-label="Business Development">${nav.map(n=>`<button data-do="nav" data-id="${n}" aria-pressed="${n===view}">${n}</button>`).join('')}</nav>
+    <div class="between status"><span>Practice only · Email stays unsent</span><span id="sync">${e(data.problem||(!data.sheet?'Fictional data only':data.pending?'Saving to tracker…':'Tracker checked '+stamp(data.sync)))}</span></div>
+    ${other[view]?other[view]():toolbar()+'<div id="results">'+recordArea()+'</div>'}`;
+  root.querySelector('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  const active=root.querySelector('.queue .selected')||root.querySelector('.queue .record');
+  if(active){active.classList.add('selected');active.parentElement.scrollTop=Math.max(0,active.offsetTop-active.parentElement.offsetTop-85)}
+  document.title=view+' · Business Development | Terranode';
+}
+function options(choices,value){
+  return choices.map(item=>{
+    const [k,v]=Array.isArray(item)?item:[item,item];
+    return `<option value="${e(k)}" ${k===value?'selected':''}>${e(v)}</option>`;
+  }).join('');
+}
+const input=(name,title,value='',type='text',required=false)=>`<label>${e(title)}<input name="${name}" type="${type}" value="${e(value)}" ${required?'required':''} maxlength="160"></label>`;
+const menu=(name,title,items,value)=>`<label>${e(title)}<select name="${name}" ${name==='client'?'':'required'}>${options(items,value)}</select></label>`;
+const memo=(name,title,value='',required=false)=>`<label class="wide">${e(title)}<textarea name="${name}" rows="${name==='body'?9:3}" maxlength="${name==='body'?8000:1200}" ${required?'required':''}>${e(value)}</textarea></label>`;
+function dealFields(r,d,referral){
+  const pre=referral&&r.conversation&&!data.deals.some(j=>j.relationship===r.id);
+  const buyer=referral?(pre?'Maya Brooks':''):r.name;
+  const address=pre?'100 Practice Lane, Toronto':'';
+  return input('name','Opportunity name',d?.name??(pre?'Practice · Oak stair renovation':''),'text',true)+
+    menu('stage','Stage',pipeline.filter(x=>x!=='Awarded'||d?.stage===x),d?.stage||'Discovery')+
+    input('buyer','Paying client',d?.buyer??buyer,'text',true)+input('email','Practice email',d?.email??(referral?pre?'maya.brooks@example.com':'':r.origin==='Practice'?r.email:''),'email')+
+    input('address','Site address',d?.address??address)+input('unit','Unit',d?.unit)+
+    input('amount','Budget · CAD',d?.cents!=null?String(d.cents/100):'')+input('discovery','Discovery date',d?.discovery,'date')+
+    input('timeline','Timeline',d?.timeline??r.timeline)+input('owner','Assigned to',d?.owner||r.owner,'text',true)+
+    menu('role',referral?'Referrer role':'Project role',roles,d?.role||r.role)+input('next','Next action',d?.next||'Book discovery')+
+    memo('scope','Scope',d?.scope??(pre?'Renovate the ground floor and preserve the original oak stair.':r.inquiry?r.notes:''))+
+    memo('notes','Internal notes',d?.notes);
+}
+function form(action,id){
+  const deal=dealById(id),r=find(id)||find(deal?.relationship)||{},d=r.draft;
+  const buyers=data.clients.map(c=>[c.id,c.name+' · '+(c.email||c.id.slice(0,8))]);
+  const match=matchClients(data.clients,deal?.buyer||r.name,deal?.email||r.email);
+  const existing=match.length?`<p class="notice wide">Possible existing client · ${e(match.map(c=>c.name).join(', '))}. Confirm the correct profile.</p>`:'';
+  const intro=message=>`<p class="wide">${e(message)}</p>`;
+  switch(action){
+    case 'choose':return menu('record','Relationship',[['','Choose a relationship'],...data.leads.map(x=>[x.id,x.name])]);
+    case 'practice':return intro('Add five fictional relationships and a private practice tracker. Your source tracker and Gmail stay unchanged.');
+    case 'days':return input('days','Business days (1–30)',data.days,'number',true);
+    case 'person':return input('person','Name','','text',true)+menu('role','Role',roles)+input('email','Practice email','','email',true);
+    case 'new':return input('name','Organization or individual','','text',true)+input('person','Contact name')+menu('role','Role',roles)+input('email','Practice email','','email')+input('location','Location','Toronto')+input('sector','Sector')+memo('notes','Research notes');
+    case 'profile':return menu('status','Relationship',relationships.filter(v=>v!=='Partner'||r.status===v),r.status)+menu('priority','Priority',['Normal','High'],r.priority)+input('owner','Assigned to',r.owner,'text',true)+input('next','Next action',r.action)+input('meeting','Meeting date',r.meeting,'date')+
+      (r.reply||r.suppression||r.stage==='Hold'?intro('Outreach follow-ups stopped. You can still record a meeting.'):input('due','Follow-up due',r.due,'date'))+memo('notes','Relationship notes',r.notes);
+    case 'suppress':return intro('Stop contact and reminders for this address across matching records. This restriction survives future edits.');
+    case 'partner':return intro('Record '+r.name+' as a partner. Their referrals will have separate paying clients.');
+    case 'clear':return intro('Complete the reminder for '+r.name+'.');
+    case 'verify':return intro('Record how the contact route and outreach basis were checked. This clears a practice address hold.')+memo('reason','Evidence and permission basis','',true);
+    case 'approve':return intro('Approve this exact practice version for '+r.name+' with '+material(d.pdf).name+'? This records your decision only. No email will be sent.');
+    case 'hold':case 'revise':return memo('reason','Internal reason','',true);
+    case 'edit':return input('subject','Subject',d.subject,'text',true)+menu('pdf','PDF',data.library.map(m=>[m.key,m.audience+' · '+m.kind]),d.pdf)+memo('body','Message',d.body,true)+input('reason','Audience override reason',r.override)+intro('The team signature stays intact. Saving creates a new practice version and clears prior approval.');
+    case 'simulate':return intro('Test the workflow locally in this record. No Gmail action will occur.')+menu('event','Practice event',['Reply','Bounce','Auto-reply','Unclear','Opt-out','Sent']);
+    case 'inquiry':return intro('Link this inquiry and its existing client profile. The source inquiry will stay unchanged.');
+    case 'referral':case 'create':case 'editDeal':return intro((action==='referral'?'Referring partner · ':'Relationship · ')+r.name+' · No client or project is created yet.')+dealFields(r,deal,action==='referral'||deal?.referral);
+    case 'convert':return existing+menu('client','Client',[['','Create new profile for '+r.name],...buyers]);
+    case 'client':return existing+intro('Create the client profile for '+deal.buyer+' only. No invitation or sharing.');
+    case 'linkClient':return existing+menu('client','Link a client',[['','Select client'],...buyers]);
+    case 'award':return intro('Mark '+deal.name+' as awarded to Terranode. The client and project must each be confirmed separately.');
+    case 'link':return menu('project','Existing project',[['','Select a project'],...data.projects.filter(j=>j.client===deal.client).map(j=>[j.id,j.code+' · '+j.name])]);
+    case 'project':return intro('Create '+deal.name+' for '+deal.buyer+' at '+[deal.address,deal.unit].filter(Boolean).join(' · ')+'. The Hub will file a private staging folder and Master Sheet. Scope notes, correspondence and access stay private.');
+  }
+}
+let command;
+function ask(action,id){
+  command={action,id,revision:data.revision,request:crypto.randomUUID(),confirm:true,version:find(id)?.version};
+  modal.innerHTML=`<form><small>STAGING · PRIVATE</small><h2 id="title">${e(names[action]||'Choose a relationship')}</h2>
+    <div class="fields">${form(action,id)}</div><p role="alert"></p>
+    <footer>${jump('Cancel','cancel')}<button type="submit" class="primary">${action==='choose'?'Continue':action==='edit'?'Save practice draft':['profile','editDeal','days','new','person'].includes(action)?'Save changes':'Confirm'}</button></footer></form>`;
+  modal.showModal();
+}
+function filtered(){
+  lead=deal='';
+  history.replaceState({view,search,filter},'',path+'#'+encodeURIComponent(view));
+  $('#results').innerHTML=recordArea();
+}
+function nextRecord(id){
+  const matches=list();
+  if(matches.length){
+    const i=matches.findIndex(r=>r.id===id);
+    go(view,{lead:matches[(i+1)%matches.length].id,filter,search});
+  }
+}
+function actionClick(button){
+  const {do:action,id}=button.dataset;
+  if(action==='cancel')return modal.close();
+  if(action==='refresh')return refresh(false);
+  if(action==='nav'){recent=false;return go(id)}
+  if(action==='period'){recent=!recent;return draw()}
+  if(action==='tile'){
+    const [n,f]=id.split('|');return go(n,{filter:f});
+  }
+  if(action==='fromInquiry'){
+    const known=data.leads.find(r=>r.inquiry===id);
+    return known?go('Relationships',{lead:known.id}):ask('inquiry',id);
+  }
+  if(action==='mode'){mode=mode==='List'?'Pipeline':'List';deal='';return draw()}
+  if(action==='next')return nextRecord(id);
+  if(action==='lead'||action==='deal')return go(view,{[action]:id,filter,search});
+  if(action==='back')return go(view,{search,filter});
+  if(action==='opportunity')return go('Opportunities',{deal:id});
+  if(action==='open')return go('Relationships',{lead:id});
+  if(action==='review')return go('Outreach',{lead:id});
+  if(action==='choose'&&!data.leads.length)return ask('new','');
+  ask(action,id);
+}
+document.addEventListener('click',event=>{
+  const b=event.target.closest('button[data-do]');
+  if(b&&!busy)actionClick(b);
+});
+modal.addEventListener('submit',async ev=>{
+  ev.preventDefault();if(busy)return;
+  const values=Object.fromEntries(new FormData(ev.target)),{action,id}=command;
+  if(action==='choose'){modal.close();return ask('create',values.record)}
+  if(action==='days')values.days=Number(values.days);
+  if(action==='convert'&&!values.client)values.client='';
+  const save=modal.querySelector('[type=submit]');save.disabled=true;busy=true;
+  const alert=modal.querySelector('[role=alert]');alert.textContent='Saving…';
+  try{
+    const result=await post(path,{...command,...values});
+    const next=await post(path,{action:'read'});data=next;
+    modal.close();
+    if(['create','referral','editDeal','client','linkClient','link','project','award'].includes(action))go('Opportunities',{deal:result.id});
+    else if(['new','inquiry','practice','partner','convert','person'].includes(action))go('Relationships',{lead:result.id});
+    else draw();
+    flash(result.replay?'Already saved · opened existing record':'Saved · staging only');
+  }catch(err){
+    alert.textContent=err.status===409?'Another version is saved. Your entries are still here. Close and refresh before retrying.':err.status===401?'Session ended. Sign in again.':err.message||'Offline. Retry when connected.';
+  }finally{busy=false;save.disabled=false}
+});
+root.addEventListener('input',ev=>{
+  if(ev.target.type==='search'){search=ev.target.value;filtered()}
+  if(ev.target.id==='filter'){filter=ev.target.value;filtered()}
+});
+document.addEventListener('keydown',ev=>{
+  if(view!=='Outreach'||modal.open||ev.target.closest('input,select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey)return;
+  const a=list();if(!a.length||!['j','k'].includes(ev.key))return;
+  const i=Math.max(0,a.findIndex(r=>r.id===lead));
+  go(view,{lead:a[(i+(ev.key==='j'?1:-1)+a.length)%a.length].id,filter,search});
+});
+let fetching=0;
+async function refresh(poll){
+  if(busy||modal.open||document.hidden&&poll)return;
+  const seq=++fetching;
+  try{
+    const result=await post(path,{action:'read',poll});
+    if(busy||modal.open||seq!==fetching)return;
+    const changed=!data||data.revision!==result.revision||data.sheet!==result.sheet||data.problem!==result.problem||
+      data.pending!==result.pending||data.tracker!==result.tracker||result.deals.some(d=>dealById(d.id)?.book!==d.book||dealById(d.id)?.folder!==d.folder);
+    const first=!data;data=result;
+    if(first){
+      restore();
+      const request=query.get('inquiry');
+      if(request&&data.inquiries.some(i=>i.id===request))actionClick({dataset:{do:'fromInquiry',id:request}});
+    }else if(!poll||changed){
+      if(!poll||!document.activeElement.matches('input,select,textarea'))draw();
+      else $('#sync').textContent='Updated data · refresh when ready';
+    }else if(data.sync&&!data.pending&&!data.problem)$('#sync').textContent='Tracker checked '+stamp(data.sync);
+  }catch(err){
+    if(err.status===401){data=null;root.innerHTML=blank('Session ended.')+link('Sign in','/login?role=team&next='+encodeURIComponent(location.pathname+location.search));return}
+    if(!data)root.innerHTML=blank('Could not open Business Development.')+jump('Retry','refresh');
+    else $('#sync').textContent='Offline · showing last saved version';
+  }
+}
+addEventListener('popstate',()=>{if(modal.open)modal.close();if(data)restore()});
+addEventListener('online',()=>refresh(true));
+addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
+addEventListener('pagehide',()=>{root.replaceChildren();modal.close();modal.replaceChildren();data=null});
+addEventListener('pageshow',event=>{if(event.persisted)refresh(false)});
+refresh(false);setInterval(()=>refresh(true),12000);

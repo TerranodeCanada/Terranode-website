@@ -10,6 +10,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const {entries,assets,stylesheet,image}=await browserAssets({
     style:'project.css',brand:'brand.css',base:'base.css',admin:'app.mjs',
     login:adminOnly?'backend/owner-login.mjs':'backend/login.mjs',
+    ...(!production&&(local||portals)?{outreach:'backend/outreach-ui.mjs'}:{}),
     website:'backend/website-entry.mjs',websiteAdmin:'backend/website-admin.mjs',
     ...(!adminOnly||portals?{portal:'backend/portal.mjs'}:{}),
     ...(local||portals?{proposal:'backend/quote-reader.mjs'}:{}),
@@ -28,7 +29,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   function html(page){
     const security=googleOwner&&page==='admin'?read('backend/security.css'):'';
     return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}${navStyle}</style></head>
-      <body data-backend data-start="operating-hub" ${production?'data-production':''} ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
+      <body data-backend ${entries.outreach&&page==='admin'?'data-outreach':''} data-start="operating-hub" ${production?'data-production':''} ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
       <!-- ${licenses} -->${read('icons.svg')}
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
       <div id="toast" role="status"></div><script src="/${page}.js"></script></body></html>`;
@@ -38,14 +39,18 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const bar=nav=>`<header class="tn-bar">${home(reverse)}${nav}</header>`;
   function websitePage(owner=false){
     return `${head}<title>Inquiries · Terranode</title><style>${base}${read('backend/website.css')}${navStyle}</style></head>
-      <body ${production?'data-production':''} ${production&&controlled?'data-controlled':''} data-audience="${owner?'websiteAdmin':'website'}">
+      <body ${production?'data-production':''} ${production&&controlled?'data-controlled':''} ${entries.outreach&&owner?'data-outreach':''} data-audience="${owner?'websiteAdmin':'website'}">
       ${bar(owner?teamNav(false,true):siteNav('<a class="tn-workspace" href="/login">Node login</a>'))}
       <main class="web-shell">${owner?'':'<header class="web-top"><nav aria-label="Inquiries"><a href="/connect" id="website-new">New inquiry</a><a href="/connect?inbox=1" id="website-inbox">Inquiries</a></nav></header>'}
       ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional inquiries only':production?'Private setup · Controlled inquiries for info@terranode.ca only':'Private staging · Invitations and test inquiries only'}</div>`}
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
-  const websitePages={assets,website:websitePage(),websiteAdmin:websitePage(true)};
-  if(!adminOnly)return {...websitePages,login:html('login'),admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,proposal,website,websiteAdmin}};
+  const outreach=entries.outreach&&`${head}<title>Business Development · Terranode</title><style>${base}${navStyle}${read('backend/outreach.css')}</style></head>
+    <body data-audience="outreach">${bar(teamNav())}
+    <main id="bd"><p role="status">Opening Business Development…</p></main><dialog aria-labelledby="title"></dialog>
+    <div id="feedback" role="status"></div><script src="/admin/outreach.js"></script></body></html>`;
+  const websitePages={outreach,assets,website:websitePage(),websiteAdmin:websitePage(true)};
+  if(!adminOnly)return {...websitePages,login:html('login'),admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,proposal,website,websiteAdmin,outreach:entries.outreach}};
 
   const welcome=image('backend/node-welcome.webp');
   const access=portals?`<fieldset class="node-roles" aria-label="Choose access">
@@ -131,7 +136,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
           </div></div>
         <footer class="privacy-end"><span>Terranode</span><a href="/login">Return to Node Login →</a></footer>
       </main></body></html>`;
-  if(portals)return {...websitePages,google,admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,portalLogin,mail,drive,proposal,website,websiteAdmin},
+  if(portals)return {...websitePages,google,admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,portalLogin,mail,drive,proposal,website,websiteAdmin,outreach:entries.outreach},
     drive:`${head}<title>Google Drive · Operating Hub | Terranode</title><style>${read('backend/owner-login.css')}
       main{grid-template-columns:minmax(0,540px);gap:18px}section{max-width:none;padding:clamp(20px,5vw,32px)}
       h1{margin:8px 0 12px}p{font-size:15px}#summary{background:#eef2e9;border-radius:10px;padding:13px 16px;margin:18px 0 12px}

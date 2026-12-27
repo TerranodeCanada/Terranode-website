@@ -346,3 +346,12 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
 .hub-bill:hover .hub-edit-link{text-decoration:underline;text-underline-offset:3px}
 .hub-sub .hub-folder{min-height:40px;padding:4px 0;text-align:right}
 .hub-folder[hidden]{display:none}
+
+.hub-nav nav:has(.hub-business){gap:clamp(10px,2vw,32px)}
+.hub .hub-business{display:inline-flex;align-items:center;gap:.25em;text-decoration:none;white-space:nowrap}
+@media(max-width:1250px){.hub .hub-business b{display:none}}
+@media(max-width:1040px){
+  .hub-nav:has(.hub-business){max-width:100%;min-width:0}
+  .hub-nav nav:has(.hub-business){overflow-x:auto;min-width:0;scrollbar-width:thin}
+  .hub-nav nav:has(.hub-business) .hub-tab{flex:none;white-space:nowrap}
+}
