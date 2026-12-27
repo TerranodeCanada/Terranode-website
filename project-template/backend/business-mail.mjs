@@ -112,18 +112,24 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
       await query("UPDATE business_threads SET issue='Check Gmail link',lease=NULL,failures=LEAST(6,failures+1),next_check=now()+interval '2 minutes' * (1<<failures) WHERE id=$1 AND lease=$2",keys);
     }
   }
-  async function tick(){
+  async function tick(verifyAccess=false){
     if(working)return;
     working=true;
     try{
       const account=await db.transaction(grant.sender);
       if(!account)return;
+      // Verify a saved grant once after restart, even before the first
+      // conversation is linked. This only renews and checks Google identity.
+      if(verifyAccess){
+        await grant.access(account.version);
+        console.info('Business Gmail authorization verified.');
+      }
       const rows=(await query("UPDATE business_threads SET lease=$1,next_check=now()+interval '3 minutes' WHERE id IN (SELECT id FROM business_threads WHERE next_check<=now() ORDER BY next_check,id LIMIT 10 FOR UPDATE SKIP LOCKED) RETURNING id,thread,lease",[randomUUID()])).rows;
       const client=mailbox(grant,account.version,fetcher,production);
       for(let i=0;i<rows.length;i+=2)await Promise.all(rows.slice(i,i+2).map(r=>check(r,client)));
     }finally{working=false}
   }
-  const run=()=>tick().catch(()=>console.warn('Business Development sync deferred.'));
+  const run=verify=>tick(verify).catch(()=>console.warn('Business Development sync deferred.'));
   async function handle(p,key,b){
     requireThat(p?.audience==='owner'&&p.email===ownerEmail,403);
     if(b.action==='mail.connect'){ownerFresh(p);return grant.begin(key)}
@@ -166,5 +172,5 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     return {ok:true};
   }
   return {handle,status,tick,finish:async(...a)=>{await grant.finish(...a);run()},
-    start(){run();timer=setInterval(run,25000);timer.unref()},close(){clearInterval(timer)}};
+    start(){run(true);timer=setInterval(run,25000);timer.unref()},close(){clearInterval(timer)}};
 }

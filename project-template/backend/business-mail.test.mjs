@@ -10,6 +10,27 @@ const msg=(n,label,from)=>({internalDate:String(n),labelIds:[label],payload:{hea
 const contact={id:row.thread,messages:[msg(5000,'INBOX','user@example.org'),msg(1999,'SENT'),msg(6999,'DRAFT')]};
 const grant={access:async()=>({token:'mock'}),sender:async()=>({version:'test'})};
 const response=v=>({ok:true,json:()=>v});
+test('Business Gmail verifies a saved grant at startup without opening a thread or sending mail',async()=>{
+  const db=new PGlite();
+  try{
+    await migrate(db);
+    const calls=[],owner=localAuth.local({audience:'owner'},{});let linked=false;
+    const saved={sender:async()=>linked?{version:'v1'}:null,
+      access:async version=>calls.push(version),
+      check:async()=>({connected:true,renewed:'2026-12-27T10:00:00Z',problem:''})};
+    const api=businessMail(db,null,null,null,saved,async()=>calls.push('unexpected Gmail request'));
+    await api.tick(true);
+    assert.deepEqual(calls,[]);
+    linked=true;
+    await api.tick(true);
+    await api.tick();
+    assert.deepEqual(calls,['v1']);
+    const input={action:'mail.check'};
+    await assert.rejects(api.handle({audience:'portal'},'',input),{status:403});
+    assert.deepEqual(await api.handle(owner,'',input),await saved.check());
+    assert.deepEqual(calls,['v1']);
+  }finally{await db.close()}
+});
 test('reply tracking excludes drafts, self, automated and unrelated incoming messages',()=>{
   assert.equal(summarize(contact).reply.getTime(),5000);
   const t={messages:[msg(100,'INBOX','early@example.org'),msg(200,'SENT'),msg(300,'INBOX','dp@terranode.ca'),

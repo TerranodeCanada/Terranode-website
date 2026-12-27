@@ -89,7 +89,7 @@ function overview(){
   }
   const hasPractice=data.leads.some(r=>r.origin==='Practice'&&r.conversation);
   return `${data.prepared&&data.inbox?.configured?`<div class="intro"><div><small>GMAIL · PRIVATE</small><h2>${data.inbox?.replies===1?'1 reply':(data.inbox?.replies||0)+' replies'} to review</h2>
-      <p>${data.inbox?.rows.length||0} linked conversations · ${data.inbox?.connected?'Updating automatically':'Connect Gmail to check for replies'}</p></div>${jump('Open Gmail','nav','Gmail','primary')}</div>`:''}
+      <p>${quantity(data.inbox.rows.length,'linked conversation')} · ${e(gmailLabel(data.inbox))}</p></div>${jump('Open Gmail','nav','Gmail','primary')}</div>`:''}
     ${!hasPractice&&!data.prepared?`<div class="intro"><div><small>PRIVATE STAGING</small><h2>From first hello to a project.</h2>
     <p>Use a practice tracker to test referrals. Nothing is sent.</p></div>
     ${jump('Start practice','practice','','primary')}</div>`:''}
@@ -113,9 +113,15 @@ function sourceReport(){
     <p>All draft links matched. The three PDF checks are part of the review queue. No recorded approvals or sends.</p>
     <p>70 full decks · 55 one-page PDFs · 45 contact chips. No contacts imported.</p></details>`;
 }
+function gmailLabel(box){
+  if(box?.problem)return 'Check Gmail connection';
+  if(!box?.connected)return 'Gmail disconnected';
+  if(!box.renewed)return 'Verification pending';
+  return box.rows.length?'Reply sync on':'Gmail connected';
+}
 function syncLabel(){
   if(live&&!data.inbox?.configured)return 'Private workspace';
-  if(data.prepared)return data.inbox?.connected?'Reply sync on':'Gmail disconnected';
+  if(data.prepared)return gmailLabel(data.inbox);
   if(data.problem)return data.problem+(data.retryAt?' Next check after '+stamp(data.retryAt)+'.':'');
   if(!data.sheet)return 'Waiting for a private practice tracker';
   return data.pending?'Saving to tracker…':'Tracker checked '+stamp(data.sync);
@@ -249,15 +255,19 @@ function library(){
 function gmail(){
   const box=data.inbox;
   if(!box?.configured)return blank('Gmail reply tracking requires a separate owner connection.');
+  const verified=box.connected&&box.renewed&&!box.problem;
+  const detail=box.problem||(verified?'Last verified '+new Date(box.renewed).toLocaleString('en-CA',
+    {timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'medium'})+' ET':
+    box.connected?'Check the connection to verify Gmail access.':query.get('authorization')?'Google did not confirm access. Try connecting again.':'');
   const count=box.rows.filter(r=>r.checked).length;
   const replies=box.rows.filter(r=>r.last_event==='Reply received').length;
   const controls=!box.fresh?link('Confirm sign-in','/login?role=team&next=%2Fadmin%2Foutreach',true):
-    (live&&box.connected?jump('Link conversation','mail.link','','primary'):'')+
+    (live&&verified?jump('Link conversation','mail.link','','primary'):'')+
     (box.connected?jump('Check connection','mail.check'):jump('Connect Gmail','mail.connect','','primary'))+
     (box.saved?jump('Disconnect','mail.disconnect'):'');
-  return group(box.connected?'Connected · '+box.email:'Connect your mailbox',
-    '<p>Only linked conversations update automatically. Draft edits stay in a private copy with no recipients or attachments.</p>'+
-    (box.problem?blank(box.problem):!box.connected&&query.get('authorization')?blank('Google did not confirm access. Try connecting again.'):'')+
+  return group(box.saved?box.email:'Connect your mailbox',
+    '<p id="gmail-check" role="status">'+e(detail)+'</p>'+
+    '<p>Only linked conversations update. Draft edits stay in a private copy with no recipients.</p>'+
     '<div class="pills">'+controls+'</div>')+
     group('Conversations · '+box.rows.length,'<p>'+count+' checked · '+quantity(replies,'reply')+' to review</p>'+
       '<div class="tools"><input type="search" aria-label="Find conversation" placeholder="Find a studio or contact" value="'+e(search)+'"></div><div id="results">'+mailRows()+'</div>');
@@ -271,6 +281,7 @@ function mailRows(){
 }
 async function mailAction(action,id){
   if(action==='mail.disconnect'&&!confirm('Disconnect Business Development? This stops reply checks. Your invitation connection stays active.'))return;
+  if(action==='mail.check')return checkGmail();
   busy=true;
   try{
     const r=await post(path,{action,id});
@@ -282,6 +293,33 @@ async function mailAction(action,id){
     }
     data=await post(path,{action:'read'});draw();
   }catch(err){flash(err.message)}finally{busy=false}
+}
+async function checkGmail(){
+  busy=true;
+  ++fetching; // An older poll must not replace this result.
+  const button=$('[data-do="mail.check"]');
+  button.disabled=true;
+  button.textContent='Checking…';
+  $('#gmail-check').textContent='Verifying Gmail access…';
+  try{
+    const result=await post(path,{action:'mail.check'});
+    if(!data)return;
+    Object.assign(data.inbox,result);
+    draw();
+    flash(result.problem||(!result.connected?'Reconnect Gmail to resume reply checks.':
+      result.renewed?'Gmail connection verified.':'Gmail verification is still pending.'));
+  }catch(err){
+    if(!data)return;
+    if(err.status===428||err.status===401)data.inbox.fresh=false;
+    if(err.status===412)Object.assign(data.inbox,{saved:false,connected:false,renewed:null});
+    draw();
+    const message=err.status?'Gmail check incomplete. '+err.message:'Could not reach the Hub. Check your connection and try again.';
+    if($('#gmail-check'))$('#gmail-check').textContent=message;
+    flash(message);
+  }finally{
+    busy=false;
+    if(view==='Gmail')$('[data-do="mail.check"]')?.focus({preventScroll:true});
+  }
 }
 function draw(){
   const other={Overview:overview,Gmail:gmail,'Follow-ups':tasks,Activity:()=>group('Activity',connections()+timeline()),Library:library};
