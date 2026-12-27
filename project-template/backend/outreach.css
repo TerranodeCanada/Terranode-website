@@ -53,7 +53,13 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 .file>b{color:#9a462c;border:1px solid #c6947d;padding:12px 6px;font-size:11px;border-radius:3px}
 .email{border-block:1px solid var(--line);padding:14px 0;margin:15px 0}
 .prose{white-space:pre-line;line-height:1.67;color:var(--pine)}
-.sig{color:var(--quiet);font-size:13px;margin-top:24px}
+.sig{font-size:14px;margin-top:18px}
+.sig label{display:flex;align-items:center;gap:8px}
+.sig input[type=checkbox]{margin:0;accent-color:var(--pine)}
+.cards{display:flex;flex-wrap:wrap;gap:22px;margin:8px 0 14px}
+.cards>div{display:grid;gap:6px}
+.cards img{width:130px;max-width:100%;height:auto}
+.sig:has(input:checked) img{display:none}
 summary{cursor:pointer;padding:14px 0;min-height:44px;font-weight:bold}
 details{margin-top:14px;border-top:1px solid var(--line)}
 .empty-state{padding:16px 8px;line-height:1.5}
@@ -97,6 +103,17 @@ footer{justify-content:end;margin-top:16px}
  .desk.detail .file{margin-top:8px;padding:8px 10px}
  .desk.detail .email{margin-block:8px;padding:4px 0}
  .desk.detail .return{margin-bottom:6px;min-height:40px}
+ #bd .desk.detail article>.between:first-of-type{gap:6px}
+ #bd .desk.detail button[data-do=next]{padding-inline:7px}
+ .desk.detail article>.between:first-of-type>strong{flex:1;min-width:90px}
+ .desk.detail .file a{padding-block:12px}
+ #bd:has(.desk.detail) .bd-heading .pills{display:none}
+ #bd:has(.desk.detail) .status{line-height:1.2;gap:4px}
+ @media(max-width:540px){
+   #bd>nav{display:flex;flex-wrap:wrap;gap:0;justify-content:space-between}
+   #bd>nav button{padding:7px 0;font-size:clamp(11px,3.46vw,14px);flex:1 0 auto;min-height:41px}
+   #bd>nav button:nth-child(-n+3){flex-basis:31%}
+ }
  .desk.detail .subject{margin:10px 0}
  .bd-heading h1{font-size:clamp(31px,8.6vw,40px)}
  .bd-heading .pills{margin:0}

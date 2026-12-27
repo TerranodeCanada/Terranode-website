@@ -5,7 +5,8 @@ import {PGlite} from '@electric-sql/pglite';
 import {migrate,one} from './database.mjs';
 import {seed,localAuth} from './test-data.mjs';
 import {changeCRM,readCRM} from './outreach.mjs';
-import {mergePractice,layout} from './outreach-sheet.mjs';
+import {itemKey} from './drive-plan.mjs';
+import {mergePractice,layout,publishRows,additions,syncPractice} from './outreach-sheet.mjs';
 import {day,headers,inspectTracker,mailLink,reminder,totals} from './outreach-model.mjs';
 import {ownerDestination} from './owner-return.mjs';
 
@@ -30,6 +31,8 @@ test('only the existing owner can read, edit or start a rehearsal, including dir
   }
   const path='/admin/outreach?lead='+studio;
   assert.equal(ownerDestination('?next='+encodeURIComponent(path)),path);
+  const review='/admin/outreach?review='+studio;
+  assert.equal(ownerDestination('?next='+encodeURIComponent(review)),review);
   for(const unsafe of ['https://example.com/',path+'&url=bad','//example.com/',path+'#bad'])
     assert.equal(ownerDestination('?next='+encodeURIComponent(unsafe)),'/admin');
   assert.equal((await state()).leads.length,5);
@@ -126,4 +129,88 @@ test('dry run validates headers, includes filtered rows and ignores unrelated dr
   const results=inspectTracker(input,[{thread_id:tid,draft_id:'d1',subject:'Hello',to:['studio@example.com']},{thread_id:'unrelated'}]);
   assert.equal(results.length,1);assert.equal(results[0].draft,'d1');assert.deepEqual(results[0].issues,[]);
   assert.throws(()=>inspectTracker(input.slice(1)));
+});
+
+test('a tracker opt-in is explicit, fictional only and replay-safe even after a missed receipt',async()=>{
+  const input={role:'Designer',name:'New practice designer',email:'sample.designer@example.com',tracker:'yes'};
+  await assert.rejects(save('new','',input),{status:400});
+  await db.query("UPDATE bd_state SET sheet='practice-example' WHERE id=1");
+  await assert.rejects(save('new','',{...input,email:'real@terranode.ca'}),{status:400});
+  const {id}=await save('new','',input);
+  const r=(await state()).leads.find(row=>row.id===id);
+  const records=[{id,body:r,enrol:true,deals:[null]}];
+  const blank=[{},{},{},{},{}];
+  assert.deepEqual(additions(records,blank),records);
+  assert.deepEqual(additions(records,blank,{[id]:{}}),[]);
+  const saved=Array(29);saved[28]={formattedValue:id};
+  assert.deepEqual(additions(records,[...blank,{values:saved}]),[]);
+  const hubOnly=await save('new','',{name:'Private sample',role:'Owner'});
+  assert.match((await one(db,'SELECT source_key FROM bd_relationships WHERE id=$1',[hubOnly.id])).source_key,/^manual:/);
+  assert.match((await one(db,'SELECT source_key FROM bd_relationships WHERE id=$1',[id])).source_key,/^practice:custom:/);
+});
+test('current project links are above retained history and message links open the matching review',async()=>{
+  const r=(await state()).leads.find(v=>v.id===studio);
+  const records=[{id:studio,body:r,deals:[{name:'Practice',id:uuid(),stage:'Awarded'}]}];
+  const setup=layout(0,records,'key');
+  const t=setup.find(v=>v.updateCells?.start.sheetId===0).updateCells.rows;
+  assert.equal(t[4].values[0].userEnteredValue.stringValue,'Relationship ↗ Hub');
+  assert.ok(t[5].values[3].userEnteredFormat.textFormat.link.uri.endsWith('?review='+studio));
+  assert.match(t[5].values[3].userEnteredValue.formulaValue,/INDEX\(\$AC:\$AC,ROW\(\)\)/);
+  const changes=publishRows(records,'key',31,11);
+  assert.equal(changes[0].appendDimension.length,3);
+  const row=changes.find(v=>v.appendCells).appendCells.rows[0];
+  assert.equal(row.values[12].userEnteredValue.stringValue,r.draft.subject);
+  const hide=changes.find(v=>v.updateDimensionProperties?.range.dimension==='ROWS').updateDimensionProperties;
+  assert.deepEqual(hide.range,{sheetId:5102,dimension:'ROWS',startIndex:1,endIndex:31});
+  assert.equal(hide.properties.hiddenByUser,true);
+  assert.ok(!publishRows(records,'key',32,14).some(v=>v.appendDimension));
+});
+
+test('an expired connection backs off, disabled sharing is required and retries keep the original tracker',async()=>{
+  const parent='operations-folder-practice';
+  const file={id:'practice-example',parents:[parent],version:'1',shared:false,trashed:false,ownedByMe:true,
+    mimeType:'application/vnd.google-apps.spreadsheet',appProperties:{tn:itemKey('outreach','practice',1)}};
+  await db.query('INSERT INTO drive_items(item_key,file_id,fingerprint) VALUES($1,$2,$3) ON CONFLICT(item_key) DO UPDATE SET file_id=$2,fingerprint=$3',
+    [itemKey('layout','operations'),parent,'ready']);
+  let calls=0;
+  const expired=async()=>{calls++;throw Object.assign(new Error('secret-provider-detail'),{status:401})};
+  await syncPractice(db,expired,expired);
+  const fault=await one(db,'SELECT sheet,sync,problem FROM bd_state WHERE id=1');
+  assert.equal(fault.sheet,file.id);assert.equal(fault.sync.failures,1);
+  assert.doesNotMatch(fault.problem,/secret-provider/);
+  await syncPractice(db,expired,expired);assert.equal(calls,1);
+  const retry=()=>db.query("UPDATE bd_state SET sync=sync-'retryAt' WHERE id=1");
+  await retry();
+  await syncPractice(db,async()=>({...file,shared:true}),expired);
+  assert.equal(calls,1);
+  assert.match((await state()).problem,/sharing/);
+  await retry();
+  const records=(await db.query("SELECT id,body FROM bd_relationships WHERE source_key LIKE 'practice:%' ORDER BY source_key")).rows.map(r=>({...r,deals:[null]}));
+  const op=layout(0,records,'previous');
+  const table=op.find(v=>v.updateCells?.start.sheetId===0).updateCells.rows;
+  for(const {values} of table)for(const c of values){
+    c.formattedValue=c.userEnteredValue.stringValue;c.hyperlink=c.userEnteredFormat.textFormat.link?.uri;
+  }
+  const note={formattedValue:'Practice note',userEnteredValue:{stringValue:'Practice note'}};
+  table[5].values[22]=note;
+  const sheet=(title,sheetId,rowData)=>({properties:{title,sheetId,gridProperties:{columnCount:14}},data:[{rowData}]});
+  const feed=[{values:[{},{formattedValue:'Snapshot'}]}];
+  const book={sheets:[sheet('Outreach practice',0,table),sheet('Hub updates',5102,feed),sheet('Resources',5103,[])]};
+  const request=async path=>{assert.ok(path.startsWith('files/'+file.id+'?'));return file};
+  let writes=0;
+  const worker=async(url,opts)=>{
+    if(!opts.method)return book;
+    const commands=JSON.parse(opts.body).requests;
+    const rows=commands.find(v=>v.appendCells).appendCells.rows;
+    for(const r of rows)feed.push({values:[{},{formattedValue:r.values[10].userEnteredValue.stringValue}]});
+    writes++;throw new Error('Response lost after Sheets applied the change');
+  };
+  await syncPractice(db,request,worker);
+  assert.ok((await state()).problem);
+  await retry();await syncPractice(db,request,worker);
+  const result=await state();
+  assert.equal(result.problem,null);assert.equal(result.sheet,file.id);
+  assert.equal(result.leads.find(r=>r.id===studio).notes,'Practice note');
+  assert.equal(result.events.filter(e=>e.action==='sheet').length,1);
+  assert.equal(writes,1);
 });

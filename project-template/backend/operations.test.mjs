@@ -3697,10 +3697,17 @@ test('Business Development is owner only and shares neither records nor scripts 
     const page=await http('/admin/outreach',undefined,cookie);
     assert.ok([302,303,401].includes(page.status));
     assert.equal((await http('/admin/outreach.js',undefined,cookie)).status,401);
+    assert.equal((await http('/admin/outreach/dp.png',undefined,cookie)).status,401);
     assert.equal((await http('/admin/outreach',{action:'read'},cookie)).status,401);
   }
   const result=await call('/admin/outreach',{action:'read'});
   assert.equal(result.body.leads.length,0);
+  for(const key of ['dp','ms']){
+    const png=await call('/admin/outreach/'+key+'.png');
+    assert.equal(png.headers['content-type'],'image/png');
+    assert.match(png.headers['cache-control'],/no-store/);
+    assert.ok(png.body.length>4000);
+  }
   const code=await call('/admin/outreach.js');
   assert.ok(code.body.length>1000);
   assert.ok(!localPages.scripts.portal.includes('bd_relationships'));

@@ -1,4 +1,5 @@
 import {randomUUID as uuid} from 'node:crypto';
+import {contactCards} from './outreach-cards.mjs';
 import {one,rows,loadWorkspace,audit} from './database.mjs';
 import {actor,requireThat,hash,forbidden,stale} from './rules.mjs';
 import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLink} from './outreach-model.mjs';
@@ -28,8 +29,9 @@ const date=value=>{
 const key=value=>hash('outreach:'+value.toLowerCase().trim());
 const signature='Team Terranode\nBespoke Construction\ninfo@terranode.ca  ·  https://terranode.ca/\nDipesh Patel  ·  dp@terranode.ca  ·  437 376 6623\nManjil Sathavara  ·  ms@terranode.ca  ·  647 408 4601\n606-205 Sherway Gardens Rd, Etobicoke, ON M9C 0A5\n\nTo opt out, reply “unsubscribe.”';
 const selectedPDF=id=>materials.find(m=>m.key===id);
+const cardsDigest=hash(Buffer.concat([...contactCards.values()]));
 export function fingerprint(d){
-  return hash(JSON.stringify([d.from,d.to,d.cc,d.bcc,d.replyTo,d.subject,d.body,d.signature,d.pdf,d.digest,d.messageId]));
+  return hash(JSON.stringify([d.from,d.to,d.cc,d.bcc,d.replyTo,d.subject,d.body,d.signature,d.pdf,d.digest,d.messageId,cardsDigest]));
 }
 const draft=(to,subject,body,pdf)=>({
   draftId:uuid(),messageId:uuid(),threadId:uuid(),from:ownerEmail,replyTo:ownerEmail,to:[to],cc:[],bcc:[],
@@ -163,7 +165,12 @@ export async function changeCRM(tx,p,input){
       email:email(input.email),sector:text(input.sector),location:text(input.location),notes:text(input.notes,1200)};
     if(r.email)check(!await suppressed(tx,r.email),'This address is restricted.');
     check(!(await one(tx,"SELECT id FROM bd_relationships WHERE lower(body->>'name')=lower($1) AND lower(body->>'email')=$2",[r.name,r.email])),'This relationship has a possible match. Search before creating another.');
-    resource=await storeLead(tx,r);
+    if(input.tracker==='yes'){
+      check(state.sheet&&r.email&&!state.problem,'Use a practice email and check the tracker connection.');
+      const {count}=await one(tx,"SELECT count(*)::int AS count FROM bd_relationships WHERE source_key LIKE 'practice:%'");
+      check(count<55,'The practice tracker is full.');
+      resource=await storeLead(tx,r,'practice:custom:'+uuid());
+    }else resource=await storeLead(tx,r);
   }else if(action==='inquiry'){
     const source='inquiry:'+id;
     const old=await one(tx,'SELECT id FROM bd_relationships WHERE source_key=$1',[source]);

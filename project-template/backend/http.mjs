@@ -1,3 +1,4 @@
+import {contactCards} from './outreach-cards.mjs';
 import {readCRM,changeCRM} from './outreach.mjs';
 import {stageOrigin} from './drive-workspace.mjs';
 import {createServer} from 'node:http';
@@ -186,7 +187,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         post&&path==='/admin/security/end-others');
       if(!get)requireThat((post||method==='PUT')&&headers.origin===origin&&
         headers['content-type']==='application/json'&&(!headers['sec-fetch-site']||headers['sec-fetch-site']==='same-origin'),403);
-      const outreach=business&&(get&&(path==='/admin/outreach'||path==='/admin/outreach.js')||post&&path==='/admin/outreach');
+      const card=business&&get&&path.match(/^\/admin\/outreach\/(dp|ms)\.png$/);
+      const outreach=business&&(get&&(card||path==='/admin/outreach'||path==='/admin/outreach.js')||post&&path==='/admin/outreach');
       const websiteOwner=!!intake&&['/admin/enquiries','/admin/enquiries.js'].includes(path);
       if(intake){
         if(get&&path==='/connect')return reply(200,pages.website,'text/html');
@@ -472,6 +474,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         return res.writeHead(204).end();
       }
       if(deliver)result.delivery=await deliver();
+      if(card){
+        const bytes=contactCards.get(card[1]);
+        res.writeHead(200,{'Content-Type':'image/png','Content-Length':bytes.length});
+        return res.end(bytes);
+      }
       if(outreach&&get)return path.endsWith('.js')?reply(200,pages.scripts.outreach,'text/javascript'):reply(200,pages.outreach,'text/html');
       if(websiteOwner&&get)return path.endsWith('.js')?reply(200,pages.scripts.websiteAdmin,'text/javascript'):reply(200,pages.websiteAdmin,'text/html');
       if(path==='/admin/mail')return reply(200,pages.mail,'text/html');

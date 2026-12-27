@@ -1,6 +1,6 @@
 // Preserve only typed, same-site record paths across authentication.
 export const driveDestination=value=>/^\/admin\?open=(?:project|vendor|client)\.[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
-export const businessDestination=value=>/^\/admin\/outreach(?:\?(?:lead|deal|inquiry)=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/.test(value);
+export const businessDestination=value=>/^\/admin\/outreach(?:\?(?:lead|review|deal|inquiry)=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/.test(value);
 const inbox='/admin/enquiries';
 export function enquiryDestination(id,project){
   if(!id&&driveDestination('/admin?open=project.'+project))return inbox+'?project='+project;

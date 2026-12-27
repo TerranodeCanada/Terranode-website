@@ -21,8 +21,14 @@ const setup=(sheetId,title,columns,frozenRowCount)=>({sheetId,title,gridProperti
   frozenColumnCount:1,hideGridlines:true}});
 const history=5102,catalog=5103;
 const titles=['Outreach practice','Hub updates','Resources'];
-const lookup=(row,col)=>({userEnteredValue:{formulaValue:'=XLOOKUP($AC'+row+',\'Hub updates\'!$J$2:$J,\'Hub updates\'!'+col+'$2:'+col+',"",0,-1)'},userEnteredFormat:cell('',null,pale).userEnteredFormat});
-const activityHeaders=['Relationship','Outreach','Follow-up','Relationship notes','Opportunity','Client','Project','Drive','Master Sheet','Record ID','Snapshot'];
+const lookup=col=>({userEnteredValue:{formulaValue:'=XLOOKUP(INDEX($AC:$AC,ROW()),\'Hub updates\'!$J$2:$J,\'Hub updates\'!'+col+'$2:'+col+',"",0,-1)'},userEnteredFormat:cell('',null,pale).userEnteredFormat});
+const practiceHeaders=[...headers];
+practiceHeaders[0]='Relationship ↗ Hub';
+practiceHeaders[3]='Message ↗ Review';
+practiceHeaders[4]='Next action';
+const hidden=(sheetId,dimension,startIndex,endIndex)=>({updateDimensionProperties:{
+  range:{sheetId,dimension,startIndex,endIndex},properties:{hiddenByUser:true},fields:'hiddenByUser'}});
+const activityHeaders=['Relationship','Outreach','Follow-up','Relationship notes','Opportunity','Client','Project','Drive','Master Sheet','Record ID','Snapshot','PDF','Subject','Next action'];
 function logRows(records,changes){
   return records.flatMap(({id,body:r,deals})=>deals.map(d=>{
     const link=root+(d?'?deal='+d.id:'?lead='+id);
@@ -31,43 +37,49 @@ function logRows(records,changes){
       cell(d?.project?'Project ↗':'',d?.project?stageOrigin+'/admin?open=project.'+d.project:null),
       cell(d?.folder?'Files ↗':'',d?.folder?'https://drive.google.com/drive/folders/'+d.folder:null),
       cell(d?.book?'Sheet ↗':'',d?.book?'https://docs.google.com/spreadsheets/d/'+d.book+'/edit':null),
-      cell(id),cell(changes)]};
+      cell(id),cell(changes),cell(materials.find(m=>m.key===r.draft?.pdf)?.kind||'—'),
+      cell(r.draft?.subject||'Open relationship'),cell(r.action)]};
   }));
+}
+function trackerRow({id,body:r}){
+    const values=Array.from({length:29},()=>cell());
+    const link=root+'?lead='+id;
+    values[0]=cell(r.name,link);values[1]=lookup('B');
+    const reference=(col,url)=>({
+      userEnteredValue:lookup(col).userEnteredValue,userEnteredFormat:cell('',url).userEnteredFormat
+    });
+    values[2]=reference('L');
+    values[3]=reference('M',r.draft?root+'?review='+id:link);
+    values[4]=reference('N');values[5]=cell(r.person);values[6]=cell(r.email);
+    values[7]=cell(materials.find(m=>m.key===r.recommended)?.audience);
+    values[8]=cell(r.sector);values[9]=cell(r.priority);values[11]=cell(r.location);
+    values[12]=cell(r.observation);values[21]=lookup('C');values[22]=lookup('D');
+    values[27]=cell('Open in Hub',link);values[28]=cell(id);
+    return {values};
 }
 export function layout(sheetId,records,changes){
   const first=setup(sheetId,titles[0],29,5);
-  const body=records.map(({id,body:r},i)=>{
-    const values=Array.from({length:29},()=>cell());
-    const link=root+'?lead='+id;
-    values[0]=cell(r.name,link);values[1]=lookup(i+6,'B');
-    values[2]=cell(materials.find(m=>m.key===r.draft?.pdf)?.kind||'—');
-    values[3]=cell(r.draft?.subject||'Open relationship',link);
-    values[4]=cell(r.action);values[5]=cell(r.person);values[6]=cell(r.email);
-    values[7]=cell(materials.find(m=>m.key===r.recommended)?.audience);
-    values[8]=cell(r.sector);values[9]=cell(r.priority);values[11]=cell(r.location);
-    values[12]=cell(r.observation);values[21]=lookup(i+6,'C');values[22]=lookup(i+6,'D');
-    values[27]=cell('Open in Hub',link);values[28]=cell(id);
-    return {values};
-  });
+  const body=records.map(trackerRow);
   const guides=['TERRANODE     /     Business development     ·     Practice only',
     'Open a relationship to record a referral or link a project. Nothing here sends email.',
     'Edit Follow-up due (YYYY-MM-DD) or Relationship notes. Enter Hold under Stage to stop contact.',
-    'See Hub updates for client, project and Drive links. Keep the record ID with each row.'];
-  const table=[...guides.map((v,i)=>({values:[cell(v,i===0?root:null,pale,forest,i===0)]})),head([...headers,'Record ID']),...body];
+    'Hub updates shows current project links. Expand hidden rows there to see older updates.'];
+  const table=[...guides.map((v,i)=>({values:[cell(v,i===0?root:null,pale,forest,i===0)]})),head([...practiceHeaders,'Record ID']),...body];
   const reg=[head(['Resource','Drive or conversation ID','Verified revision','SHA-256'])];
   return [
     {updateSheetProperties:{properties:first,fields:'title,gridProperties'}},
-    {addSheet:{properties:setup(history,titles[1],11,1)}},{addSheet:{properties:setup(catalog,titles[2],4,1)}},
+    {addSheet:{properties:setup(history,titles[1],14,1)}},{addSheet:{properties:setup(catalog,titles[2],4,1)}},
     dataRange(sheetId,table),dataRange(history,[head(activityHeaders),...logRows(records,changes)]),dataRange(catalog,reg),
     ...guides.map((_,i)=>({mergeCells:{range:grid(sheetId,i,i+1,1,5),mergeType:'MERGE_ALL'}})),
     ...guides.map((v,i)=>({updateCells:{start:{sheetId,rowIndex:i,columnIndex:0},rows:[{values:[
       cell(['TN  /  PRACTICE','Open in Hub ↗','Quick edits','Project links'][i],i===1?root:null,forest,paper,true),cell(v,null,pale,forest,i===0)]}],fields:'userEnteredValue,userEnteredFormat'}})),
-    ...[198,146,96,247,190,152,180].map((w,i)=>size(sheetId,i,i+1,w)),
-    size(sheetId,7,29,155),size(sheetId,22,23,266),size(sheetId,0,5,38,'ROWS'),size(sheetId,5,5+records.length,80,'ROWS'),
+    ...[180,140,92,199,170,152,180].map((w,i)=>size(sheetId,i,i+1,w)),
+    size(sheetId,7,29,155),size(sheetId,21,22,130),size(sheetId,22,23,230),size(sheetId,0,5,38,'ROWS'),size(sheetId,5,5+records.length,80,'ROWS'),
     ...[[5,21],[23,29]].map(([startIndex,endIndex])=>({updateDimensionProperties:{range:{sheetId,dimension:'COLUMNS',startIndex,endIndex},properties:{hiddenByUser:true},fields:'hiddenByUser'}})),
-    {setBasicFilter:{filter:{range:grid(sheetId,4,5+records.length,0,29)}}},
+    {setBasicFilter:{filter:{range:grid(sheetId,4,60,0,29)}}},
     {repeatCell:{range:grid(sheetId,5,5+records.length,21,23),cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}},
-    ...[190,146,112,218,228,100,108,88,112,246,225].map((w,i)=>size(history,i,i+1,w)),
+    hidden(history,'COLUMNS',9,14),hidden(catalog,'COLUMNS',1,4),
+    ...[168,138,116,158,210,84,86,77,92,246,225].map((w,i)=>size(history,i,i+1,w)),
     size(history,0,60,74,'ROWS'),size(history,0,1,38,'ROWS'),
     ...[365,310,292,277].map((w,i)=>size(catalog,i,i+1,w)),size(catalog,0,27,54,'ROWS')];
 }
@@ -88,7 +100,7 @@ async function findFile(request,parent,id){
     body:JSON.stringify({name:'TN - Business Development · Practice',description:root,parents:[parent],appProperties:{tn:bookKey},mimeType:'application/vnd.google-apps.spreadsheet'})});
   checkSheet(file,bookKey,parent);return file;
 }
-const recordsSQL="SELECT id,body FROM bd_relationships WHERE source_key LIKE 'practice:%' ORDER BY source_key";
+const recordsSQL="SELECT id,body,source_key LIKE 'practice:custom:%' AS enrol FROM bd_relationships WHERE source_key LIKE 'practice:%' ORDER BY source_key";
 async function snapshot(tx){
   const records=await rows(tx,recordsSQL);
   for(const r of records){
@@ -99,7 +111,22 @@ async function snapshot(tx){
   }
   return records;
 }
-const fingerprint=records=>hash(JSON.stringify(records.map(({id,body:r,deals})=>[id,r.stage,r.due,r.notes,deals])));
+const fingerprint=records=>hash(JSON.stringify(records.map(({id,body:r,deals})=>[id,r.stage,r.due,r.notes,r.action,r.draft?.pdf,r.draft?.subject,deals])));
+export function publishRows(records,version,feedSize,width){
+  const commands=[];
+  if(width===11){
+    // Only the staging app's original activity log needs the extra columns.
+    commands.push({appendDimension:{sheetId:history,dimension:'COLUMNS',length:3}},
+      {updateCells:{start:{sheetId:history,rowIndex:0,columnIndex:11},rows:[head(activityHeaders.slice(11))],fields:'userEnteredValue,userEnteredFormat'}},
+      hidden(history,'COLUMNS',9,14));
+  }else ensure(width>=14);
+  const latest=logRows(records,version);
+  commands.push({appendCells:{sheetId:history,rows:latest,fields:'userEnteredValue,userEnteredFormat'}});
+  // Retain historical snapshots for audit, but only the latest links are visible by default.
+  if(feedSize>1)commands.push(hidden(history,'ROWS',1,feedSize));
+  commands.push(size(history,feedSize,feedSize+latest.length,82,'ROWS'));
+  return commands;
+}
 const field=(v,i)=>v[i]?.formattedValue||'';
 function readResources(book){
   const data=book[2].data?.[0]?.rowData||[];
@@ -116,9 +143,16 @@ function readResources(book){
 }
 // Never write into an editable cell after setup. The Hub publishes an append-only
 // feed. Manual overrides remain visible, and conflicting versions stop reconciliation.
+export function additions(records,table,old={}){
+  // Never recreate a removed row. Only an explicit new opt-in can add an ID.
+  const ids=new Set(table.slice(5).map(row=>field(row.values||[],28)));
+  const fresh=records.filter(r=>r.enrol&&!old[r.id]&&!ids.has(r.id));
+  ensure(table.length+fresh.length<=60,'Practice tracker is full. Review the private tracker.');
+  return fresh;
+}
 export function mergePractice(records,table,old={}){
   const remote=new Map(),edits=[],base={};
-  ensure(headers.every((h,i)=>field(table[4]?.values||[],i)===h));
+  ensure([headers,practiceHeaders].some(names=>names.every((h,i)=>field(table[4]?.values||[],i)===h)));
   for(const {values:v=[]} of table.slice(5)){
     if(!v.some(c=>c?.formattedValue||c?.userEnteredValue))continue;
     const id=field(v,28);
@@ -171,16 +205,27 @@ export async function syncPractice(db,request,authorized){
       }
     }
     const ranges=[titles[0]+'!A1:AC60',titles[1]+'!J1:K',titles[2]+'!A1:D26'];
-    const book=await call('?'+ranges.map(r=>'ranges='+encodeURIComponent(r)).join('&')+'&fields=sheets(properties(title,sheetId),data(rowData(values(formattedValue,userEnteredValue,hyperlink))))');
-    ensure(book.sheets?.length===3&&book.sheets.every((t,i)=>t.properties.title===titles[i]));
+    const book=await call('?'+ranges.map(r=>'ranges='+encodeURIComponent(r)).join('&')+'&fields=sheets(properties(title,sheetId,gridProperties(columnCount)),data(rowData(values(formattedValue,userEnteredValue,hyperlink))))');
+    ensure(book.sheets?.length===3&&book.sheets.every((t,i)=>t.properties.title===titles[i])&&book.sheets[1].properties.sheetId===history&&book.sheets[2].properties.sheetId===catalog);
     const reg=readResources(book.sheets);
-    const {base,edits}=mergePractice(state.records,book.sheets[0].data[0].rowData,state.sync?.base);
+    const table=book.sheets[0].data[0].rowData;
+    const fresh=additions(state.records,table,state.sync?.base);
+    const {base,edits}=mergePractice(state.records.filter(r=>!fresh.includes(r)),table,state.sync?.base);
+    for(const {id,body} of fresh){
+      base[id]=Object.fromEntries(['stage','due','notes'].map(p=>[p,{hub:body[p]||'',manual:null}]));
+    }
     const feed=book.sheets[1].data[0].rowData;
     ensure(feed.length<2000&&field(feed[0].values,1)==='Snapshot');
     const version=fingerprint(state.records);
-    if(field(feed.at(-1).values,1)!==version){
+    const commands=field(feed.at(-1).values,1)===version?[]:publishRows(state.records,version,feed.length,book.sheets[1].properties.gridProperties.columnCount);
+    if(fresh.length){
+      const sheetId=book.sheets[0].properties.sheetId;
+      commands.push({appendCells:{sheetId,rows:fresh.map(trackerRow),fields:'userEnteredValue,userEnteredFormat'}},
+        size(sheetId,table.length,table.length+fresh.length,80,'ROWS'));
+    }
+    if(commands.length){
       await findFile(request,state.parent,file.id);
-      await call(':batchUpdate',[{appendCells:{sheetId:history,rows:logRows(state.records,version),fields:'userEnteredValue,userEnteredFormat'}}]);
+      await call(':batchUpdate',commands);
     }
     await db.transaction(async tx=>{
       const current=await one(tx,'SELECT revision FROM bd_state WHERE id=1 FOR UPDATE');
