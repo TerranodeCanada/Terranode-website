@@ -27,6 +27,19 @@ const stops=[.248,.426,.589,.745,1];
 const container=el=>el.closest('section');
 let frame=0,was=0,playing=false,playAt=0,from=0,progress=0,tables=0;
 let size={},ready=false,model=null,sequence,inspection,canvas,current='';
+let ceiling,commissioned=false;
+function londonDetail(u){
+ if(id!=='mp'||reduced.matches||navigator.connection?.saveData){
+   ceiling?.(0);return;
+ }
+ if(!commissioned&&u>.015&&u<.9){
+   commissioned=true;
+   import('./london-pendants.js?v=1').then(({london})=>{
+     ceiling=london(film,beats[3]);request();
+   }).catch(()=>{}); // The fourth room view remains intact without WebGL.
+ }
+ ceiling?.(u);
+}
 const duration=30000;
 const request=()=>{if(!frame)frame=requestAnimationFrame(update)};
 const scene=(key,state)=>{
@@ -109,6 +122,7 @@ function pose(t){
     $('span',label).textContent=pins[pin].dataset.name;
    }
  }
+ londonDetail(u);
  const value=Math.round(t*1000);
  film.style.setProperty('--p',value/10+'%');
  timeline.value=value;

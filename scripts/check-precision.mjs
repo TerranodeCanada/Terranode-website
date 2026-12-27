@@ -179,13 +179,18 @@ for (const name of names.length ? names : ['chrome']) {
         await press('[data-view=gallery]','ArrowRight');
         assert(await get('.work-grid').evaluate(n=>n.classList.contains('list')));
         await go('atithi');
-        await click('a[data-open="0"]:visible');
+        const opener=get('a[data-large]:visible');
+        const nextPhoto=await opener.evaluate(a=>{
+          const links=[...document.querySelectorAll('a[data-large]')];
+          return (links.indexOf(a)+1)%links.length+1;
+        });
+        await opener.click();
         await get('dialog.viewer[open]').waitFor();
         await page.keyboard.press('ArrowRight');
-        await page.waitForFunction(()=>document.querySelector('.viewer-base p').textContent.startsWith('2 /'));
+        await page.waitForFunction(i=>document.querySelector('.viewer-base p').textContent.startsWith(i+' /'),nextPhoto);
         await page.keyboard.press('Escape');
         await get('dialog.viewer').waitFor({state:'hidden'});
-        assert(await page.evaluate(()=>document.activeElement.matches('[data-open="0"]')));
+        assert(await opener.evaluate(el=>document.activeElement===el));
         await click('.contact-key[href*="call=1"]');
         await get('body.callback').waitFor();
         assert.match(await get('#reference').inputValue(),/Atithi/);

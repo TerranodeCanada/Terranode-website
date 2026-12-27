@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { projectPath, projectFile, oldAddresses, nodeName, residentialIdentity } from '../site/project-paths.mjs';
-import { publicEdition, archiveCover, cover, homePhoto, photoList, escape } from '../site/render.mjs';
+import { publicEdition, listingCover, archiveCover, cover, homePhoto, photoList, escape } from '../site/render.mjs';
+import { collectionOrder, storyPairs } from '../site/collection.mjs';
 import { studies } from '../dist/counter-studies.js';
 import { homeFeatures } from '../site/home.mjs';
 import { planting, strips, finCount, lengths } from '../dist/brampton-plan.js';
@@ -385,8 +386,9 @@ assert.equal((about.match(/<details name="kind"/g)||[]).length,3);
 const serviceIndex = JSON.parse(readFileSync(resolve(dist,'portfolio-index.json'),'utf8'));
 // HTML, immersive controls, accessibility metadata and previous/next navigation
 // all follow the same publisher-defined order within each sector.
-const commercial = catalogSeed.filter(p=>p.category!=='residential');
-const homes = catalogSeed.filter(p=>p.category==='residential');
+const ranked=collectionOrder(catalogSeed);
+const commercial = ranked.filter(p=>p.category!=='residential');
+const homes = ranked.filter(p=>p.category==='residential');
 assert.equal(nodeName('Alai',2),'Alai Node II');
 assert.equal(nodeName('Alai',4),'Alai Node IV');
 if(!edition)for(const p of homes){
@@ -397,10 +399,26 @@ if(!edition)for(const p of homes){
 }
 const order = commercial.concat(homes).map(p=>p.slug);
 const keys = (html,pattern) => Array.from(html.matchAll(pattern),m=>m[1]);
+const sequence=keys(work,/data-cover="([^"]+)"/g);
+const tour=storyPairs(ranked);
+assert.deepEqual(sequence,tour.map(({slug})=>slug));
+// Each illustration needs a specific photograph, a tracing in its own image
+// coordinates and a registered model. A cover may instead invite a trip inside.
+const drawings=new Set(keys(readFileSync(resolve(dist,'node-sketch.js'),'utf8'),/\bcase\s*['"]([\w-]+)['"]\s*:/g));
+const validPoint=p=>p.length===2 && p.every(n=>Number.isFinite(n) && n>=0 && n<=100);
+for(const {slug,model,shots,image,site,detail,subject,pin,focus,aim,trace} of tour){
+  assert.deepEqual([image.id,site.id,detail.id],shots,slug+' photo sequence');
+  assert.equal(new Set(shots).size,3,slug+' distinct photographs');
+  assert.ok(subject && drawings.has(model),slug+' drawing');
+  assert.ok(validPoint(aim) && (pin===null || validPoint(pin)),slug+' illustration and cover anchors');
+  assert.ok(validPoint(focus.slice(0,2)) && validPoint(focus.slice(2)),slug+' desktop and phone crops');
+  assert.match(trace,/^M[\d .]+[A-Z]/,slug+' photo tracing');
+}
+if(!edition)assert.deepEqual(sequence,order);
 assert.deepEqual(serviceIndex.map(p=>p.slug), order);
 assert.deepEqual(serviceIndex.map(p=>p.path),order.map(projectPath));
 for(const project of catalogSeed) {
-  const shot = archiveCover(project);
+  const shot = listingCover(project);
   const pieces = work.split('data-key="'+project.slug+'"').slice(1).map(part=>part.split('</article>')[0]);
   assert.equal(pieces.length,2,project.slug+' plate and card');
   for(const item of pieces){

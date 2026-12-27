@@ -1,6 +1,7 @@
 // Optional local browser checks. See docs/COUNTER-WALKTHROUGHS.md.
 // No contact data leaves the test browser, even on a validation regression.
 import assert from 'node:assert/strict';
+import { collectionOrder } from '../site/collection.mjs';
 import { publicEdition } from '../site/render.mjs';
 import { routeLegacyFormTest } from './legacy-form-test-route.mjs';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -8,8 +9,9 @@ const base = process.env.SCROLL_BASE_URL || 'http://127.0.0.1:4317/';
 assert(['127.0.0.1','localhost'].includes(new URL(base).hostname));
 const browser = await chromium.launch({headless:true, args:['--enable-gpu'],
   ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {})});
-const homes = publicEdition.filter(p=>p.category==='residential');
-const businesses = publicEdition.filter(p=>p.category!=='residential');
+const ordered = collectionOrder(publicEdition);
+const homes = ordered.filter(p=>p.category==='residential');
+const businesses = ordered.filter(p=>p.category!=='residential');
 const errors=[];
 async function check(viewport) {
   const context = await browser.newContext({viewport,hasTouch:viewport.width<700,reducedMotion:'reduce'});
@@ -44,6 +46,12 @@ async function check(viewport) {
   if(await $('.pf-feature').count()){
     const story=$('.pf-story.is-current');
     const first=await story.getAttribute('data-cover');
+    assert.equal(first,ordered[0].slug);
+    assert.deepEqual(await $('.pf-story').evaluateAll(a=>a.map(e=>e.dataset.cover)),ordered.map(p=>p.slug));
+    for(const start of [businesses.length,0]){
+      await $('.nd-sectors [data-start="'+start+'"]').click();
+      await page.waitForFunction(key=>document.querySelector('.pf-story.is-current').dataset.cover===key,ordered[start].slug);
+    }
     await $('.pf-reveal').click();
     await $('.pf-feature[data-face=site]').waitFor();
     assert.ok(await story.locator('.pf-site img').evaluate(img=>img.naturalWidth>0));
@@ -61,8 +69,9 @@ async function check(viewport) {
     await page.waitForFunction(()=>document.querySelector('.nd-track button:last-child').getAttribute('aria-pressed')==='true');
     assert.equal(await story.locator('h2 a').getAttribute('href'),await $('.nd-open').getAttribute('href'));
     await $('.pf-reveal').click();
-    await $('.nd-sketch').click();
     assert.match(await $('.nd-sketch').innerText(),/Separate/);
+    await $('.nd-sketch').click();
+    assert.match(await $('.nd-sketch').innerText(),/Assemble/);
     await $('[data-beat="2"]').click();
     await $('.pf-feature[data-face=detail]').waitFor();
     await $('[data-exit]').click();
@@ -71,12 +80,31 @@ async function check(viewport) {
     await listed(businesses.filter(p=>p.slug.startsWith('boston-')));
     await $('#nd-query').fill('');
     await listed(businesses.concat(homes));
-    const third=$('.nd-pager [data-jump="2"]');
-    if(await third.count()){
-      await third.click();
-      await page.waitForFunction(()=>document.querySelector('.work-grid').scrollLeft>innerWidth);
-      await $('.nd-pager [data-jump="0"]').click();
+    // A vertical scroll reaches every project, in the same order as the tour.
+    assert.ok(await $('.work-grid').evaluate(grid=>grid.scrollWidth<=grid.clientWidth+1));
+    const tops=await $('.work-grid .card').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().top));
+    assert.ok(tops.every((top,i)=>!i || top>=tops[i-1]));
+    await $('.work-grid .card').last().scrollIntoViewIfNeeded();
+    await $('.work-grid .card').first().scrollIntoViewIfNeeded();
+    for(const [path,subject,shot] of [
+      ['spice-bar','Bar corner','spice-facing'],
+      ['maine-node','Iron balusters','mn-stair']
+    ]){
+      await go('projects?node='+path+'&study=1');
+      await $('.pf-feature[data-face=site] .nd-sketch').waitFor();
+      assert.equal(await story.getAttribute('data-subject'),subject);
+      assert.equal(await story.locator('.nd-show img').getAttribute('data-feature-image'),shot);
+      assert.ok(await story.locator('.nd-registered').evaluate(sheet=>{
+        const photo=sheet.querySelector('img').getBoundingClientRect();
+        const trace=sheet.querySelector('svg').getBoundingClientRect();
+        return photo.width>0 && ['left','top','width','height'].every(k=>Math.abs(photo[k]-trace[k])<1);
+      }));
+      await $('[data-exit]').click();
+      await $('.pf-feature[data-face=front] .pf-reveal').waitFor();
+      assert.equal(await story.locator('h2 a').getAttribute('href'),path);
     }
+    await archive();
+    await $('.pf-browse').click();
   }
   // A project URL is safe to copy regardless of how the collection was filtered.
   await revealFilters('[data-filter=franchise]');
