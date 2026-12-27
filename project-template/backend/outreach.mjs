@@ -1,0 +1,334 @@
+import {randomUUID as uuid} from 'node:crypto';
+import {contactCards} from './outreach-cards.mjs';
+import {one,rows,loadWorkspace,audit} from './database.mjs';
+import {actor,requireThat,hash,forbidden,stale} from './rules.mjs';
+import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLink} from './outreach-model.mjs';
+import {materials,bindings} from './outreach-catalog.mjs';
+import {ownerChange} from './operations.mjs';
+import {itemKey,productionItemKey} from './drive-plan.mjs';
+import {saveProject} from '../hub-data.mjs';
+import {ownerEmail} from '../access-data.mjs';
+
+const check=(ok,message='Check the highlighted details.')=>requireThat(ok,400,message);
+const text=(value,max=160,required=false)=>{
+  const s=value??'';
+  check(typeof s==='string'&&s.length<=max&&!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(s)&&(!required||s.trim()),'Check the length and format of your entries.');
+  return s.trim();
+};
+const choice=(value,list)=>{check(list.includes(value));return value};
+const email=(value,production,required=false)=>{
+  const s=text(value,160,required).toLowerCase();
+  if(production){
+    check(!s||/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(s)&&!/@(?:example\.(com|net|org)|[^@]+\.invalid)$/.test(s),'Enter the contact’s email or leave it blank.');
+    return s;
+  }
+  check(!s||/^[a-z0-9._+-]+@example\.com$/.test(s),'Use a fictional @example.com address for practice.');
+  return s;
+};
+const date=value=>{
+  const d=text(value,10);
+  check(!d||/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d,'Choose a valid date.');
+  return d;
+};
+const key=value=>hash('outreach:'+value.toLowerCase().trim());
+const signature='Team Terranode\nBespoke Construction\ninfo@terranode.ca  ·  https://terranode.ca/\nDipesh Patel  ·  dp@terranode.ca  ·  437 376 6623\nManjil Sathavara  ·  ms@terranode.ca  ·  647 408 4601\n606-205 Sherway Gardens Rd, Etobicoke, ON M9C 0A5\n\nTo opt out, reply “unsubscribe.”';
+const selectedPDF=id=>materials.find(m=>m.key===id);
+const cardsDigest=hash(Buffer.concat([...contactCards.values()]));
+export function fingerprint(d){
+  return hash(JSON.stringify([d.from,d.to,d.cc,d.bcc,d.replyTo,d.subject,d.body,d.signature,d.pdf,d.digest,d.messageId,cardsDigest]));
+}
+const draft=(to,subject,body,pdf)=>({
+  draftId:uuid(),messageId:uuid(),threadId:uuid(),from:ownerEmail,replyTo:ownerEmail,to:[to],cc:[],bcc:[],
+  subject,body,signature,pdf,digest:selectedPDF(pdf).digest,practice:true
+});
+const initial=()=>({organization:uuid(),contact:uuid(),stage:'Prospect',role:'Architect',priority:'Normal',location:'Toronto',
+  sector:'Residential',owner:'Team Terranode',status:'New',people:[],action:'Review introduction',due:'',notes:'',recommended:'pdf1',origin:'Practice'});
+export function studio(){
+  const address='alex.chen@example.com';
+  return {...initial(),name:'Cedar Line Studio',person:'Alex Chen',email:address,priority:'High',status:'Partner',stage:'Sent by user',
+    basis:'Fictional referral in a practice conversation',verified:true,action:'Record the homeowner referral',location:'Toronto',
+    notes:'Alex introduced Maya Brooks for a Toronto renovation. Keep the studio as referring architect.',
+    draft:draft(address,'A Toronto renovation','Hi Alex,\n\nHappy to look at the walnut stair detail together. Can we walk the site this week?','pdf1'),
+    conversation:'Maya Brooks would like to open up the ground floor and retain the original oak stair. Please arrange a discovery call.',
+    sent:day(),reply:day(),last:day()};
+}
+function samples(){
+  const line=(name,person,address,role,subject,body,pdf,rec,hold=false)=>({
+    ...initial(),name,person,email:address,role,sector:role==='Agent'?'Real estate':'Hospitality',stage:hold?'Hold':'Draft for review',
+    recommended:rec,action:hold?'Verify the address':'Review the introduction',priority:hold?'High':'Normal',
+    notes:hold?'The contact address needs a second check.':'',evidence:'Fictional sample · '+name,
+    observation:role==='Agent'?'Millwork and access for the next tenant':'Oak screen and the curved service counter',
+    draft:draft(address,subject,body,pdf)});
+  return [studio(),
+    line('Stillwater Design','Avery Park','avery@example.com','Designer','Oak screen at the café',
+      'Hi Avery,\n\nWe liked how the oak screen still lets light through to the counter. On a similar build in the GTA, we set the spacing with the millworker before rough-in so the outlets stayed out of sight.\n\nWould you be up for a coffee next week?','pdf1','pdf1'),
+    line('Willow Street Realty','Sam Lee','sam.lee@example.com','Agent','Preparing a unit for handover',
+      'Hi Sam,\n\nThe curved service counter looks worth keeping. We could walk the unit together to see what the next tenant can reuse.\n\nWould Thursday suit you?','pdf3','pdf6'),
+    line('Park Lane Studio','Taylor Kim','taylor@example.com','Designer','A quick site visit',
+      'Hi Taylor,\n\nCould we meet to review the site access before the millwork arrives?','pdf2','pdf2',true),
+    {...initial(),name:'East Arch Works',person:'Jo Reed',email:'jo@example.com',action:'Research project fit'}];
+}
+const staleMessage='Another edit was saved. Reload to compare it with your version.';
+export async function writeRecord(tx,id,body){
+  await tx.query('UPDATE bd_relationships SET body=$1 WHERE id=$2',[JSON.stringify(body),id]);
+}
+export async function logEvent(tx,who,action,resource,details={},request=uuid(),digest=''){
+  const {revision}=await one(tx,'UPDATE bd_state SET revision=revision+1 WHERE id=1 RETURNING revision');
+  await tx.query('INSERT INTO bd_activity(request_key,request_hash,actor,action,resource,revision,details) VALUES($1,$2,$3,$4,$5,$6,$7)',
+    [request,digest,who,action,resource,revision,JSON.stringify(details)]);
+  return revision;
+}
+const inquiries=tx=>rows(tx,`SELECT id,profile,email,fields,created_at FROM website_requests
+  WHERE project IS NULL AND kind='enquiry' ORDER BY created_at DESC`);
+const profiles=tx=>rows(tx,`SELECT id,body->>'name' AS name,body->>'email' AS email FROM contacts
+  WHERE body->>'kind'='client' ORDER BY position`);
+const requireOwner=p=>requireThat(p?.audience==='owner'&&p.email===ownerEmail,403,forbidden);
+const suppressed=async(tx,email)=>!!email&&(await one(tx,'SELECT reason FROM bd_suppressions WHERE address_key=$1',[key(email)]))?.reason;
+export async function readCRM(tx,p,production=false,sheets=!production){
+  requireOwner(p);
+  const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR SHARE');
+  const prepared=production||!!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1');
+  const leads=await rows(tx,'SELECT id,body,created_at FROM bd_relationships ORDER BY created_at,source_key');
+  const stops=new Map((await rows(tx,'SELECT * FROM bd_suppressions')).map(s=>[s.address_key,s.reason]));
+  const directory=await profiles(tx);
+  const projects=await rows(tx,`SELECT id,client_id AS client,body->>'name' AS name,body->>'code' AS code FROM projects
+    WHERE NOT (body ? 'archivedOn') ORDER BY position`);
+  const deals=[];
+  for(const {body,...d} of await rows(tx,`SELECT o.*,m.project IS NOT NULL AS enrolled,m.file_id AS book,m.problem AS issue FROM bd_opportunities o
+    LEFT JOIN drive_masters m ON m.project=o.project ORDER BY o.created_at DESC`)){
+    const folder=d.project&&await one(tx,'SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL',[(production?productionItemKey:itemKey)('project',d.project)]);
+    deals.push({...body,...d,folder:folder?.file_id,...(!sheets?{enrolled:false,book:null,issue:null}:{})});
+  }
+  const resources=state.sync?.resources||[];
+  const resource=i=>typeof resources[i]==='string'&&hash(resources[i])===bindings[i]?resources[i]:'';
+  return {prepared,sheets,revision:state.revision,days:state.reminder_days,leads:leads.map(({id,body,created_at})=>({...body,id,created_at,
+      suppression:stops.get(key(body.email||''))||body.suppression,version:body.draft&&fingerprint(body.draft)})),
+    inquiries:(await inquiries(tx)).map(({id,profile,fields,email})=>({id,profile,email,name:fields.company||fields.name})),
+    deals,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
+    sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
+    tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
+    library:materials.map((m,i)=>({...m,file:resource(i),revision:state.sync?.versions?.[i]}))};
+}
+const storeLead=async(tx,r,source='manual:'+uuid())=>{
+  const id=uuid();
+  await tx.query('INSERT INTO bd_relationships(id,source_key,body) VALUES($1,$2,$3)',[id,source,JSON.stringify(r)]);
+  return id;
+};
+const addClient=(w,name,address)=>{
+  check(!matchClients(w.contacts.filter(c=>c.kind==='client'),name,address).length,'Possible match. Select the existing client or verify a distinct identity.');
+  const id=uuid();
+  w.contacts.push({id,kind:'client',name,email:address});
+  return id;
+};
+const cleanDeal=(input,production)=>{
+  const amount=text(input.amount,13);
+  check(!amount||/^\d{1,9}(\.\d{1,2})?$/.test(amount),'Enter a positive CAD budget or leave it blank.');
+  return {name:text(input.name,120,true),buyer:text(input.buyer,120,true),email:email(input.email,production),address:text(input.address,160),
+    unit:text(input.unit,24),scope:text(input.scope,1200),owner:text(input.owner,100,true),notes:text(input.notes,1200),
+    timeline:text(input.timeline),next:text(input.next),discovery:date(input.discovery),role:choice(input.role,roles),
+    cents:amount?Math.round(Number(amount)*100):null,stage:choice(input.stage,pipeline)};
+};
+const decisions=['approve','convert','client','project','link','linkClient','award','partner','suppress','referral','create','inquiry','practice'];
+// A live draft stays in Gmail. Store only the tracker details and a link to the
+// verified conversation. Both inserts share one transaction and roll back together.
+export async function registerOutreachDraft(tx,p,link,name,input){
+  requireOwner(p);
+  const address=email(input.email,true,true);
+  const pdf=materials.find(m=>m.name===input.pdf);
+  check(pdf&&Number.isSafeInteger(input.row)&&input.row>=2&&input.row<=100000);
+  check(typeof input.sheet==='string'&&/^[\w-]{20,100}$/.test(input.sheet));
+  const stage=choice(input.stage,['Draft for review','Hold']);
+  const record={...initial(),name,email:address,origin:'Outreach tracker',stage,
+    person:text(input.person),role:choice(input.role,roles),priority:choice(input.priority,['High','Normal']),
+    location:text(input.location),sector:text(input.sector),notes:text(input.notes,1200),
+    action:stage==='Hold'?'Review hold before contact':'Review Gmail draft',recommended:pdf.key,
+    gmail:{link,sheet:input.sheet,row:input.row,pdf:pdf.key,subject:text(input.subject,250,true),opening:text(input.opening,600)}};
+  await one(tx,'SELECT revision FROM bd_state WHERE id=1 FOR UPDATE');
+  check(!await suppressed(tx,address),'This address is restricted.');
+  const existing=await one(tx,"SELECT id FROM bd_relationships WHERE lower(body->>'email')=$1 OR source_key=$2",
+    [address,'gmail:'+link]);
+  requireThat(!existing,409,'A relationship already exists. Review the existing record first.');
+  const id=await storeLead(tx,record,'gmail:'+link);
+  await logEvent(tx,actor(p),'Linked Gmail draft',id);
+}
+
+export async function changeCRM(tx,p,input,{production=false,autoMasters=true}={}){
+  requireOwner(p);
+  const {action,request,id}=input;
+  if(production)requireThat(input.tracker!=='yes'&&
+    !['practice','simulate','approve','edit','verify','hold','revise'].includes(action),403,forbidden);
+  check(typeof request==='string'&&/^[0-9a-f-]{36}$/.test(request));
+  const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR UPDATE');
+  const previous=await one(tx,'SELECT * FROM bd_activity WHERE request_key=$1',[request]);
+  const digest=hash(JSON.stringify(input)),who=actor(p);
+  if(previous){
+    requireThat(previous.actor===who&&previous.request_hash===digest,409,staleMessage);
+    return {id:previous.resource,replay:true};
+  }
+  if(decisions.includes(action))check(input.confirm===true,'Confirm this decision.');
+  const dealAction=['editDeal','award','client','linkClient','project','link'].includes(action);
+  const deal=dealAction&&await one(tx,'SELECT * FROM bd_opportunities WHERE id=$1',[id]);
+  if(dealAction)requireThat(deal,404);
+  // Either entry point sees a completed conversion, even after an interrupted response.
+  if(deal?.project&&['link','project'].includes(action)){
+    requireThat(action==='project'||input.project===deal.project,409,staleMessage);
+    return {id,project:deal.project,replay:true};
+  }
+  if(deal?.client&&['client','linkClient'].includes(action)){
+    requireThat(action==='client'||input.client===deal.client,409,staleMessage);
+    return {id,client:deal.client,replay:true};
+  }
+  requireThat(input.revision===state.revision,409,staleMessage);
+  let resource=id,details={},hub=false;
+  if(action==='practice'){
+    check(!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1'),'Rehearsal has been closed.');
+    const old=await one(tx,"SELECT id FROM bd_relationships WHERE source_key='practice:0'");
+    if(old)return {id:old.id,replay:true};
+    for(const [i,record] of samples().entries()){
+      const uid=await storeLead(tx,record,'practice:'+i);
+      if(!i)resource=uid;
+    }
+  }else if(action==='days'){
+    check(Number.isInteger(input.days)&&input.days>=1&&input.days<=30);
+    await tx.query('UPDATE bd_state SET reminder_days=$1 WHERE id=1',[input.days]);resource='settings';
+  }else if(action==='new'){
+    const r={...initial(),origin:production?'Manual':'Practice',name:text(input.name,120,true),person:text(input.person),role:choice(input.role,roles),
+      email:email(input.email,production),sector:text(input.sector),location:text(input.location),notes:text(input.notes,1200)};
+    if(r.email)check(!await suppressed(tx,r.email),'This address is restricted.');
+    check(!(await one(tx,"SELECT id FROM bd_relationships WHERE lower(body->>'name')=lower($1) AND lower(body->>'email')=$2",[r.name,r.email])),'This relationship has a possible match. Search before creating another.');
+    if(input.tracker==='yes'){
+      check(state.sheet&&r.email&&!state.problem,'Use a practice email and check the tracker connection.');
+      const {count}=await one(tx,"SELECT count(*)::int AS count FROM bd_relationships WHERE source_key LIKE 'practice:%'");
+      check(count<55,'The practice tracker is full.');
+      resource=await storeLead(tx,r,'practice:custom:'+uuid());
+    }else resource=await storeLead(tx,r);
+  }else if(action==='inquiry'){
+    const source='inquiry:'+id;
+    const old=await one(tx,'SELECT id FROM bd_relationships WHERE source_key=$1',[source]);
+    if(old)return {id:old.id,replay:true};
+    const q=(await inquiries(tx)).find(a=>a.id===id);
+    requireThat(q,404);
+    const f=q.fields;
+    resource=await storeLead(tx,{...initial(),origin:'Website inquiry',inquiry:q.id,name:f.company||f.name,person:f.name,
+      email:q.email,client:q.profile,role:'Owner',location:f.location||'',sector:f.space||'',notes:f.idea||'',
+      timeline:f.timing||'',action:'Review the inquiry',status:'New'},source);
+  }else if(dealAction){
+    const d=deal.body;
+    if(action==='editDeal'){
+      const next=cleanDeal(deal.client?{...input,email:''}:input,production);
+      check(next.stage!=='Awarded'||d.stage==='Awarded','Confirm the award separately.');
+      check(!deal.project||next.stage==='Awarded','This opportunity already has a project.');
+      if(deal.client){next.buyer=d.buyer;next.email=d.email}
+      Object.assign(d,next);
+    }else if(action==='award'){
+      check(!deal.project&&d.stage!=='Lost');d.stage='Awarded';d.awarded=day();
+      if(d.proposalJob){
+        check(await one(tx,"SELECT 1 FROM projects WHERE id=$1 AND client_id=$2 AND NOT (body ? 'archivedOn')",[d.proposalJob,deal.client]),'Check the existing project first.');
+        deal.project=d.proposalJob;
+        if(autoMasters)await tx.query('INSERT INTO drive_masters(project) VALUES($1) ON CONFLICT DO NOTHING',[deal.project]);
+      }
+    }else{
+      const w=await loadWorkspace(tx,true);
+      if(action==='client'||action==='linkClient'){
+        if(action==='linkClient'){
+          const c=w.contacts.find(c=>c.kind==='client'&&c.id===input.client);
+          check(c,'Choose an existing client.');deal.client=c.id;d.buyer=c.name;d.email=c.email||'';
+        }else{deal.client=addClient(w,d.buyer,d.email);hub=true}
+        details.client=deal.client;
+      }else{
+        check(deal.client&&d.stage==='Awarded','Confirm the client and award first.');
+        if(action==='link'){
+          const job=w.projects.find(j=>j.id===input.project&&j.clientId===deal.client&&!j.archivedOn);
+          check(job,'Choose an active project belonging to this client.');deal.project=job.id;
+        }else{
+          check(d.address,'Enter a project address before creating the project.');
+          const code='BD-'+id.substring(0,8).toUpperCase();
+          const saved=saveProject(w.projects,w.contacts,{clientId:deal.client,name:d.name,code,site:[d.address,d.unit].filter(Boolean).join(' · ')});
+          check(!saved.error,saved.error);deal.project=saved.item.id;hub=true;
+        }
+        details.project=deal.project;
+      }
+      if(hub)await ownerChange(tx,p,'draft',w,autoMasters);
+    }
+    await tx.query('UPDATE bd_opportunities SET body=$1,client=$2,project=$3 WHERE id=$4',[JSON.stringify(d),deal.client,deal.project,id]);
+    details.relationship=deal.relationship;
+  }else{
+    const row=await one(tx,'SELECT body FROM bd_relationships WHERE id=$1',[id]);
+    requireThat(row,404);
+    const r=row.body;
+    const stop=await suppressed(tx,r.email);
+    if(stop)r.suppression=stop;
+    check(['referral','create','convert','partner','person','profile','suppress','clear','edit','verify','approve','hold','revise','simulate'].includes(action));
+    if(['referral','create'].includes(action)){
+      const d=cleanDeal(input,production);
+      check(!['Awarded','Lost'].includes(d.stage),'Start with an active opportunity.');
+      d.referral=action==='referral';
+      d.thread=r.draft?.threadId||null;
+      if(d.referral)check(!r.email||d.email!==r.email.toLowerCase(),'Enter the referred client separately from the partner.');
+      const client=d.referral?null:r.client||null;
+      resource=uuid();
+      await tx.query('INSERT INTO bd_opportunities(id,relationship,body,client) VALUES($1,$2,$3,$4)',
+        [resource,id,JSON.stringify(d),client]);
+      details.relationship=id;
+      r.action=d.next||'Review opportunity';
+    }else if(action==='convert'){
+      if(r.client)return {id,client:r.client,replay:true};
+      const w=await loadWorkspace(tx,true);
+      if(input.client){
+        check(w.contacts.some(c=>c.id===input.client&&c.kind==='client'));r.client=input.client;
+      }else{r.client=addClient(w,r.name,r.email||'');await ownerChange(tx,p,'draft',w,autoMasters);hub=true}
+      details.client=r.client;
+    }else if(action==='partner')r.status='Partner';
+    else if(action==='person'){
+      const address=email(input.email,production,true);
+      check(address!==r.email&&!r.people.some(a=>a.email===address)&&!await suppressed(tx,address),'Check the contact and restrictions.');
+      r.people.push({id:uuid(),name:text(input.person,100,true),role:choice(input.role,roles),email:address});
+    }else if(action==='profile'){
+      const status=choice(input.status,relationships);
+      check(status!=='Partner'||r.status==='Partner','Use Establish partnership to confirm.');
+      r.status=status;r.owner=text(input.owner,100,true);r.priority=choice(input.priority,['Normal','High']);
+      r.notes=text(input.notes,1500);r.action=text(input.next);r.due=date(input.due);
+      check(!r.due||!r.suppression&&!r.reply&&r.stage!=='Hold','This contact cannot receive a follow-up.');
+      r.meeting=date(input.meeting);
+    }else if(action==='suppress'){
+      check(r.email);
+      await tx.query('INSERT INTO bd_suppressions(address_key,reason) VALUES($1,$2) ON CONFLICT DO NOTHING',[key(r.email),'Do not contact']);
+      r.suppression='Do not contact';r.due='';r.stage='Hold';r.approval=null;
+    }else if(action==='clear')r.due='';
+    else{
+      const d=r.draft;
+      check(d?.practice&&!r.suppression,'Draft unavailable or address restricted.');
+      requireThat(input.version===fingerprint(d),409,'The draft changed. Reopen it before reviewing.');
+      if(action==='edit'){
+        check(!r.sent);const pdf=selectedPDF(input.pdf);check(pdf);
+        const body=text(input.body,8000,true),subject=text(input.subject,180,true);
+        check(!subject.includes('\n'));
+        r.history??=[];r.history.push({draft:structuredClone(d),version:fingerprint(d),at:new Date().toISOString()});
+        Object.assign(d,{subject,body,pdf:pdf.key,digest:pdf.digest,messageId:uuid()});
+        r.override=text(input.reason,250);r.approval=null;
+        if(r.stage!=='Hold')r.stage='Draft for review';
+      }else if(action==='verify'){
+        check(!r.sent);r.basis=text(input.reason,300,true);r.verified=day();
+        if(r.stage==='Hold')r.stage='Draft for review';
+      }else if(action==='approve'){
+        check(!blocked(r)&&r.stage==='Draft for review'&&d.digest===selectedPDF(d.pdf)?.digest,'Review the recipient, restrictions and attachment first.');
+        r.stage='Approved by user';r.approval={version:fingerprint(d),at:new Date().toISOString(),reviewer:ownerEmail};
+        details.version=r.approval.version;
+      }else if(action==='hold'||action==='revise'){
+        check(!r.sent);r.comment=text(input.reason,500,true);r.approval=null;
+        if(action==='hold'){r.stage='Hold';r.due='';r.verified=false}
+        else{r.action='Revise draft';if(r.stage!=='Hold')r.stage='Draft for review'}
+      }else if(action==='simulate'){
+        const event=choice(input.event,['Sent','Reply','Bounce','Auto-reply','Opt-out','Unclear']);
+        check(event!=='Sent'||r.approval?.version===fingerprint(d)&&!blocked(r),'Approve this practice version first.');
+        trackEvent(r,event,day(),state.reminder_days);details.event=event;
+        if(r.suppression)await tx.query('INSERT INTO bd_suppressions(address_key,reason) VALUES($1,$2) ON CONFLICT DO NOTHING',[key(r.email),r.suppression]);
+      }else check(false);
+      details.version=fingerprint(d);
+    }
+    await writeRecord(tx,id,r);
+  }
+  const revision=await logEvent(tx,who,action,resource,details,request,digest);
+  await audit(tx,who,'outreach.'+action,resource,(await one(tx,'SELECT revision FROM workspace WHERE id=1')).revision);
+  return {id:resource,revision,hub,...details};
+}

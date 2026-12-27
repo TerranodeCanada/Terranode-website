@@ -1,0 +1,146 @@
+/* Vendor billing stays next to the profile and follows the selected job. */
+.with-vendor .pf-name{gap:12px}
+.with-vendor .pf-name h2{font-size:clamp(27px,2.1vw,38px)}
+.with-vendor .pf-kicker{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.with-vendor .hub-tools{gap:7px}
+.with-vendor .hub-tools select{font-size:13px;max-width:34%;padding-inline:6px}
+.with-vendor .hub-tools input{padding-left:35px}
+.with-vendor .hub-tools svg{left:10px}
+.with-vendor .pf-tabs{gap:clamp(18px,2.4vw,38px)}
+.vp-totals{display:flex;align-items:center;gap:4px;max-width:57%}
+.vp-totals .pf-balance{min-width:0;padding:4px clamp(6px,.7vw,15px)}
+.vp-totals .pf-balance+.pf-balance{border-left:1px solid #cdd7ca;border-radius:0 8px 8px 0}
+.vp-totals .pf-balance b{font-size:clamp(16px,1.38vw,23px)}
+.vp-totals [data-action=pfDue] b{color:#974429}
+.hub .with-vendor .pf-foot{gap:18px}
+.with-vendor .pf-foot [data-action=pfInvoice]{margin-left:auto;color:#814129}
+.with-vendor .pf-foot [data-action=pfInvoice]:not([hidden])+.btn{margin-left:0}
+.with-vendor .pf-body{padding-top:0}
+.with-vendor .pf-body>.hub-sub{min-height:clamp(37px,5vh,51px)}
+.with-vendor .pf-body>.hub-sub h3{font:500 13px/1.4 Text,Arial,sans-serif;letter-spacing:0;color:#5b6d60}
+.with-vendor .pf-body>.hub-sub .link{gap:1px}
+.with-vendor [data-action=pfInvoice] span:last-child{display:none}
+.with-vendor .pf-list .hub-photo{height:clamp(40px,6vh,68px)}
+.vp-card{position:relative;min-width:0}
+.vp-card:only-child{grid-column:1/-1}
+.vp-card .pf-cover{width:100%;grid-template-columns:minmax(0,1fr);justify-items:start}
+.vp-card .pf-state{min-height:25px}
+.vp-card .hub-label{width:calc(100% - 35px)}
+.vp-controls,.vp-card .vp-jump{position:absolute;right:10px}
+.vp-controls{display:flex;gap:5px;top:10px}
+.vp-card .vp-jump{bottom:12px}
+.vp-card .ib{color:#fff;border-radius:50%;border:1px solid #ffffff6e;background:#17271fb5;width:31px;height:31px}
+.vp-card .ib:hover{color:#2d4435;background:var(--paper)}
+.vp-card .ib svg{width:16px}
+.with-vendor .pf-list .pf-location small{display:block;margin-top:2px}
+.with-vendor .pf-brief .pf-row{min-height:clamp(53px,7.8vh,88px)}
+.with-vendor .pf-filter{padding-top:var(--pf-gap)}
+.with-vendor .pf-list .pf-end{min-width:145px}
+.with-vendor .pf-first{margin-top:var(--pf-gap)}
+.with-vendor .pf-list .pf-tools{flex-wrap:wrap}
+.with-vendor .pf-list .pf-tools small{min-width:0}
+.with-vendor .vp-invoice .pf-end small{white-space:normal}
+.vp-invoice .pf-end.due b{color:#8e4326}
+.vp-receipt .pf-end b{color:#315f45}
+.vp-received{display:flex;gap:12px;align-items:center;border-radius:9px;background:#eef4e9;padding:13px;margin-bottom:16px}
+.vp-received strong{font-size:20px;color:#37573f}
+.vp-received .hub-label{font-size:14px}
+.with-vendor .pf-body>.pf-job{padding-top:5px}
+dialog .fields>:is(b,h3,small).full{overflow-wrap:anywhere;min-width:0}
+.with-vendor .pf-name:has(.vp-large){flex-wrap:wrap}
+.vp-totals.vp-large{order:3;flex:0 0 100%;max-width:none;justify-content:center}
+.vp-large .pf-balance{flex:1;justify-items:center}
+.vp-large .pf-balance b{font-size:clamp(12px,2.4cqw,19px)}
+@container (max-width:420px){
+  .vp-totals.vp-large{display:flex;flex-direction:column;align-items:stretch}
+  .vp-large .pf-balance{display:flex;justify-content:space-between}
+  .vp-large .pf-balance+.pf-balance{border:0}
+  .vp-large .pf-balance b{font-size:13px}
+  .with-vendor .pf-list .pf-row .pf-end{max-width:97px}
+}
+dialog:has(.vp-received) .proposal-title h2{overflow-wrap:anywhere}
+@container (max-width:865px){
+  .with-vendor .pf-name{gap:8px}
+  .with-vendor .pf-name .hub-avatar{width:42px;height:42px;font-size:15px}
+  .vp-totals{gap:0}
+  .vp-totals .pf-balance{padding-inline:8px}
+  .vp-totals .pf-balance b{font-size:16px}
+}
+@container (max-width:730px){
+  .with-vendor .pf-name .hub-avatar{display:none}
+  .with-vendor .pf-name h2{font-size:25px}
+  .with-vendor .pf-kicker span{display:none}
+  .vp-totals .pf-balance{padding-inline:6px}
+  .vp-totals .pf-balance b{font-size:15px}
+  .vp-totals .pf-balance small{font-size:11px}
+  .with-vendor .pf-tabs{justify-content:space-between;gap:0}
+  .with-vendor .pf-tab{font-size:13px}
+  .with-vendor .vp-card .pf-state{font-size:11px}
+  .with-vendor .pf-list .pf-end{min-width:110px}
+  .with-vendor .pf-foot .link svg{display:none}
+  .with-vendor .pf-brief .pf-row .hub-label b{font-size:12.5px}
+}
+@container (max-width:544px){
+  .hub .with-vendor .pf-name{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding-block:8px 5px}
+  .with-vendor .pf-name .pf-kicker{font-size:9px}
+  .with-vendor .pf-name .pf-kicker span{display:inline}
+  .with-vendor .pf-name h2{font-size:26px}
+  .with-vendor .pf-name>.ib{grid-area:1/2}
+  .vp-totals{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #cad7c9;max-width:none;padding-top:5px}
+  .vp-totals .pf-balance{justify-items:center;padding:1px 3px;border-radius:5px}
+  .vp-totals .pf-balance b{font-size:clamp(14px,4.3cqw,18px)}
+  .with-vendor .pf-tabs{height:43px;gap:0}
+  .with-vendor .pf-tab{font-size:clamp(11px,3.4cqw,14px)}
+  .with-vendor .pf-body>.hub-sub{min-height:34px}
+  .with-vendor .pf-body>.hub-sub h3,.with-vendor .pf-body>.hub-sub .link{font-size:12px}
+  .vp-card .pf-cover{height:111px}
+  .vp-card .pf-state{font-size:10.5px;min-height:21px;padding:4px 6px}
+  .vp-card .vp-controls,.vp-card .vp-jump{display:none}
+  .vp-card:only-child .vp-controls{display:flex}
+  .vp-card:only-child .vp-jump{display:inline-flex}
+  .vp-card .pf-cover .hub-label{width:100%}
+  .vp-card:only-child .pf-cover .hub-label{width:calc(100% - 32px)}
+  .with-vendor .pf-brief .pf-row{min-height:45px}
+  .with-vendor .pf-brief .pf-row .hub-label b{font-size:13.5px}
+  .with-vendor .pf-list .pf-end{min-width:0;max-width:105px}
+  .with-vendor .pf-list .pf-location small{display:inline;margin-left:7px}
+  .with-vendor .pf-list .pf-tools{gap:6px}
+  .with-vendor .pf-list .pf-tools small{font-size:12px}
+  .hub .with-vendor .pf-foot{gap:11px}
+  .hub .with-vendor .pf-foot .link{font-size:12px}
+  .hub .with-vendor .pf-foot .btn{font-size:12px;gap:4px}
+  .with-vendor [data-action=pfInvoice] span:first-of-type{display:none}
+  .with-vendor [data-action=pfInvoice] span:last-child{display:inline}
+}
+@container (max-width:360px){
+  .hub .with-vendor .pf-foot{gap:8px}
+  .hub .with-vendor .pf-foot .btn{padding-inline:7px}
+  .hub .with-vendor .pf-foot .btn svg{display:none}
+  .with-vendor .pf-tab{font-size:11px}
+  .vp-totals .pf-balance b{font-size:13px}
+}
+@media(max-height:820px) and (min-width:901px){
+  .with-vendor .pf-brief .pf-row{min-height:51px}
+}
+@media(max-height:740px) and (min-height:611px) and (max-width:620px){
+  .hub .with-vendor .pf-name{padding-block:4px;row-gap:3px}
+  .with-vendor .pf-name h2{font-size:23px}
+  .with-vendor .pf-name .pf-kicker{display:none}
+  .with-vendor .pf-tabs{height:37px}
+  .vp-card .pf-cover{height:103px}
+  .vp-card .pf-cover .hub-label{gap:2px}
+  .vp-card .pf-cover .hub-label b{font-size:20px}
+}
+@media print{.vp-received{display:none}}
+
+/* Bring project activity into the overview when the display has room. */
+.vp-activity{display:none}
+@media(min-height:1050px) and (min-width:700px){
+  .with-vendor .pf-brief .pf-row{min-height:72px}
+  .vp-activity{display:block;border-top:1px solid var(--line);margin-top:16px;padding-top:5px}
+  .vp-activity .pf-row{min-height:54px;padding-block:7px}
+  .vp-activity .pf-event:after{display:none}
+  .vp-activity .pf-event+.pf-event{display:none}
+}
+@media(min-height:1140px){.vp-activity .pf-event:nth-child(3){display:flex}}
+@media(min-height:1240px){.vp-activity .pf-event:nth-child(4){display:flex}}

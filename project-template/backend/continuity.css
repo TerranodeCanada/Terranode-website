@@ -1,0 +1,60 @@
+/* Same stone, display type, spacing and focus cues as the project stories. */
+@media screen {
+  :is(.hub,.portal,[data-audience=outreach]){
+    --paper:#fffdf8;
+    --rule:#32463929;
+    --warm:#974d32;
+    font-variant-numeric:tabular-nums;
+  }
+  :is(.hub,.portal) :is(.card,.project-cover),#bd .paper,#bd .tile{
+    border-radius:4px;border-color:var(--rule);box-shadow:none;
+  }
+  /* One continuous stone canvas under the lists, with a quieter surface for reading. */
+  :is(.hub,.portal) .card{background-color:var(--reading-surface,var(--paper))}
+  #bd .paper,#bd .tile{background-color:var(--paper)}
+  .hub :is(.eyebrow,.hub-hero small),.portal .eyebrow,#bd .bd-heading small{
+    text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:700;
+  }
+  :is(.hub-hero h2,.portal-title h1,#bd h1){
+    font-family:Desk,Georgia,serif;font-weight:400;letter-spacing:-.045em;text-wrap:balance;line-height:1;
+  }
+  .hub-hero{isolation:isolate}
+  .hub .hub-row .story-cover{background-position:center;background-size:cover;border-radius:2px}
+  .hub .hub-segments{gap:clamp(2px,.5vw,10px);flex-wrap:wrap}
+  .hub .hub-segment{border-radius:2px;min-height:36px}
+  .hub .hub-segment[aria-pressed=true]{background:var(--pine);color:#fffaf1}
+  .hub .hub-segment[aria-pressed=true] span{color:#f4ccad}
+  .hub .hub-row[aria-current=true]{background:#f2e4d3;box-shadow:inset 3px 0 var(--warm)}
+  .hub .hub-row .hub-label b{font-weight:600;letter-spacing:-.018em}
+  .hub .hub-folder,.portal .portal-head .link{
+    text-underline-offset:4px;color:var(--warm);align-items:center;min-height:38px;
+  }
+  .hub .hub-folder:hover,.portal .portal-head .link:hover{text-decoration:underline}
+  .hub .project-storage{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px}
+  .hub .project-storage>div{min-width:0}
+  .hub .hub-closed{border-bottom:1px solid var(--rule);padding-block:10px 15px}
+  .hub .hub-closed p{line-height:1.55}
+  .portal :is(.portal-progress,.site-note){background:#1b332be8;border-radius:4px;border:1px solid #fff4d655;box-shadow:none}
+  .portal .portal-meter i{background:#e8bd91}
+  .portal .portal-head h2{font-family:Desk,Georgia,serif;letter-spacing:-.035em;font-weight:500}
+  .portal .portal-record{border-color:var(--rule)}
+  #bd .mail-row{padding:14px 0;border-block-end:1px solid var(--rule);flex-wrap:wrap;gap:8px}
+  #bd .mail-row small{display:block;font-size:12px;letter-spacing:0;margin-top:4px;text-transform:none;color:#536457}
+  #bd .mail-row strong{overflow-wrap:anywhere}
+  #bd .mail-row:last-child{border:0}
+  [data-audience=outreach] dialog textarea[name=text]{width:100%;min-height:34svh;line-height:1.55}
+  :is(.hub,.portal,#bd) :is(a,button,summary):focus-visible{outline:3px solid var(--focus-ring,#77321f);outline-offset:-3px}
+  :is(.hub,.portal,#bd) :is(.hub-segment[aria-pressed=true],.primary):focus-visible{outline-color:currentColor}
+}
+@media screen and (max-width:640px){
+  .hub .hub-segments{padding:9px 10px;justify-content:space-between}
+  .hub .hub-segment{padding:0 6px;min-height:40px;font-size:12px;gap:4px}
+  .hub .hub-folder,.portal .portal-head .link,#bd .mail-row button{min-height:44px}
+  .portal .project-cover{height:auto}
+  .portal .project-cover .portal-progress{padding:9px 12px}
+  .hub .hub-closed h3{font-size:15px}
+  .portal .portal-title h1{font-size:clamp(31px,9.5vw,44px)}
+  .portal .portal-head h2{font-size:24px}
+  #bd .mail-row{display:grid;grid-template-columns:minmax(0,1fr)}
+  #bd .mail-row .pills{justify-content:space-between}
+}

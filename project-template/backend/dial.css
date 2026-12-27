@@ -1,0 +1,39 @@
+/* A small porcelain toggle in a brass ring, without a backing plate. */
+:is(.node-top,.tn-site) .wall-switch:not([hidden]) {
+  position:relative; min-height:44px; display:grid; place-items:center;
+  border-radius:4px; font-size:clamp(14px,1vw,16px);
+}
+.switch-dial {
+  display:flex; align-items:center; gap:.64em; pointer-events:none;
+}
+.switch-dial svg {
+  width:1.05em; fill:none; stroke:currentColor; stroke-width:1.65;
+  stroke-linecap:round;
+}
+[data-theme=dark] .switch-dial svg:first-child,
+[data-theme=light] .switch-dial svg:last-child { opacity:.52 }
+.toggle-seat {
+  position:relative; display:grid; place-items:center;
+  width:1.22em; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle,#251e16 48%,transparent 53%),
+    linear-gradient(140deg,#fff1c8,#c49254 42%,#825830 65%,#ebcc95);
+  box-shadow:0 0 0 .6px #482f18,0 1px 2px #190e0440;
+}
+.lever {
+  position:absolute; width:67%; height:42%; right:50%; border-radius:2px;
+  transform-origin:right center;
+  background:linear-gradient(#efd698,#916437);
+}
+.lever::after {
+  content:""; position:absolute; top:-19%; right:32%; width:90%; height:138%;
+  border-radius:45% 30% 30% 45%;
+  background:linear-gradient(#fffdf2,#f4e5c9 57%,#c8a67b);
+  box-shadow:0 0 0 .7px #513920,0 1px 2px #140a035e;
+}
+[data-theme=dark] .lever { transform:rotateY(180deg) }
+.wall-switch:is(:hover,:focus-visible) .toggle-seat { box-shadow:0 0 0 1px #ba8754,0 0 7px #d79d5470 }
+@media (prefers-reduced-motion:no-preference) {
+  .lever { transition:transform .24s cubic-bezier(.4,0,.1,1) }
+  .toggle-seat { transition:box-shadow .18s }
+  .switch-dial svg { transition:opacity .2s }
+}

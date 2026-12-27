@@ -136,10 +136,11 @@ try {
           assert(await page.locator('.enquiry .error').count());
         }
         if(file==='atithi.html'){
-          await page.locator('a[data-open="0"]:visible').first().click();
+          const photo=page.locator('#gallery a[data-large]:visible').first();
+          await photo.click();
           await page.locator('dialog.viewer[open]').waitFor();
           await page.keyboard.press('Escape');
-          assert(await page.evaluate(()=>document.activeElement.matches('a[data-open="0"]')));
+          assert(await photo.evaluate(link=>document.activeElement===link));
         }
         if(['start.html','atithi.html','index.html'].includes(file)) await capture(page,`${file}-${theme}-${width}`);
       }

@@ -1,0 +1,16 @@
+/* Public assets shared by the site, sign-in and the project workspace. */
+@font-face{font-family:Desk;src:url('../dist/assets/type/display.woff2') format('woff2');font-display:swap}
+@font-face{font-family:Text;src:url('../dist/assets/type/sans.woff2') format('woff2');font-display:swap}
+@font-face{font-family:Text;src:url('../dist/assets/type/bold.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Desk;src:url('../dist/assets/type/italic.woff2') format('woff2');font-style:italic;font-display:swap}
+:root{
+  --sandstone:url('../dist/assets/limestone-sandstone.webp');
+  --basalt:url('../dist/assets/limestone-basalt.webp');
+  /* Match the public masthead and canvas. The limestone tiles are already opaque. */
+  --light-stone:#d8c8b5 var(--sandstone);
+  --dark-stone:#26352f var(--basalt);
+  --stone-quiet:#3f4a40;
+}
+@media print,(forced-colors:active),(prefers-contrast:more){
+  :root{--sandstone:none;--basalt:none;--light-stone:#f5f2e9;--dark-stone:#26352f}
+}
