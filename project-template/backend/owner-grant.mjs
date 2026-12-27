@@ -15,20 +15,22 @@ export const recordGrant=async(tx,p,service,action)=>audit(tx,actor(p),action,se
 // selects the flow, but authorization still requires a one-use DB challenge
 // bound to this browser, the verified owner, PKCE and the requested scope.
 export function offlineGrant(db,auth,origin,env,service){
-  if(!['drive','gmail'].includes(service))throw Error('Unknown Google integration');
-  const mail=service==='gmail';
+  if(!['drive','gmail','business'].includes(service))throw Error('Unknown Google integration');
+  const business=service==='business',mail=service!=='drive';
+  if(business&&(env.OPERATIONS_MODE!=='admin-staging'||origin!=='https://terranode-admin-staging-rgsi.onrender.com'))return null;
   const environment=env.OPERATIONS_MODE==='admin-production'?'production':'staging';
-  const table=mail?'gmail_grant':'drive_grant';
-  const scope='https://www.googleapis.com/auth/'+(mail?'gmail.send':'drive.file');
-  const allowed=new Set([scope,'openid','email','https://www.googleapis.com/auth/userinfo.email']);
+  const table=business?'business_grant':mail?'gmail_grant':'drive_grant';
+  const scopesNeeded=(business?['gmail.readonly','gmail.compose']:[mail?'gmail.send':'drive.file']).map(s=>'https://www.googleapis.com/auth/'+s);
+  const scope=scopesNeeded.join(' ');
+  const allowed=new Set([...scopesNeeded,'openid','email','https://www.googleapis.com/auth/userinfo.email']);
   const retry=mail?'Google could not renew Gmail access. Try again later.':'Google could not renew Drive access. Filing will retry automatically.';
-  const reconnect=mail?'Connect Gmail again to send email.':'Confirm your Google account again to resume filing.';
+  const reconnect=business?'Reconnect Business Development in staging.':mail?'Connect Gmail again to send email.':'Confirm your Google account again to resume filing.';
   const flowKey=id=>hash(service+':'+id);
   const record=(tx,p)=>recordGrant(tx,p,service,service+'.connect');
   function verifyTokens(tokens,subject,initial){
     const scopes=new Set((tokens.scope||'').split(' ').filter(Boolean));
     // A refresh response may omit scope only if the grant is unchanged.
-    requireThat((!initial&&tokens.scope===undefined||scopes.has(scope)&&[...scopes].every(s=>allowed.has(s)))&&
+    requireThat((!initial&&tokens.scope===undefined||scopesNeeded.every(s=>scopes.has(s))&&[...scopes].every(s=>allowed.has(s)))&&
       validToken(tokens.access_token)&&tokens.token_type?.toLowerCase()==='bearer'&&
       Number.isInteger(tokens.expires_in)&&tokens.expires_in>90&&
       (!initial&&tokens.refresh_token===undefined||validToken(tokens.refresh_token)),401,reconnect);
@@ -65,7 +67,7 @@ export function offlineGrant(db,auth,origin,env,service){
     return p;
   }
   async function start(id){
-    const state=(mail?'gmail.':'')+oidc.randomState(),nonce=oidc.randomNonce(),verifier=oidc.randomPKCECodeVerifier();
+    const state=(mail?service+'.':'')+oidc.randomState(),nonce=oidc.randomNonce(),verifier=oidc.randomPKCECodeVerifier();
     await db.transaction(async tx=>{
       const p=await authorize(tx,id);
       const flow={step:service,clientId:ownerClient,offlineClient:clientId,subject:p.subject,state,nonce,verifier};

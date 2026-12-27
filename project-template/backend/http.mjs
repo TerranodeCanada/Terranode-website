@@ -1,3 +1,7 @@
+import {prepare} from './handover.mjs';
+import {portfolio} from './portfolio-catalog.mjs';
+import {readFile} from 'node:fs/promises';
+import {businessMail} from './business-mail.mjs';
 import {contactCards} from './outreach-cards.mjs';
 import {readCRM,changeCRM} from './outreach.mjs';
 import {stageOrigin} from './drive-workspace.mjs';
@@ -57,6 +61,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
   const portalAuth=portals?portalPasskeys(db,origin,production):null;
   const business=!production&&!!(auth?.local||portals&&origin===stageOrigin&&driveEnv.OPERATIONS_MODE==='admin-staging');
+  const inbox=business&&portals?businessMail(db,auth,origin,driveEnv):null;
   const pilot=portals&&!production&&driveEnv.OPERATIONS_MODE==='admin-staging'?pilotMailbox:null;
   const mail=portals?invitationMail(db,auth,origin,driveEnv,production):null;
   const memberAuth=portals?memberSignIn(db,origin,mail,driveEnv.GOOGLE_PORTAL_CLIENT_ID):null;
@@ -135,7 +140,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         throw err;
       }
     }
-    let mailCallback=false;
+    let mailCallback=false,businessCallback=false;
     try{
       // Render changes the health probe Host once a custom domain is verified.
       // Alternate hosts are accepted for this side-effect-free path only.
@@ -179,6 +184,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const navigation=get&&destination.test(path);
       const portalPage=navigation&&path!=='/admin';
       const mailRoute=portals&&(get&&mailReads.has(path)||post&&mailWrites.has(path));
+      businessCallback=!!inbox&&get&&path==='/admin/drive/callback'&&url.searchParams.get('state')?.startsWith('business.');
       mailCallback=portals&&get&&path==='/admin/drive/callback'&&url.searchParams.get('state')?.startsWith('gmail.');
       const trialRoute=!production&&driveEnv.OPERATIONS_MODE==='admin-staging'&&post&&path==='/admin/drive/rehearsal';
       const driveRoute=!!drive&&(get&&driveReads.has(path)||post&&driveWrites.has(path)||trialRoute);
@@ -188,7 +194,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       if(!get)requireThat((post||method==='PUT')&&headers.origin===origin&&
         headers['content-type']==='application/json'&&(!headers['sec-fetch-site']||headers['sec-fetch-site']==='same-origin'),403);
       const card=business&&get&&path.match(/^\/admin\/outreach\/(dp|ms)\.png$/);
-      const outreach=business&&(get&&(card||path==='/admin/outreach'||path==='/admin/outreach.js')||post&&path==='/admin/outreach');
+      const cover=business&&get&&path.startsWith('/admin/outreach/cover/')&&portfolio.find(c=>path==='/admin/outreach/cover/'+c.path);
+      const outreach=business&&(get&&(card||cover||path==='/admin/outreach'||path==='/admin/outreach.js')||post&&path==='/admin/outreach');
       const websiteOwner=!!intake&&['/admin/enquiries','/admin/enquiries.js'].includes(path);
       if(intake){
         if(get&&path==='/connect')return reply(200,pages.website,'text/html');
@@ -285,7 +292,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         requireThat(!auth?.google||path!=='/auth/callback/owner',404,'Page unavailable.');
         const portalRoute=portals&&(managing||viewing||portalPage||get&&(path==='/portal.js'||member)||
           post&&(path==='/admin/access'||path==='/api/decision'));
-        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute||driveRoute||mailCallback||outreach||websiteOwner,404,'Page unavailable.');
+        requireThat(editorPaths.has(path)||signInPaths.has(path)||security||portalRoute||mailRoute||driveRoute||businessCallback||mailCallback||outreach||websiteOwner,404,'Page unavailable.');
         if(!auth){
           if(get&&['/','/admin','/login'].includes(path))return reply(403,pages.locked,'text/html');
           throw new Problem(403,'Administration is locked.');
@@ -324,7 +331,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(proposals&&audience==='portal')setCookie('proposal','',0);
         return reply(200,{ok:true});
       }
-      const owner=managing||editorPaths.has(path)||path==='/admin/access'||security||mailRoute||driveRoute||mailCallback||outreach||websiteOwner;
+      const owner=managing||editorPaths.has(path)||path==='/admin/access'||security||mailRoute||driveRoute||businessCallback||mailCallback||outreach||websiteOwner;
       const audience=owner?'owner':'portal';
       const page=owner?'admin':'portal';
       const script=get&&path==='/'+page+'.js';
@@ -353,12 +360,14 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         }
         if(viewing)return viewed(tx,principal,body);
         if(owner){
-          if(mailCallback)return principal;
+          if(businessCallback||mailCallback)return principal;
           if(outreach){
             if(get)return;
-            if(body.action==='read')return readCRM(tx,principal);
-            requireThat(!body.poll,400);
-            const changed=await changeCRM(tx,principal,body);
+            if(body.action==='read')return {...await readCRM(tx,principal),inbox:await inbox?.status(tx,principal)};
+            requireThat(!body.poll&&typeof body.action==='string',400);
+            if(body.action.startsWith('mail.')){requireThat(inbox,403);return principal}
+            if(body.action==='prepare')requireThat(inbox,403);
+            const changed=body.action==='prepare'?await prepare(tx,principal,body):await changeCRM(tx,principal,body);
             ownerChanged=!!changed.hub;
             return changed;
           }
@@ -418,6 +427,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(post&&path==='/api/decision')return decision(tx,principal,body);
         throw new Problem(405,'Action unavailable.');
       });
+      if(businessCallback){
+        await inbox.finish(digest('owner'),url);
+        return redirect('/admin/outreach#Gmail');
+      }
+      if(outreach&&post&&body.action.startsWith('mail.'))return reply(200,await inbox.handle(result,digest('owner'),body));
       if(mailCallback){
         await mail.finish(digest('owner'),url);
         return redirect('/admin/mail');
@@ -479,6 +493,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         res.writeHead(200,{'Content-Type':'image/png','Content-Length':bytes.length});
         return res.end(bytes);
       }
+      if(cover){
+        const bytes=await readFile(new URL('../../dist/'+cover.photo,import.meta.url));
+        res.writeHead(200,{'Content-Type':cover.photo.endsWith('.jpg')?'image/jpeg':'image/webp','Content-Length':bytes.length});
+        return res.end(bytes);
+      }
       if(outreach&&get)return path.endsWith('.js')?reply(200,pages.scripts.outreach,'text/javascript'):reply(200,pages.outreach,'text/html');
       if(websiteOwner&&get)return path.endsWith('.js')?reply(200,pages.scripts.websiteAdmin,'text/javascript'):reply(200,pages.websiteAdmin,'text/html');
       if(path==='/admin/mail')return reply(200,pages.mail,'text/html');
@@ -490,7 +509,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       // Strip the code and state on all callback outcomes. Never reflect or
       // log an authorization server response, even on a late or denied grant.
       if(portals&&method==='GET'&&req.url.split('?')[0]==='/admin/drive/callback')
-        return redirect(mailCallback?'/admin/mail?authorization=failed':'/admin/drive?authorization=failed');
+        return redirect(businessCallback?'/admin/outreach?authorization=failed#Gmail':mailCallback?'/admin/mail?authorization=failed':'/admin/drive?authorization=failed');
       if(err instanceof Problem){
         if(err.status===401&&method==='GET'){
           const {pathname:path,searchParams}=new URL(req.url,origin);
@@ -509,6 +528,10 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       return reply(500,{error:'Unable to complete this request.'});
     }
   });
+  if(inbox){
+    server.once('listening',inbox.start);
+    server.once('close',inbox.close);
+  }
   if(mail)server.once('listening',mail.start);
   if(drive){
     server.once('listening',drive.start);

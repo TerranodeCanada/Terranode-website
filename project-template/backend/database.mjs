@@ -4,7 +4,7 @@ import {directory} from '../access-data.mjs';
 import {defaultInvoiceProfile} from '../invoice-profile.mjs';
 
 export async function migrate(db) {
-  const scripts=await Promise.all(['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql','007.sql','008.sql','009.sql','010.sql','011.sql','012.sql','013.sql','014.sql','015.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
+  const scripts=await Promise.all(['001.sql','002.sql','003.sql','004.sql','005.sql','006.sql','007.sql','008.sql','009.sql','010.sql','011.sql','012.sql','013.sql','014.sql','015.sql','016.sql'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
   await db.transaction(async tx=>{
     for(const sql of scripts)await tx.exec(sql);
     await tx.query('INSERT INTO invoice_settings(id,body) VALUES(1,$1) ON CONFLICT DO NOTHING',[JSON.stringify(defaultInvoiceProfile)]);
@@ -114,7 +114,7 @@ function records(data) {
 export async function persist(tx,before,after,autoMasters=false) {
   const previous=records(before);
   const next=records(after);
-  const existing=autoMasters?new Set(previous.projects.map(p=>p.id)):null;
+  const existing=autoMasters?new Set(previous.projects.filter(p=>!p.portfolioPath||!p.archivedOn).map(p=>p.id)):null;
   const changed=new Set();
   for(const table of ['contacts','projects','entries']){
     const project=table==='projects';
@@ -129,7 +129,7 @@ export async function persist(tx,before,after,autoMasters=false) {
       await tx.query(sql,[item.id,i,JSON.stringify(item),...(project?[item.clientId]:[])]);
       // Queue a new staging project in the same commit as its client link.
       // The existing Drive worker picks it up even after a restart or reconnect.
-      if(project&&existing&&!existing.has(item.id))
+      if(project&&existing&&!existing.has(item.id)&&!(item.archivedOn&&item.portfolioPath))
         await tx.query('INSERT INTO drive_masters(project) VALUES($1) ON CONFLICT DO NOTHING',[item.id]);
     }
   }

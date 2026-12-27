@@ -17,7 +17,7 @@ const totals=d=>['Subtotal   '+money(d.sales),'HST ('+d.taxRate+'%)   '+money(d.
 
 // Plain UTF-8 records preview in Drive and remain readable without the Hub.
 // Use the same positive lists as the portals, excluding notes and drafts.
-export function filingPlan({contacts,projects,entries},production=false){
+export function filingPlan({contacts,projects,entries,masters},production=false){
   const keyFor=production?productionItemKey:itemKey;
   const heading=production?'TERRANODE  /  OPERATIONS':'TERRANODE  /  STAGING';
   const people=new Map(contacts.map(c=>[c.id,c]));
@@ -108,6 +108,25 @@ export function filingPlan({contacts,projects,entries},production=false){
     }
   }
   for(const p of projects){
+    // Historical records and unawarded proposals start with one folder.
+    // Expand the same folder on reopening or promotion to a working master.
+    if(!production&&Array.isArray(masters)&&(p.portfolioPath&&p.archivedOn||p.sourceQuote)&&
+       !masters.some(m=>m.project===p.id)){
+      const parent=itemKey('layout',p.archivedOn?'archive':'active');
+      const key=add(parent,['project',p.id],p.code+' - '+p.name);
+      const folder=files.get(key);
+      folder.from=[itemKey('layout',p.archivedOn?'active':'archive')];
+      folder.fingerprint=hash(JSON.stringify([folder.fingerprint,parent]));
+      const original=p.photoAlbum||p.originalAlbum;
+      folder.description=[
+        p.closeout||p.sourceQuote?.scope,
+        'Operating Hub · https://terranode-admin-staging-rgsi.onrender.com/admin?open=project.'+p.id,
+        original&&/^https:\/\/photos\.google\.com\/(album|share)\/[\w-]+$/.test(original)&&'Google Photos · '+original,
+        p.folder&&/^[\w-]+$/.test(p.folder)&&'Original files · https://drive.google.com/drive/folders/'+p.folder,
+        p.sourceQuote&&'Prior quote · https://docs.google.com/spreadsheets/d/'+encodeURIComponent(p.sourceQuote.sheet)+'/edit'
+      ].filter(Boolean).join('\n\n');
+      continue;
+    }
     fileProject(p);
     for(const v of p.vendors||[])if(v.active||v.invoices?.length||v.closedTasks)fileProject(p,v);
   }

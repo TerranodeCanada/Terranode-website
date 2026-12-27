@@ -172,6 +172,8 @@ export function googleOwner(db,origin,env){
           await audit(tx,actor(principal),'drive.reauthorize','drive',0);
         if(await one(tx,'DELETE FROM gmail_grant WHERE id=1 RETURNING id'))
           await audit(tx,actor(principal),'gmail.reauthorize','gmail',0);
+        if(await one(tx,'DELETE FROM business_grant WHERE id=1 RETURNING id'))
+          await audit(tx,actor(principal),'business.reauthorize','business',0);
         await tx.query("DELETE FROM logins WHERE flow->>'clientId'=$1",[clientId]);
         await audit(tx,actor(principal),'owner.recovered','owner',0);
       }else if(candidate){

@@ -21,14 +21,14 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   const licenses=['lucide-LICENSE.txt','../dist/assets/type/dm-sans-license.txt','../dist/assets/type/cormorant-garamond-license.txt']
     .map(read).join('\n').replaceAll('--','- -');
   const icon=image('../dist/terranode-symbol.svg');
-  const navStyle=read('backend/site-nav.css');
+  const navStyle=read('backend/site-nav.css'),continuity=production?'':read('backend/continuity.css');
   const head=`<!doctype html><html lang="en-CA"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex,nofollow"><link rel="icon" href="${icon}">
     <link rel="stylesheet" href="${stylesheet}">`;
   function html(page){
     const security=googleOwner&&page==='admin'?read('backend/security.css'):'';
-    return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}${navStyle}</style></head>
+    return `${head}<title>Terranode · Project workspace</title><style>${style}${read('backend/staging.css')}${security}${navStyle}${continuity}</style></head>
       <body data-backend ${entries.outreach&&page==='admin'?'data-outreach':''} data-start="operating-hub" ${production?'data-production':''} ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
       <!-- ${licenses} -->${read('icons.svg')}
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
@@ -45,7 +45,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional inquiries only':production?'Private setup · Controlled inquiries for info@terranode.ca only':'Private staging · Invitations and test inquiries only'}</div>`}
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
-  const outreach=entries.outreach&&`${head}<title>Business Development · Terranode</title><style>${base}${navStyle}${read('backend/outreach.css')}</style></head>
+  const outreach=entries.outreach&&`${head}<title>Business Development · Terranode</title><style>${base}${navStyle}${read('backend/outreach.css')}${continuity}</style></head>
     <body data-audience="outreach">${bar(teamNav())}
     <main id="bd"><p role="status">Opening Business Development…</p></main><dialog aria-labelledby="title"></dialog>
     <div id="feedback" role="status"></div><script src="/admin/outreach.js"></script></body></html>`;

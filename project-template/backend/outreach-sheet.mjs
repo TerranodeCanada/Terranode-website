@@ -255,7 +255,7 @@ export async function syncPractice(db,request,authorized){
     const n=Math.min(5,(state.sync?.failures||0)+1);
     const reason=err.status===412?err.message:err.status===400?'Review practice tracker setup in Google Sheets. Check the sheet names, grid and ranges.':err.status===409?'An edit arrived during sync. Checking again.':
       'Tracker unavailable. Check the private staging connection and file. Retrying automatically.';
-    await db.transaction(tx=>tx.query('UPDATE bd_state SET problem=$1,sync=$2 WHERE id=1',
-      [reason,JSON.stringify({...state.sync,failures:n,retryAt:Date.now()+Math.min(300000,8000*2**n)})]));
+    await db.transaction(tx=>tx.query('UPDATE bd_state SET problem=$1,sync=$2 WHERE id=1 AND revision=$3',
+      [reason,JSON.stringify({...state.sync,failures:n,retryAt:Date.now()+Math.min(300000,8000*2**n)}),state.revision]));
   }
 }

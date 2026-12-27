@@ -121,7 +121,7 @@ export async function syncFiles(db,workspace,request,full,targets=parents,produc
     const mimeType=dir?folder:'text/plain';
     const path='files/'+id+'?fields='+fields;
     const write=(create)=>{
-      const meta=create?{id,name:f.name,mimeType,appProperties:{tn:f.key},...(parent?{parents:[parent]}:{})}:{name:f.name};
+      const meta=create?{id,name:f.name,mimeType,...(f.description?{description:f.description}:{}),appProperties:{tn:f.key},...(parent?{parents:[parent]}:{})}:{name:f.name};
       const {type,body}=upload(meta,f.content);
       return request((create?'files?fields='+fields:path)+(dir?'':'&uploadType=multipart'),
         {method:create?'POST':'PATCH',body,headers:{'Content-Type':type}},!dir);
@@ -194,8 +194,10 @@ export async function folderLink(tx,project,person,production=false){
   const role=p&&person===null?'project':p&&p.clientId===person?'client':p?.vendors?.some(v=>v.id===person)?'vendor':null;
   if(!role)return;
   const keyFor=production?productionItemKey:itemKey;
+  const single=!production&&(p.portfolioPath||p.sourceQuote)&&role==='client'&&
+    !await one(tx,'SELECT 1 FROM drive_masters WHERE project=$1',[project]);
   const row=await one(tx,`SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL
     AND EXISTS (SELECT 1 FROM drive_items WHERE item_key=$2 AND fingerprint='ready')`,
-    [role==='project'?keyFor('project',project):keyFor(role,person,project),keyFor('project')]);
+    [role==='project'||single?keyFor('project',project):keyFor(role,person,project),keyFor('project')]);
   if(validId(row?.file_id))return 'https://drive.google.com/drive/folders/'+row.file_id;
 }

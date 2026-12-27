@@ -83,6 +83,7 @@ const suppressed=async(tx,email)=>!!email&&(await one(tx,'SELECT reason FROM bd_
 export async function readCRM(tx,p){
   requireOwner(p);
   const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR SHARE');
+  const prepared=!!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1');
   const leads=await rows(tx,'SELECT id,body,created_at FROM bd_relationships ORDER BY created_at,source_key');
   const stops=new Map((await rows(tx,'SELECT * FROM bd_suppressions')).map(s=>[s.address_key,s.reason]));
   const directory=await profiles(tx);
@@ -96,10 +97,10 @@ export async function readCRM(tx,p){
   }
   const resources=state.sync?.resources||[];
   const resource=i=>typeof resources[i]==='string'&&hash(resources[i])===bindings[i]?resources[i]:'';
-  return {revision:state.revision,days:state.reminder_days,leads:leads.map(({id,body,created_at})=>({...body,id,created_at,
+  return {prepared,revision:state.revision,days:state.reminder_days,leads:leads.map(({id,body,created_at})=>({...body,id,created_at,
       suppression:stops.get(key(body.email||''))||body.suppression,version:body.draft&&fingerprint(body.draft)})),
     inquiries:(await inquiries(tx)).map(({id,profile,fields,email})=>({id,profile,email,name:fields.company||fields.name})),
-    deals,projects,clients:directory,events:await rows(tx,'SELECT action,resource,revision,details,recorded_at FROM bd_activity ORDER BY revision DESC LIMIT 300'),
+    deals,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
     sheet:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
     library:materials.map((m,i)=>({...m,file:resource(i),revision:state.sync?.versions?.[i]}))};
@@ -151,6 +152,7 @@ export async function changeCRM(tx,p,input){
   requireThat(input.revision===state.revision,409,staleMessage);
   let resource=id,details={},hub=false;
   if(action==='practice'){
+    check(!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1'),'Rehearsal has been closed.');
     const old=await one(tx,"SELECT id FROM bd_relationships WHERE source_key='practice:0'");
     if(old)return {id:old.id,replay:true};
     for(const [i,record] of samples().entries()){
@@ -184,13 +186,18 @@ export async function changeCRM(tx,p,input){
   }else if(dealAction){
     const d=deal.body;
     if(action==='editDeal'){
-      const next=cleanDeal(input);
+      const next=cleanDeal(deal.client?{...input,email:''}:input);
       check(next.stage!=='Awarded'||d.stage==='Awarded','Confirm the award separately.');
       check(!deal.project||next.stage==='Awarded','This opportunity already has a project.');
       if(deal.client){next.buyer=d.buyer;next.email=d.email}
       Object.assign(d,next);
     }else if(action==='award'){
       check(!deal.project&&d.stage!=='Lost');d.stage='Awarded';d.awarded=day();
+      if(d.proposalJob){
+        check(await one(tx,"SELECT 1 FROM projects WHERE id=$1 AND client_id=$2 AND NOT (body ? 'archivedOn')",[d.proposalJob,deal.client]),'Check the existing project first.');
+        deal.project=d.proposalJob;
+        await tx.query('INSERT INTO drive_masters(project) VALUES($1) ON CONFLICT DO NOTHING',[deal.project]);
+      }
     }else{
       const w=await loadWorkspace(tx,true);
       if(action==='client'||action==='linkClient'){

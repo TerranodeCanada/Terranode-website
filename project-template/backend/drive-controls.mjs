@@ -12,10 +12,12 @@ export const masterSheet=p=>enabled()&&!document.body.hasAttribute('data-product
 
 export function projectStorage(p){
   if(!enabled())return '';
-  const album=photoAlbum(p.photoAlbum);
+  const album=photoAlbum(p.photoAlbum)||(/^https:\/\/photos\.google\.com\/share\/[\w-]{70}$/.test(p.originalAlbum)?p.originalAlbum:'');
   const manage=p.archivedOn?'':album?ib('hubAlbum','Edit album link','Pencil'):btn('hubAlbum','Link photo album','Image','link');
   return `<div class="project-storage">${projectFolder(p.id)}
     ${p.archivedOn?masterSheet(p):''}
+    ${/^[a-z0-9-]+$/.test(p.portfolioPath||'')?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="https://terranode.ca/${p.portfolioPath}">View project story ↗</a>`:''}
+    ${p.sourceQuote?.sheet?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(p.sourceQuote.sheet)}/edit">Original quote · ${e(p.sourceQuote.ref)} ↗</a>`:''}
     <div>${album?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="${e(album)}">${icon('Image',16)}Google Photos${icon('ArrowUpRight',14)}</a>`:''}${manage}</div>
   </div>`;
 }

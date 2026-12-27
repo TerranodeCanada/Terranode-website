@@ -27,7 +27,9 @@ const rowLink=(action,body,id='',attr='')=>btn(action,body+arrow,'','hub-jump',i
 const heading=(label,action='')=>`<div class="hub-sub"><h3>${e(label)}</h3>${action}</div>`;
 const marker=(label,cls='')=>`<span class="hub-badge ${cls}">${e(label)}</span>`;
 const phase=p=>p.archivedOn?marker('Archived'):marker(p.phase,{'In progress':'running','Planning':'planning','On hold':'hold','Complete':'finished'}[p.phase]);
-const photo=p=>`<span class="hub-photo" style="background-image:var(--hub-cover-${Number(p.cover)})"></span>`;
+const projectImage=p=>document.body.hasAttribute('data-outreach')&&/^[a-z0-9-]+$/.test(p.portfolioPath||'')?
+  "url('/admin/outreach/cover/"+p.portfolioPath+"')":'var(--hub-cover-'+Number(p.cover)+')';
+const photo=p=>`<span class="hub-photo${p.portfolioPath?' story-cover':''}" style="background-image:${projectImage(p)}"></span>`;
 const todayOrDate=day=>day===iso()?'Today':date(day);
 const roleLabel=kind=>tabs[kind][0].slice(0,-1);
 const shortSearch=matchMedia('(max-width:620px), (min-width:901px) and (max-width:1000px)');
@@ -107,7 +109,7 @@ function firstProject(people) {
 function projectRow(row) {
   const {item:p,alerts,progress,next}=row;
   const alert=alerts[0];
-  const hint=p.archivedOn?'Archived '+date(p.archivedOn,true):alert?alert.title:
+  const hint=p.portfolioPath&&p.archivedOn?p.site:p.archivedOn?'Archived '+date(p.archivedOn,true):alert?alert.title:
     next?(next.status==='In progress'?'Task ends ':'Starts ')+todayOrDate(next.status==='In progress'?next.end:next.start):'';
   return photo(p)+`<span class="hub-label"><b>${e(p.name)}</b><small>${e(p.client)}<span> · ${e(p.site)}</span></small></span>`+
     `<span class="hub-phase">${phase(p)}${hint?`<small class="${alert&&!p.archivedOn?'hub-alert':''}">${e(hint)}</small>`:''}</span>
@@ -152,13 +154,13 @@ function projectDetail(row,contacts,last) {
   const {item:p,progress,done,quote,due,owing,vendors}=row;
   const client=contacts.find(c=>c.id===p.clientId);
   const notes=p.archivedOn?
-    `<div class="hub-closed">${heading('Archived '+date(p.archivedOn,true),link('hubRestore','Reopen project','','RotateCcw'))}<p>${e(p.closeout||'Project archived.')}</p></div>`:'';
+    `<div class="hub-closed">${heading(p.portfolioPath?'Completed project':'Archived '+date(p.archivedOn,true),link('hubRestore','Reopen project','','RotateCcw'))}<p>${e(p.closeout||'Project archived.')}</p></div>`:'';
   const preview=(label,id='')=>ib('hubPortal',label,'Eye',id);
   const person=(c,label,control)=>`<div class="hub-person">
     ${btn('hubPerson',avatar(c)+text(c.name,label),'','hub-person-link',c.id)}${control}</div>`;
   const billing=(page,label,value)=>btn('hubOpen',`<span>${label}</span><b>${value}</b><span class="hub-edit-link">Open ${page.toLowerCase()}${icon('ArrowUpRight',14)}</span>`,'','hub-bill',page);
   const title=quote?quote.status==='Accepted'?'Accepted quote':quote.status+' quote':'Quotes';
-  return `<div class="hub-hero" style="background-image:linear-gradient(95deg,#14271fee,#1c291c77),var(--hub-cover-${Number(p.cover)})">
+  return `<div class="hub-hero" style="background-image:linear-gradient(95deg,#14271fee,#1c291c77),${projectImage(p)}">
       <div class="eyebrow">${e(p.code)}<span class="phase"><i></i>${e(p.archivedOn?'Archived':p.phase)}</span></div>
       <h2 tabindex="-1">${e(p.name)}</h2>
       <div>${icon('MapPin',15)}${e(p.site)}${p.lead?`<span>${icon('UserRound',15)}${e(p.lead)}</span>`:''}</div>
@@ -166,6 +168,7 @@ function projectDetail(row,contacts,last) {
     </div>
     <div class="hub-inside">
       ${notes}
+      ${p.sourceQuote?`<div class="hub-closed"><strong>${e(p.sourceQuote.scope)}</strong><p>Prior quote · ${e(p.sourceQuote.ref)} · see the original workbook for pricing.</p></div>`:''}
       ${p.archivedOn?'':heading('Edit project',masterSheet(p))}
       ${projectActions(row,last)}
       ${!p.archivedOn?`<div class="hub-overview">
@@ -183,7 +186,7 @@ function projectDetail(row,contacts,last) {
       }).join('')||'<p class="hub-muted">No vendors assigned.</p>'}
       ${owing?`<p class="hub-muted">Owed to vendors · ${money(owing,true)}</p>`:''}
       ${projectStorage(p)}
-      ${p.folder?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/folders/${encodeURIComponent(p.folder)}">${icon('FolderKanban',17)}Linked folder${icon('ArrowUpRight',14)}</a>`:''}
+      ${p.folder?`<a class="hub-folder" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/folders/${encodeURIComponent(p.folder)}">${icon('FolderKanban',17)}Original files${icon('ArrowUpRight',14)}</a>`:''}
     </div>
     <div class="hub-bottom hub-record-actions">${formsLink(row)}
       ${!p.archivedOn?link('hubArchive','Archive','','History')+primary('hubOpen','Open project'+icon('ArrowUpRight',16),'','Overview'):''}</div>`;
@@ -259,7 +262,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
   function display() {
     const s=selection();
     const groups=[['current',kind==='project'?'Current':'All'],['attention',kind==='project'?'Needs attention':'Follow up'],
-      kind==='project'?['archive','Archive']:['free','Unassigned']];
+      kind==='project'?['archive','Completed']:['free','Unassigned']];
     $('.hub-segments').innerHTML=groups.map(([key,label])=>btn('hubGroup',
       `${label}<span>${rows.filter(r=>filtered(r,key)).length}</span>`,'','hub-segment',key,`aria-pressed="${s.group===key}"`)).join('');
     const results=$('.hub-results');

@@ -143,6 +143,8 @@ export function editorChanges(before,{contacts,projects,entries}) {
       albums.add(p.photoAlbum);
     }
     const prev=oldJobs.get(p.id);
+    for(const field of ['originalAlbum','portfolioPath','sourceQuote'])
+      requireThat(isDeepStrictEqual(prev?.[field],p[field]),400,'Review the original project reference.');
     requireThat(profiles.get(p.clientId)?.kind==='client'&&Array.isArray(p.lines)&&
       Array.isArray(p.activity)&&Array.isArray(p.invoices)&&Array.isArray(p.tasks));
     const {errors}=projectEdits(p,projects,p);

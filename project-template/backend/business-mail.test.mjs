@@ -1,0 +1,63 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+import {migrate,one} from './database.mjs';
+import {businessMail,mailbox,summarize,validDraft} from './business-mail.mjs';
+import {localAuth} from './test-data.mjs';
+
+const row={id:'test-1',title:'Example',thread:'12345678abcdef',original:'r-123456'};
+const msg=(n,label,from)=>({internalDate:String(n),labelIds:[label],payload:{headers:[{name:'From',value:from}]}});
+const contact={id:row.thread,messages:[msg(5000,'INBOX','user@example.org'),msg(1999,'SENT'),msg(6999,'DRAFT')]};
+const grant={access:async()=>({token:'mock'}),sender:async()=>({version:'test'})};
+const response=v=>({ok:true,json:()=>v});
+test('reply tracking excludes drafts, self, automated and unrelated incoming messages',()=>{
+  assert.equal(summarize(contact).reply.getTime(),5000);
+  const t={messages:[msg(100,'INBOX','early@example.org'),msg(200,'SENT'),msg(300,'INBOX','dp@terranode.ca'),
+    msg(400,'INBOX','MAILER-DAEMON@example.org'),msg(500,'TRASH','person@example.org')]};
+  assert.equal(summarize(t).reply,null);
+  assert.equal(summarize(t).held,'Automated response');
+});
+test('only linked thread metadata is polled, with no redirects or list calls',async()=>{
+  const db=new PGlite();
+  try{
+    await migrate(db);await migrate(db);
+    await db.query("INSERT INTO business_threads(id,title,thread,subject) VALUES('a','Example',$1,'')",[row.thread]);
+    let n=0;
+    const api=businessMail(db,null,null,null,grant,async(url,opts)=>{
+      n++;assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');
+      assert.equal(new URL(url).pathname,'/gmail/v1/users/me/threads/'+row.thread);
+      assert.equal(new URL(url).searchParams.get('format'),'metadata');return response(contact);
+    });
+    await api.tick();await api.tick();
+    assert.equal(n,1);
+    const record=await one(db,'SELECT * FROM business_threads');
+    assert.equal(record.last_event,'Reply received');assert.equal(record.reply_at.getTime(),5000);
+    await assert.rejects(api.handle({audience:'portal'},'',{action:'mail.open'}),{status:403});
+    await assert.rejects(api.handle(localAuth.local({audience:'owner'},{}),'',{action:'mail.send'}),{status:400});
+  }finally{await db.close()}
+});
+test('create a recipient-free plain text draft, edit only our copy, block external edits, never send',async()=>{
+  const writes=[];
+  const copy={...row,draft:'r-copy',version:'new'};
+  const draft=(id,headers=[])=>({id,message:{threadId:row.thread,id:id===copy.draft?'new':'old',labelIds:['DRAFT'],
+    payload:{mimeType:'text/plain',headers,body:{data:Buffer.from('source').toString('base64url')}}}});
+  const changed=draft(copy.draft,[{name:'X-Terranode-Practice',value:copy.id}]);
+  const api=mailbox(grant,'v',async(url,opts)=>{
+    const path=new URL(url).pathname.split('/me/')[1];
+    if(opts.method==='GET')return response(path.endsWith(copy.draft)?changed:draft(row.original,[{name:'To',value:'person@example.org'}]));
+    const raw=Buffer.from(JSON.parse(opts.body).message.raw,'base64url').toString();
+    assert.doesNotMatch(raw,/^(to|cc|bcc|reply-to):/mi);
+    assert.ok(raw.includes('X-Terranode-Practice: test-1'));
+    writes.push([opts.method,path]);return response(changed);
+  });
+  const form={text:'Update\r\nTo: x@example.org',version:'old',to:'person@example.org'};
+  await api.save(row,form,async()=>{});
+  await assert.rejects(api.save(copy,form,async()=>{}),{status:409});
+  form.version='new';
+  await api.save(copy,form,async()=>{});
+  changed.message.payload.headers.push({name:'Cc',value:'someone@example.org'});
+  await assert.rejects(api.save(copy,form,async()=>{}),{status:409});
+  await assert.rejects(api.open({...row,original:'../messages/send'}));
+  assert.equal(validDraft('send'),false);
+  assert.deepEqual(writes,[['POST','drafts'],['PUT','drafts/r-copy']]);
+});

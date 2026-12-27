@@ -4,14 +4,16 @@ import {one} from './database.mjs';
 import {now,ownerFresh,requireThat} from './rules.mjs';
 
 const issuer='https://accounts.google.com';
-const fromOwner=' FROM gmail_grant g JOIN owner_passkey o USING(id) WHERE g.id=1';
-const record=(tx,p,event)=>recordGrant(tx,p,'gmail','gmail.'+event);
-const reconnect='Connect Gmail as '+ownerEmail+' or share the link manually.';
+
 
 // The mailbox is a workspace integration. Only setup and owner actions use an
 // owner session. Each delivery checks the live grant, even for a cached token.
-export function mailAuthorization(db,auth,origin,env){
-  const grant=offlineGrant(db,auth,origin,env,'gmail');
+export function mailAuthorization(db,auth,origin,env,service='gmail'){
+  const grant=offlineGrant(db,auth,origin,env,service);
+  const table=service==='business'?'business_grant':'gmail_grant';
+  const fromOwner=' FROM '+table+' g JOIN owner_passkey o USING(id) WHERE g.id=1';
+  const record=(tx,p,event)=>recordGrant(tx,p,service,service+'.'+event);
+  const reconnect=service==='business'?'Connect Business Development as '+ownerEmail+'.':'Connect Gmail as '+ownerEmail+' or share the link manually.';
   let cached,pending,problem;
   const lookup=tx=>one(tx,'SELECT g.version,g.renewed_at,o.subject'+fromOwner);
   async function sender(tx){
@@ -27,8 +29,8 @@ export function mailAuthorization(db,auth,origin,env){
   }
   async function disconnect(tx,p){
     ownerFresh(p);
-    await tx.query("DELETE FROM logins WHERE flow->>'step' IN ('gmail','gmail-exchange')");
-    if(await one(tx,'DELETE FROM gmail_grant WHERE id=1 RETURNING id'))await record(tx,p,'disconnect');
+    await tx.query("DELETE FROM logins WHERE flow->>'step' IN ($1,$2)",[service,service+'-exchange']);
+    if(await one(tx,'DELETE FROM '+table+' WHERE id=1 RETURNING id'))await record(tx,p,'disconnect');
     cached=problem=null;
   }
   async function renew(version){
@@ -40,7 +42,7 @@ export function mailAuthorization(db,auth,origin,env){
       try{return await grant.renew(g,tx)}
       catch(err){
         if(err.status!==401)throw err;
-        await tx.query('DELETE FROM gmail_grant WHERE version=$1',[version]);
+        await tx.query('DELETE FROM '+table+' WHERE version=$1',[version]);
         await record(tx,{issuer,subject:g.subject},'reauthorize');
         return null;
       }
@@ -67,7 +69,7 @@ export function mailAuthorization(db,auth,origin,env){
       }
     }
     const entry=cached;
-    const valid=await db.transaction(tx=>one(tx,'SELECT 1 FROM gmail_grant WHERE version=$1',[version]));
+    const valid=await db.transaction(tx=>one(tx,'SELECT 1 FROM '+table+' WHERE version=$1',[version]));
     requireThat(valid&&entry.version===version,412,reconnect);
     return entry;
   }
