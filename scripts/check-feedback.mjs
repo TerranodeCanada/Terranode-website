@@ -108,7 +108,7 @@ async function check(touch) {
   await activate(keys.last());
   assert.deepEqual((await result()).taps,[],'Reduced motion skips vibration');
   assert.equal((await result()).sounds.length,1);
-  const next = page.locator('[data-slide="1"]');
+  const next = page.locator(touch?'[data-home-step="1"]':'[data-slide="1"]');
   await activate(next);
   assert.deepEqual((await result()).taps,[],'Reduced motion also skips button feedback');
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -116,7 +116,11 @@ async function check(touch) {
   await activate(page.locator('footer a[href="projects"]').first());
   assert.deepEqual((await result()).taps,[],'Footer reading links stay quiet');
   await reset();
-  const ordinary = page.locator('.hero .call-link').first();
+  const ordinary = page.locator(touch?'.mast .menu-ask':'.mast .ask');
+  if(touch){
+    await activate(page.locator('.mast .menu'));
+    await reset();
+  }
   await activate(ordinary);
   assert.deepEqual((await result()).sounds.map(s=>s.phase),[touch?'pointerup':'pointerdown']);
   assert((await result()).sounds[0].rate>.985,'Ordinary link retains its pitch');
@@ -130,7 +134,9 @@ async function check(touch) {
       window.advances = 0;
       document.querySelector('.hero').addEventListener('roomturn',()=>advances++);
     });
-    await next.tap();
+    if(await page.locator('.mast .menu-ask').isVisible())await activate(page.locator('.mast .menu'));
+    await reset();
+    await page.locator('[data-home-step="2"]').tap();
     await next.tap();
     assert.equal(await page.evaluate(()=>advances),2);
     assert.deepEqual((await result()).taps,[6],'Rapid taps share one light pulse');
@@ -165,6 +171,7 @@ async function check(touch) {
     await page.evaluate(()=>{window.blockLinks=false;});
     await activate(sound);
     await page.waitForTimeout(200);
+    await activate(page.locator('.mast .menu'));
     await activate(ordinary);
     await page.waitForURL('**/start.html?call=1');
     await sound.waitFor();

@@ -1,6 +1,6 @@
 // Assemble the same directory tree as the authoring preview. Keep ES module
 // boundaries, worker URLs and the static fallback pages exactly as authored.
-import { transform } from 'esbuild';
+import { minify } from './minify.mjs';
 import { cp, readFile, readdir, writeFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,12 +12,7 @@ const entries = await readdir(source);
 const files = entries.filter(file => /\.(js|css)$/.test(file));
 const results = await Promise.all(files.map(async file => {
   const input = await readFile(join(source,file), 'utf8');
-  const loader = file.endsWith('.css') ? 'css' : 'js';
-  const {code, warnings} = await transform(input, {
-    sourcefile:file, loader, minify:true, charset:'utf8', legalComments:'inline',
-    target:['chrome111','edge111','firefox115','safari16.4']
-  });
-  if (warnings.length) throw new Error(`${file}: ${warnings.map(w=>w.text).join(', ')}`);
+  const code = await minify(file,input);
   return {file,code,bytes:Buffer.byteLength(input)};
 }));
 // Only the generated output directory is disposable. A clean copy avoids

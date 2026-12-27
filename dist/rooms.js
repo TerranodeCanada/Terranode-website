@@ -114,6 +114,8 @@
   function loadPhoto(img) {
     if(!img?.dataset.waitSrc) return;
     img.loading='eager';
+    const hd=img.previousElementSibling;
+    if(hd?.matches('source[data-hd]'))hd.srcset=hd.dataset.hd;
     img.srcset=img.dataset.waitSrcset;
     img.src=img.dataset.waitSrc;
     delete img.dataset.waitSrc;
@@ -123,39 +125,32 @@
     if(!$('.hero'))return;
     const shots=all('.slide'),caps=all('.location a');
     if(!shots.length) return;
-    // Wait for the light-panel module to insert its third, illustrated layer.
-    function observePhotos(){
-      const reveal=block=>block.querySelectorAll('img[data-deferred]').forEach(img=>{
-        loadPhoto(img);
-        img.hidden=false;
-        delete img.dataset.deferred;
-      });
-      const blocks=all('#approach,#selected,#residential');
-      if(!('IntersectionObserver' in window))return blocks.forEach(reveal);
-      const observer=new IntersectionObserver(entries=>{
-        for(const entry of entries)if(entry.isIntersecting){
-          reveal(entry.target);
-          observer.unobserve(entry.target);
-        }
-      },{rootMargin:'420px 0px'});
-      blocks.forEach(block=>observer.observe(block));
-      addEventListener('beforeprint',()=>blocks.forEach(reveal),{once:true});
-    }
-    if(document.readyState==='complete')observePhotos();
-    else document.addEventListener('DOMContentLoaded',observePhotos,{once:true});
+    const choices=all('[data-home-step]');
     const key=params.get('counter');
+    if(key==='raju-omlet'&&!shots.some(s=>s.dataset.counter===key)){
+      location.replace('raju-omlet-etobicoke#light-studio');return;
+    }
     let idx=Math.max(0,shots.findIndex(s=>s.dataset.counter===key));
     const advance=n=>{
       idx=(idx+n+shots.length)%shots.length;
       const img=shots[idx];
       loadPhoto(img);
       shots.forEach((s,i)=>{s.classList.toggle('active',i===idx);s.setAttribute('aria-hidden',i!==idx);caps[i].hidden=i!==idx});
+      choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));
       $('.counter span').textContent=String(idx+1).padStart(2,'0');
       $('.counter').style.setProperty('--share',(100/shots.length)+'%');
       $('.counter').style.setProperty('--progress',idx*100+'%');
       if(n) $('.hero').dispatchEvent(new CustomEvent('roomturn',{detail:{to:img,n}}));
     };
     advance(0);
+    choices.forEach((b,i)=>{
+      b.onclick=()=>advance(i-idx);
+      b.onkeydown=e=>{
+        if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+        e.preventDefault();advance(e.key==='ArrowLeft'?-1:1);
+        choices[idx].focus({preventScroll:true});
+      };
+    });
     all('[data-slide]').forEach(b=>b.onclick=()=>advance(+b.dataset.slide));
     $('.slide-nav').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();advance(e.key==='ArrowLeft'?-1:1)}};
     swipe($('.hero'),advance);

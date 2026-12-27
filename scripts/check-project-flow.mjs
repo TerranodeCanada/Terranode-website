@@ -177,7 +177,11 @@ async function check(viewport) {
   assert.equal(await $('#contact-method').inputValue(),'Email');
   assert((await data())['entry.442279960'].includes('Design & preconstruction'));
   await go('');
-  await $('.call-link').click();
+  if(await $('.mast .ask').isVisible())await $('.mast .ask').click();
+  else {
+    await $('.mast .menu').click();
+    await $('.mast .menu-ask').click();
+  }
   await $('#call-time').waitFor();
   assert.equal(await $('#reference').inputValue(),'');
   console.log('PASS',viewport.width,'call invitation, phone validation, reference, time and email option');

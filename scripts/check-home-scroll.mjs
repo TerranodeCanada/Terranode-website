@@ -6,17 +6,20 @@ import { projectPath } from '../site/project-paths.mjs';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.SCROLL_BASE_URL || 'http://127.0.0.1:4317/';
 const browser = await chromium.launch({
-  headless: true, args: ['--enable-gpu'],
+  headless: true, args: ['--enable-gpu','--enable-unsafe-swiftshader'],
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
 });
 const errors = [];
 const projects = [
   ['jimmy-johns','Jimmy John’s','Windsor','counter-windsor'],
-  ['raju-omlet','Raju Omlet','Etobicoke','counter-etobicoke'],
+  ['pita-pit-uxbridge','Pita Pit','Uxbridge','uxbridge',true],
+  ['royal-rouge','Royal Rouge','Scarborough','rouge',true],
+  ['markham-home-renovation','Alai Circle','Markham','alai',true],
+  ['residential-addition-and-basement','Bluegrass','Mississauga','bluegrass',true],
   ['mr-puffs-london','Mr. Puffs','London','counter']
 ];
 
-async function checkSlide(page,[key,name,city,poster],still=false) {
+async function checkSlide(page,[key,name,city,poster,scene],still=false) {
   assert.equal(await page.locator('.slide.active').getAttribute('data-counter'),key);
   assert.equal(await page.locator('.location a:visible').getAttribute('href'),projectPath(key));
   assert.equal(await page.locator('.project-story').getAttribute('href'),projectPath(key));
@@ -25,7 +28,7 @@ async function checkSlide(page,[key,name,city,poster],still=false) {
   assert.equal(await page.locator('.model-still').getAttribute('src'),'assets/atelier/'+poster+'.webp');
   await page.locator('.model-still').evaluate(image=>image.decode());
   if (still) {
-    await page.getByRole('link',{name:'View the '+name+' counter detail'}).waitFor();
+    await page.getByRole('link',{name:'View the '+name+(scene?' model':' counter detail')}).waitFor();
     assert.equal(await page.locator('.model-view canvas').count(),0);
     assert.ok(await page.locator('.model-still').isVisible());
     assert.ok(await page.locator('.model-bar').isHidden());
@@ -33,7 +36,7 @@ async function checkSlide(page,[key,name,city,poster],still=false) {
   }
   await page.locator('.study canvas').waitFor();
   assert.ok((await page.locator('.study canvas').getAttribute('aria-label')).startsWith(name+' '+city));
-  assert.equal(await page.locator('.model-link').getAttribute('aria-label'),'Explore the '+name+' counter and kitchen in 3D');
+  assert.equal(await page.locator('.model-link').getAttribute('aria-label'),scene?'Explore '+name+' in 3D':'Explore the '+name+' counter and kitchen in 3D');
   assert.equal(await page.locator('.expand-room').count(),1);
   assert.equal(await page.locator('.room-inspector').count(),1);
   assert.equal(await page.locator('.unpack').getAttribute('aria-pressed'),'false');
@@ -43,17 +46,43 @@ async function checkSlide(page,[key,name,city,poster],still=false) {
 async function checkCounterTours(viewport) {
   const page=await open(viewport);
   await page.locator('.study canvas').waitFor();
-  for(const project of projects.slice(0,2)){
-    await page.locator('[data-slide="1"]').click();
+  const next=async project=>{
+    const arrow=page.locator('[data-slide="1"]');
+    if(await arrow.isVisible())await arrow.click();
+    else await page.getByRole('button',{name:'Show '+project[1],exact:true}).click();
+  };
+  const tours={
+    'jimmy-johns':['windsor',12000],
+    'pita-pit-uxbridge':['uxbridge',14500,['Menu rail','Maple ledge','Drain run'],'Lift the floor','Floor plan'],
+    'royal-rouge':['royal',15800,['Range wall','Stone slab','Light layer'],'Lift the stone','Island view'],
+    'markham-home-renovation':['alai',18200,['Roof ridge','Timber frame','Porch posts'],'Lift the gable','See rafters'],
+    'residential-addition-and-basement':['bluegrass',17400,['Concrete steps','Side window','Glazed door'],'Open the roof','Walkout']
+  };
+  for(const project of projects.slice(0,-1)){
+    const [film,duration,captions,layers,view]=tours[project[0]];
+    await next(project);
     await checkSlide(page,project);
-    await page.waitForSelector(project[0]==='jimmy-johns'?'.moving .windsor-film':'.moving .etobicoke-film');
+    await page.waitForSelector('.moving .'+film+'-film');
     assert.equal(page.workers().length,1);
     await page.evaluate(()=>{
       document.querySelector('.model-link').addEventListener('click',()=>performance.mark('enter'),{once:true});
       document.querySelector('.study').addEventListener('focus',()=>performance.mark('land'),{once:true});
     });
     await page.locator('.model-link').click();
-    const duration=12000;
+    if(film==='alai'){
+      await page.waitForFunction(()=>document.querySelector('.home-crane video')?.readyState>=2);
+      const crane=await page.evaluate(()=>{
+        const hd=document.querySelector('.home-crane video');
+        return {video:[hd.videoWidth,hd.videoHeight],duration:hd.duration,
+          slow:/^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType),
+          photo:document.querySelector('.slide.active').currentSrc,
+          opening:document.querySelector('.crane-opening img').currentSrc};
+      });
+      assert.deepEqual(crane.video,crane.slow?[864,1536]:[1080,1920]);
+      assert.ok(Math.abs(crane.duration-6.5)<.05);
+      assert.equal(crane.opening,crane.photo);
+      if(viewport.width>=1060)assert.ok(crane.photo.endsWith('alai-boom-2016.avif'));
+    }
     await page.waitForFunction(()=>document.activeElement.id==='detail',null,{timeout:duration+3000});
     const elapsed=await page.evaluate(()=>performance.measure('guide','enter','land').duration);
     assert.ok(Math.abs(elapsed-duration)<1000,project[1]+' tour '+elapsed+' ms');
@@ -64,20 +93,17 @@ async function checkCounterTours(viewport) {
     await page.waitForFunction(()=>scrollY>420&&scrollY<1000);
     await page.locator('.film-play').click();
     await page.waitForSelector('.film-play:not(.playing)');
-    if(project[0]==='raju-omlet'){
-      const sweep=page.locator('.etobicoke-film.can-light');
-      await sweep.waitFor();
-      assert.ok((await sweep.innerText()).includes('Sweep the lights'));
-      const before=await page.evaluate(()=>scrollY);
-      await page.mouse.move(viewport.width*.21,viewport.height*.44);
-      await page.mouse.move(viewport.width*.79,viewport.height*.44,{steps:10});
-      assert.equal(await page.evaluate(()=>scrollY),before);
-    }
     const slider=page.locator('.film-track input');
     await slider.evaluate(el=>{el.value=643;el.dispatchEvent(new Event('input'));});
     await page.waitForSelector('.film-pins:not([inert])');
     const pins=await page.locator('.film-pins button').all();
     assert.equal(pins.length,3);
+    if(captions){
+      assert.deepEqual(await page.locator('.film-pins button').evaluateAll(buttons=>buttons.map(b=>b.dataset.caption)),
+        captions);
+      assert.equal(await page.locator('.study .unpack').innerText(),layers);
+      assert.equal(await page.locator('.study .kitchen').innerText(),view);
+    }
     const held=await page.evaluate(()=>scrollY);
     for(const pin of pins){
       // A locator click may first scroll the button into the centre of
@@ -111,27 +137,52 @@ async function checkCounterTours(viewport) {
     await page.waitForFunction(()=>document.querySelector('.hero').style.getPropertyValue('--hero-copy')==='1');
     console.log(project[1]+', '+viewport.width+'px, guided tour '+(elapsed/1000).toFixed(2)+' s');
   }
+  // The second entry point must keep both the active cover and the reader's
+  // position. Its timeline scrolls inside the dialog.
+  const story=page.locator('[data-home-story="pita-pit-uxbridge"]');
+  await story.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await story.locator('.house-model span').click();
+  const dialog=page.locator('.home-inspection[open]');
+  const origin=await page.evaluate(()=>scrollY);
+  const replay=dialog.locator('.film-replay');
+  await replay.click();
+  await dialog.locator('.film-play.playing').waitFor();
+  await dialog.locator('.film-track input').evaluate(input=>{
+    input.value=643;
+    input.dispatchEvent(new Event('input'));
+  });
+  await dialog.locator('.film-pins:not([inert])').waitFor();
+  assert.ok(await dialog.locator('.ux-screen').evaluate(screen=>screen.scrollTop>0));
+  await dialog.locator('.film-skip').click();
+  await replay.waitFor();
+  await dialog.locator('.exit-room').click();
+  await dialog.waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>scrollY),origin);
+  assert.equal(await page.locator('.slide.active').getAttribute('data-counter'),projects.at(-2)[0]);
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await page.waitForFunction(()=>document.querySelector('.hero').style.getPropertyValue('--hero-copy')==='1');
   // Start another selection before the image, worker or shader can be ready.
   await page.evaluate(()=>{
-    for (let n=0;n<10;n++) document.querySelector('[data-slide="1"]').click();
+    for (let n=0;n<13;n++) document.querySelector('[data-slide="1"]').click();
   });
-  await checkSlide(page,projects[2]);
+  await checkSlide(page,projects.at(-1));
   assert.equal(await page.locator('.project-film').count(),0);
   assert.equal(page.workers().length,1);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForSelector('.sequence:not(.moving)');
-  await page.locator('[data-slide="1"]').press('ArrowLeft');
-  await checkSlide(page,projects[1]);
+  await page.locator('[data-home-step][aria-pressed=true]').press('ArrowLeft');
+  await checkSlide(page,projects.at(-2));
   await page.locator('.model-link').click();
   await page.waitForFunction(()=>document.activeElement.id==='detail');
   const href=await page.locator('.model-link').getAttribute('href');
   await page.goto(href);
-  await checkSlide(page,projects[1]);
+  await checkSlide(page,projects.at(-2));
   await page.close();
 }
 
 async function open(viewport, mode = 'worker') {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2, reducedMotion: 'no-preference' });
+  await page.route('**/*',route=>new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.abort());
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
     if (/GL_INVALID_|Shader Error/.test(message.text())) errors.push(message.text());
@@ -234,7 +285,7 @@ try {
     const handoff = await page.evaluate(async travel => {
       const frame = () => new Promise(requestAnimationFrame);
       const stage = document.querySelector('.walk-stage');
-      const next = document.querySelector('#approach');
+      const next = document.querySelector('#selected');
       scrollTo({top: travel-80, behavior:'instant'});
       await new Promise(resolve => setTimeout(resolve, 250));
       const gap = next.getBoundingClientRect().top - stage.getBoundingClientRect().bottom - (travel-scrollY);
@@ -260,7 +311,7 @@ try {
     assert(handoff.released && Math.abs(handoff.positions.at(-1)-160) < 1, 'Handoff did not settle');
     assert.equal(handoff.y, sample.height+160, 'Native scroll position changed');
     await page.evaluate(y => scrollTo(0, y + innerHeight), sample.height);
-    await page.waitForFunction(() => document.querySelector('#approach').getBoundingClientRect().top < innerHeight);
+    await page.waitForFunction(() => document.querySelector('#selected').getBoundingClientRect().top < innerHeight);
     await page.evaluate(y => scrollTo(0, y), sample.height);
     await page.locator('.kitchen').click();
     await page.locator('.expand-room').click();

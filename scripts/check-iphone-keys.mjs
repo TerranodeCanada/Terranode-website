@@ -120,8 +120,8 @@ try {
   }
   await open('/');
   assert.equal(await page.locator('footer a tn-press,.skip tn-press').count(),0);
-  assert.equal(await page.locator('.hero .call-link > tn-press').count(),1);
-  await checkPress('[data-slide="1"]');
+  assert.equal(await page.locator('.hero .model-link > tn-press').count(),1);
+  await checkPress('[data-home-step="1"]');
   assert.equal(await page.locator('.counter span').first().textContent(),'02');
   await checkPress('.menu');
   await page.getByRole('link',{name:'Projects',exact:true}).first().waitFor();

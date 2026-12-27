@@ -10,10 +10,11 @@ const mix=(a,b,n)=>a+(b-a)*n;
 const ramp=(n,a,b)=>ease((n-a)/(b-a));
 const precedingStop=(arr,t)=>arr.map((b,i)=>i===0||t<b[0]?null:b).filter(Boolean).at(-1)||arr[0];
 
-export function makeLift(canvas,flight=false){
-  const R=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
+export function makeLift(canvas,flight=false,plate){
+  const R=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:!plate,powerPreference:plate?'high-performance':'default'});
   R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-10,10,10,-10,.1,120);
+  plate?.attach(R,scene);
   const group=()=>new T.Group();
   const house=group(),old=group(),entry=group(),porch=group(),roof=group(),rig=group(),stand=group(),supports=group(),finish=group(),rafters=group(),skin=group(),deck=group();
   const mat=(color,roughness=.76,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
@@ -21,7 +22,7 @@ export function makeLift(canvas,flight=false){
   const cedar=mat(0xcd884a), spruce=mat(0xffcc85),raw=mat(0xe9a864),pine=mat(0xb47137), amber=mat(0x9c562b),sky=mat(0x809da2,.25,.23),glass=mat(0x385560,.24,.26),bright=mat(0x547785,.24,.28);
   let seed=1927;
   function paint(w,h,fn){
-    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const c=plate?.surface?.(w,h)||document.createElement('canvas');c.width=w;c.height=h;
     const ctx=c.getContext('2d');fn(ctx,w,h);
     const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(R.capabilities.getMaxAnisotropy(),8);return map;
   }
@@ -190,6 +191,11 @@ export function makeLift(canvas,flight=false){
   key.shadow.bias=-.00055;key.shadow.normalBias=.025;
   const rim=new T.DirectionalLight(0xe4f2ff,1.38);rim.position.set(6,9,-7);
   scene.add(key,hemi,rim);
+  if(plate?.take)return plate.take({
+    scene,renderer:R,house,old,entry,porch,stand,supports,rafters,skin,finish,rig,roof,deck,floor,
+    deckShade,hemi,sun:key,fill:rim,finishes:{sky,glass,bright,slate,charcoal,ashlar,wood,raw,gold,cable,tin,snow},
+    box,bar,rod,mat,tri
+  });
   // Match the front bargeboard to the hold frame in the street camera, then
   // pull back to an axonometric view. The manual study keeps its own camera.
   if(flight){
@@ -301,10 +307,10 @@ export function makeLift(canvas,flight=false){
   ];
   // Drawing is demand-driven. A stationary model never spins or consumes a frame loop.
   return function draw(t=.57,yaw=.52,pitch=.275,zoom=1,open=false){
-    const width=canvas.clientWidth,height=canvas.clientHeight;if(!width||!height)return;
-    if(width!==w||height!==h){w=width;h=height;R.setPixelRatio(Math.min(2,1800/w,devicePixelRatio||1));R.setSize(w,h,false)}
+    const width=plate?.width||canvas.clientWidth,height=plate?.height||canvas.clientHeight;if(!width||!height)return;
+    if(!plate && (width!==w||height!==h)){w=width;h=height;R.setPixelRatio(Math.min(2,1800/w,devicePixelRatio||1));R.setSize(w,h,false)}
     const a=precedingStop(table,t),b=table[Math.min(table.length-1,table.indexOf(a)+1)],u=a===b?0:ease((t-a[0])/(b[0]-a[0]));
-    const p=i=>mix(a[i],b[i],u),aspect=w/h;
+    const p=i=>mix(a[i],b[i],u),aspect=width/height;
     const isNarrow=aspect<1.19;
     const scale=Math.max(p(4)*(isNarrow?1.265:1.034), (15.32+4.17*ramp(t,.04,.18)*(1-ramp(t,.38,.61)))/aspect)/zoom;
     camera.left=-scale*aspect/2;camera.right=-camera.left;camera.bottom=-scale/2;camera.top=scale/2;

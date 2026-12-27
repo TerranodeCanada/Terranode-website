@@ -1,6 +1,6 @@
 /* Coordinate the room, its detail, and the camera. Ordinary page scrolling
    and the HTML gallery work even when the 3D module is unavailable. */
-import { studies } from './counter-studies.js?v=2';
+import { studies } from './counter-studies.js?v=5';
 (() => {
   const sequence = document.querySelector('.sequence');
   if (!sequence) return;
@@ -8,9 +8,10 @@ import { studies } from './counter-studies.js?v=2';
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let displayed = hero.querySelector('.slide.active');
   const opener = hero.querySelector('.opener');
-  const left = img=>img.dataset.counter==='raju-omlet';
+  const left = img=>['raju-omlet','pita-pit-uxbridge','royal-rouge'].includes(img.dataset.counter);
   function present(img) {
     displayed = img;
+    hero.dataset.project=img.dataset.counter||"";
     hero.classList.toggle('copy-left',left(img));
   }
   present(displayed);
@@ -101,19 +102,22 @@ import { studies } from './counter-studies.js?v=2';
     measure = true;
     requestPaint();
   }
+  // Each tour reserves its own wheel travel before the renderer loads.
+  const travel=()=>Math.round(hero.offsetHeight*(info?.travel||2.42));
   function prime() {
     if (moving || entrance || !info || !eligible() || sequence.classList.contains('primed')) return;
     const top = scrollY + sequence.getBoundingClientRect().top;
     if (scrollY > top + innerHeight*.2) return;
     // Reserve the sticky scroll distance before the asynchronous WebGL entry
     // is ready. The first wheel or touch gesture must not land below it.
-    sequence.style.setProperty('--travel',Math.round(hero.offsetHeight*2.42)+'px');
+    sequence.style.setProperty('--travel',travel()+'px');
     sequence.classList.add('primed');
   }
   function unprime() {
     sequence.classList.remove('primed');
   }
   function stop() {
+    if(pendingTour)link.removeAttribute('aria-busy');
     pendingTour = null;
     if (!play) return;
     play = null;
@@ -124,7 +128,7 @@ import { studies } from './counter-studies.js?v=2';
   }
   function run() {
     resetFollow(value);
-    const duration=player?filmDuration:guidedDuration;
+    const duration=info.duration||(player?filmDuration:guidedDuration);
     play = {from:value,start:performance.now(),duration:duration*(1-value)};
     player?.setPlay(true);
     requestPaint();
@@ -171,7 +175,7 @@ import { studies } from './counter-studies.js?v=2';
     if (!moving) return;
     height = hero.offsetHeight;
     width = hero.offsetWidth;
-    distance = Math.round(height * 2.42);
+    distance = travel();
     sequence.style.setProperty('--travel',distance+'px');
     // offset measurements ignore the current transform. A dialog moves
     // the model out of the stage and restores it on close.
@@ -277,7 +281,10 @@ import { studies } from './counter-studies.js?v=2';
       // For continuous input, taper down to a short, consistent window.
       const interval = time-lastInput;
       continuous = clamp(continuous + (interval < 30 ? interval : -interval)/240);
-      const extra = 48*ease(3,54,pixels) + 16*ease(120,300,pixels);
+      // A coarse wheel can otherwise cross the register in one sharp move.
+      // Direct touch and trackpad input retain the short continuous response.
+      const coast=(info?.house||info?.film==='uxbridge') && next<.9?55*ease(19,99,pixels):0;
+      const extra = 48*ease(3,54,pixels) + 16*ease(120,300,pixels)+coast;
       const duration = 96 + extra*(1-continuous);
       const start = time-Math.min(1000/60,time-lastFrame);
       steps.push({delta, start, duration});
@@ -345,11 +352,18 @@ import { studies } from './counter-studies.js?v=2';
     // A click can follow a swipe before the new photograph has decoded.
     // Keep the guide attached to that selection, unless the visitor moves on.
     warm();
-    if (event.detail && !entrance && eligible()) {
+    const guided=info?.house||info?.film==='uxbridge';
+    if (event.detail && !session.signal.aborted && eligible() && (!entrance || (guided&&!counter?.visible))) {
       const intent = pendingTour = {};
-      await Promise.race([ready, new Promise(resolve=>setTimeout(resolve,1150))]);
-      if (pendingTour !== intent) return;
+      const signal=session.signal;
+      const prepared=guided?ready?.then(()=>counter?.firstFrame):ready;
+      if(guided)link.setAttribute('aria-busy','true');
+      let timer;
+      await Promise.race([prepared,new Promise(resolve=>{timer=setTimeout(resolve,guided?11000:1150)})]);
+      clearTimeout(timer);
+      if(signal!==session.signal||pendingTour!==intent)return;
       pendingTour = null;
+      link.removeAttribute('aria-busy');
     }
     settleTurn();
     present(shot);
@@ -384,7 +398,7 @@ import { studies } from './counter-studies.js?v=2';
   let touchY;
   addEventListener('touchstart',e=>{touchY=e.touches[0]?.clientY;},{passive:true});
   addEventListener('touchmove',e=>{if (touchY-e.touches[0]?.clientY>8) prime();},{passive:true});
-  addEventListener('scroll',()=>{pendingTour=null;requestPaint();},{passive:true});
+  addEventListener('scroll',()=>{if(pendingTour)stop();requestPaint();},{passive:true});
   addEventListener('resize',()=>{ remeasure(); prepareEntrance(); });
   addEventListener('pageshow',remeasure);
   const observer = new ResizeObserver(remeasure);
@@ -397,8 +411,9 @@ import { studies } from './counter-studies.js?v=2';
     else if (sequence.classList.contains('primed')) retireEntrance();
     counter = null;
     still.hidden = false;
-    link.lastChild.nodeValue = 'View detail';
-    link.setAttribute('aria-label','View the '+info.name+' counter detail');
+    link.removeAttribute('aria-busy');
+    link.querySelector('span').textContent = 'View detail';
+    link.setAttribute('aria-label','View the '+info.name+(info.controls?' model':' counter detail'));
   }
   function retireEntrance() {
     const wasInside = moving && value>.1 && scrollY<=origin+distance;
@@ -409,13 +424,13 @@ import { studies } from './counter-studies.js?v=2';
     if (wasInside || (wasPrimed && scrollY>origin+innerHeight*.2)) jumpToDetail();
     remeasure();
   }
-  async function prepareEntrance() {
+  async function prepareEntrance(preloaded) {
     if (!ready || !info || !shot?.naturalWidth || !eligible() || entrance) return;
     const current = shot;
     if (info.film) {
       if(!counter || session.signal.aborted)return;
       const {signal}=session;
-      const {createPlayer}=await import('./counter-player.js?v=3');
+      const {createPlayer}=preloaded||await import('./counter-player.js?v=6');
       if(signal.aborted || !eligible() || entrance)return;
       entrance=player=createPlayer(stage,shot,view,signal,info,{
         stop,run,seek,skip:jumpToDetail,update(){previous=-1;requestPaint();}
@@ -451,7 +466,10 @@ import { studies } from './counter-studies.js?v=2';
   motion.addEventListener('change',()=>{ remeasure(); prepareEntrance(); });
   async function prepareCounter(signal) {
     try {
-      const {createCounter} = await import('./counter-view.js?v=8');
+      // Have the player ready before the renderer's first frame. An initial
+      // inspection pose would waste a full-size draw before the photograph.
+      const [{createCounter},preloaded] = await Promise.all([import('./counter-view.js?v=12'),
+        (info.house||info.film==='uxbridge')&&eligible()?import('./counter-player.js?v=6'):null]);
       if (signal.aborted) return;
       const film=info.film;
       const model = await createCounter(study,()=>progress,motion,showStill,shot,requestPaint,info,signal,
@@ -459,7 +477,7 @@ import { studies } from './counter-studies.js?v=2';
       if (signal.aborted) return;
       counter = model;
       requestPaint();
-      if(film)await prepareEntrance();
+      if(film)await prepareEntrance(preloaded);
     } catch (error) {
       if (!signal.aborted) {console.warn('The 3D view is unavailable.',error);showStill();}
     }
@@ -474,7 +492,7 @@ import { studies } from './counter-studies.js?v=2';
     setMoving(false);
     shot = image;
     info = studies[shot.dataset.counter];
-    canvas.hidden=!!info?.film;
+    canvas.hidden=!!(info?.film);
     study.hidden = link.hidden = !info;
     remeasure();
     if (!info) return;
@@ -482,8 +500,8 @@ import { studies } from './counter-studies.js?v=2';
     url.searchParams.set('counter',shot.dataset.counter);
     url.hash = 'detail';
     link.href = url.href;
-    link.lastChild.nodeValue = 'Explore in 3D';
-    link.setAttribute('aria-label','Explore the '+info.name+' counter and kitchen in 3D');
+    link.querySelector('span').textContent = 'Explore in 3D';
+    link.setAttribute('aria-label',info.controls?'Explore '+info.name+' in 3D':'Explore the '+info.name+' counter and kitchen in 3D');
     copy.querySelector('.label').textContent = info.name+' \u00a0 / \u00a0 '+info.city+', ON';
     const title = copy.querySelector('h2');
     title.firstChild.nodeValue = info.title[0];

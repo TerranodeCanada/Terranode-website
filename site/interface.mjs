@@ -109,7 +109,7 @@ export function applyInterface(page) {
   if (page.includes('data-page="index"')) {
     page=page.replace(/<section id="(?:approach|selected|residential)"[\s\S]*?<\/section>/g,deferPhotos);
   }
-  const assets = page.includes('data-page="work"') ? {...versions, 'portfolio.js':5, 'collection.js':2} : versions;
+  const assets = page.includes('data-page="index"') ? {...versions,'rooms.js':22,'becoming.css':24,'becoming.js':20,'home.js':4,'home.css':4} : page.includes('data-page="work"') ? {...versions, 'portfolio.js':5, 'collection.js':2} : versions;
   return simplifyLinks(page
     .replaceAll('href="controls.svg#','href="controls.svg?v=2#')
     .replace(/(href|src)="([\w-]+\.(?:css|js))\?v=\d+"/g,

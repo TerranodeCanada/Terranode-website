@@ -8,12 +8,13 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=(v,a,b)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 const V=(...v)=>new T.Vector3(...v);
 const paper=0xf1ecdf;
-export function createHouse(canvas,{studio=false}={}){
-  const gl=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:studio});
+export function createHouse(canvas,{studio=false,plate}={}){
+  const gl=new T.WebGLRenderer({canvas,alpha:!!plate,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:studio});
   gl.shadowMap.enabled=true;
   gl.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(45,1,.09,160);
-  scene.background=new T.Color(paper);
+  if(plate)plate.attach(gl,scene);
+  else scene.background=new T.Color(paper);
   const sun=new T.DirectionalLight(0xffecd0,2.16);
   sun.position.set(-7,16,9);
   sun.target.position.set(.4,.45,-3);
@@ -51,7 +52,7 @@ export function createHouse(canvas,{studio=false}={}){
   }
   // Material sheets are generated locally. Row alignment is in model space.
   function material(type){
-    const side=768,tex=document.createElement('canvas');tex.width=tex.height=side;
+    const side=768,tex=plate?.surface?.(side,side)||document.createElement('canvas');tex.width=tex.height=side;
     const p=tex.getContext('2d');
     if(type==='brick'){
       p.fillStyle='#ae8870';p.fillRect(0,0,side,side);
@@ -369,13 +370,19 @@ export function createHouse(canvas,{studio=false}={}){
   }
   leaf.position.set(4.514,-1.61,-6.03);
   // Broad, baked contact underneath the model keeps its silhouette legible on paper.
-  const shade=document.createElement('canvas');shade.width=shade.height=384;
+  const shade=plate?.surface?.(384,384)||document.createElement('canvas');shade.width=shade.height=384;
   const ctx=shade.getContext('2d'),grad=ctx.createRadialGradient(192,192,0,192,192,192);
   grad.addColorStop(0,'#3b2c20af');grad.addColorStop(.58,'#43260c52');grad.addColorStop(1,'#37251100');
   ctx.fillStyle=grad;ctx.fillRect(0,0,384,384);
   const ground=new T.Mesh(new T.PlaneGeometry(24,28),new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),transparent:true,depthWrite:false}));
   ground.position.set(.03,-3.061,-3.29);ground.rotation.x=-Math.PI/2;scene.add(ground);
 
+  if(plate?.take)return plate.take({
+    renderer:gl,scene,main,terrace,garden,terrain,slab,deck,frame,roof,ribs,cladding,windows,base,inside,stair,
+    forms,shutter,leaf,cut,ground,sun,sky,fill,finishes:{glass,brick,roofMat,slate:mat(slate),off:mat(off),trim:mat(trim),
+      pine:mat(pine),maple:mat(maple),wood:mat(oak),lead:mat(lead),black:mat(black),concrete:mat(concrete)},
+    top,box,rod,slanted,group
+  });
   function arrange({open,section,timber,uncover,door}){
     const high=section*17;
     for(const g of [main,cladding,windows,ribs,roof,deck,frame,slab,garden,terrace]){
@@ -415,8 +422,11 @@ export function createHouse(canvas,{studio=false}={}){
     if(!w||!h)return;
     if(w!==width||h!==height){
       width=w;height=h;
-      gl.setPixelRatio(o.width?1:Math.min(devicePixelRatio,1.7));
-      gl.setSize(w,h,false);camera.aspect=w/h;
+      if(!plate){
+        gl.setPixelRatio(o.width?1:Math.min(devicePixelRatio,1.7));
+        gl.setSize(w,h,false);
+      }
+      camera.aspect=w/h;
     }
     const t=o.t??.25;
     const reveal=ease(t,.538,.727),strip=ease(t,.74,.861);

@@ -1,9 +1,10 @@
 import { batch } from './rouge-geometry.js';
 // Royal Rouge, a photographic interpretation in relative units. Each zone can be
 // cut away independently. The two-tone stone and lighting are illustrative.
-export function kitchen(T,canvas) {
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
+export function kitchen(T,canvas,plate) {
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:!plate,powerPreference:plate?'high-performance':'default'});
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,4,-4,.1,65);
+  plate?.attach(renderer,scene);
   const pi=Math.PI,vec=(...p)=>new T.Vector3(...p);
   let seed=78431;
   const random=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -26,7 +27,7 @@ export function kitchen(T,canvas) {
     mesh(p,new T.TubeGeometry(path,24,r,8,false),m,0,0,0)
   }
   function texture(w,h,fn){
-    const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
+    const c=plate?.surface?.(w,h)||document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
     const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(6,renderer.capabilities.getMaxAnisotropy());return t
   }
   // Layered noise bends a band of translucent material around opaque deposits.
@@ -128,10 +129,14 @@ export function kitchen(T,canvas) {
   box(storage,inox,-1.038,.78,.092,.746,.031,.045);
   box(bench,trim,-.468,.492,0,.052,.824,3.11);
   for(let i=0;i<4;i++)door(group(bench,-.51,0,-1.11+i*.74,-pi/2),0,.5,0,.73,.755,'plain',0);
-  box(bench,stone,0,.933,0,1.33,.075,3.39);
-  plane(bench,crystal,0,.972,0,1.332,3.39,true);
-  box(bench,glass,.146,.982,-.53,.57,.018,.796);
-  for(const s of [-1,1])box(bench,steel,.146,.993,-.53+s*.394,.56,.006,.006);
+  // Keep the worktop, glass and metal flush while lifting them off the base.
+  const worktop=plate?group(scene,-.24,0,.41):bench;
+  const slabEdge=plate?stone.clone():stone;
+  box(worktop,slabEdge,0,.933,0,1.33,.075,3.39);
+  plane(worktop,crystal,0,.972,0,1.332,3.39,true);
+  const hobX=plate ? .247 : .146,hobZ=plate ? -.326 : -.53,hobW=plate ? .681 : .57;
+  box(worktop,glass,hobX,.982,hobZ,hobW,.018,.81);
+  for(const s of [-1,1])box(worktop,steel,hobX,.993,hobZ+s*.404,hobW,.006,.006);
   function rounded(p,m,x,y,z,w,d,h,r){
     const s=new T.Shape();s.moveTo(r,0);s.lineTo(w-r,0);s.quadraticCurveTo(w,0,w,r);s.lineTo(w,d-r);s.quadraticCurveTo(w,d,w-r,d);
     s.lineTo(r,d);s.quadraticCurveTo(0,d,0,d-r);s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);
@@ -252,11 +257,24 @@ export function kitchen(T,canvas) {
     const l=new T.PointLight(0xffb558,.38,1.53,1.5);l.position.set(x,y,z);scene.add(l);return l
   });
   const sizes=new Map([floor,back,side,west,island,cafe].map(g=>[g,new T.Box3().setFromObject(g)]));
-  function frame({angle,tilt,focus,zoom=1,light=1}){
-    const width=canvas.clientWidth,height=canvas.clientHeight;
+  if(plate){
+    worktop.traverse(o=>{if(o.isMesh)o.receiveShadow=o.castShadow=true});
+    sizes.set(worktop,new T.Box3().setFromObject(worktop));
+  }
+  if(plate?.take)return plate.take({
+    scene,renderer,section,floor,back,side,west,island,cafe,worktop,sky,sun,fill,lamps,
+    finishes:{crystal,paint,trim,pane,brass,glass,steel,inox,stone,lit,leather,lined,dark,slabEdge},
+    group,box,cyl,plane,mat,texture
+  });
+  function frame({angle,tilt,focus,zoom=1,light=1,lift=0}){
+    if(plate){
+      worktop.position.y=lift;
+      sizes.get(worktop).setFromObject(worktop);
+    }
+    const width=plate?.width||canvas.clientWidth,height=plate?.height||canvas.clientHeight;
     if(!width||!height)return;
     const ratio=Math.min(2,devicePixelRatio,2450/Math.max(width,height));
-    if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)){
+    if(!plate && (canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))){
       renderer.setPixelRatio(ratio);renderer.setSize(width,height,false)
     }
     const full=focus!=='island',plan=focus==='plan';

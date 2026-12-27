@@ -525,7 +525,16 @@ function elements(scene,image){
 // The same renderer runs in a dedicated worker, or locally on browsers
 // without WebGL2 on a transferable canvas. It never reads layout or input.
 export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
-  // Keep the first photo light. Only fetch the selected restaurant's joinery.
+  // Load only the selected project’s geometry.
+  const house=({'royal-rouge':'royal','markham-home-renovation':'alai','residential-addition-and-basement':'bluegrass'})[key];
+  if(house){
+    const {createHome}=await import('./home-models.js?v=4');
+    return createHome(canvas,image,onLoss,house,cinematic);
+  }
+  if(key==='pita-pit-uxbridge'){
+    const {createAisle}=await import('./uxbridge-film.js?v=1');
+    return createAisle(canvas,image,onLoss,cinematic);
+  }
   let assemble=elements;
   if(key==='jimmy-johns') assemble=(await import('./counter-windsor.js?v=2')).assemble;
   if(key==='raju-omlet') assemble=(await import('./counter-etobicoke.js?v=2')).assemble;
