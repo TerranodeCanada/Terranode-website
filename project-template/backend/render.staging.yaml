@@ -22,7 +22,7 @@ projects:
             runtime: node
             region: ohio
             plan: 0.5c-512mb
-            branch: codex/master-project-template-ui
+            branch: codex/staging-drive-workspace
             autoDeployTrigger: 'off'
             buildCommand: npm ci --include=dev && npm run check:operations
             preDeployCommand: npm run migrate:operations
