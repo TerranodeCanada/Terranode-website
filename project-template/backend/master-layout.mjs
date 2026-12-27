@@ -15,7 +15,7 @@ export const metric=(value,format=money)=>label(value,{type:format==='@'?String:
 export const calc=(formula,format=money)=>({...metric('',format),type:Number,formula,value:undefined});
 export const input=(key,value='',format='@')=>({key,...label(value,{type:format==='@'?String:Number,format,backgroundColor:'#D9EBF6',
   textColor:'#164E73',bottomBorderColor:'#B9D7E9',bottomBorderStyle:'thin',align:format==='@'?'left':'right'})});
-export const templateVersion=3;
+export const templateVersion=4;
 export const choice=(key,value,choices)=>({...input(key,value),choices});
 
 // Supply the writer's worksheet transform with fixed application lists only.
@@ -82,19 +82,34 @@ function watch(address,base){
 export function overview(p,edition,info,sections){
   const width=10,tab=page('Overview',[38,...Array(9).fill(13)],'Private project workbook    /    '+compact(p.client),p,edition);
   const tiles=(items,style)=>items.flatMap((v,i)=>span({...asCell(v),align:'center',...style},i===0?1:3));
-  row(tab,tiles(['APPROVED QUOTE','INVOICED','PAID','BALANCE  /  CAD'],{...bold,fontSize:9,backgroundColor:ink,textColor:white}),22);
+  row(tab,tiles(['APPROVED QUOTE','INVOICED','PAID','UNPAID INVOICES'],{...bold,fontSize:9,backgroundColor:ink,textColor:white}),22);
   row(tab,tiles(info.figures.map(v=>v==null?'Awaiting approval':cash(v).toLocaleString('en-CA',{style:'currency',currency:'CAD'})),{...bold,fontSize:15,backgroundColor:pale}),35);
   row(tab,tiles(info.links,{...bold,backgroundColor:sage}),30);
+  row(tab,tiles(info.people,{...bold,backgroundColor:paper}),28);
   row(tab,strip('  '+info.status,width,{...bold}),27);
-  row(tab,band('  Where to work',width),26);
+  row(tab,band('  Start here    /    Change the blue cells only. Keep the rows and tabs in order.',width),25);
   for(const [name,note] of [
-    ['  Estimate & pricing','Takeoff, Rates & Costing   →   Option pricing   →   Client Quote. Set markup and HST under Project Settings.'],
-    ['  Site & purchasing','Project Schedule   →   Sourcing   →   Actual Costs. The accepted option sets the work to track.'],
-    ['  Billing & records','Invoice   →   Payments   →   Contract balance. See Quote Register for earlier versions and Intake forms for requests.']
-  ])row(tab,[label(name,bold),...group(note,9,{textColor:quiet})],28);
-  row(tab,[label('  Edit blue cells on each tab',{textColor:'#164E73',...bold}),
-    ...group('Change blue cells on the work tabs. Open Review in Hub above and approve to update the project. Keep the row order.',9,{textColor:ink})],31);
-  row(tab,band('  Proposed changes     /     Only differences appear below. A dot means unchanged. Restore a value to undo your edit.',width),29);
+    ['  1    Make an estimate','Enter items and rates in Takeoff, Rates & Costing. Compare the totals below. Set a fixed price in Option pricing.'],
+    ['  2    Plan the work','Add tasks in Project Schedule. Update orders in Sourcing and enter receipts in Actual Costs.'],
+    ['  3    Quote and bill','Prepare a revision in Client Quote. After acceptance, use Invoice and Payments. See Contract balance for what’s left.'],
+    ['  4    Save to the Hub','Choose Review in Hub above, then Sync now. Check the changes before approving. Reopen the latest Sheet to continue.']
+  ])row(tab,[label(name,bold),...group(note,9,{textColor:quiet})],30);
+
+  // A live preview is informational only. Neither the quote nor an invoice
+  // is ever read from these totals. The server reprices reviewed inputs.
+  row(tab,tiles(['DRAFT OPTIONS','BEFORE HST','HST','TOTAL INCLUDING HST'],{...bold,fontSize:9,backgroundColor:ink,textColor:white}),22);
+  const preview=[];
+  for(let i=0;i<4;i++){
+    const r=4+i;
+    const amounts=['D','E','F'].map(col=>{
+      const address=ref('Option pricing',col+r);
+      return calc('IF(ISNUMBER('+address+'),'+address+',"Check fixed price")');
+    });
+    const idx=row(tab,tiles([info.optionNames[i],...amounts],{backgroundColor:i%2?white:pale}),27);
+    preview.push(idx-1);
+  }
+  row(tab,strip('  Draft prices change as you type. The approved quote and issued invoices at the top stay unchanged.',width,{textColor:quiet}),25);
+  row(tab,band('  Proposed changes    /    A dot means unchanged. Restore a value on its tab to undo your edit.',width),29);
   tab.stickyRowsCount=2;
   const keys={},locations={};
   for(const {tab:source,names,records} of sections){
@@ -126,5 +141,5 @@ export function overview(p,edition,info,sections){
   }
   row(tab,band('  End of review    /    '+p.code+'    ·    v'+edition,width),25);
   const rows=tab.data.map(r=>r.map(c=>String(c?.value??'')));
-  return {tab,schema:{version:templateVersion,rows,keys,locations}};
+  return {tab,schema:{version:templateVersion,rows,keys,locations,preview}};
 }

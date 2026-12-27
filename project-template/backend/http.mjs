@@ -12,6 +12,7 @@ import {invitationMail} from './invitation-mail.mjs';
 import {driveFiling} from './drive.mjs';
 import {folderLink} from './drive-files.mjs';
 import {enquiryDestination,driveDestination} from './owner-return.mjs';
+import {pilotMailbox,inPilot} from './project-chat.mjs';
 import {websiteAction,ownerWebsite} from './website-intake.mjs';
 
 const editorPaths=new Set(['/admin','/admin.js','/admin/revision','/draft','/admin/quotes','/admin/billing']);
@@ -52,6 +53,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
   if(!adminOnly&&(!auth||auth.google))throw Error('Invalid sign-in configuration.');
   if(portals&&(!adminOnly||!auth?.google||!pages.scripts?.portalLogin))throw Error('Invalid staging portal configuration.');
   const portalAuth=portals?portalPasskeys(db,origin,production):null;
+  const pilot=portals&&!production&&driveEnv.OPERATIONS_MODE==='admin-staging'?pilotMailbox:null;
   const mail=portals?invitationMail(db,auth,origin,driveEnv,production):null;
   const memberAuth=portals?memberSignIn(db,origin,mail,driveEnv.GOOGLE_PORTAL_CLIENT_ID):null;
   // Each environment uses distinct app-owned folders and opaque keys.
@@ -186,7 +188,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         if(get&&path==='/connect')return reply(200,pages.website,'text/html');
         if(get&&path==='/connect.js')return reply(200,pages.scripts.website,'text/javascript');
         if(post&&path==='/api/enquiry'){
-          const ctx={mail:intake.mail||mail,digest,setCookie,staging:adminOnly&&(!production||controlled),origin,db,portalAuth,local:!!auth?.local};
+          const ctx={pilot,production,mail:intake.mail||mail,digest,setCookie,staging:adminOnly&&(!production||controlled),origin,db,portalAuth,local:!!auth?.local};
           const input=await bodyOf(req);
           const data=await db.transaction(tx=>websiteAction(tx,input,ctx));
           if(data.invalid)return reply(403,{error:'Check your code and try again.'});
@@ -328,7 +330,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const since=revisionCheck&&url.searchParams.has('since')?Number(url.searchParams.get('since')):null;
       let deliver,ownerChanged=false;
       const result=await db.transaction(async tx=>{
-        const principal=await session(tx,digest(audience),audience,!watching&&!revisionCheck&&path!=='/admin/drive/status'&&path!=='/admin/mail/status');
+        const principal=await session(tx,digest(audience),audience,!(websiteOwner&&body?.poll===true)&&!watching&&!revisionCheck&&path!=='/admin/drive/status'&&path!=='/admin/mail/status');
         if(adminOnly&&!owner){
           requireThat(portalAuth?.accepts(principal),401,'Please sign in again.');
           if(portalPage)requireThat(path.split('/')[1]===principal.kind,401);
@@ -349,14 +351,22 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(websiteOwner){
             if(get)return;
             requireThat(post&&path==='/admin/enquiries',405);
-            const ctx={mail:intake.mail||mail,origin,db,production,controlled};
+            const ctx={pilot,mail:intake.mail||mail,origin,db,production,controlled};
             const data=await ownerWebsite(tx,principal,body,ctx);
             deliver=ctx.deliver;
             ownerChanged=!!ctx.changed;
             return data;
           }
           if(driveRoute){
-            if(path==='/admin/drive/folder')return folderLink(tx,url.searchParams.get('project'),url.searchParams.get('person'),production);
+            if(path==='/admin/drive/folder'){
+              const project=url.searchParams.get('project'),person=url.searchParams.get('person');
+              const link=await folderLink(tx,project,person,production);
+              // Only the team can follow this route. A missing client folder
+              // falls back to the same project, never another client or job.
+              if(!link&&pilot&&person&&url.searchParams.get('fallback')==='project')
+                return folderLink(tx,project,null,production);
+              return link;
+            }
             return principal;
           }
           if(mailRoute){
@@ -385,7 +395,12 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           }
           return changed;
         }
-        if(get&&member)return portal(tx,principal,member[1],member[2]);
+        if(get&&member){
+          const view=await portal(tx,principal,member[1],member[2]);
+          if(member[1]==='client'&&inPilot({production,pilot},principal.email))
+            for(const row of view.rows)row.chat=true;
+          return view;
+        }
         if(post&&path==='/api/decision')return decision(tx,principal,body);
         throw new Problem(405,'Action unavailable.');
       });
@@ -458,7 +473,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       if(err instanceof Problem){
         if(err.status===401&&method==='GET'){
           const {pathname:path,searchParams}=new URL(req.url,origin);
-          if(intake&&path==='/admin/enquiries')return redirect('/login?next='+encodeURIComponent(enquiryDestination(searchParams.get('request'))));
+          if(intake&&path==='/admin/enquiries')return redirect('/login?next='+encodeURIComponent(enquiryDestination(searchParams.get('request'),searchParams.get('project'))));
           if(portals&&path==='/admin/mail')return redirect('/login?next=%2Fadmin%2Fmail');
           if(portals&&path==='/admin/drive')return redirect('/login?next=%2Fadmin%2Fdrive');
           if(portals&&path==='/admin/drive/folder')return redirect('/login?next=%2Fadmin');

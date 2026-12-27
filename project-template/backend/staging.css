@@ -118,3 +118,6 @@ body[data-audience=proposal]{height:auto;overflow:auto}
   .invite-share{gap:12px}
   .invite-share .invite-copy{gap:6px}
 }
+
+.portal-meta .project-chat-link{display:inline-flex;align-items:center;min-height:42px;padding:0 15px;border-radius:6px;background:#f8f4e9;color:#26352f;font-size:14px;font-weight:600;text-decoration:none}
+.portal-meta .project-chat-link:hover{background:white;text-decoration:underline}

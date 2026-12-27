@@ -41,7 +41,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <body ${production?'data-production':''} ${production&&controlled?'data-controlled':''} data-audience="${owner?'websiteAdmin':'website'}">
       ${bar(owner?teamNav(false,true):siteNav('<a class="tn-workspace" href="/login">Node login</a>'))}
       <main class="web-shell">${owner?'':'<header class="web-top"><nav aria-label="Inquiries"><a href="/connect" id="website-new">New inquiry</a><a href="/connect?inbox=1" id="website-inbox">Inquiries</a></nav></header>'}
-      ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional inquiries only':production?'Private setup · Controlled inquiries for info@terranode.ca only':'Private staging · Controlled inquiries for info@terranode.ca only'}</div>`}
+      ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional inquiries only':production?'Private setup · Controlled inquiries for info@terranode.ca only':'Private staging · Invitations and test inquiries only'}</div>`}
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
   const websitePages={assets,website:websitePage(),websiteAdmin:websitePage(true)};

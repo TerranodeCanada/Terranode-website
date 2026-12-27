@@ -1,5 +1,5 @@
 import writeWorkbook from 'write-excel-file/node';
-import {optionNumber,optionLabel,signed,defaultPlan,shift} from '../model.mjs';
+import {optionNumber,optionLabel,quoteOptions,signed,defaultPlan,shift} from '../model.mjs';
 import {balance,paidAmount,billing} from '../billing.mjs';
 import {templates,allFields} from '../intake-data.mjs';
 import {clientProject} from '../client-data.mjs';
@@ -166,6 +166,9 @@ export function workbookTabs({p,entries},edition,saved){
   const info={
     figures:[contract?.total,account.paid+account.outstanding,account.paid,account.outstanding],
     links:[link(open,'Open project ↗'),link(project,'Project files ↗'),link(review,'Review in Hub ↗'),link(accounts,'Accounting ↗')],
+    people:[link(new URL('/admin/enquiries?project='+p.id,stageOrigin),'Project chat ↗'),link(hub('client',p.clientId),'Client profile ↗'),
+      link(folder(...buyer,'quotes'),'Filed quotes ↗'),link(folder(...buyer,'invoices'),'Filed invoices ↗')],
+    optionNames:quoteOptions.map((key,i)=>(i+1)+'   ·   '+compact(p.optionTitles?.[key]||key)),
     status:[p.phase,!p.tasks.length?'Schedule to follow':p.tasks.filter(t=>t.status==='Complete').length+' of '+p.tasks.length+' tasks complete',
       contract?'Accepted    /    '+description(contract):'Awaiting approval','Figures include HST'].map(compact).join('     ·     ')
   };

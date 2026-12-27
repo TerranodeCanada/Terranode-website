@@ -1037,7 +1037,8 @@ test('Node login preselects each role and keeps project links within their own p
 });
 
 test('owner sign-in can return only to approved screens and validated enquiry links',()=>{
-  for(const path of ['/admin/drive','/admin/mail','/admin/enquiries','/admin/enquiries?request=00000000-aaaa-abcd-5555-000000000000']){
+  for(const path of ['/admin/drive','/admin/mail','/admin/enquiries','/admin/enquiries?request=00000000-aaaa-abcd-5555-000000000000',
+    '/admin/enquiries?project=00000000-aaaa-abcd-5555-000000000000']){
     const next=ownerDestination('?next='+encodeURIComponent(path));
     assert.equal(next,path);
     assert.equal(ownerForward('/login/passkey',next),'/login/passkey?next='+encodeURIComponent(path));
@@ -2340,6 +2341,9 @@ test('template inputs are addressed by the saved edition, including measured lin
   const {tabs,schema}=workbookTabs({p,entries:[]},2,{get:()=>({file_id:'local-example'})});
   const inputs=tabs.flatMap(t=>t.data.flat()).filter(c=>c?.key);
   assert.deepEqual(inputs.map(c=>c.key).sort(),Object.keys(schema.locations).sort());
+  const preview=structuredClone(schema.rows);
+  preview[schema.preview[0]][7]='$42.23';
+  assert.deepEqual(readInputs(preview.map(r=>r.join('\t')).join('\n'),schema),{});
   assert.ok(!schema.locations['line.0.0']);
   assert.equal(schema.locations['dim.0.0'],'Takeoff, Rates & Costing!R5');
   assert.equal(schema.locations['actual.0.0'],'Actual Costs!C4');
@@ -2466,7 +2470,8 @@ test('master Sheet reviews recheck the current edition, register the selected qu
     assert.ok(cells[client?'Client files':person.name+' · files'].formula.includes('/drive/folders/'+folder+'"'));
   }
   assert.equal(tabs[0].sheet,'Overview');
-  assert.equal(tabs.flatMap(t=>t.data.flat()).filter(c=>c?.formula?.startsWith('HYPERLINK(')).length,17);
+  assert.equal(tabs.flatMap(t=>t.data.flat()).filter(c=>c?.formula?.startsWith('HYPERLINK(')).length,21);
+  assert.ok(tabs[0].data.flat().some(c=>c?.formula?.includes('/admin/enquiries?project='+id+'"')));
   assert.ok(tabs.every(t=>t.showGridLines===false&&t.stickyRowsCount>=2));
   function checkLinks(){
     assert.equal(job('master').id,book);
@@ -3297,6 +3302,9 @@ test('an owner can email a client or vendor once, replace the invitation and kee
     const link=part.plain.match(/https:\/\/[^ ]+?\/invite\?role=(?:client|vendor)#[\w-]{43}/)?.[0];
     assert.ok(link?.startsWith(hostedOrigin+'/invite?role='+user.kind+'#'));
     assert.ok(part.html.includes('href="'+link+'"'));
+    assert.match(part.raw,/Content-Disposition: inline; filename="terranode.gif"/);
+    assert.ok(part.html.includes('cid:'+part.raw.match(/Content-ID: <([^>]+)>/)[1]));
+    assert.doesNotMatch(part.html,/src="(?:data:|https?:)/);
     assert.ok(part.plain.includes(user.kind+' portal'));
     const code=sent.body.setupCode;
     assert.ok(code&&!JSON.stringify(part).includes(code));

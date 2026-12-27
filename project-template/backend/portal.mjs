@@ -106,6 +106,19 @@ function displayProject(path,projects,mode){
   dialog.close();
   dialog.replaceChildren();
   app.innerHTML=vendor?vendorPhotos(list)+vendorView(list,index,'portal'):clientView(current.view,false,list.length,true);
+  if(!vendor&&current.chat){
+    const chat=document.createElement('a');
+    chat.className='project-chat-link';
+    chat.textContent='Message Terranode';
+    chat.href='/connect?inbox=1&project='+encodeURIComponent(current.id);
+    $('.portal-meta')?.append(chat);
+    for(const link of document.querySelectorAll('a[href^="/connect?inbox=1"]'))link.href=chat.href;
+    if(mode==='load'){
+      let resume;
+      try{resume=sessionStorage.getItem('tn-chat-request');sessionStorage.removeItem('tn-chat-request')}catch{}
+      if(/^[a-f0-9-]{36}$/.test(resume))return location.replace('/connect?inbox=1&request='+resume);
+    }
+  }
   $('main h1')?.focus({preventScroll:true});
   window.scrollTo(0,0);
   const q=!vendor&&requested&&current.view.quotes?.find(item=>encodeURIComponent(item.ref)===requested);

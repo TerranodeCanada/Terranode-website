@@ -4,6 +4,7 @@ import {one,rows,audit,loadWorkspace,persist} from './database.mjs';
 import {actor,hash,now,token,requireThat} from './rules.mjs';
 import {templates,allFields,draftEntry,submitEntry} from '../intake-data.mjs';
 import {ownerEmail,directory} from '../access-data.mjs';
+import {activeThreads,canClear,checkIds,clearCheck} from './project-chat.mjs';
 import {session,logout} from './auth.mjs';
 
 const mailbox=/^[a-z0-9_+%-]+(?:[.'][a-z0-9_+%-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -125,35 +126,39 @@ async function receive(tx,draft,ctx){
 }
 
 async function reader(tx,ctx) {
-  let s=await one(tx,'SELECT email FROM website_sessions WHERE digest=$1 AND expires>$2',[ctx.digest('website'),now()]);
-  if(!s&&(ctx.portalAuth||ctx.local)){
+  let s;
+  // Prefer the verified member when a remembered visitor session also exists.
+  if(ctx.portalAuth||ctx.local){
     try{
       const p=await session(tx,ctx.digest('portal'),'portal',false);
-      if(ctx.local||ctx.portalAuth.accepts(p))s=await one(tx,"SELECT email FROM accounts WHERE issuer=$1 AND subject=$2 AND email=$3 AND kind=$4 AND state='active'",
+      if(ctx.local||ctx.portalAuth.accepts(p))s=await one(tx,`SELECT id,email,kind FROM accounts
+        WHERE issuer=$1 AND subject=$2 AND email=$3 AND kind=$4 AND state='active'`,
         [p.issuer,p.subject,p.email,p.kind]);
     }catch(err){if(err.status!==401)throw err}
   }
+  s||=await one(tx,'SELECT email FROM website_sessions WHERE digest=$1 AND expires>$2',[ctx.digest('website'),now()]);
   requireThat(s,401,denied);
-  // Reapplying the controlled switch also closes previously issued visitor
-  // sessions and prevents them from submitting or reading during a pause.
-  requireThat(!ctx.staging||s.email===ownerEmail,403,'Controlled inquiries are available for info@terranode.ca only.');
+  const allowed=s.id?await activeThreads(tx,ctx,s):[];
+  // A public email challenge never proves membership of a project.
+  requireThat(!ctx.staging||s.email===ownerEmail||allowed.length,403,'Open Inquiries from your assigned staging project.');
   const states=await rows(tx,'SELECT state FROM accounts WHERE email=$1',[s.email]);
   requireThat(!states.length||states.some(r=>['active','pending'].includes(r.state)),403,'This profile is unavailable. Please contact Terranode.');
-  return s.email;
+  return {email:s.email,allowed};
 }
 
-async function visible(tx,email) {
-  // No Hub profile fields, private notes, financial data or project IDs leave this API.
-  const requests=await rows(tx,`SELECT r.id,r.kind,r.fields,r.created_at AS created,
-    CASE e.body->>'status' WHEN 'Converted' THEN 'In progress' WHEN 'Declined' THEN 'Closed'
+async function visible(tx,email,allowed=[]) {
+  const requests=await rows(tx,`SELECT r.id,r.kind,r.fields,r.project,r.created_at AS created,
+    CASE WHEN r.project IS NOT NULL THEN 'Project chat'
+      WHEN e.body->>'status'='Converted' THEN 'In progress' WHEN e.body->>'status'='Declined' THEN 'Closed'
       ELSE 'With Terranode' END AS status
     FROM website_requests r LEFT JOIN entries e ON e.id=r.entry
-    WHERE r.email=$1 ORDER BY r.created_at DESC LIMIT 100`,[email]);
+    WHERE r.email=$1 AND (r.project IS NULL OR r.id=ANY($2::text[]))
+    ORDER BY (r.project IS NOT NULL) DESC,r.created_at DESC LIMIT 100`,[email,allowed]);
   // Fetch each thread in one round trip, limited to the requests above.
   const threads=new Map(requests.map(r=>[r.id,r]));
   for(const r of requests)r.messages=[];
   if(threads.size){
-    const messages=await rows(tx,`SELECT request,id,author,body,created_at AS created FROM (
+    const messages=await rows(tx,`SELECT request,id,author,body,delivery,created_at AS created FROM (
       SELECT *,row_number() OVER(PARTITION BY request ORDER BY created_at,id) AS seq
       FROM website_messages WHERE request=ANY($1::text[])
     ) m WHERE seq<=200 ORDER BY request,seq`,[[...threads.keys()]]);
@@ -162,15 +167,60 @@ async function visible(tx,email) {
   return {email,requests};
 }
 
+// Save first. A missing grant or mail limit cannot swallow a reply. The row
+// lock and message ID make retries safe, including after a lost HTTP response.
+async function saveMessage(tx,ctx,r,body,author,notify){
+  requireThat(uuid.test(body.message)&&text(body.text,2000)&&body.text.trim(),400,'Write a message, up to 2,000 characters.');
+  const id=body.message,content=body.text.trim(),owner=author==='owner';
+  const previous=await one(tx,'SELECT request,author,body,delivery FROM website_messages WHERE id=$1',[id]);
+  if(previous){
+    requireThat(previous.request===r.id&&previous.author===author&&previous.body===content,409,'Start a new message for different details.');
+    return previous.delivery;
+  }
+  const count=await one(tx,'SELECT count(*)::int AS n FROM website_messages WHERE request=$1',[r.id]);
+  requireThat(count.n<200,429,'Please email Terranode to continue this conversation.');
+  let delivery='portal',sender;
+  if(notify){
+    sender=await ctx.mail?.sender(tx);
+    const budget=await one(tx,`SELECT count(*)::int AS total,
+      count(*) FILTER (WHERE resource=$1 AND action=$2 AND at>now()-interval '1 minute')::int AS recent
+      FROM audit WHERE action LIKE 'mail.%.request' AND at>now()-interval '1 hour'`,
+      [r.id,owner?'mail.chat-reply.request':'mail.website-message.request']);
+    delivery=!sender?'disconnected':budget.total>=30||budget.recent>=3?'limited':'requested';
+  }
+  await tx.query('INSERT INTO website_messages(id,request,author,body,delivery) VALUES($1,$2,$3,$4,$5)',
+    [id,r.id,author,content,delivery]);
+  const who='website#'+hash(r.email);
+  await audit(tx,owner?actor(ctx.principal):who,owner?'website.reply':'website.message',r.id,0);
+  if(delivery!=='requested')return delivery;
+  const action=owner?'mail.chat-reply':'mail.website-message';
+  await audit(tx,who,action+'.request',r.id,0);
+  const details=owner?{link:ctx.origin+'/connect?inbox=1'+(r.project?'&request='+r.id:'')}:
+    {received:ctx.origin+'/admin/enquiries?request='+r.id,followup:true};
+  ctx.deliver=async()=>{
+    let outcome='failed';
+    try{outcome=await ctx.mail.website(sender,owner?r.email:ownerEmail,details)()}
+    catch{/* Keep the message available even when the mail service fails. */}
+    try{
+      await ctx.db.transaction(async log=>{
+        await log.query("UPDATE website_messages SET delivery=$2 WHERE id=$1 AND delivery='requested'",[id,outcome]);
+        await audit(log,who,action+'.'+outcome,r.id,0);
+      });
+    }catch{console.error('Chat notification status unavailable')}
+    return outcome;
+  };
+  return delivery;
+}
+
 export async function websiteAction(tx,body,ctx) {
   const {step}=body,time=now();
   if(step==='submit'){
     requireThat(!body.website);
-    const draft=websiteSubmission(body),email=await reader(tx,ctx);
-    requireThat(email===draft.email,403,'Verify the new email address before sending.');
     await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
+    const draft=websiteSubmission(body),{email,allowed}=await reader(tx,ctx);
+    requireThat(email===draft.email,403,'Verify the new email address before sending.');
     await receive(tx,draft,ctx);
-    return visible(tx,email);
+    return visible(tx,email,allowed);
   }
   if(step==='start'||step==='login'){
     requireThat(!body.website,400,'Please try again.');
@@ -200,6 +250,7 @@ export async function websiteAction(tx,body,ctx) {
       await tx.query('UPDATE website_challenges SET failures=failures+1 WHERE digest=$1',[hash(body.challenge)]);
       return {invalid:true};
     }
+    requireThat(!ctx.staging||c.email===ownerEmail,403,denied);
     if(c.payload)await receive(tx,c.payload,ctx);
     await tx.query('DELETE FROM website_challenges WHERE digest=$1',[hash(body.challenge)]);
     await tx.query('DELETE FROM website_sessions WHERE digest=$1',[ctx.digest('website')]);
@@ -215,49 +266,38 @@ export async function websiteAction(tx,body,ctx) {
     ctx.setCookie('portal','',0);
     return {ok:true};
   }
-  const email=await reader(tx,ctx);
-  if(step==='read')return visible(tx,email);
-  requireThat(step==='reply'&&uuid.test(body.id)&&uuid.test(body.message)&&text(body.text,2000)&&body.text.trim(),400,'Write a message, up to 2,000 characters.');
-  const r=await one(tx,'SELECT id FROM website_requests WHERE id=$1 AND email=$2 FOR UPDATE',[body.id,email]);
+  if(step==='reply')await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
+  const {email,allowed}=await reader(tx,ctx);
+  if(step==='read')return visible(tx,email,allowed);
+  requireThat(step==='reply'&&uuid.test(body.id));
+  const r=await one(tx,`SELECT id,email,project FROM website_requests
+    WHERE id=$1 AND email=$2 AND (project IS NULL OR id=ANY($3::text[])) FOR UPDATE`,[body.id,email,allowed]);
   requireThat(r,404,'Inquiry unavailable.');
-  const count=await one(tx,'SELECT count(*)::int AS n FROM website_messages WHERE request=$1',[r.id]);
-  requireThat(count.n<200,429,'Please email Terranode to continue this conversation.');
-  const prior=await one(tx,'SELECT request,author,body FROM website_messages WHERE id=$1',[body.message]);
-  requireThat(!prior||prior.request===r.id&&prior.author==='visitor'&&prior.body===body.text.trim(),409,'Start a new message for different details.');
-  await tx.query(`INSERT INTO website_messages(id,request,author,body) VALUES($1,$2,'visitor',$3) ON CONFLICT(id) DO NOTHING`,
-    [body.message,r.id,body.text.trim()]);
-  if(!prior){
-    await audit(tx,'website#'+hash(email),'website.message',r.id,0);
-    ctx.changed=true;
-    const sender=await ctx.mail?.sender(tx);
-    const budget=await one(tx,"SELECT count(*)::int AS n FROM audit WHERE action LIKE 'mail.%.request' AND at>now()-interval '1 hour'");
-    if(sender&&budget.n<30){
-      await audit(tx,'website#'+hash(email),'mail.website-message.request',r.id,0);
-      await tx.query("UPDATE website_messages SET delivery='requested' WHERE id=$1",[body.message]);
-      const deliver=ctx.mail.website(sender,ownerEmail,{received:ctx.origin+'/admin/enquiries?request='+r.id,followup:true});
-      ctx.deliver=async()=>{
-        const delivery=await deliver();
-        try{await ctx.db.transaction(log=>log.query('UPDATE website_messages SET delivery=$2 WHERE id=$1',[body.message,delivery]))}
-        catch{console.error('Website message notification status unavailable')}
-        return delivery;
-      };
-    }
-  }
-  return visible(tx,email);
+  const delivery=await saveMessage(tx,ctx,r,body,'visitor',true);
+  return {...await visible(tx,email,allowed),delivery};
 }
 
 export async function ownerWebsite(tx,p,body,ctx) {
   const {step}=body;
-  if(step==='list')return {requests:await rows(tx,`SELECT r.id,r.kind,r.fields,r.email,r.profile,r.entry,r.created_at AS created,
-    coalesce(e.body->>'status','Filed') AS status,r.notice,
-    (SELECT author FROM website_messages WHERE request=r.id ORDER BY created_at DESC,id DESC LIMIT 1) AS latest
-    FROM website_requests r LEFT JOIN entries e ON e.id=r.entry ORDER BY r.created_at DESC LIMIT 200`)};
+  if(['reply','remove-test','clear-chat-check'].includes(step))await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
+  const allowed=await activeThreads(tx,ctx);
+  if(step==='list')return {requests:await rows(tx,`SELECT r.id,r.kind,r.fields,r.email,r.profile,r.entry,r.project,r.created_at AS created,
+    CASE WHEN r.project IS NULL THEN coalesce(e.body->>'status','Filed')
+      WHEN r.id=ANY($1::text[]) THEN 'Project chat' ELSE 'Read only' END AS status,r.notice,
+    m.author AS latest,m.created_at AS updated
+    FROM website_requests r LEFT JOIN entries e ON e.id=r.entry
+    LEFT JOIN LATERAL (SELECT author,created_at FROM website_messages WHERE request=r.id ORDER BY created_at DESC,id DESC LIMIT 1) m ON true
+    ORDER BY coalesce(m.created_at,r.created_at) DESC,r.id LIMIT 200`,[allowed])};
   requireThat(uuid.test(body.id));
-  if(step==='remove-test')await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
-  const r=await one(tx,'SELECT * FROM website_requests WHERE id=$1 FOR UPDATE',[body.id]);
+  const r=await one(tx,'SELECT * FROM website_requests WHERE id=$1'+(step==='read'?'':' FOR UPDATE'),[body.id]);
   requireThat(r,404,'Inquiry unavailable.');
-  if(step==='read')return {request:{...r,messages:await rows(tx,`SELECT id,author,body,delivery,created_at AS created
-    FROM website_messages WHERE request=$1 ORDER BY created_at,id LIMIT 200`,[r.id])}};
+  if(step==='read'){
+    const messages=await rows(tx,`SELECT id,author,body,delivery,created_at AS created
+      FROM website_messages WHERE request=$1 ORDER BY created_at,id LIMIT 200`,[r.id]);
+    const checks=await canClear(tx,ctx,r,messages)?checkIds(messages):[];
+    return {request:{...r,messages,checks,readOnly:!!r.project&&!allowed.includes(r.id)}};
+  }
+  if(step==='clear-chat-check')return clearCheck(tx,p,ctx,r,body.ids);
   if(step==='remove-test'){
     // Only the owner can remove a specifically marked rehearsal while the
     // production intake is still restricted to the company mailbox.
@@ -284,32 +324,9 @@ export async function ownerWebsite(tx,p,body,ctx) {
     ctx.changed=true;
     return {removed:true};
   }
-  requireThat(step==='reply'&&uuid.test(body.message)&&text(body.text,2000)&&body.text.trim(),400,'Write a reply, up to 2,000 characters.');
-  const previous=await one(tx,'SELECT request,author,body,delivery FROM website_messages WHERE id=$1',[body.message]);
-  if(previous){
-    requireThat(previous.request===r.id&&previous.author==='owner'&&previous.body===body.text.trim(),409,'Start a new reply.');
-    return {saved:true,delivery:previous.delivery};
-  }
-  const count=await one(tx,'SELECT count(*)::int AS n FROM website_messages WHERE request=$1',[r.id]);
-  requireThat(count.n<200,429,'Please continue by email.');
-  let sender;
-  if(body.email===true){
-    await one(tx,'SELECT revision FROM workspace WHERE id=1 FOR UPDATE');
-    await emailLimit(tx,r.email);
-    sender=await ctx.mail?.sender(tx);
-    requireThat(sender,412,'Connect Gmail or save the reply without an email notification.');
-  }
-  await tx.query(`INSERT INTO website_messages(id,request,author,body,delivery) VALUES($1,$2,'owner',$3,$4)`,
-    [body.message,r.id,body.text.trim(),sender?'requested':'portal']);
-  await audit(tx,actor(p),'website.reply',r.id,0);
-  if(sender){
-    const deliver=ctx.mail.website(sender,r.email,{link:ctx.origin+'/connect?inbox=1'});
-    ctx.deliver=async()=>{
-      const delivery=await deliver();
-      try{await ctx.db.transaction(log=>log.query('UPDATE website_messages SET delivery=$2 WHERE id=$1',[body.message,delivery]))}
-      catch{console.error('Website notification status unavailable')}
-      return delivery;
-    };
-  }
-  return {saved:true};
+  requireThat(step==='reply');
+  requireThat(!r.project||allowed.includes(r.id),403,'This project conversation is read only.');
+  ctx.principal=p;
+  const delivery=await saveMessage(tx,ctx,r,body,'owner',body.email===true||!!r.project&&body.email!==false);
+  return {saved:true,delivery};
 }

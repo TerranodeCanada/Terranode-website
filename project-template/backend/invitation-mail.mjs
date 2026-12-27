@@ -1,4 +1,5 @@
-import {randomUUID} from 'node:crypto';
+import {linkedMail,chatNotice} from './mail-content.mjs';
+import {e} from '../escape.mjs';
 import {accessRecord,directory,ownerEmail,portalName} from '../access-data.mjs';
 import {one,audit} from './database.mjs';
 import {actor,invitationDigest,ownerFresh,requireThat,today} from './rules.mjs';
@@ -31,21 +32,19 @@ export function mailMessage({to,kind,link,until,proposal,code,website,portalCode
     <div style="max-width:504px;margin:auto;background:#fffefa;border-radius:14px;padding:28px">
     <div style="font-weight:bold;letter-spacing:2px">TERRANODE ${production?'':'<span style="color:#914727;font-size:11px"> / STAGING</span>'}</div>
     <h1 style="font:normal 32px/1.15 Georgia,serif">${title}</h1><p>${intro}</p>
-    ${link?`<p style="margin:26px 0"><a style="background:#263f32;color:white;text-decoration:none;padding:15px 22px;border-radius:9px;display:inline-block" href="${link}">Open ${role.toLowerCase()}</a></p>
-    <p>${expiry}</p>`:''}
+    ${link?`<p style="margin:26px 0"><a style="background:#263f32;color:white;text-decoration:none;padding:15px 22px;border-radius:9px;display:inline-block" href="${e(link)}">Open ${role.toLowerCase()}</a></p>
+    <p>${expiry}</p><!--code-->`:''}
     <p style="border-top:1px solid #dde2da;padding-top:18px;color:#53655a;font-size:14px">${help}</p></div></body></html>`;
-  const boundary='tn-'+randomUUID();
-  const part=(type,body)=>['--'+boundary,'Content-Type: text/'+type+'; charset=UTF-8','Content-Transfer-Encoding: base64','',encode(body)];
-  return Buffer.from(['From: Terranode <'+ownerEmail+'>','To: '+to,'Subject: Terranode | '+subject,
-    'MIME-Version: 1.0','Content-Type: multipart/alternative; boundary="'+boundary+'"','',
-    ...part('plain',plain),...part('html',html),'--'+boundary+'--',''].join('\r\n')).toString('base64url');
+  return linkedMail({to,subject,plain,html,link});
 }
 
 function websiteMessage(to,{link,code,portalCode,received,followup,production}){
   const subject=(portalCode?'Your Node login code':code?'Your verification code':received?(followup?'New message on a website inquiry':'New website inquiry'):'An update from Terranode')+(production?'':' (staging)');
-  const body=code?'Your code is '+code+'. It expires in 10 minutes. Use it only on the Terranode page where you requested it.':
-    received?(followup?'A client or vendor replied in the Operating Hub: ':'A verified website request is ready in the Operating Hub: ')+received:
-    'You have a reply from Terranode. Open Inquiries to read it. '+link;
+  if(!code){
+    const body=received?(followup?'New message in Inquiries':'A verified website request is ready'):'You have a reply from Terranode';
+    return chatNotice({to,production,body,subject,link:received||link});
+  }
+  const body='Your code is '+code+'. It expires in 10 minutes. Use it only on the Terranode page where you requested it.';
   return Buffer.from(['From: Terranode <'+ownerEmail+'>','To: '+to,'Reply-To: '+ownerEmail,
     'Subject: Terranode | '+subject,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8',
     'Content-Transfer-Encoding: base64','',encode((production?'TERRANODE':'TERRANODE / STAGING')+'\r\n\r\n'+body+
@@ -123,7 +122,8 @@ export function invitationMail(db,auth,origin,env,production=false){
     requireThat(mailbox.test(to)&&to.length<=160);
     requireThat(typeof followup==='boolean'&&(!followup||!!received)&&
       (code?typeof code==='string'&&/^\d{6}$/.test(code):received?
-      to===ownerEmail&&received.startsWith(origin+'/admin/enquiries?request=')&&/^[a-f0-9-]{36}$/.test(received.split('=').at(-1)):link===origin+'/connect?inbox=1'));
+      to===ownerEmail&&received.startsWith(origin+'/admin/enquiries?request=')&&/^[a-f0-9-]{36}$/.test(received.split('=').at(-1)):link===origin+'/connect?inbox=1'||typeof link==='string'&&link.startsWith(origin+'/connect?inbox=1&request=')&&
+        /^[a-f0-9-]{36}$/.test(link.slice((origin+'/connect?inbox=1&request=').length))));
     return ()=>send(sender.version,{to,website:true,link,code,received,followup});
   }
   function portalCode(sender,to,code){

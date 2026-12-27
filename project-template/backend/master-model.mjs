@@ -25,6 +25,7 @@ function readReview(lines,schema){
       const key=schema.keys[i+':'+j];
       let value=(cells[j]??'').trim();
       if(!key){
+        if(schema.preview?.includes(i)&&[1,4,7].includes(j))continue;
         requireInput(value===expected.trim(),bad);
         continue;
       }

@@ -1,6 +1,7 @@
 import {e} from '../escape.mjs';
 import {post} from './request.mjs';
-import {contactDefaults,titles,summary,list,messageList} from './website-view.mjs';
+import {thread,paint,liveInbox} from './chat-view.mjs';
+import {contactDefaults,titles,summary,list} from './website-view.mjs';
 const area=document.querySelector('#website-content'),params=new URLSearchParams(location.search);
 let data,selected,challenge,draft,id=crypto.randomUUID(),busy=false;
 const api=body=>post('/api/enquiry',body);
@@ -91,18 +92,36 @@ function verify(delivery){
     selected=draft?.id;draft=null;id=crypto.randomUUID();inbox();
   });
 }
+function choose(){
+  area.querySelectorAll('[data-request]').forEach(b=>b.onclick=()=>{
+    if(busy)return;
+    selected=b.dataset.request;inbox(true);
+  });
+}
+function chooseAccount(){
+  data=null;
+  area.innerHTML='<section class="web-card"><h1>Inquiries</h1><p>Sign in with your invited client account to see this conversation.</p><a class="btn primary" href="/login?next=%2Fclient">Sign in as client</a></section>';
+  area.querySelector('a').onclick=()=>{
+    const id=params.get('request');
+    if(/^[a-f0-9-]{36}$/.test(id))try{sessionStorage.setItem('tn-chat-request',id)}catch{}
+  };
+}
 function inbox(navigate=false,collapsed=false){
   activeLink('inbox');
-  selected=data.requests.some(r=>r.id===selected)?selected:data.requests[0]?.id;
-  const r=data.requests.find(r=>r.id===selected);
+  const r=data.requests.find(row=>row.id===selected);
   const move=navigate&&(selected!==history.state?.selected||collapsed!==history.state?.collapsed);
-  history[move?'pushState':'replaceState']({selected,collapsed},'','/connect?inbox=1');
-  area.innerHTML='<span class="web-kicker">Your private profile</span><h1>Inquiries</h1><div class="web-actions"><span>'+e(data.email)+'</span><button class="btn" id="refresh">Refresh</button><button class="btn" id="leave">Sign out</button></div>'+
-    '<div class="web-inbox" '+(r&&!collapsed?'data-open':'')+'><div class="web-list">'+list(data.requests,selected)+'</div><section class="web-card">'+(r?
-    '<button class="btn web-back" id="back">All inquiries</button><h2>'+e(titles[r.kind])+'</h2><p>'+e(r.status)+'</p><details><summary>Your submitted details</summary>'+summary(r)+'</details><div class="web-thread">'+messageList(r.messages)+'</div><form class="web-form">'+textarea('text','Add a message')+'<p class="web-error" role="alert" tabindex="-1"></p>'+button('Send message')+'</form>':'<p>Start a request to see it here.</p>')+'</section></div>';
-  area.querySelectorAll('[data-request]').forEach(b=>b.onclick=()=>{selected=b.dataset.request;inbox(true)});
+  const href='/connect?inbox=1'+(r?.project?'&request='+encodeURIComponent(r.id):'');
+  history[move?'pushState':'replaceState']({selected,collapsed},'',href);
+  const heading=r?.project?'<span class="web-kicker">Project chat</span><h2>'+e(r.fields.company)+'</h2><a class="back-project" href="/client/'+encodeURIComponent(r.project)+'">← Back to project</a>':
+    r?'<h2>'+e(titles[r.kind])+'</h2><p>'+e(r.status)+'</p><details><summary>Your submitted details</summary>'+summary(r)+'</details>':'';
+  area.innerHTML='<div class="chat-heading"><h1>Inquiries</h1><div class="web-actions"><span>'+e(data.email)+'</span><button class="btn" id="leave">Sign out</button></div></div>'+
+    '<div class="web-inbox" '+(r&&!collapsed?'data-open':'')+'><div class="web-list">'+list(data.requests,selected)+'</div><section class="web-card web-detail">'+(r?
+    '<button class="btn web-back" id="back">All inquiries</button>'+heading+thread+
+    '<form class="web-form chat-form">'+textarea('text','Message Terranode')+'<p class="web-error" role="alert" tabindex="-1"></p>'+button('Send message')+'</form>':
+    '<p>'+(selected?'This conversation is unavailable. Select one of your inquiries.':'Start a request to see it here.')+'</p>')+'</section></div>';
+  if(r)paint(r.messages);
+  choose();
   document.querySelector('#back')?.addEventListener('click',()=>inbox(true,true));
-  document.querySelector('#refresh').onclick=async()=>{try{data=await api({step:'read'});inbox()}catch{data=null;login()}};
   document.querySelector('#leave').onclick=async()=>{
     if(busy)return;
     await api({step:'leave'});
@@ -110,10 +129,35 @@ function inbox(navigate=false,collapsed=false){
     id=crypto.randomUUID();
     history.replaceState(null,'','/connect?inbox=1');login();
   };
-  if(r){const message=crypto.randomUUID();bind(area.querySelector('form'),async values=>{data=await api({step:'reply',id:r.id,message,text:values.text});inbox()})}
+  if(r){
+    const message=crypto.randomUUID();
+    bind(area.querySelector('form'),async values=>{
+      const next=await api({step:'reply',id:r.id,message,text:values.text});
+      if(!data||selected!==r.id)return;
+      data=next;
+      const saved=data.requests.find(row=>row.id===selected)?.messages.find(m=>m.id===message);
+      if(saved&&data.delivery)saved.delivery=data.delivery;
+      inbox();
+    });
+  }
 }
+
+liveInbox({
+  current:()=>!busy&&data&&area.querySelector('.web-inbox')&&selected,
+  read:()=>api({step:'read',poll:true}),
+  update:(next,id)=>{
+    const r=next.requests.find(row=>row.id===id);
+    if(next.email!==data.email||!r)return chooseAccount();
+    data=next;
+    const target=area.querySelector('.web-list'),html=list(data.requests,selected);
+    if(target.innerHTML!==html){target.innerHTML=html;choose()}
+    paint(r.messages);
+  },
+  closed:()=>chooseAccount()
+});
 async function start(){
   try{data=await api({step:'read'})}catch(err){
+    if(params.has('request')||params.has('project'))return chooseAccount();
     // A restricted, signed-in account cannot unlock this inbox with another code.
     if(params.has('inbox')&&err.status===403){
       activeLink('inbox');
@@ -122,7 +166,9 @@ async function start(){
     }
   }
   if(params.has('inbox')){
-    selected=history.state?.selected;
+    selected=params.get('request')||history.state?.selected;
+    if(!selected&&params.has('project'))selected=data?.requests.find(r=>r.project===params.get('project'))?.id||'unavailable';
+    selected||=data?.requests[0]?.id;
     data?inbox(false,history.state?.collapsed):login();
   }else requestForm();
 }
