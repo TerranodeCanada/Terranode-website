@@ -1,7 +1,6 @@
 import {portfolio} from './portfolio-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {businessMail} from './business-mail.mjs';
-import {clearWalkthrough} from './springbank-cleanup.mjs';
 import {contactCards} from './outreach-cards.mjs';
 import {readCRM,changeCRM} from './outreach.mjs';
 import {productionFeatures} from './release.mjs';
@@ -415,11 +414,6 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           }
           if(get&&path==='/draft')return loadWorkspace(tx,false);
           requireThat(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes','/admin/billing'].includes(path),405);
-          if(post&&path==='/admin/access'&&body.action==='clear-springbank-0fa37b58'){
-            requireThat(production&&!controlled&&live.sheets&&live.chat&&live.mail&&
-              typeof body.project==='string'&&hash(body.project)==='e5aec8b3e3744e04858e9f730fa54063b650966378221a81b51a3c7a8193dc47',403);
-            return clearWalkthrough(tx,principal,body);
-          }
           const changed=await ownerChange(tx,principal,path.split('/').at(-1),body,drive?.autoMasters);
           if(path==='/draft')await drive?.capturePracticeBilling?.(tx);
           if(path==='/admin/access'&&body.delivery==='email'){
