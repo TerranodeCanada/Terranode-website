@@ -85,9 +85,9 @@ function overview(){
   const hasPractice=data.leads.some(r=>r.origin==='Practice'&&r.conversation);
   return `${data.prepared?`<div class="intro"><div><small>GMAIL · PRIVATE</small><h2>${data.inbox?.rows.filter(r=>r.last_event==='Reply received').length||0} replies to review</h2>
       <p>${data.inbox?.rows.length||0} linked conversations · ${data.inbox?.connected?'Updating automatically':'Connect Gmail to check for replies'}</p></div>${jump('Open Gmail','nav','Gmail','primary')}</div>`:''}
-    ${!hasPractice&&!data.prepared?`<div class="intro"><div><small>PRIVATE STAGING</small><h2>From first hello to a project.</h2>
-    <p>Use the reviewed import to replace practice records. Your original tracker stays unchanged.</p></div>
-    ${data.inbox?jump('Prepare workspace','prepare','','primary'):jump('Start practice','practice','','primary')}</div>`:''}
+    ${(data.preview||!hasPractice)&&!data.prepared?`<div class="intro"><div><small>PRIVATE STAGING</small><h2>From first hello to a project.</h2>
+    <p>${e(data.preview?.blocked||'Use the reviewed import to replace practice records. Your original tracker stays unchanged.')}</p></div>
+    ${data.preview?jump('Prepare workspace','prepare','','primary'):jump('Start practice','practice','','primary')}</div>`:''}
     <div class="between"><h2>What needs attention</h2>${jump(recent?'Created in last 30 days ▾':'All time ▾','period')}</div>
     <div class="tiles">${workload.map(t=>tile(t,count(t),data.prepared||['Replies','Overdue'].includes(t)?'Relationships':'Outreach',t==='Holds'?'Contact paused':t==='Check PDF'?'Audience mismatch':t==='Overdue'?'Follow-ups':'Relationships')).join('')}</div>
     <div class="columns"><div>${group('Opportunities · CAD',`<div class="summary">${value(active,'Active')}${value(awards,'Awarded')}</div>
@@ -315,7 +315,7 @@ function form(action,id){
   const intro=message=>`<p class="wide">${e(message)}</p>`;
   switch(action){
     case 'choose':return menu('record','Relationship',[['','Choose a relationship'],...data.leads.map(x=>[x.id,x.name])]);
-    case 'prepare':return intro('Replace the Oak rehearsal and five practice contacts. Keep both Club Nomad projects. Add 24 completed projects, one pending proposal and 125 Gmail links. No invitations or emails.')+
+    case 'prepare':return intro('Keep '+data.preview.keep.join(' and '))+intro(data.preview.blocked||('Remove '+data.preview.remove+' and five practice contacts. Add 24 completed projects, one pending proposal and 125 Gmail links. No invitations or emails.'))+
       '<label class="wide">Reviewed file<input type="file" name="file" accept=".json" required></label><label class="wide">Private album links<textarea name="links" required></textarea></label><p id="review" class="wide" role="status"></p>';
     case 'practice':return intro('Add five fictional relationships and a private practice tracker. Your source tracker and Gmail stay unchanged.');
     case 'days':return input('days','Business days (1–30)',data.days,'number',true);
@@ -409,6 +409,7 @@ modal.addEventListener('submit',async ev=>{
   const alert=modal.querySelector('[role=alert]');alert.textContent='Saving…';
   try{
     if(action==='prepare'){
+      if(data.preview.blocked)throw Error(data.preview.blocked);
       values.raw=await values.file.text();values.albums=JSON.parse(values.links);
       delete values.file;delete values.links;
     }

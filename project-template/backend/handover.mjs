@@ -13,7 +13,7 @@ const practiceProject='53a9a1b6-5dca-4154-b715-e25681e333b3';
 const practiceClient='7b99c678-669c-41c1-a94a-37429c3f3c75';
 const check=(ok,m)=>requireThat(ok,409,m);
 
-export async function removeRehearsal(tx,before){
+async function reviewedPractice(tx,before){
   const practice=before.projects.find(p=>p.id===practiceProject);
   const c=before.contacts.find(c=>c.id===practiceClient);
   check(practice?.code==='BD-532F4F23'&&practice.clientId===c?.id&&c?.name==='Maya Brooks'&&
@@ -30,6 +30,23 @@ export async function removeRehearsal(tx,before){
   check(sources.length===5&&sources.every(s=>/^practice:[0-4]$/.test(s.source_key)),'Business Development changed. Review before importing.');
   check(!(await one(tx,'SELECT 1 FROM bd_opportunities WHERE (project IS NOT NULL AND project<>$1) OR (client IS NOT NULL AND client<>$2)',[practice.id,c.id])),
     'The rehearsal has other client links.');
+  return {practice,c};
+}
+
+export async function importPreview(tx){
+  const before=await loadWorkspace(tx,false);
+  const list=before.projects.map(p=>p.code+' · '+p.name);
+  try{
+    const {practice}=await reviewedPractice(tx,before);
+    return {keep:list.filter(x=>!x.startsWith(practice.code)),remove:practice.name};
+  }catch(err){
+    if(err.status!==409)throw err;
+    return {keep:list,blocked:err.message};
+  }
+}
+
+async function removeRehearsal(tx,before){
+  const {practice,c}=await reviewedPractice(tx,before);
   const backup={};
   for(const t of ['bd_activity','bd_relationships','bd_opportunities','bd_state'])backup[t]=await rows(tx,'SELECT * FROM '+t);
   for(const [t,col,id] of [['projects','id',practice.id],['contacts','id',c.id],['drive_masters','project',practice.id]])

@@ -1,4 +1,4 @@
-import {prepare} from './handover.mjs';
+import {prepare,importPreview} from './handover.mjs';
 import {portfolio} from './portfolio-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {businessMail} from './business-mail.mjs';
@@ -363,7 +363,11 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(businessCallback||mailCallback)return principal;
           if(outreach){
             if(get)return;
-            if(body.action==='read')return {...await readCRM(tx,principal),inbox:await inbox?.status(tx,principal)};
+            if(body.action==='read'){
+              const data=await readCRM(tx,principal);
+              const preview=inbox&&!data.prepared?await importPreview(tx):null;
+              return {...data,preview,inbox:await inbox?.status(tx,principal)};
+            }
             requireThat(!body.poll&&typeof body.action==='string',400);
             if(body.action.startsWith('mail.')){requireThat(inbox,403);return principal}
             if(body.action==='prepare')requireThat(inbox,403);
