@@ -80,7 +80,7 @@ export function overview(p,t) {
     ${metric('Estimated cost',money(t.cost),p.option+' · '+t.lines.length+' line items','Calculator','go','Estimate','Edit estimate')}
     ${published?metric(published.status+' quote',money(published.total),e(published.option)+' · Incl. HST','FileCheck2','showVersion',published.ref,published.status==='Accepted'?'View accepted quote':'View sent quote'):
       metric('Draft quote',money(t.total),p.option+' · Incl. HST','FileText','go','Quotes','Edit draft quote')}
-    ${metric('Est. profit',money(t.profit),t.estimateSales?(100*t.profit/t.estimateSales).toFixed(1)+'% of full estimate':t.pricingError?'Check fixed price':'No sales yet','TrendingUp','go','Estimate','Edit pricing')}
+    ${metric('Est. profit',money(t.profit),t.estimateSales?(100*t.profit/t.estimateSales).toFixed(1)+'% of full estimate':t.pricingError?'Check fixed price':'No sales yet','TrendingUp','editPricing','Estimate','Edit pricing')}
     ${metric('Actual costs',money(t.actual),t.plan.option+' · '+t.recorded.length+' of '+t.plan.lines.length+' logged','Wallet','go','Actual costs','Log costs')}
     </div></section><div class="dashboard">
     ${card('Project schedule',timeline(p)+ (p.tasks.length?`<div class="progress"><div><i style="width:${progress(p)}%"></i></div><span>${done} of ${p.tasks.length} complete</span></div>`:''),go('View schedule','Schedule'),'schedule')}

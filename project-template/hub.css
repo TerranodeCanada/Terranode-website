@@ -345,3 +345,4 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
 .hub-bill .hub-edit-link{color:#874529;font-weight:700;margin-top:3px;flex-wrap:wrap;gap:3px}
 .hub-bill:hover .hub-edit-link{text-decoration:underline;text-underline-offset:3px}
 .hub-sub .hub-folder{min-height:40px;padding:4px 0;text-align:right}
+.hub-folder[hidden]{display:none}

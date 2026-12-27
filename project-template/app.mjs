@@ -870,6 +870,12 @@ async function perform(b) {
     }
     case 'collapse':return document.body.classList.toggle('collapsed');
     case 'go':return go(id);
+    case 'editPricing':{
+      go('Estimate');
+      const price=$('#markup:enabled')||$('#option-price');
+      price?.focus();
+      return;
+    }
     case 'client':client=!client;return go(view,filter.ref);
     case 'vendor':vendor=vendor?null:previewVendor();return go(view,filter.ref);
     case 'projects':return popup(b,btn('go',hubName,'PanelsTopLeft','menu-item',hubName)+projects.filter(x=>!x.archivedOn).map(x=>btn('selectProject',e(x.name),x===p?'Check':'FolderKanban','menu-item',x.id)).join('')+btn('new','New project','FolderPlus','menu-item'));

@@ -18,7 +18,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
 export async function masterStatus(tx){
   const list=await rows(tx,`SELECT p.id,p.body->>'name' AS name,p.body->>'code' AS code,
-    m.edition,m.file_id AS sheet,m.problem,m.pending->'summary' AS summary,m.pending->>'review' AS review,
+    m.edition,m.file_id AS sheet,m.layout->'instantMoves' AS "instantMoves",m.problem,m.pending->'summary' AS summary,m.pending->>'review' AS review,
     p.body->>'phase' AS phase,p.body->>'archivedOn' AS archived FROM projects p LEFT JOIN drive_masters m ON m.project=p.id
     WHERE m.project IS NOT NULL OR NOT (p.body ? 'archivedOn') ORDER BY p.position`);
   return {projects:list,revision:(await one(tx,'SELECT revision FROM workspace WHERE id=1')).revision};
