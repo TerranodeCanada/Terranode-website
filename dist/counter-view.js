@@ -1,7 +1,7 @@
 import { icon } from './icons.js';
 /* Controls and layout stay on the page. Model construction, shader setup
    and drawing use a worker where transferable WebGL is available. */
-const source=new URL('./counter.js?v=9',import.meta.url);
+const source=new URL('./counter.js?v=12',import.meta.url);
 async function connect(image,onLoss,key,signal,cinematic){
   const canvas=document.createElement('canvas');
   if(canvas.transferControlToOffscreen && window.Worker && window.createImageBitmap){
@@ -60,17 +60,22 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   const kitchenButton=controls.querySelector('.kitchen');
   canvas.tabIndex=0;
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label',info.name+' '+info.city+'. '+info.alt+' Drag or use arrow keys to rotate. Home returns to the guest view.');
+  canvas.setAttribute('aria-label',info.name+' '+info.city+'. '+info.alt+' Drag or use arrow keys to rotate. Home resets the view.');
   const initial=info.angle;
   let angle=initial,target=initial,layers=0,open=0,cut=0,overhead=0;
   let progress=getProgress(),width,height,ratio,stage;
   let drag=null,retired=false,last=0,dirty=false;
   let zoom=1,panX=0,panY=0;
   let busy=false,pending=false,visible=false;
+  let painted;
+  const firstFrame=new Promise(resolve=>{painted=resolve});
+  const adaptive=info.house||info.film==='uxbridge';
+  let budget=1900000,slowFrames=0,landed=false;
 
   function reveal(){
     visible=true;
     view.append(canvas);
+    painted();
     controls.hidden=false;
     expand.hidden=!!lensHost;
     const still=study.querySelector('.model-still');
@@ -84,10 +89,25 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   function render(){
     if(busy){pending=true;return;}
     busy=true;
+    const started=performance.now(),film=stage;
     output.draw({width,height,ratio,progress,expanded:screen.open,angle,layers,cut,zoom,panX,panY,stage},result=>{
       busy=false;
-      if(retired)return;
-      if(stage)reportAnchors(result.anchors,result.progress);
+      if(retired || !result)return;
+      if(film&&stage)reportAnchors?.(result.anchors,result.progress);
+      // A very slow first draw needs a smaller buffer before the first
+      // scrub. On other devices react only to sustained missed frames.
+      const ms=performance.now()-started;
+      if(adaptive&&film&&stage&&!landed&&!visible&&ms>1200&&!document.hidden){
+        budget=300000;
+        size();
+      }else if(adaptive&&film&&stage&&!landed&&visible&&pending&&budget>300000){
+        slowFrames=ms>38?slowFrames+(ms>125?2:1):Math.max(0,slowFrames-1);
+        if(slowFrames>=3){
+          budget=ms>96||budget<800000?300000:760000;
+          slowFrames=0;
+          size();
+        }
+      }
       if(!pending&&!dirty){
         panX=result.panX;
         panY=result.panY;
@@ -108,7 +128,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     const aspect=clientWidth/clientHeight;
     // Bound fill cost on Retina displays without reallocating buffers as
     // scrolling starts and stops. Keep the larger budget for inspection.
-    const pixels=screen.open ? 3500000 : 1900000;
+    const pixels=screen.open ? 3500000 : stage&&!landed?budget:1900000;
     const density=Math.min(2.5,Math.max(1.25,devicePixelRatio),2000/w,1750/h,Math.sqrt(pixels/(w*h)));
     const x=Math.round(w*density),y=Math.round(h*density);
     if(width===x&&height===y&&ratio===aspect)return;
@@ -125,6 +145,13 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   function setProgress(next,time,frame){
     if(retired)return;
     const film=screen.open ? null : frame;
+    // Let the final model resolve at full quality even on a slow renderer.
+    // Hysteresis avoids resizing repeatedly at the end of a scroll.
+    const docked=!!film&&next>=(landed ? .954 : .999);
+    if(adaptive&&landed!==docked){
+      landed=docked;
+      if(budget<1900000)size();
+    }
     if(film!==stage){
       const resized=film?.width!==stage?.width || film?.height!==stage?.height;
       stage=film;
@@ -162,6 +189,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   function dispose(){
     if(retired)return;
     retired=true;
+    painted();
     observer.disconnect();
     output.dispose?.();
     if(screen.open){screen.close();restore();}
@@ -181,9 +209,9 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
       target=view+2*pi*Math.round((angle-view)/(2*pi));
     }
     unpack.setAttribute('aria-pressed',String(!!open));
-    unpack.textContent=open?'Bring together':'Separate layers';
+    unpack.textContent=open?(info.controls?'Reassemble':'Bring together'):(info.controls?.[1]||'Separate layers');
     kitchenButton.setAttribute('aria-pressed',String(!!overhead));
-    kitchenButton.textContent=overhead?'Front view':'Kitchen view';
+    kitchenButton.textContent=overhead?(info.controls?'Full view':'Front view'):(info.controls?.[0]||'Kitchen view');
     caption.textContent=info.views[overhead?1:open?2:0];
     request();
   }
@@ -220,7 +248,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
       <button type="button" data-zoom="0" aria-label="Fit entire model">100%</button>
       <button type="button" data-zoom="1" aria-label="Zoom in">${icon('plus')}</button>
     </div>`;
-  const caption=screen.querySelector('.room-title');
+  const caption=study.querySelector('.room-title')||screen.querySelector('.room-title');
   const anchor=document.createElement('div');
   anchor.setAttribute('aria-hidden','true');
   const lens=screen.querySelector('.lens');
@@ -336,5 +364,5 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   hint.textContent='Drag to rotate';
   size();
   observer.observe(view);
-  return {setProgress};
+  return {setProgress,firstFrame,get visible(){return visible}};
 }

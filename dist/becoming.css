@@ -358,7 +358,7 @@
 }
 
 /* A close look at the service counter, with a single live canvas. */
-.home .expand-room,.home .room-inspector button:not(.model-bar button){
+.home .expand-room,.home .room-inspector button:not(.model-bar button,.ux-screen button,.film-replay){
   width:44px;height:44px;display:grid;place-items:center;border-radius:50%;
   border:1px solid var(--line);color:var(--ink);background:color-mix(in srgb,var(--paper) 85%,transparent)
 }
@@ -379,7 +379,7 @@
 .home .room-inspector .lens button{font:400 1.25rem/1 Text,Arial,sans-serif}
 .home .room-inspector .lens [data-zoom="0"]{font-size:.85rem;border-radius:30px;width:75px}
 .home .room-inspector .lens button:disabled{opacity:.43;cursor:default}
-.home .expand-room:is(:hover,:focus-visible),.home .room-inspector button:not(.model-bar button):enabled:is(:hover,:focus-visible){background:var(--ink);color:var(--paper)}
+.home .expand-room:is(:hover,:focus-visible),.home .room-inspector button:not(.model-bar button,.ux-screen button,.film-replay):enabled:is(:hover,:focus-visible){background:var(--ink);color:var(--paper)}
 @media (max-width:760px){
   .home .room-inspector .lens{position:static;transform:none;padding-top:.45rem}
   .home .room-inspector .maquette .model-bar{font-size:clamp(.735rem,3.2vw,.92rem);gap:clamp(.3rem,1.7vw,.8rem)}

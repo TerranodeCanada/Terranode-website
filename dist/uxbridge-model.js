@@ -3,13 +3,15 @@ import * as T from './assets/vendor/three-170.js';
 
 const pi = Math.PI;
 const clamp = T.MathUtils.clamp;
-export async function buildRoom(canvas) {
-  const renderer = new T.WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:'low-power'});
+export async function buildRoom(canvas, plate) {
+  const cinematic=!!plate?.cinematic;
+  const renderer = new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:cinematic?'high-performance':'low-power'});
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-1,1,1,-1,.1,80);
+  plate?.attach?.(renderer,scene);
   const group = (parent = scene) => {
     const child = new T.Group();
     parent.add(child);
@@ -18,10 +20,11 @@ export async function buildRoom(canvas) {
   const base = group(), patch = group(), risers = group(), floor = group();
   const bones = group(), rear = group(), serviceWall = group(), steel = group(), divider = group(), cap = group();
   const cabinets = group(), display = group(), dining = group(), ceiling = group();
+  const canopy = group(), glazingWall = group();
   const light = new T.DirectionalLight(0xffedd4,2.02);
   light.position.set(-6,10,4);
   light.castShadow = true;
-  light.shadow.mapSize.set(1536,1536);
+  light.shadow.mapSize.setScalar(cinematic?1024:1536);
   Object.assign(light.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:25});
   light.shadow.normalBias = .009;
   light.shadow.bias = -.00028;
@@ -36,7 +39,7 @@ export async function buildRoom(canvas) {
     return seed / 2147483647;
   }
   function texture(size,paint) {
-    const source = document.createElement('canvas');
+    const source = typeof document==='undefined'?new OffscreenCanvas(size,size):document.createElement('canvas');
     source.width = source.height = size;
     paint(source.getContext('2d'),size);
     const map = new T.CanvasTexture(source);
@@ -97,7 +100,16 @@ export async function buildRoom(canvas) {
   const gleam = new T.MeshBasicMaterial({map:fade,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.25});
   const loader = new T.TextureLoader();
   async function panel(name) {
-    const map=await loader.loadAsync('assets/stories/ux-'+name+'.webp');
+    const url=new URL('assets/stories/ux-'+name+'.webp',import.meta.url);
+    let map;
+    if(typeof document==='undefined'){
+      const response=await fetch(url);
+      if(!response.ok)throw Error('Missing Uxbridge panel '+name);
+      const bitmap=await createImageBitmap(await response.blob(),{imageOrientation:'flipY'});
+      map=new T.Texture(bitmap);
+      map.flipY=false;
+      map.needsUpdate=true;
+    }else map=await loader.loadAsync(url.href);
     map.colorSpace=T.SRGBColorSpace;
     map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     return new T.MeshBasicMaterial({map});
@@ -175,7 +187,9 @@ export async function buildRoom(canvas) {
   // Draw the future footprint directly on the slab so a turn of the camera
   // or a stage change cannot move the counter, sink and service route apart.
   const layout=group();
-  const stencil = new T.MeshBasicMaterial({
+  // The standalone story draws this survey before the floor goes down.
+  // The homepage starts inside the fitted room and never uses that texture.
+  const stencil = cinematic ? null : new T.MeshBasicMaterial({
     transparent:true,depthWrite:false,
     map:texture(1536,(c,n)=>{
       c.scale(n/8.8,n/8.4);
@@ -211,7 +225,7 @@ export async function buildRoom(canvas) {
       outline(...sink,.49,.64,'#ffffff00');
     })
   });
-  item(layout,plane,stencil,0xffffff,0,.013,0,8.8,8.4,1,-pi/2);
+  if(stencil)item(layout,plane,stencil,0xffffff,0,.013,0,8.8,8.4,1,-pi/2);
   box(floor,0xffffff,0,.003,0,8.8,.019,8.4,plank);
   // The near two elevations are sectioned at the sill to keep the interior legible.
   box(base,0x394341,-4.36,.055,0,.084,.124,8.4);
@@ -239,7 +253,7 @@ export async function buildRoom(canvas) {
     }
   }
   box(serviceWall,0x474c48,4.38,3.095,0,.16,.045,8.44);
-  decal(serviceWall,logo,4.278,1.663,-.85,1.89,.82,-pi/2);
+  decal(serviceWall,logo,4.278,cinematic ? 1.905 : 1.663,cinematic ? .13 : -.85,1.89,.82,-pi/2);
   box(serviceWall,enamel,4.205,2.485,-.85,.19,.245,1.23);
   box(serviceWall,0x5b6260,4.102,2.401,-.85,.02,.027,1.04);
   box(rear,0x383a37,-1.84,1.62,-4.097,2.32,1.1,.07);
@@ -399,6 +413,55 @@ export async function buildRoom(canvas) {
       item(ceiling,plane,halo,0xffd892,x+.02,2.78,z,.35,.35,1,-pi/2,0);
     }
   }
+  // Additional near-field details visible from the entrance at eye level.
+  // They are instanced with the casework so the register stays on the ledge.
+  if(cinematic){
+    for(const z of [2.35,2.59]){
+      box(display,0x555857,2,1.022,z,.34,.013,.084,nickel);
+    }
+    box(display,0x111518,2,1.041,2.35,.41,.021,.51);
+    box(display,0x1a1c1f,2.065,1.272,2.35,.04,.264,.38,solid,0,0,-.22);
+    box(display,metal,1.944,1.28,2.35,.01,.263,.373,nickel,0,0,.24);
+    box(display,0x273c3b,1.936,1.28,2.35,.011,.248,.357,glaze,0,0,.24);
+    for(let i=0;i<5;i++)box(display,0x8fb4a9,1.939-i*.008,1.2+i*.034,2.34,.009,.005,.17+i*.022,solid,0,0,.24);
+    tube(display,black,1.731,.97,2.39,.095,.058);
+    tube(display,edge,1.731,1.03,2.39,.049,.111);
+    box(display,black,1.715,1.1,2.39,.118,.088,.089,glaze,0,0,-.31);
+    box(display,0xff1f0c,1.664,1.108,2.405,.018,.012,.052,lit,0,0,-.31);
+    for(let i=0;i<4;i++){
+      const z=-1.846+.493*i;
+      box(display,metal,1.885,1.163,z,.019,.37,.016,nickel,0,0,-.29);
+    }
+    // Front edge of the stone and recessed plinth, small-gauge metalwork.
+    box(cabinets,0xe5dfd3,1.504,.915,.094,.01,.025,5.717);
+    box(cabinets,0x0d1312,1.552,.088,.09,.016,.148,5.68);
+    for(let i=0;i<8;i++){
+      const z=-1.63+i*.636;
+      box(cabinets,metal,3.543,.765,z,.034,.107,.012,nickel);
+    }
+    tube(serviceWall,0x9f2213,4.162,1.276,1.241,.176,.462,glaze);
+    for(const [y,col,diameter,h] of [[1.062,black,.181,.042],[1.246,enamel,.178,.145],[1.496,black,.12,.062],[1.547,metal,.055,.066]])
+      tube(serviceWall,col,4.162,y,1.241,diameter,h);
+    box(serviceWall,black,4.157,1.585,1.258,.035,.032,.188,nickel,.12);
+    tube(serviceWall,edge,4.14,1.383,1.341,.017,.346,solid,-.069);
+    box(serviceWall,0xebbb46,4.062,1.449,1.204,.014,.127,.07,solid,.1);
+    for(let i=0;i<5;i++){
+      const z=-3.36+1.68*i;
+      box(glazingWall,0x8f9d9a,-4.38,1.54,z-.82,.1,3.08,.049,nickel);
+      box(glazingWall,0xaacde2,-4.4,1.53,z,.024,3.05,1.62,lit);
+      box(glazingWall,0xddd8cc,-4.354,2.871,z,.07,.171,1.64);
+    }
+    for(let i=0;i<8;i++)for(let k=0;k<8;k++){
+      box(canopy,0xe1dbd0,-3.85+i*1.1,3.139,-3.675+k*1.05,1.092,.048,1.042);
+    }
+    for(let i=0;i<3;i++){
+      box(canopy,0xa09b91,-2.71+2.2*i,3.097,-1.58,1.016,.04,.42);
+      for(let j=0;j<9;j++)box(canopy,metal,-2.71+2.2*i,3.07,-1.76+.046*j,1.01,.015,.019,nickel);
+    }
+    // Narrow brass reveals in the slab edge and the underside of the finish floor.
+    box(base,0xac7845,0,-.497,0,8.82,.024,8.41,nickel);
+    box(floor,0x5a412a,0,-.023,0,8.796,.046,8.395);
+  }
   const screens=group(ceiling);
   screens.position.set(3.68,2.724,.37);
   screens.rotation.y=-pi/2;
@@ -417,9 +480,14 @@ export async function buildRoom(canvas) {
     parent.add(mesh);
   }
   parts.clear();
+  if(cinematic){
+    return {renderer,scene,light,bounce,run,finishes:{logo,menu,glaze,metal:nickel,glazing,lit,plank,wood},
+      groups:{base,patch,risers,layout,floor,bones,rear,serviceWall,steel,divider,cap,cabinets,display,dining,ceiling,canopy,glazingWall}};
+  }
 
   let width,height,previousKey;
   function resize() {
+    if(plate){width=plate.width;height=plate.height;return;}
     width=canvas.clientWidth;height=canvas.clientHeight;
     renderer.setPixelRatio(Math.min(Math.max(1.45,devicePixelRatio),2.3,Math.sqrt(3900000/Math.max(1,width*height))));
     renderer.setSize(width,height,false);

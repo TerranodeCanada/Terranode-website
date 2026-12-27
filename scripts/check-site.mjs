@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { projectPath, projectFile, oldAddresses, nodeName, residentialIdentity } from '../site/project-paths.mjs';
 import { publicEdition, archiveCover, cover, homePhoto, photoList, escape } from '../site/render.mjs';
 import { studies } from '../dist/counter-studies.js';
+import { homeFeatures } from '../site/home.mjs';
 import { planting, strips, finCount, lengths } from '../dist/brampton-plan.js';
 import { spiceLayout } from '../dist/spice-views.js';
 import { services as serviceList, overview } from '../site/services.mjs';
@@ -318,10 +319,11 @@ for (const [file,html] of Object.entries(pages)) {
     assert.deepEqual([...new Set(shots)].sort(), galleryShots.sort(), 'Atithi preview views come from the project gallery');
   } else assert.equal(shots.length,new Set(shots).size,file+' repeats a photograph');
 }
-const homeSections = [...homepage.matchAll(/<!-- catalog:home-[^>]*-->([\s\S]*?)<!-- \/catalog:home-/g)].map(match=>match[1]);
-for (const p of catalogSeed) {
-  assert.ok(homeSections.filter(html=>html.includes('href="'+projectPath(p.slug)+'"')).length<=1,p.slug+' repeated on homepage');
-}
+const frontPage=homeFeatures(catalogSeed);
+const spreadKeys=[...homepage.matchAll(/data-home-story="([^"]+)"/g)].map(m=>m[1]);
+assert.deepEqual(spreadKeys,frontPage.map(p=>p.slug),'Each opening has one corresponding story');
+assert.equal(new Set(spreadKeys).size,spreadKeys.length);
+if(!edition)assert.deepEqual(spreadKeys,['mr-puffs-london','jimmy-johns','pita-pit-uxbridge','royal-rouge','markham-home-renovation','residential-addition-and-basement']);
 const services = pages['services.html'];
 const about = pages['about.html'];
 const work = pages['projects.html'];
@@ -329,7 +331,7 @@ const opening = homepage.match(/<section class="hero"[\s\S]*?<\/section>/)?.[0] 
 const illustrated = catalogSeed.filter(cover);
 if(illustrated.length) {
   assert.ok(homepage.includes('class="home overlay"') && opening.includes('id="hero-title"'));
-  const features = catalogSeed.filter(p=>p.placement==='hero').sort((a,b)=>a.rank-b.rank).map(homePhoto);
+  const features = frontPage.map(homePhoto);
   if(!features.length) features.push(cover(illustrated[0]));
   assert.deepEqual(Array.from(opening.matchAll(/data-shot="([^"]+)"/g),m=>m[1]), features.map(p=>p.id));
   for(const photo of features) for(const v of photo.variants) assert.ok(opening.includes(v.file+' '+v.width+'w'), 'Responsive hero asset');
@@ -349,8 +351,11 @@ if(illustrated.length) {
       assert.ok(opening.includes('data-shot="'+study.shot+'" data-counter="'+key+'"'),key+' model and hero photo');
     }
   }
-  if(catalogSeed.some(p=>p.placement==='selected' && p.category!=='residential')) assert.ok(homepage.includes('Commercial <em>projects.'));
-  assert.ok(homepage.includes('class="solid call-link" href="'+portal+'/connect?call=1"'));
+  if(frontPage.some(p=>p.category!=='residential'))assert.ok(homepage.includes('Commercial <em>projects.'));
+  if(frontPage.some(p=>p.category==='residential'))assert.ok(homepage.includes('Residential <em>projects.'));
+  assert.ok(homepage.includes('class="ask" href="'+portal+'/connect?call=1"')||homepage.includes('href="'+portal+'/connect?call=1" class="ask"'));
+  assert.equal((opening.match(/data-home-step=/g)||[]).length,features.length);
+  for(const p of frontPage)assert.ok(homepage.includes('href="index.html?counter='+p.slug+'#detail"'));
   assert.ok(pages['start.html'].includes('id="call-time"'));
 } else {
   assert.ok(homepage.includes('Design and construction in Ontario'));
@@ -420,7 +425,7 @@ assert.deepEqual(keys(pages['start.html'],/<option [^>]*data-id="([^"]+)"/g), or
 const workGraph=JSON.parse(work.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
 const list=workGraph['@graph'].find(n=>n.mainEntity?.['@type']==='ItemList')?.mainEntity;
 assert.deepEqual(list.itemListElement.map(p=>p.url),order.map(key=>'https://terranode.ca/'+projectPath(key)));
-const selectedKeys=keys(homepage,/<article class="card" data-key="([^"]+)"/g);
+const selectedKeys=spreadKeys;
 assert.deepEqual(selectedKeys, selectedKeys.filter(key=>commercial.some(p=>p.slug===key)).concat(selectedKeys.filter(key=>homes.some(p=>p.slug===key))));
 if(commercial.length&&homes.length){
   assert.ok(work.indexOf('data-sector="commercial"')<work.indexOf('data-sector="residential"'));
@@ -869,8 +874,23 @@ checkAssetBudget(resolve(dist, 'assets'));
 for (const file of readdirSync(dist).filter(file => file.endsWith('.js'))) {
   execFileSync(process.execPath, ['--check', resolve(dist, file)]);
 }
-const sourceBytes = ['index.html', 'rooms.css', 'rooms.js', 'measurement.js'].reduce((bytes, file) => bytes + statSync(resolve(dist, file)).size, 0);
-assert.ok(sourceBytes < 102400, 'Homepage HTML, shared and editorial CSS and JS under 100 KiB');
+// Compare the bytes we actually ship, including the server-rendered six spreads.
+// A source checkout uses the same minifier as the static build. Independently
+// check all stylesheets and scripts declared in the homepage, including tours.
+const core = new Set(['index.html', 'rooms.css', 'rooms.js', 'measurement.js']);
+const filesOnHome = new Set([...core,...Array.from(homepage.matchAll(/(?:src|href)="([\w.-]+\.(?:css|js))(?:\?[^"]*)?"/g),m=>m[1])]);
+const {gzipSync}=await import('node:zlib');
+const minify = option('--dist') ? null : (await import('./minify.mjs')).minify;
+let sourceBytes=0,transferBytes=0;
+for(const file of filesOnHome){
+  const input=readFileSync(resolve(dist,file),'utf8');
+  const content=minify&&file!=='index.html'?await minify(file,input):input;
+  if(core.has(file)) sourceBytes+=Buffer.byteLength(content);
+  transferBytes+=gzipSync(content).length;
+}
+assert.ok(sourceBytes < 102400, 'Homepage HTML and shared production CSS and JS under 100 KiB');
+assert.ok(transferBytes < 102400, 'Homepage HTML plus all linked CSS and JS under 100 KiB gzipped');
+console.log('Homepage HTML and linked CSS/JS, gzip: '+transferBytes+' bytes.');
 console.log(`PASS: ${files.length} pages, ${projectPages.length} project stories, ${photos.size} photographs, cross-page links, responsive assets, legacy form fallbacks, branding, video, room controls and source-tracked photographs. Homepage/shared core: ${sourceBytes} bytes.`);
 
 assert.equal((work.match(/data-pick="/g)||[]).length, projectPages.length);

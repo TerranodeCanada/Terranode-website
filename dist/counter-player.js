@@ -1,9 +1,15 @@
 import { icon } from './icons.js';
+import { homes,crane,photographs } from './home-chapters.js?v=2';
 /* Controls sit outside WebGL so that keyboard, touch and screen reader
    users can seek or bypass the same reversible camera movement. */
 export function createPlayer(stage,shot,view,signal,info,transport){
   const lightShow=info.film==='etobicoke';
-  const chapters=lightShow
+  const house=homes[info.film];
+  const aisle=info.film==='uxbridge';
+  const guided=aisle||!!house;
+  const chapters=house?house.chapters:aisle
+    ? [['Uxbridge, Ontario','Down the','aisle'],['Inside the build','Beneath the','floor'],['Pita Pit','Ready for','service']]
+    : lightShow
     ? [['Etobicoke, Ontario','Follow the','light'],['Built by Terranode','Slat by','slat'],['Raju Omlet','Lights','up']]
     : [['Windsor, Ontario','The','counter'],['Built by Terranode','The','framework'],['Jimmy John’s','The','finish']];
   const panel=document.createElement('div');
@@ -34,11 +40,15 @@ export function createPlayer(stage,shot,view,signal,info,transport){
         <span class="film-hint"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1 8h26M7 2 1 8l6 6m14-12 6 6-6 6"/></svg><span>Drag to orbit</span></span>
       </div>
     </div>`;
+  if(house)panel.classList.add('house-film');
+  const street=info.film==='alai'?crane(panel,signal,shot):null;
+  const photos=house?photographs(panel,house,transport,signal):null;
   const replay=document.createElement('button');
   replay.className='film-replay';
   replay.type='button';
   replay.innerHTML=`<span aria-hidden="true">${icon('turn')}</span> Replay in 3D`;
-  const copy=stage.querySelector('.study-copy');
+  const copy=transport.replayHost||stage.querySelector('.study-copy');
+  if(transport.replayHost)replay.lastChild.nodeValue=' Play walkthrough';
   copy.append(replay);
   stage.insertBefore(panel,stage.querySelector('.study'));
   stage.classList.add('cinema',info.film);
@@ -51,7 +61,11 @@ export function createPlayer(stage,shot,view,signal,info,transport){
   pins.hidden=true;
   const note=panel.querySelector('.film-note');
   const hint=panel.querySelector('.film-hint span');
-  const details=lightShow?[
+  const details=house?house.details:aisle?[
+    ['Menu','rail','A single rail carries four screens. Their lower edges line up over the counter, leaving the green mark visible on the tile behind them.'],
+    ['Maple','ledge','A maple cap turns the corner above black tile. The steel studs below it keep the queue separate from the tables.'],
+    ['Drain','run','The crew cut a channel into the slab and turned the pipe toward the sink. The patch disappeared beneath the finished floor.']
+  ]:lightShow?[
     ['Track','lights','Small adjustable lights hang from the black rail. They aim down past the menu boards to the stone ledge.'],
     ['Stone','counter','A pale stone top turns down at both ends, framing the wood and the lights in one continuous edge.'],
     ['Recessed','lights','A strip of light sits in every fifth gap. The channels repeat in long, medium and short lengths across the wood face.']
@@ -137,7 +151,8 @@ export function createPlayer(stage,shot,view,signal,info,transport){
   });
   orbit.addEventListener('pointermove',e=>{
     if(!drag||!orbit.hasPointerCapture(e.pointerId))return touchLight(e);
-    delta=drag.start+(drag.x-e.clientX)*5.6/format.width;
+    const turn=drag.start+(drag.x-e.clientX)*(guided?3:5.6)/format.width;
+    delta=guided?Math.max(-2.4,Math.min(2.4,turn)):turn;
     transport.update();
   });
   orbit.addEventListener('lostpointercapture',()=>{drag=null;});
@@ -152,6 +167,7 @@ export function createPlayer(stage,shot,view,signal,info,transport){
 
   return {
     setPlay,
+    replay,
     place(anchors){
       pins.hidden=!anchors;
       if(!anchors)return;
@@ -161,18 +177,20 @@ export function createPlayer(stage,shot,view,signal,info,transport){
       });
     },
     size(width,height){
-      if(!stage.contains(view))return;
+      if(!stage.contains(view)&&!transport.replayHost)return;
       const style=getComputedStyle(shot);
       const [anchorX,anchorY]=style.objectPosition.split(' ').map(n=>parseFloat(n)/100);
       format={width,height,viewWidth:view.clientWidth,viewHeight:view.clientHeight,
-        photoHeight:shot.offsetHeight/height,anchorX,anchorY};
+        photoHeight:shot.offsetHeight/height,photoWidth:shot.offsetWidth/width,anchorX,anchorY};
       stage.style.setProperty('--film-w',width+'px');
       stage.style.setProperty('--film-h',height+'px');
     },
     draw(t,ease){
       position=t;
+      street?.(t,format,ease);
       if(t<=.08||t>=.834)delta=0;
       if(examining && Math.abs(t-inspectedAt)>.002)releaseDetail();
+      const viewingPhoto=photos?.(t,inspect,examining);
       const now=performance.now();
       const step=Math.min(.08,Math.max(0,(now-last)/490));
       last=now;
@@ -181,13 +199,16 @@ export function createPlayer(stage,shot,view,signal,info,transport){
       if(strength!==Number(examining))transport.update();
       const focus=ease(0,1,strength);
       panel.style.setProperty('--focus',focus);
-      const visible=lightShow?ease(.466,.498,t)*(1-ease(.614,.65,t)):ease(.424,.467,t)*(1-ease(.592,.628,t));
-      pins.inert=visible<.3;
+      const visible=house?ease(.447,.484,t)*(1-ease(.586,.616,t)):aisle?ease(.435,.479,t)*(1-ease(.596,.633,t)):lightShow?ease(.466,.498,t)*(1-ease(.614,.65,t)):ease(.424,.467,t)*(1-ease(.592,.628,t));
+      pins.inert=visible<.3||!!viewingPhoto;
       pins.style.opacity=visible;
       const fade=ease(.066,.108,t)*(1-ease(.794,.852,t));
       panel.inert=t<.076||t>.83;
-      panel.style.opacity=fade;
-      panel.classList.toggle('can-orbit',t>(lightShow ? .43 : .36)&&t<.71);
+      // Alai's opening photograph sits directly behind the hero. Fade the
+      // controls separately so the photo stays native until the crane cut.
+      if(street)panel.style.setProperty('--crane-ui',ease(.066,.108,t));
+      panel.style.opacity=street&&t<.108?1:fade;
+      panel.classList.toggle('can-orbit',t>(guided ? .426 : lightShow ? .43 : .36)&&t<.71);
       let pulse=1;
       if(lightShow){
         const interactive=t>.095&&t<.43;
@@ -203,7 +224,7 @@ export function createPlayer(stage,shot,view,signal,info,transport){
         pulse=Math.min(1,(now-lastTouch)/890);
         if(pulse<1)transport.update();
       }
-      const clocks=[[.122,.325],[.325,.623],[.623,.8]];
+      const clocks=guided?[[.105,.347],[.347,.628],[.628,.815]]:[[.122,.325],[.325,.623],[.623,.8]];
       titles.forEach((title,i)=>{
         const [start,end]=clocks[i];
         const intro=ease(start,start+.048,t);
@@ -214,7 +235,7 @@ export function createPlayer(stage,shot,view,signal,info,transport){
       const pct=Math.min(1,Math.max(0,(t-.11)/.684));
       range.value=Math.round(pct*1000);
       range.style.setProperty('--at',pct*100+'%');
-      const caption=chapters[t<.325?0:t<.623?1:2].slice(1).join(' ');
+      const caption=chapters[t<clocks[0][1]?0:t<clocks[1][1]?1:2].slice(1).join(' ');
       range.setAttribute('aria-valuetext',caption+', '+Math.round(pct*100)+'%');
       return {...format,orbit:delta,strength:focus,inspect,beam,pulse,ripple};
     }

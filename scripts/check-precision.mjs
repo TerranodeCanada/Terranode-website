@@ -159,10 +159,11 @@ for (const name of names.length ? names : ['chrome']) {
         assert(await clayFace(),'keyboard focus has the same square key face');
         assert.equal(await get('.contact-console').evaluate(n=>getComputedStyle(n).transform),'none');
         assert.equal(await get('.slide.active').getAttribute('data-counter'),'mr-puffs-london');
-        await click('[data-slide="1"]');
+        await click('[data-home-step="1"]');
         assert.equal(await get('.slide.active').getAttribute('data-counter'),'jimmy-johns');
-        await press('[data-slide="1"]','ArrowRight');
-        assert.equal(await get('.slide.active').getAttribute('data-counter'),'raju-omlet');
+        await press('[data-home-step="1"]','ArrowRight');
+        assert.equal(await get('.slide.active').getAttribute('data-counter'),'pita-pit-uxbridge');
+        await go('#approach');
         await click('[data-pair="1"]');
         await page.waitForFunction(()=>document.querySelector('#room-detail img').naturalWidth>100);
         await press('.light-scrub input','Home');

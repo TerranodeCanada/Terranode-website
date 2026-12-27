@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { projectPath, projectFile, oldAddresses, redirectPage, residentialIdentity } from './project-paths.mjs';
 import { studies } from '../dist/counter-studies.js';
+import { homeFeatures, chapterLinks, homeChapter, cubeIcon, arrows as homeArrow } from './home.mjs';
 import { windsorStory } from './windsor.mjs';
 import { serviceAssignments, renderServicePages } from './service-pages.mjs';
 import { markhamStory } from './markham.mjs';
@@ -140,9 +141,16 @@ function preload(html, photo, sizes) {
 function image(photo, options = {}) {
   const {sizes = responsiveSizes, priority = false, wait = false, classes = 'photo', draggable = true, decoding = 'async'} = options;
   const file = src(photo, 860).file;
-  const srcset = photo.variants.map(variant => `${variant.file} ${variant.width}w`).join(', ');
+  // Full-width homepage spreads set their own focal points. Skip tiny thumbnails.
+  const candidates = options.framed ? photo.variants.filter(v=>v.width>=320) : photo.variants;
+  const srcset = candidates.map(variant => `${variant.file} ${variant.width}w`).join(', ');
   const attribute = wait ? 'data-wait-' : '';
-  const tag = `<img class="${classes}" data-shot="${escape(photo.id)}"${options.counter ? ` data-counter="${escape(options.counter)}"` : ''} ${attribute}src="${escape(file)}" ${attribute}srcset="${escape(srcset)}" sizes="${sizes}" width="${photo.originalWidth}" height="${photo.originalHeight}" alt="${escape(photo.alt)}" style="--point:${point(photo.desktop)};--portrait:${point(photo.mobile)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${escape(decoding)}"${draggable ? '' : ' draggable="false"'}>`;
+  const tag = `<img class="${classes}" data-shot="${escape(photo.id)}"${options.counter ? ` data-counter="${escape(options.counter)}"` : ''} ${attribute}src="${escape(file)}" ${attribute}srcset="${escape(srcset)}" sizes="${sizes}" width="${photo.originalWidth}" height="${photo.originalHeight}" alt="${escape(photo.alt)}" ${options.framed?'':`style="--point:${point(photo.desktop)};--portrait:${point(photo.mobile)}" `}${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${escape(decoding)}"${draggable ? '' : ' draggable="false"'}>`;
+  // The crane photo expands to full width as the home tour opens. Load its
+  // large source on selection only, from either homepage entry point.
+  if (wait && options.counter === 'markham-home-renovation' && photo.id === 'alai-boom') {
+    return `<picture><source type="image/avif" media="(min-width: 1060px), (min-width: 650px) and (min-resolution: 1.5dppx), (min-resolution: 2.5dppx)" data-hd="assets/stories/alai-boom-2016.avif">${tag}</picture>`;
+  }
   const avif = priority && heroSource(photo,sizes);
   const portrait = avif && sizes===royalHeroSizes ? `<source type="image/avif" media="(max-width:480px)" srcset="${phoneEntrance}">` : '';
   return avif ? `<picture>${portrait}<source type="image/avif" srcset="${avif}" sizes="${sizes}">${tag}</picture>` : tag;
@@ -164,22 +172,26 @@ function homeOpener(projects) {
   const shots = projects.map((project, index) => image(homePhoto(project), {
     counter: keys[index], sizes: openingSizes, classes: 'photo slide' + (index === 0 ? ' active' : ''), priority: index === 0, wait: index !== 0
   })).join('');
-  const captions = projects.map((project,index) => {
-    const place = project.location.replace(/, Ontario$/,', ON');
-    return `<a href="${projectUrl(project)}"${index?' hidden':''}><strong>${escape(studies[keys[index]]?.name || project.title)}</strong><span></span>${escape(place || 'View project')}<b aria-hidden="true">↗</b></a>`;
+  const captions = projects.map((p,index) => {
+    const info=studies[keys[index]];
+    return `<a href="${projectUrl(p)}"${index?' hidden':''} aria-label="View ${escape(info?.name||p.title)} project in ${escape(info?.city||p.location)}"><strong>${escape(info?.name||p.title)}</strong>${homeArrow}</a>`;
   }).join('');
-  const modelLink = entry ? `<a class="model-link" href="#detail"${keys[0] ? '' : ' hidden'} aria-label="Explore the ${escape(entry.name)} counter and kitchen in 3D"><i aria-hidden="true" class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></i>Explore in 3D</a>` : '';
+  const modelLink = entry ? `<a class="model-link" href="#detail"${keys[0]?'':' hidden'} aria-label="Explore ${escape(entry.name)} in 3D">${cubeIcon}<span>Explore in 3D</span></a>` : '';
   return `<div class="sequence">
 <section class="hero" aria-label="Featured projects" aria-roledescription="carousel">
   <div class="slides">${shots}</div>
   <div class="opener">
     <p class="label">Design &amp; construction <span>/</span> Ontario</p>
     <h1 id="hero-title">Keep <em>becoming.</em></h1>
-    <p class="purpose">We build restaurant and retail interiors and renovate homes across Ontario.</p>
-    <div class="hero-links"><a class="solid call-link" href="start.html?call=1">Request a call<svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 3h4l2 5-2.4 2.4a16.2 16.2 0 0 0 6.5 6.5l2.4-2.4 5 2v4c0 1-1.2 1.5-2 1.4A19.6 19.6 0 0 1 2.1 5c-.1-.8.4-2 1.4-2Z"/><path d="M14 7a4 4 0 0 1 3 3"/><path d="M14 3a8 8 0 0 1 7 7"/></svg></a>${modelLink}</div>
+    <p class="purpose">We build restaurants, retail spaces and homes across Ontario.</p>
+    <div class="hero-links">${modelLink}<div class="location" aria-live="polite" aria-atomic="true">${captions}</div></div>
   </div>
-  <div class="hero-base"><div class="location" aria-live="polite" aria-atomic="true">${captions}</div>
-    <div class="slide-nav"><div class="counter" aria-hidden="true"><span>01</span><i></i>${String(projects.length).padStart(2,'0')}</div>${arrows('data-slide','project')}</div>
+  <div class="hero-base">
+    ${chapterLinks(projects,escape)}
+    <div class="slide-nav">
+      <div class="counter" aria-hidden="true"><span>01</span><i></i>${String(projects.length).padStart(2,'0')}</div>
+      ${arrows('data-slide','project')}
+    </div>
   </div>
 </section>
 ${entry ? counterStudy(first, !keys[0]) : ''}
@@ -266,20 +278,6 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, wid
   </a>
   ${studyLink(project)}
 </article>`;
-}
-
-function selection(projects, franchise, homes=false) {
-  if (!projects.length) return '';
-  const id = homes ? 'residential' : 'selected';
-  const cards = projects.map(p => projectCard(p, '(max-width: 700px) 100vw, 46vw', [], {onHome:true}));
-  return `<section id="${id}" class="inset selection${homes ? ' home-residence' : ''}" aria-labelledby="${id}-title">
-    <div class="split-title">
-      <h2 id="${id}-title">${homes ? 'Residential' : 'Commercial'} <em>projects.</em></h2>
-      <a class="text-link" href="projects${homes ? '?filter=residential' : ''}">${homes ? 'View all homes' : 'View all projects'} ↗</a>
-    </div>
-    <div class="featured">${cards.join('\n')}</div>
-    ${!homes && franchise ? '<a class="text-link chain-link" href="projects?filter=franchise&amp;view=gallery#work">More franchise projects ↗</a>' : ''}
-  </section>`;
 }
 
 function studyLink(project) {
@@ -413,7 +411,7 @@ function comparison(project) {
   const pair = ['before','after'].map(stage=>photoList(project).find(photo=>photo.compare===stage));
   if (!pair.every(Boolean)) return '';
   const views = pair.map((photo,i)=>`<figure id="${i ? 'room-detail':'room-wide'}"${i?' class="chosen"':''}>${image(photo, {sizes:'(max-width:700px) 100vw, 57vw'})}<figcaption>${locationLabel(project)}</figcaption></figure>`);
-  return `<section id="approach" class="inset closer" aria-labelledby="room-title"><div><p class="label">${escape(project.title)} &nbsp; / &nbsp; ${escape(project.location.split(',')[0])}</p>
+  return `<section class="inset closer" aria-labelledby="room-title"><div><p class="label">${escape(project.title)} &nbsp; / &nbsp; ${escape(project.location.split(',')[0])}</p>
   <h2 id="room-title">Behind <em>the glow.</em></h2><p>The light panel sits squarely above the bench. The electrician needed its centreline before the millworker fitted the first slat.</p>
   <div class="switch" role="group" aria-label="Compare the wall installation"><button data-pair="0" aria-controls="room-wide" aria-pressed="false">Before</button><button data-pair="1" aria-controls="room-detail" aria-pressed="true">After</button></div>
   <a class="text-link" href="${projectUrl(project)}">Explore ${escape(project.title)} ↗</a></div>
@@ -611,13 +609,10 @@ export function renderCatalog(projects, dir = siteRoot) {
   const services = portfolioServices(dir,projects);
   for (const [key,body] of renderServicePages(serviceListings,services,{read,image,preload,escape})) files.set(key,body);
   projects.sort(commercialFirst);
-  const byPlacement = name => projects.filter(project => project.placement === name).sort((a,b) => commercialFirst(a,b) || a.rank-b.rank);
   let home = read('index.html');
-  const opening = byPlacement('hero');
-  // One feature per project, even when the alternate home photograph is available.
-  const paired = projects.find(p=>p.slug==='atithi' && p.placement==='archive');
-  home = section(home, 'home-comparison', comparison(paired));
-  const select = byPlacement('selected');
+  const opening = homeFeatures(projects);
+  // The archived Atithi light study remains accessible via its original deep link.
+  home = section(home,'home-comparison',comparison(projects.find(p=>p.slug==='atithi' && p.placement==='archive')));
   const illustrated = projects.filter(cover);
   const leadProject = opening[0] || illustrated[0];
   const art = leadProject && homePhoto(leadProject);
@@ -629,11 +624,9 @@ export function renderCatalog(projects, dir = siteRoot) {
   });
   home = section(home,'home-opening',illustrated.length ? homeOpener(opening.length ? opening : illustrated.slice(0,1)) :
     '<section class="inset archive-intro"><h1>Design and construction in Ontario</h1><a class="text-link" href="services.html">Explore our services</a></section>');
-  const selected=select.length ? select : projects.filter(p=>p.placement==='archive' && p!==paired && !opening.includes(p)).slice(0,3);
-  const commercial = selected.filter(p=>sector(p)==='commercial');
-  const homes = [...byPlacement('residential'), ...selected.filter(p=>sector(p)==='residential')];
-  home = section(home,'home-selection',selection(commercial,projects.some(p=>p.franchise)));
-  files.set('index.html',section(home,'home-residential',selection(homes,false,true)));
+  home = section(home,'home-selection',homeChapter(opening.filter(p=>sector(p)==='commercial'),false,image,escape));
+  home = section(home,'home-residential',homeChapter(opening.filter(p=>sector(p)==='residential'),true,image,escape));
+  files.set('index.html',home);
   const listings = projects.map(p => ({
     ...p, collectionTitle: p.title, title: p.archiveTitle || p.title, reference: p.archiveTitle || p.reference,
     location: p.archiveLocation || p.location
