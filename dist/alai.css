@@ -14,8 +14,6 @@
 .js body[data-page=markham-home-renovation] .mast{position:fixed}
 .js [data-page=markham-home-renovation] .mast:not(.scrolled):not(.open){background:transparent;color:white;box-shadow:none}
 .js [data-page=markham-home-renovation] .mast:not(.scrolled):not(.open) .bar{border-bottom:1px solid #ffffff52}
-.js [data-page=markham-home-renovation] .mast:not(.scrolled):not(.open) .logo-horizontal{display:none}
-.js [data-page=markham-home-renovation] .mast:not(.scrolled):not(.open) .logo-reverse{display:block}
 .at-hero{background:#172622;color:#fffdf5;min-height:max(100svh,36rem);position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:end;padding:calc(var(--top) + 1.5rem) var(--g) clamp(1.8rem,4.6svh,5rem)}
 .at-cover,.at-cover:after,.at-original,.at-original:after,.at-trace{position:absolute;inset:0}
 .at-cover{z-index:-1;overflow:hidden}

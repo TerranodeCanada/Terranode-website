@@ -2,13 +2,14 @@
 .home{--sienna:#b66a4e;--stage:#161a17;--tray:clamp(4.7rem,9.2svh,10rem)}
 /* The hero completely covers the limestone. Request the real finish
    when the visitor first needs a nav surface or approaches the study. */
-:root.js:has(body.home.overlay):not(.finish-ready):not(:has(.mast.open)) {
+:root.js:has(body.home.overlay):not(.finish-ready):not(:has(.mast.open,.mast .pm-open)) {
+  --bedding:none;
   --basalt-grain:none;
   --sandstone-grain:none;
 }
 .home .bar{gap:1.5vw}
 .home .mast .ask{transition:background-color .22s}
-.home .sequence{isolation:isolate;position:relative;background:var(--finish)}
+.home .sequence{isolation:isolate;position:relative}
 .home .hero{isolation:isolate;min-height:max(40rem,100svh);padding:calc(var(--top) + 2rem) var(--g) calc(var(--tray) + 2rem);background:var(--stage);color:var(--chalk);overflow:hidden}
 .home .slides{background:#141914;perspective:130vw;perspective-origin:50% 52%;isolation:isolate}
 .home .slides img{pointer-events:none;user-select:none;backface-visibility:hidden;transition:none;object-position:50% 46%;width:100%;height:100%;object-fit:cover}
@@ -24,7 +25,7 @@
 .home .opener .label span{font-weight:400;opacity:.75}
 .home .opener .label:before{display:block;width:2.25em;background:var(--accent)}
 .home .opener h1{font-size:min(9.12vw,16.85svh);line-height:.88;letter-spacing:-.05em;font-weight:400;text-shadow:0 4px 32px #14120e42}
-.home .opener h1 em{display:block;letter-spacing:-.055em;color:#f4d1ad}
+.home .opener h1 em{display:block;letter-spacing:-.055em;color:var(--terracotta)}
 .home .opener .purpose{margin:clamp(1.7rem,2.5vw,4rem) 0 0;font-size:clamp(1rem,1.18vw,1.64rem);line-height:1.5;max-width:35ch;color:#fffcf2;text-shadow:0 1px 8px #0006;text-wrap:balance}
 .hero-links,.model-link,.hero-links .solid{display:flex;align-items:center}
 .hero-links{white-space:nowrap;gap:clamp(1.4rem,2.1vw,3.6rem);margin-top:clamp(1.4rem,2.6vw,3.6rem)}
@@ -111,7 +112,6 @@
 .home .people .frame img{object-position:53% 46%}
 .home .people>div+div{padding:4.5vw var(--g) 4.5vw 0}
 .home .people>div+div p{max-width:35ch}
-.home .invite,.home footer{background:var(--inverse);color:var(--chalk)}
 .home .invite{padding:clamp(4rem,7.5vw,12rem) var(--g) clamp(3rem,5.6vw,8rem)}
 .home .invite .solid{background:var(--chalk);color:var(--pine);border-color:transparent}
 .home .invite .solid:hover{background:#914c36;color:white}

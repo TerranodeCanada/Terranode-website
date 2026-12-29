@@ -353,6 +353,13 @@
     const link=forwarded && e.target===forwarded ? forwarded : control(e);
     if(!link?.matches('a[href]') || e.defaultPrevented || !e.cancelable ||
        e.button || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey)return;
+    // Let the browser handle fragment history, arrival and keyboard focus.
+    // Enable easing only for this navigation, never for the 3D timelines.
+    if(!reduced.matches && link.hash && link.getAttribute('href')?.startsWith('#')){
+      const root=document.documentElement;
+      root.setAttribute('data-anchor-scroll','');
+      requestAnimationFrame(()=>root.removeAttribute('data-anchor-scroll'));
+    }
     if(deferLink(link))e.preventDefault();
   });
 

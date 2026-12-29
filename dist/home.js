@@ -18,9 +18,9 @@ function load(photo){
   return photo.decode();
 }
 
-// Show the actual build as a spread enters, then let its finished photograph
-// stay put. A visitor can freeze or revisit either moment with the switch.
-const active=new Set();
+// A spread follows the scroll until the visitor chooses a point in the build.
+// Keep the native range, its labels, and the cut between the photos together.
+const active=new Set(), comparisons=new WeakMap();
 let frame=0;
 function paint(){
   frame=0;
@@ -29,36 +29,47 @@ function paint(){
   for(const [el,rect] of positions){
     const p=clamp((height-rect.top)/Math.min(height*.57,rect.height*.91));
     const reveal=motion.matches?1:clamp((p-.12)/.81);
+    if(!el.dataset.phase&&el.classList.contains('has-build'))comparisons.get(el)?.(reveal*reveal*(3-2*reveal));
     const depth=motion.matches?0:clamp((height-rect.top)/(height+rect.height));
-    el.style.setProperty('--reveal',reveal*reveal*(3-2*reveal));
     el.style.setProperty('--story-depth',depth);
   }
 }
 function queue(){if(!frame)frame=requestAnimationFrame(paint)}
 function compare(el){
-  const button=$('.house-flip',el),before=$('.house-before',el);
-  if(!before||!button||el.dataset.ready)return;
-  el.dataset.ready='1';
-  const name=studies[el.dataset.homeStory].name;
-  let loaded;
+  const control=$('.house-compare',el),before=$('.house-before',el);
+  if(!before||!control||comparisons.has(el))return;
+  const range=$('input',control),[site,finished]=control.querySelectorAll('button');
+  const after=$('.house-after',el);
+  let loaded,previous;
   function prepare(){
     return loaded??=load(before).then(()=>{
       el.classList.add('has-build');
-      return true;
-    },()=>{button.hidden=true;return false});
+      queue();
+    },()=>{control.hidden=true});
   }
+  function show(value){
+    const percent=Math.round(value*100);
+    if(previous===percent)return;
+    previous=percent;
+    el.style.setProperty('--reveal',percent/100);
+    range.value=percent;
+    range.setAttribute('aria-valuetext',percent===0?'On site':percent===100?'Finished':percent+'% of the finished view');
+    before.setAttribute('aria-hidden',String(percent===100));
+    after.setAttribute('aria-hidden',String(percent===0));
+  }
+  function choose(value,phase){
+    prepare();
+    el.dataset.phase=phase;
+    show(value);
+  }
+  comparisons.set(el,show);
   if(!save&&!motion.matches)prepare();
-  button.hidden=false;
-  button.onclick=async()=>{
-    if(!await prepare())return;
-    const build=button.getAttribute('aria-pressed')!=='true';
-    button.setAttribute('aria-pressed',String(build));
-    button.setAttribute('aria-label',build?'Show completed '+name:'Show '+name+' under construction');
-    $('span',button).textContent=build?'Finished':'On site';
-    el.dataset.phase=build?'site':'finish';
-    before.setAttribute('aria-hidden',String(!build));
-    $('.house-after',el).setAttribute('aria-hidden',String(build));
-  };
+  control.hidden=false;
+  show(1);
+  site.onclick=()=>choose(0,'site');
+  finished.onclick=()=>choose(1,'finish');
+  range.oninput=()=>choose(range.valueAsNumber/100,'manual');
+  range.onpointerdown=range.onkeydown=prepare;
 }
 if('IntersectionObserver' in window){
   const watch=new IntersectionObserver(entries=>{

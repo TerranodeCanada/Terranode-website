@@ -442,18 +442,8 @@ function feature(stage){
       steps[1].focus({preventScroll:true});
     });
   }
-  const shared=$('style[data-node-transition]');
-  const rooms=new Set(slides.map(s=>$('h2 a',s).href));
-  document.addEventListener('click',event=>{
-    const link=event.target.closest('a[href]');
-    if(!shared||!link||!bare(event)||event.defaultPrevented||link.target==='_blank')return;
-    const url=new URL(link.href);
-    if(url.origin!==location.origin||url.pathname===location.pathname)return;
-    shared.media=rooms.has(url.href)?'all':'not all';
-  });
   addEventListener('pageshow',()=>{
     root.classList.remove('nd-connecting');
-    if(shared)shared.media='all';
     schedule();
   });
 }

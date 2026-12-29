@@ -94,17 +94,21 @@
     btn.setAttribute('aria-expanded',open);
     btn.setAttribute('aria-label',open?'Close menu':'Open menu');
     if(open)$('#main-nav a').focus();
+    else $('.mast').dispatchEvent(new Event('navclose'));
   }
   document.addEventListener('keydown',e=>{
     if(!$('.mast.open'))return;
     if(e.key==='Escape'){menu(false);$('.menu').focus()}
     if(e.key==='Tab'){
-      const nodes=all('.mast a,.mast button').filter(el=>el.getClientRects().length);
+      const nodes=all('.mast a,.mast button,.mast input').filter(el=>el.getClientRects().length);
       if(e.shiftKey && document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1).focus()}
       if(!e.shiftKey && document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0].focus()}
     }
   });
-  document.addEventListener('click',e=>{if($('.mast.open')&&e.target.closest('a'))menu(false)});
+  // Keep the chosen photo visible until the next page replaces this one.
+  document.addEventListener('click',e=>{
+    if($('.mast.open') && e.target.closest('a') && !e.target.closest('.pm-item'))menu(false);
+  });
   mobile.addEventListener?.('change',()=>menu(false));
   function swipe(node,move){
     let x,y;
@@ -126,6 +130,7 @@
     const shots=all('.slide'),caps=all('.location a');
     if(!shots.length) return;
     const choices=all('[data-home-step]');
+    const stories=all('[data-home-story]');
     const key=params.get('counter');
     if(key==='raju-omlet'&&!shots.some(s=>s.dataset.counter===key)){
       location.replace('raju-omlet-etobicoke#light-studio');return;
@@ -137,6 +142,10 @@
       loadPhoto(img);
       shots.forEach((s,i)=>{s.classList.toggle('active',i===idx);s.setAttribute('aria-hidden',i!==idx);caps[i].hidden=i!==idx});
       choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));
+      // The interactive study is already one of the six stories.
+      for(const story of stories)story.hidden=story.dataset.homeStory===img.dataset.counter;
+      const label=$('.study-copy .label');
+      if(label)label.dataset.number=String(idx+1).padStart(2,'0');
       $('.counter span').textContent=String(idx+1).padStart(2,'0');
       $('.counter').style.setProperty('--share',(100/shots.length)+'%');
       $('.counter').style.setProperty('--progress',idx*100+'%');
@@ -155,23 +164,6 @@
     $('.slide-nav').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();advance(e.key==='ArrowLeft'?-1:1)}};
     swipe($('.hero'),advance);
     all('[data-slide]').forEach(b=>b.hidden=shots.length<2);
-  }
-  function serviceMenu(){
-    const wrap=$('.svc'),btn=$('.svc-toggle'),panel=$('#svc-links');
-    if(!wrap)return;
-    function toggle(open){
-      panel.hidden=!open;
-      btn.setAttribute('aria-expanded',String(open));
-      btn.setAttribute('aria-label',open?'Hide services':'Show services');
-    }
-    btn.onclick=()=>toggle(panel.hidden);
-    document.addEventListener('click',e=>{if(!wrap.contains(e.target))toggle(false)});
-    wrap.addEventListener('focusout',e=>{if(!wrap.contains(e.relatedTarget))toggle(false)});
-    document.addEventListener('keydown',e=>{
-      if(e.key==='Escape'&&!panel.hidden){e.stopImmediatePropagation();toggle(false);btn.focus()}
-    },true);
-    mobile.addEventListener?.('change',()=>toggle(false));
-    window.addEventListener('pageshow',()=>toggle(false));
   }
   function viewer(){
     const navigation=$('.chapters');
@@ -401,7 +393,7 @@
     button.onclick=()=>menu(button.getAttribute('aria-expanded')!=='true');
     lightSwitches.forEach(b=>{b.onclick=switchLight;b.hidden=false});
     $('.system').onclick=()=>appearance('system');
-    appearance();setPosition();serviceMenu();home(params);viewer();enquiry(params);
+    appearance();setPosition();home(params);viewer();enquiry(params);
     const id=document.body.dataset.page;
     const project=document.body.classList.contains('project');
     let visit=takeVisit();
@@ -442,16 +434,9 @@
       if(url)location.replace(url);
     }
   }
-  // The project-to-project photo transition has no counterpart on Home.
-  const story=$('style[data-jv-transition],style[data-node-transition]');
-  if(story) $('.home-link').addEventListener('click',event=>{
-    if(!event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
-      story.media='not all';
-  });
   enhance(location.href);
   window.addEventListener('pageshow',e=>{
     if(e.persisted){
-      if(story)story.media='';
       theme=savedTheme(theme);
       appearance();
     }

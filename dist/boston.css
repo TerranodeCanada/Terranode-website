@@ -12,11 +12,9 @@
 .bp .bp-ready [data-interactive],.bp.bp-ready [data-interactive],.bp .bp-live [data-live-only]{display:flex!important}
 .bp.bp-ready .bp-cinema[data-seen] .bp-screen{display:none!important}
 .bp-hero{position:relative;min-height:max(39rem,100svh);display:flex;flex-direction:column;isolation:isolate;justify-content:flex-end;background:#1b2922;color:var(--chalk);padding:calc(var(--top) + 1.45rem) var(--g) clamp(1.6rem,4.4vh,4.7rem)}
-.js body[data-page=boston-pizza-warden] .mast{position:fixed;transition:background-color .2s}
-.js [data-page=boston-pizza-warden] .mast:not(.scrolled):not(.open){background:transparent;color:#fff;box-shadow:none}
-.js [data-page=boston-pizza-warden] .mast:not(.scrolled):not(.open) .bar{border-bottom:1px solid #fff5}
-.js [data-page=boston-pizza-warden] .mast:not(.scrolled):not(.open) .logo-horizontal{display:none}
-.js [data-page=boston-pizza-warden] .mast:not(.scrolled):not(.open) .logo-reverse{display:block}
+.js body[data-page=boston-pizza-warden]:not(:has(#jv)) .mast{position:fixed;transition:background-color .2s}
+.js [data-page=boston-pizza-warden]:not(:has(#jv)) .mast:not(.scrolled):not(.open){background:transparent;color:#fff;box-shadow:none}
+.js [data-page=boston-pizza-warden]:not(:has(#jv)) .mast:not(.scrolled):not(.open) .bar{border-bottom:1px solid #fff5}
 .bp-slides,.bp-slide,.bp-slide a,.bp-slide a:after{position:absolute;inset:0}
 .bp-slides{z-index:-1;overflow:hidden;background:#18271e;touch-action:pan-y pinch-zoom}
 .bp-slides .bp-slide a{width:100%;height:100%;display:block;aspect-ratio:auto}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { projectPath, projectFile, oldAddresses, nodeName, residentialIdentity } from '../site/project-paths.mjs';
 import { publicEdition, listingCover, archiveCover, cover, homePhoto, photoList, escape } from '../site/render.mjs';
-import { collectionOrder, storyPairs } from '../site/collection.mjs';
+import { collectionOrder, storyPairs, tourName, menuPhoto as menuPortrait } from '../site/collection.mjs';
 import { studies } from '../dist/counter-studies.js';
 import { homeFeatures } from '../site/home.mjs';
 import { planting, strips, finCount, lengths } from '../dist/brampton-plan.js';
@@ -69,10 +69,20 @@ const descriptions = new Set();
 const titles = new Set();
 const photos = new Set();
 for (const [file, html] of Object.entries(pages)) {
+  const optIn = '<style data-site-transition>';
+  assert.equal(html.split(optIn).length,2,file+' has one page transition declaration');
+  assert.ok(html.indexOf(optIn)<html.indexOf('<script'),file+' opts in before the first script');
   // Check captions, accessibility labels, and metadata independently of asset filenames.
   const copy=html.replace(/(?:https?:\/\/|assets\/)[^\s"'<)]+/g,'');
   assert.doesNotMatch(copy,/\b(?:renderings?|rendered|virtual staging|virtually staged|digitally (?:staged|altered|edited|enhanced)|retouched|photoshopped)\b/i,file+' describes the space in photo captions');
   const nav = html.match(/<nav id="main-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
+  assert.equal((nav.match(/class="project-nav"/g)||[]).length,1,file+' project navigation');
+  assert.match(nav, /<a href="projects"[^>]*>Projects<\/a><button [^>]*aria-controls="project-menu"/,file+' direct link and disclosure');
+  assert.match(nav, /id="project-menu" hidden/,file+' initially closed project menu');
+  assert.match(html, /href="project-menu\.css\?v=\d+"/,file+' project menu stylesheet');
+  assert.match(html, /<script defer src="project-menu\.js\?v=\d+"/,file+' project menu script');
+  assert.match(nav, /class="svc-toggle"[^>]*aria-controls="svc-links"/,file+' service disclosure');
+  assert.match(nav, /id="svc-links" hidden/,file+' initially closed services menu');
   const menuPhoto = nav.match(/<div class="svc-photo">([\s\S]*?)<\/div>/)?.[1] || '';
   assert.match(menuPhoto, /src="assets\/people\/field-team-640\.webp"/, file+' Services team portrait');
   assert.doesNotMatch(menuPhoto, /Atithi|Scarborough|rooms\/tile-/, file+' no previous project caption in Services');
@@ -101,6 +111,15 @@ for (const [file, html] of Object.entries(pages)) {
   assert.match(mast, /<a class="home-link" href="index.html"[^>]*>.*?<\/a><button class="node-switch"/s, file+' independent home and theme targets');
   assert.equal((mast.match(/role="switch" aria-checked=/g)||[]).length,2,file+' both light switches');
   assert.ok(mast.includes('class="wall-switch"') && html.includes('class="system"'));
+  assert.match(mast, /<svg class="tn-sign"[^>]+aria-hidden="true"/,file+' inline wordmark');
+  const master=readFileSync(resolve(dist,'terranode-logo-horizontal.svg'),'utf8');
+  const fixed=mast.match(/<g class="tn-initial"[^>]*>(.*?)<\/g>/)?.[1];
+  assert.deepEqual([...fixed.matchAll(/ d="([^"]+)"/g)].map(m=>m[1]),
+    [...master.matchAll(/id="shape-[01]"[^>]* d="([^"]+)"/g)].map(m=>m[1]),file+' T with its original inset');
+  assert.match(fixed,/class="tn-inset" fill="#B66A4E"/);
+  assert.equal((mast.match(/<clipPath id="tn-name">(.*?)<\/clipPath>/)?.[1].match(/<path /g)||[]).length,8,file+' only ERRANODE animates');
+  assert.match(mast, /<span class="tn-line">Bespoke Construction<\/span>/,file+' live signature');
+  assert.doesNotMatch(mast, /class="logo-(horizontal|reverse)"/);
   titles.add(html.match(/<title>([^<]+)<\/title>/)?.[1]);
   assert.equal((html.match(/src="measurement\.js/g)||[]).length,file==='team.html'?0:1);
   descriptions.add(html.match(/<meta name="description" content="([^"]+)"/)?.[1]);
@@ -385,6 +404,23 @@ assert.equal((services.match(/class="service-line"/g)||[]).length,5);
 assert.ok(about.includes('<em class="amp">&amp;</em>'), 'Signature ampersand');
 assert.equal((about.match(/<details class="founder /g)||[]).length,2);
 assert.equal((about.match(/<details name="kind"/g)||[]).length,3);
+const menuServices = JSON.parse(readFileSync(resolve(dist,'service-menu.json'),'utf8'));
+assert.deepEqual(menuServices.map(item=>item.slug),serviceList.map(item=>item.id));
+for (const [i,service] of serviceList.entries()) {
+  const entry=menuServices[i];
+  const [slug,id]=service.menu?.photo || [service.hero];
+  const owner=catalogSeed.find(project=>project.slug===slug);
+  const photo=owner?.photos.find(p=>p.id===(id||owner.coverId) && p.state==='cleared' && p.variants?.length);
+  assert.ok(entry.terms.includes(service.terms),service.id+' trade terms');
+  assert.ok(entry.detail,service.id+' menu details');
+  for(const variant of ['preview','large','tile','thumb']) {
+    if(!photo) assert.equal(entry[variant],undefined,service.id+' unpublished photo');
+    else {
+      assert.ok(photo.variants.some(v=>v.file===entry[variant]),service.id+' approved menu photo');
+      assert.ok(existsSync(resolve(dist,entry[variant])),service.id+' published '+variant);
+    }
+  }
+}
 const serviceIndex = JSON.parse(readFileSync(resolve(dist,'portfolio-index.json'),'utf8'));
 // HTML, immersive controls, accessibility metadata and previous/next navigation
 // all follow the same publisher-defined order within each sector.
@@ -432,6 +468,16 @@ for (const {path,location,services} of serviceIndex) {
 }
 for(const project of catalogSeed) {
   const shot = listingCover(project);
+  const entry = serviceIndex.find(item=>item.slug===project.slug);
+  assert.equal(entry.name,tourName(project));
+  assert.equal(entry.location,project.archiveLocation || project.location);
+  const tourPhoto = tour.find(item=>item.slug===project.slug)?.image;
+  const menuPhoto = menuPortrait(project) || tourPhoto || shot;
+  if (!edition && tourPhoto) assert.notEqual(menuPhoto.id,tourPhoto.id,project.slug+' has an independent menu portrait');
+  if (menuPhoto) for(const variant of ['preview','large','tile','thumb']) {
+    assert.ok(menuPhoto.variants.some(v=>v.file===entry[variant]),project.slug+' menu '+variant);
+    assert.ok(existsSync(resolve(dist,entry[variant])),project.slug+' published '+variant);
+  }
   const pieces = work.split('data-key="'+project.slug+'"').slice(1).map(part=>part.split('</article>')[0]);
   assert.equal(pieces.length,2,project.slug+' plate and card');
   for(const item of pieces){
@@ -442,9 +488,9 @@ for(const project of catalogSeed) {
     const title = escape(project.archiveTitle);
     assert.ok(pieces[0].includes('<h2>'+title+'</h2>'),project.slug+' immersive album title');
     assert.ok(pieces[1].includes('<h3>'+title+'</h3>'),project.slug+' gallery and index album title');
-    assert.equal(serviceIndex.find(item=>item.slug===project.slug).reference,project.archiveTitle);
+    assert.equal(entry.reference,project.archiveTitle);
   }
-  if(shot)assert.ok(shot.variants.some(v=>v.file===serviceIndex.find(item=>item.slug===project.slug).cover));
+  if(shot)assert.ok(shot.variants.some(v=>v.file===entry.cover));
 }
 if (pages['boston-pizza.html']) {
   assert.match(pages['boston-pizza.html'],/<h1 id="project-title">Boston Pizza<\/h1>/);
@@ -874,9 +920,13 @@ for (const image of sources.images) {
 }
 const css = readFileSync(resolve(dist,'rooms.css'),'utf8');
 assert.ok(css.includes('prefers-reduced-motion') && css.includes(':focus-visible'), 'Motion and focus support');
-for (const token of ['--chalk:#f5f2e9','--pine:#26352f','--paper:#d8c8b5','--paper:#26352f','--clay:#77321f','--clay:#edb298']) {
+for (const token of ['--chalk:#f5f2e9','--pine:#26352f','--sandstone:#d8c8b5','--lichen:#738273','--clay:var(--terracotta)','--terracotta:#b66a4e']) {
   assert.ok(css.includes(token), 'Terranode palette '+token);
 }
+assert.match(css,/:root\s*\{[^}]*--stone:var\(--sandstone-grain\)/,'The light finish uses the original sandstone');
+assert.match(css,/:root\[data-theme=dark\]\s*\{[^}]*--stone:var\(--basalt-grain\)/,'The dark finish uses the original green stone');
+assert.match(css,/--finish:var\(--bedding\)[^;{}]*var\(--stone\)/,'Keep the photograph visible below the sediment');
+assert.doesNotMatch(css,/--clay:\s*#/,'Both themes use the same Terracotta');
 for (const stone of ['sandstone','basalt']) {
   const asset = 'assets/limestone-'+stone+'.webp';
   assert.ok(css.includes(asset) && statSync(resolve(dist,asset)).size < 100000, 'Lightweight limestone surface '+stone);

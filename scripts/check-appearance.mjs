@@ -117,9 +117,10 @@ try {
   for(const theme of ['light','dark']) {
     await review({colorScheme:theme,javaScriptEnabled:false},async page=>{
       await go(page);
-      assert.equal(await page.locator('.mast .logo img:visible').count(),1);
+      assert.equal(await page.locator('.mast .tn-sign:visible').count(),1);
+      assert.equal(await page.locator('.mast .tn-line:visible').textContent(),'Bespoke Construction');
       assert.equal(await page.locator('.node-switch:visible,.wall-switch:visible,.stamp:visible,.sound-key:visible').count(),0);
-      assert.ok(await page.locator('#selected .card img:visible').count());
+      assert.ok(await page.locator('#selected .house-after:visible').count());
       assert.equal(await page.locator('.counter-poster:visible').count(),1);
     });
     for(const width of [390,1440]) await review({colorScheme:theme,viewport:{width,height:900}},async page=>{
@@ -128,18 +129,36 @@ try {
         await go(page,file);
         await state(page,theme,'system');
         await page.evaluate(()=>document.fonts.ready);
-        assert.equal(await page.locator('.mast .logo img:visible').count(),1);
+        assert.equal(await page.locator('.mast .tn-sign:visible').count(),1);
+        assert.equal(await page.locator('.mast .tn-line:visible').textContent(),'Bespoke Construction');
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),file+' overflow');
+        if(await page.locator('.footmain .logo img').count()){
+          assert.equal(await page.locator('.footmain .logo img:visible').count(),1,file+' shows one footer mark');
+        }
+        if(file==='index.html'){
+          // The full-screen hero defers its underlying stone until first scroll.
+          await page.locator('#founders').evaluate(el=>el.scrollIntoView({behavior:'instant'}));
+          await page.waitForFunction(()=>document.documentElement.classList.contains('finish-ready'));
+          const join=await page.locator('#founders').evaluate(el=>[
+            getComputedStyle(el).borderTopWidth,
+            getComputedStyle(document.querySelector('#residential')).backgroundImage,
+            getComputedStyle(document.body).backgroundImage
+          ]);
+          assert.equal(join[0],'0px');
+          assert.equal(join[1],'none','Residential shares the page surface');
+          assert.ok(join[2].includes(theme==='dark'?'limestone-basalt':'limestone-sandstone'));
+          await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+        }
         if(await page.locator('form.enquiry').count()){
           await page.locator('.enquiry [type=submit]').click();
           assert(await page.evaluate(()=>document.activeElement.getAttribute('aria-invalid')==='true'));
           assert(await page.locator('.enquiry .error').count());
         }
         if(file==='atithi.html'){
-          await page.locator('a[data-open="0"]:visible').first().click();
+          await page.locator('#gallery a[data-large]:visible').first().click();
           await page.locator('dialog.viewer[open]').waitFor();
           await page.keyboard.press('Escape');
-          assert(await page.evaluate(()=>document.activeElement.matches('a[data-open="0"]')));
+          assert(await page.evaluate(()=>document.activeElement.matches('#gallery a[data-large]')));
         }
         if(['start.html','atithi.html','index.html'].includes(file)) await capture(page,`${file}-${theme}-${width}`);
       }
@@ -150,18 +169,80 @@ try {
       console.log('PASS',width,theme,'logo, forms, focus, gallery and layout');
     });
   }
-  for(const width of [320,390,391,760,940,941,1024,1440]) await review({viewport:{width,height:820}},async page=>{
+  await review({viewport:{width:1440,height:900},reducedMotion:'no-preference'},async page=>{
+    await go(page);
+    const logo=page.locator('.mast .logo'), home=logo.locator('.home-link');
+    const sign=await logo.locator('.tn-sign').boundingBox();
+    const initial=logo.locator('.tn-initial'), inset=initial.locator('.tn-inset');
+    const mark=await initial.boundingBox(), node=await inset.boundingBox();
+    const target=await logo.locator('.node-switch').boundingBox();
+    for(const [origin,extent] of [['x','width'],['y','height']]){
+      const center=box=>box[origin]+box[extent]/2;
+      assert(Math.abs(center(node)-center(target))<1,'the theme hit area must be centred on the inset');
+      assert(node[origin]>mark[origin] && node[origin]+node[extent]<mark[origin]+mark[extent]);
+    }
+    const terracotta='rgb(182, 106, 78)';
+    assert.equal(await inset.evaluate(el=>getComputedStyle(el).fill),terracotta);
+    assert.equal(await page.locator('.opener h1').evaluate(el=>getComputedStyle(el,'::selection').backgroundColor),terracotta);
+    const aim=fraction=>page.mouse.move(sign.x+sign.width*fraction,sign.y+sign.height*.5);
+    const litAt=fraction=>page.waitForFunction(pos=>{
+      const beam=document.querySelector('#tn-light');
+      const x=beam.gradientTransform.baseVal.getItem(0)?.matrix.e;
+      const width=document.querySelector('.tn-sign').viewBox.baseVal.width;
+      return Math.abs(x/width-pos)<.02 && document.querySelector('.mast .logo.is-lit');
+    },fraction,{timeout:3000});
+    await aim(.41);
+    await litAt(.41);
+    await aim(.82);
+    await litAt(.82);
+    assert.deepEqual(await logo.locator('.tn-sign').boundingBox(),sign,'the light never moves the link');
+    assert.deepEqual(await initial.boundingBox(),mark,'the original T stays fixed');
+    assert.deepEqual(await inset.boundingBox(),node,'the inset stays fixed inside the T');
+    assert.equal(await inset.evaluate(el=>getComputedStyle(el).fill),terracotta);
+    await page.mouse.move(1,200);
+    await page.waitForSelector('.mast .logo:not(.is-lit)');
+    await home.focus();
+    await page.keyboard.press('Tab');
+    assert(await logo.locator('.node-switch').evaluate(el=>el.matches(':focus-visible')));
+    await page.waitForSelector('.mast .logo.is-lit');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForSelector('.mast .logo:not(.is-lit)');
+    await aim(.5);
+    assert.equal(await logo.evaluate(el=>el.classList.contains('is-lit')),false);
+    assert.equal(await logo.locator('.tn-beam').evaluate(el=>getComputedStyle(el).opacity),'0');
+    console.log('PASS wordmark pointer, fixed position, keyboard and reduced motion');
+  });
+  for(const width of [320,390,391,760,768,940,941,1024,1161,1440]) await review({viewport:{width,height:820}},async page=>{
     await go(page);
     await page.evaluate(()=>document.fonts.ready);
     assert(await page.locator('.mast .logo').evaluate(logo=>{
       const box=logo.getBoundingClientRect();
       const bar=logo.closest('.bar').getBoundingClientRect();
       const next=document.querySelector(innerWidth>940?'#main-nav':'.mast .utilities').getBoundingClientRect();
-      // Check the actual inset on the master artwork and the adjacent E.
-      const hit=(x,y)=>document.elementFromPoint(box.left+box.width*x/606.888,box.top+box.height*y/147);
+      const tile=logo.querySelector('.node-switch').getBoundingClientRect();
+      const caps=logo.querySelector('.tn-sign').getBoundingClientRect();
+      const square=document.elementFromPoint(tile.left+tile.width/2,tile.top+tile.height/2);
+      const name=document.elementFromPoint(caps.left+caps.width*.16,caps.top+caps.height/2);
       return box.top>=bar.top && box.bottom<=bar.bottom && box.right<next.left &&
-        hit(50.5,44.611)?.closest('.node-switch') && !!hit(104,50)?.closest('.home-link');
+        tile.width>=24 && tile.height>=24 &&
+        !!square?.closest('.node-switch') && !!name?.closest('.home-link');
     }),width+'px logo fits with independent theme and home targets');
+    assert(await page.evaluate(()=>{
+      const size=sel=>parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
+      const label=size('.opener .label'),body=size('.opener .purpose'),title=size('.opener h1');
+      const spaced=[...document.querySelectorAll('.home-shelf>div')].every(row=>{
+        const range=document.createRange();
+        let edge=0;
+        return [...row.children].every(el=>{
+          range.selectNodeContents(el);
+          const {left,right}=range.getBoundingClientRect();
+          const fits=left>=edge+5 && right<=innerWidth;
+          edge=right;
+          return fits;
+        });
+      });
+      return label>=12 && label<body && title>body && title/body<7 && spaced;
+    }),width+'px reading hierarchy and distinct project names');
     if(width<=940)await page.locator('.menu').click();
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px header');
     await capture(page,`header-${width}`);
