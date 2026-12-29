@@ -125,3 +125,47 @@ footer{justify-content:end;margin-top:16px}
  .bd-heading h1{font-size:clamp(31px,8.6vw,40px)}
  .bd-heading .pills{margin:0}
 }
+
+/* The mail editor keeps the primary action visible as its attachments grow. */
+.library-sync{max-width:420px;margin:0;border:0}
+.library-sync input{display:block;width:100%;margin-top:8px}
+.deck-grid .file{margin-top:0;flex-wrap:wrap}
+.deck-grid .file span{flex:1 1 168px}
+.deck-grid .file small,.draft-inbox small{display:block;margin-top:4px}
+.deck-grid .file a{padding:10px 0}
+#bd .inquiry-row{border-bottom:1px solid var(--line);padding:8px 0}
+#bd .inquiry-row button:first-child{border:0;text-align:left}
+dialog[data-composer]{width:min(710px,95vw);max-height:94dvh;overscroll-behavior:contain}
+.draft{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow-wrap:anywhere}
+.draft :is(p,h2,.tools,footer),.draft [role=alert]{margin:0}
+.draft p:empty{display:none}
+.draft h2{font-size:clamp(28px,4vw,36px);margin-top:4px}
+.draft-head,.draft-inbox>div,.draft-files>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.draft-head>div,.draft-files span,.draft-inbox span{min-width:0}
+.draft :is(small,label){font-size:13px}
+.draft input[readonly]{background:var(--wash)}
+[data-audience=outreach] dialog .draft textarea[name=text]{min-height:105px;height:clamp(108px,18dvh,240px);resize:vertical}
+.draft-drop{border:1px dashed var(--quiet);padding:12px 14px;border-radius:8px}
+.draft-drop.over{background:var(--row-hover);border-color:var(--clay);outline:2px solid var(--clay)}
+.draft-drop .pills{margin:8px 0 4px}
+.draft-files>div,.draft-inbox>div{border-top:1px solid var(--line);margin-top:10px;padding-top:9px}
+.draft-picker:not([hidden]){display:grid;gap:9px;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.draft-list{display:grid;gap:6px;max-height:24dvh;overflow:auto}
+.draft-list button{text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-wrap:anywhere}
+.draft-list small{flex:none;font-weight:400}
+.draft .tools input{min-width:90px;width:120px}
+.draft footer{justify-content:space-between;position:sticky;bottom:0;z-index:1;padding-block:9px;background:var(--paper);border-top:1px solid var(--line)}
+.draft :is(input,button,textarea,a):focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+.draft button:disabled{opacity:.7;cursor:progress}
+[data-theme=dark] .draft :is(input,textarea,button:not(.primary)){color:var(--night-ink);background:#192d26;border-color:var(--night-edge)}
+[data-theme=dark] .draft :is(input,textarea)::placeholder{color:#afc0b7}
+[data-theme=dark] .draft :is(small,label,a){color:var(--night-text)}
+[data-theme=dark] .draft :is(input,button,textarea,a):focus-visible{outline-color:var(--night-warm)}
+@media(max-width:540px){
+ .draft{padding:14px;gap:10px}
+ .draft .pills{gap:6px}
+ .draft-drop{padding:10px}
+ dialog .draft .pills button{padding-inline:9px;font-size:13px;flex:1 1 auto}
+ .draft footer button{flex:auto}
+ dialog[data-composer]{max-height:96dvh}
+}

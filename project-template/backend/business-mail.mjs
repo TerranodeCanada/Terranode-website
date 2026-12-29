@@ -4,16 +4,23 @@ import {actor,ownerFresh,requireThat,Problem} from './rules.mjs';
 import {mailAuthorization} from './mail-authorization.mjs';
 import {registerOutreachDraft} from './outreach.mjs';
 import {mailLink} from './outreach-model.mjs';
+import {header,inquiries,compose,address,checkContact} from './inquiry-drafts.mjs';
+import {draftMime,appendFiles} from './draft-mime.mjs';
+import {attachments} from './outreach-files.mjs';
+import {maxBytes,maxFiles} from './attachment-rules.mjs';
 import {ownerEmail} from '../access-data.mjs';
 
-const header=(m,key)=>m.payload?.headers?.find(h=>h.name.toLowerCase()===key)?.value||'';
 export const validThread=id=>typeof id==='string'&&/^[a-f0-9]{12,32}$/.test(id);
 export const validDraft=id=>typeof id==='string'&&/^(?:s:)?[\w-]{4,160}$/.test(id)&&id!=='send';
 const root='https://gmail.googleapis.com/gmail/v1/users/me/';
 const fields='?format=metadata&metadataHeaders=From&metadataHeaders=Auto-Submitted&metadataHeaders=Precedence&fields=id,messages(id,internalDate,labelIds,payload(headers))';
 const bodyPart=p=>p?.filename?'':p?.mimeType==='text/plain'?p.body?.data:
   p?.parts?.map(bodyPart).find(Boolean);
-const hasAttachment=p=>!!(p?.filename||p?.body?.attachmentId||p?.parts?.some(hasAttachment));
+function fileParts(payload){
+  if(!payload)return [];
+  if(payload.filename)return [payload];
+  return (payload.parts||[]).flatMap(fileParts);
+}
 
 export function summarize(thread){
   let sent=0,reply=0,held='';
@@ -32,17 +39,17 @@ export function summarize(thread){
   return {reply:reply?new Date(reply):null,held:reply>sent?'':held,event:reply>sent?'Reply received':sent?'Awaiting reply':'Draft only'};
 }
 
-// The transport exposes no message delivery, mailbox search or deletion operation.
-// Only a confirmed thread, its matched draft or a private copy can be accessed.
-export function mailbox(grant,version,fetcher=fetch,production=false){
+// There is no delivery or deletion operation. Private text edits stay separate
+// from explicit attachment-only changes to an existing, version-checked draft.
+export function mailbox(grant,version,fetcher=fetch,production=false,resources={}){
   const marker=production?'X-Terranode-Copy':'X-Terranode-Practice';
   async function request(path,raw,force=false){
     const entry=await grant.access(version,force);
-    const options={method:raw?(path==='drafts'?'POST':'PUT'):'GET',redirect:'error',signal:AbortSignal.timeout(9000),
+    const options={method:raw?(path==='drafts'?'POST':'PUT'):'GET',redirect:'error',signal:AbortSignal.timeout(raw?30000:15000),
       headers:{Authorization:'Bearer '+entry.token}};
     if(raw){
       options.headers['Content-Type']='application/json';
-      options.body=JSON.stringify({message:{raw}});
+      options.body=JSON.stringify({message:raw});
     }
     let r;
     try{r=await fetcher(root+path,options)}catch{throw new Problem(503,'Gmail did not confirm this operation. Check Gmail before retrying.')}
@@ -56,7 +63,7 @@ export function mailbox(grant,version,fetcher=fetch,production=false){
     requireThat(t.id===row.thread,409);
     return summarize(t);
   }
-  async function open(row){
+  async function read(row){
     const id=row.draft||row.original;
     requireThat(validDraft(id)&&!row.busy,409,'Copy on hold. Check Gmail first.');
     const response=await request('drafts/'+encodeURIComponent(id)+'?format=full');
@@ -64,26 +71,52 @@ export function mailbox(grant,version,fetcher=fetch,production=false){
     requireThat(response.id===id&&m?.id&&m.labelIds?.includes('DRAFT'),409,'Draft changed or unavailable.');
     if(row.draft){
       requireThat(id!==row.original&&m.id===row.version&&header(m,marker.toLowerCase())===row.id&&
-        !hasAttachment(m.payload)&&!m.payload.headers.some(h=>/^(to|cc|bcc|resent-to|reply-to)$/i.test(h.name)&&h.value?.trim()),
+        !m.payload.headers.some(h=>/^(to|cc|bcc|resent-to|reply-to)$/i.test(h.name)&&h.value?.trim()),
       409,'Copy changed in Gmail. No changes saved.');
     }else requireThat(m.threadId===row.thread,409,'The original thread changed. Review it in Gmail.');
     const text=bodyPart(m.payload);
     requireThat(text&&text.length<=120000,422,'Open this draft in Gmail. Only short plain text can be copied.');
-    return {version:m.id,text:Buffer.from(text,'base64url').toString(),copy:!!row.draft};
+    const parts=fileParts(m.payload);
+    const files=parts.map((part,index)=>({source:'gmail',index,name:part.filename,size:part.body?.size||0}));
+    const existing=async(item,remaining)=>{
+      const part=Number.isInteger(item.index)&&parts[item.index];
+      requireThat(part&&part.filename===item.name&&part.body?.size<=remaining,409,'Check the original attachment and the 10 MB limit.');
+      let data=part.body.data;
+      if(part.body.attachmentId){
+        requireThat(validThread(m.id)&&/^[\w-]{1,1024}$/.test(part.body.attachmentId),409);
+        data=(await request('messages/'+m.id+'/attachments/'+part.body.attachmentId)).data;
+      }
+      requireThat(typeof data==='string',409,'Attachment unavailable.');
+      const bytes=Buffer.from(data,'base64url');
+      requireThat(bytes.length===part.body.size,409,'Gmail returned an incomplete attachment.');
+      return {name:item.name,bytes};
+    };
+    return {existing,form:{version:m.id,text:Buffer.from(text,'base64url').toString(),copy:!!row.draft,files}};
   }
+  async function open(row){return (await read(row)).form}
   async function save(row,form,reserve){
-    requireThat(typeof form.text==='string'&&form.text.trim()&&Buffer.byteLength(form.text)<=60000,400,'Enter a message up to 60 KB.');
-    const current=await open(row);
-    requireThat(current.version===form.version&&/^[a-zA-Z0-9-]{1,64}$/.test(row.id),409,'Draft changed. Reopen before saving.');
-    const subject=Buffer.from((production?'[TN COPY] ':'[TN STAGING] ')+row.title.slice(0,30)).toString('base64');
-    const body=Buffer.from(form.text).toString('base64').match(/.{1,76}/g).join('\r\n');
-    const raw=Buffer.from(['Subject: =?UTF-8?B?'+subject+'?=',marker+': '+row.id,
-      'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',body].join('\r\n')).toString('base64url');
+    const {form:current,existing}=await read(row);
+    requireThat(current.version===form.version,409,'Draft changed. Reopen before saving.');
+    requireThat(!current.files.length||Array.isArray(form.files),409,'Refresh the editor to review attachments.');
+    const files=await attachments(form.files??[],{...resources,existing});
+    const subject=(production?'[TN COPY] ':'[TN STAGING] ')+row.title.slice(0,30);
+    const raw=draftMime({subject,text:form.text,files,marker,id:row.id});
+    if(files.length)requireThat((await open(row)).version===form.version,409,'Draft changed. Reopen before saving.');
     // Hold after ambiguous writes. Never retry a create or replace automatically.
     await reserve();
-    const result=await request(row.draft?'drafts/'+encodeURIComponent(row.draft):'drafts',raw);
+    const result=await request(row.draft?'drafts/'+encodeURIComponent(row.draft):'drafts',{raw});
     requireThat(validDraft(result.id)&&result.id!==row.original&&(!row.draft||result.id===row.draft)&&result.message?.id,502);
     return {draft:result.id,version:result.message.id};
+  }
+  async function create(form,reply,reserve){
+    const files=await attachments(form.files??[],resources);
+    const raw=draftMime({to:form.to,subject:form.subject,text:form.text,files,reply,marker:'X-Terranode-Draft',id:form.request});
+    await reserve();
+    const result=await request('drafts',{raw,...(reply?{threadId:reply.thread}:{})});
+    const thread=result.message?.threadId;
+    requireThat(validDraft(result.id)&&result.message?.id&&validThread(thread)&&(!reply||reply.thread===thread),
+      502,'Check Gmail before creating another draft.');
+    return {draft:result.id,thread,version:result.message.id};
   }
   async function verifyOriginal(original,thread,expected){
     requireThat(validDraft(original),400,'Check the original draft ID.');
@@ -92,7 +125,36 @@ export function mailbox(grant,version,fetcher=fetch,production=false){
       (!expected||d.message.id===expected.message&&typeof expected.message==='string'),
       409,'The draft does not belong to this conversation.');
   }
-  return {inspect,open,save,verifyOriginal};
+  async function target(row){
+    requireThat(production&&validDraft(row.original)&&!row.busy&&validThread(row.thread),409,'Check this draft in Gmail.');
+    const draft=await request('drafts/'+encodeURIComponent(row.original)+'?format=full');
+    const m=draft.message,headers=m?.payload?.headers||[];
+    const to=address(header(m,'to'));
+    requireThat(draft.id===row.original&&m?.threadId===row.thread&&m.id&&m.labelIds?.includes('DRAFT')&&
+      to&&headers.filter(h=>h.name.toLowerCase()==='to').length===1&&!headers.some(h=>/^(cc|bcc|resent-)/i.test(h.name)&&h.value?.trim()),
+      409,'Open Gmail to check this draft and its recipients.');
+    const files=fileParts(m.payload).map(({filename,body})=>({name:filename,size:body.size}));
+    return {to,subject:header(m,'subject'),version:m.id,files};
+  }
+  async function attach(row,form,update){
+    const current=await target(row);
+    requireThat(form.confirm===true&&form.version===current.version&&form.to===current.to,409,'The draft changed. Reopen it before attaching files.');
+    const files=await attachments(form.files,resources);
+    const all=[...current.files,...files.map(f=>({name:f.name,size:f.bytes.length}))];
+    requireThat(files.length&&all.length<=maxFiles&&all.reduce((n,f)=>n+f.size,0)<=maxBytes&&
+      new Set(all.map(f=>f.name.toLowerCase())).size===all.length,400,'Remove duplicate filenames or reduce the total to 10 MB and 10 files.');
+    const path='drafts/'+encodeURIComponent(row.original);
+    const {message}=await request(path+'?format=raw');
+    requireThat(message?.id===current.version&&message.threadId===row.thread&&message.labelIds?.includes('DRAFT'),409,'Reopen this draft.');
+    const raw=appendFiles(message.raw,files);
+    return update(async()=>{
+      await verifyOriginal(row.original,row.thread,{message:current.version});
+      const result=await request(path,{raw,threadId:row.thread});
+      requireThat(result.id===row.original&&result.message?.id&&result.message.threadId===row.thread,502,'Check the updated draft in Gmail.');
+      return result.message.id;
+    });
+  }
+  return {inspect,open,save,verifyOriginal,compose:create,target,attach,...inquiries(request)};
 }
 
 export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,origin,env,'business'),fetcher){
@@ -102,7 +164,8 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
   async function status(tx,p){
     const s=await grant.status(tx,p);
     const rows=(await tx.query('SELECT id,title,thread,checked,reply_at,held,issue,last_event,original IS NOT NULL AS editable,draft IS NOT NULL AS copy,busy IS NOT NULL AS blocked FROM business_threads ORDER BY reply_at DESC NULLS LAST,title')).rows;
-    return {...s,replies:rows.filter(r=>r.last_event==='Reply received').length,rows:rows.map(({thread,...r})=>({...r,link:'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(s.email)+'#all/'+thread}))};
+    const recent=production?(await tx.query('SELECT id,thread,subject,created_at FROM bd_compositions WHERE NOT busy ORDER BY created_at DESC LIMIT 8')).rows:[];
+    return {...s,recent:recent.map(r=>({id:r.id,subject:r.subject,link:mailLink(r.thread),at:r.created_at})),replies:rows.filter(r=>r.last_event==='Reply received').length,rows:rows.map(({thread,...r})=>({...r,link:'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(s.email)+'#all/'+thread}))};
   }
   async function check(row,client){
     const keys=[row.id,row.lease];
@@ -132,16 +195,43 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     }finally{working=false}
   }
   const run=verify=>tick(verify).catch(()=>console.warn('Business Development sync deferred.'));
-  async function handle(p,key,b){
+  async function handle(p,key,b,files={}){
     requireThat(p?.audience==='owner'&&p.email===ownerEmail,403);
     if(b.action==='mail.connect'){ownerFresh(p);return grant.begin(key)}
     if(b.action==='mail.disconnect'){await db.transaction(tx=>grant.disconnect(tx,p));return {}}
     if(b.action==='mail.check')return grant.check(p);
     const link=b.action==='mail.link';
-    requireThat(link||(['mail.open','mail.save'].includes(b.action)&&typeof b.id==='string'),400);
+    if(b.action==='mail.files'){
+      requireThat(files.drive,412,'Connect Google Drive in the Operating Hub first.');
+      return {files:await files.drive.search(b)};
+    }
+    const adding=production&&['mail.target','mail.attach'].includes(b.action);
+    const composing=production&&['mail.inbox','mail.compose'].includes(b.action);
+    requireThat(adding||composing||link||(['mail.open','mail.save'].includes(b.action)&&typeof b.id==='string'),400);
     const account=await db.transaction(grant.sender);
     requireThat(account&&account.subject===p.subject,412,'Connect Gmail first.');
-    const client=mailbox(grant,account.version,fetcher,production);
+    const client=mailbox(grant,account.version,fetcher,production,{...files,db});
+    if(adding){
+      requireThat(typeof b.id==='string'&&b.id.length<=64,400);
+      const recent=b.recent===true;
+      const source=recent?'SELECT draft AS original,thread,busy FROM bd_compositions WHERE id::text=$1':
+        'SELECT original,thread,busy FROM business_threads WHERE id=$1';
+      const row=await db.transaction(tx=>one(tx,source,[b.id]));
+      requireThat(row,404);
+      if(b.action==='mail.target')return client.target(row);
+      return client.attach(row,b,update=>db.transaction(async tx=>{
+        const locked=await one(tx,source+' FOR UPDATE',[b.id]);
+        requireThat(locked&&!locked.busy&&locked.original===row.original&&locked.thread===row.thread&&
+          await one(tx,'SELECT 1 FROM business_grant WHERE version=$1',[account.version]),409,'Check the current Gmail link.');
+        await checkContact(tx,b.to);
+        const version=await update();
+        if(recent)await tx.query('UPDATE bd_compositions SET version=$2 WHERE id::text=$1',[b.id,version]);
+        await audit(tx,actor(p),'business.attach',b.id,0);
+        return {link:mailLink(row.thread)};
+      }));
+    }
+    if(b.action==='mail.inbox')return client.search(b.query);
+    if(b.action==='mail.compose')return compose(db,p,account,client,b);
     if(link){
       ownerFresh(p);
       requireThat(production&&b.confirm===true,403);

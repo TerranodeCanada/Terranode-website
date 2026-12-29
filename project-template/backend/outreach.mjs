@@ -84,7 +84,7 @@ const profiles=tx=>rows(tx,`SELECT id,body->>'name' AS name,body->>'email' AS em
   WHERE body->>'kind'='client' ORDER BY position`);
 const requireOwner=p=>requireThat(p?.audience==='owner'&&p.email===ownerEmail,403,forbidden);
 const suppressed=async(tx,email)=>!!email&&(await one(tx,'SELECT reason FROM bd_suppressions WHERE address_key=$1',[key(email)]))?.reason;
-export async function readCRM(tx,p,production=false,sheets=!production){
+export async function readCRM(tx,p,production=false,sheets=!production,deckFiles=[]){
   requireOwner(p);
   const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR SHARE');
   const prepared=production||!!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1');
@@ -99,6 +99,7 @@ export async function readCRM(tx,p,production=false,sheets=!production){
     const folder=d.project&&await one(tx,'SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL',[(production?productionItemKey:itemKey)('project',d.project)]);
     deals.push({...body,...d,folder:folder?.file_id,...(!sheets?{enrolled:false,book:null,issue:null}:{})});
   }
+  const cached=new Map((await rows(tx,'SELECT key,digest FROM bd_decks')).map(r=>[r.key,r.digest]));
   const resources=state.sync?.resources||[];
   const resource=i=>typeof resources[i]==='string'&&hash(resources[i])===bindings[i]?resources[i]:'';
   return {prepared,sheets,revision:state.revision,days:state.reminder_days,leads:leads.map(({id,body,created_at})=>({...body,id,created_at,
@@ -107,7 +108,7 @@ export async function readCRM(tx,p,production=false,sheets=!production){
     deals,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
     sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
-    library:materials.map((m,i)=>({...m,file:resource(i),revision:state.sync?.versions?.[i]}))};
+    library:materials.map((m,i)=>({...m,file:deckFiles[i]||resource(i),cached:cached.get(m.key)===m.digest,revision:state.sync?.versions?.[i]}))};
 }
 const storeLead=async(tx,r,source='manual:'+uuid())=>{
   const id=uuid();

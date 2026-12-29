@@ -1,5 +1,6 @@
 import {portfolio} from './portfolio-catalog.mjs';
 import {readFile} from 'node:fs/promises';
+import {deckIds,cacheDeck} from './outreach-files.mjs';
 import {businessMail} from './business-mail.mjs';
 import {contactCards} from './outreach-cards.mjs';
 import {readCRM,changeCRM} from './outreach.mjs';
@@ -34,10 +35,10 @@ const mailWrites=new Set(['/admin/mail/connect','/admin/mail/disconnect','/admin
 const driveReads=new Set(['/admin/drive','/admin/drive.js','/admin/drive/status','/admin/drive/folder','/admin/drive/callback']);
 const driveWrites=new Set(['/admin/drive/connect','/admin/drive/disconnect','/admin/drive/sync']);
 
-async function bodyOf(req){
+async function bodyOf(req,attachments=false){
   const chunks=[];
   let size=0;
-  const limit=req.url==='/draft'?4_000_000:req.url.startsWith('/auth/')?65_536:500_000;
+  const limit=attachments?14_500_000:req.url==='/draft'?4_000_000:req.url.startsWith('/auth/')?65_536:500_000;
   for await(const chunk of req){
     size+=chunk.length;
     requireThat(size<=limit,413,'This change is too large.');
@@ -62,6 +63,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
   const portalAuth=portals?portalPasskeys(db,origin,production):null;
   const live=productionFeatures(origin,driveEnv,production,portals,controlled);
   const business=production?live.business:!!(auth?.local||portals&&origin===stageOrigin&&driveEnv.OPERATIONS_MODE==='admin-staging');
+  const decks=deckIds(driveEnv.BUSINESS_DECK_IDS);
   const inbox=business&&portals&&(!production||live.mail)?businessMail(db,auth,origin,driveEnv):null;
   const pilot=portals&&!production&&driveEnv.OPERATIONS_MODE==='admin-staging'?pilotMailbox:null;
   const mail=portals?invitationMail(db,auth,origin,driveEnv,production):null;
@@ -338,7 +340,16 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const page=owner?'admin':'portal';
       const script=get&&path==='/'+page+'.js';
       requireThat(owner||viewing||navigation||script||member||path==='/api/decision',404,'Page unavailable.');
-      const body=get?null:await bodyOf(req);
+      const upload=outreach&&post&&headers['x-tn-files']==='1';
+      if(upload){
+        requireThat(inbox&&adminOnly&&auth?.google&&headers.origin===origin,403);
+        await db.transaction(async tx=>{
+          const owner=await session(tx,digest('owner'),'owner',false);
+          requireThat(owner.audience==='owner'&&owner.email===ownerEmail&&await auth.accepts(tx,owner),403);
+        });
+      }
+      const body=get?null:await bodyOf(req,upload);
+      if(upload)requireThat(['mail.cache','mail.compose','mail.save','mail.attach'].includes(body.action),400);
       const revisionCheck=get&&path==='/admin/revision';
       const watching=get&&url.searchParams.has('watch')&&(member||revisionCheck||path==='/draft');
       const observed=revisionCheck?decisionRevision:accessRevision;
@@ -366,10 +377,14 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(outreach){
             if(get)return;
             if(body.action==='read'){
-              const data=await readCRM(tx,principal,production,!!drive?.autoMasters);
+              const data=await readCRM(tx,principal,production,!!drive?.autoMasters,decks);
               return {...data,inbox:await inbox?.status(tx,principal)};
             }
             requireThat(!body.poll&&typeof body.action==='string',400);
+            if(body.action==='mail.cache'){
+              requireThat(upload&&production&&principal.email===ownerEmail&&principal.audience==='owner',403);
+              return cacheDeck(tx,principal,body);
+            }
             if(body.action.startsWith('mail.')){requireThat(inbox,403);return principal}
             const changed=await changeCRM(tx,principal,body,{production,autoMasters:!!drive?.autoMasters});
             ownerChanged=!!changed.hub;
@@ -435,7 +450,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         await inbox.finish(digest('owner'),url);
         return redirect('/admin/outreach#Gmail');
       }
-      if(outreach&&post&&body.action.startsWith('mail.'))return reply(200,await inbox.handle(result,digest('owner'),body));
+      if(outreach&&post&&body.action.startsWith('mail.')&&body.action!=='mail.cache')
+        return reply(200,await inbox.handle(result,digest('owner'),body,{drive:drive?.attachments(result),ids:decks}));
       if(mailCallback){
         await mail.finish(digest('owner'),url);
         return redirect('/admin/mail');
