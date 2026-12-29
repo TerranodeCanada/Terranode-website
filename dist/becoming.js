@@ -383,6 +383,16 @@ import { studies } from './counter-studies.js?v=5';
   study.addEventListener('focusin',event => {
     if (moving && event.target!==study && value<.99) jumpToDetail();
   });
+  // A chapter tap can beat the WebGL imports on a cold phone. Reserve
+  // the walk before the browser measures its native anchor destination.
+  for (const sector of hero.querySelectorAll('.home-sector[href^="#"]')) {
+    sector.addEventListener('click',event=>{
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (measure && entrance) layout();
+      prime();
+      warm();
+    });
+  }
   addEventListener('hashchange',()=>{ if (location.hash==='#detail') jumpToDetail(); });
   for (const event of ['wheel','pointerdown','touchstart','keydown']) {
     addEventListener(event,e=>{

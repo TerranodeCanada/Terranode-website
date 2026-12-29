@@ -1,0 +1,601 @@
+/* Public typography. The reading size, navigation and labels stay close
+   together. The display steps scale with space, not the amount of copy. */
+:root {
+  --tn-read:clamp(1.0625rem,.84rem + .38vw,1.3125rem);
+  --tn-control:clamp(.9375rem,.80rem + .25vw,1.125rem);
+  --tn-caption:clamp(.84375rem,.725rem + .23vw,1.0625rem);
+  --tn-display:clamp(4.25rem,min(7.25vw,12.6svh),8.375rem);
+  --tn-section:clamp(3.25rem,min(5.25vw,9svh),6.625rem);
+  --tn-subhead:clamp(2.75rem,4.45vw,5.75rem);
+  --size:var(--tn-read);--small:var(--tn-control);--label:var(--tn-caption);
+}
+@media(max-width:760px){
+  :root{
+    --tn-read:clamp(1rem,3.96vw,1.125rem);
+    --tn-control:clamp(.9rem,3.7vw,1rem);
+    --tn-caption:clamp(.75rem,3.16vw,.91rem);
+    --tn-section:clamp(2.375rem,10.3vw,3.85rem);
+    --tn-subhead:clamp(2.125rem,9.35vw,3.5rem)
+  }
+}
+/* Made as a sign, with the cap height and the second line sized together.
+   The lettering inherits the masthead contrast on all project backgrounds. */
+.bar .logo{
+  --logo-width:clamp(14.375rem,21.6vw,25.5rem);
+  --metal:var(--pine);--glint:var(--terracotta);
+  width:var(--logo-width);margin:0;position:relative;container-type:inline-size;flex:0 1 auto
+}
+:root[data-theme=dark] .mast .logo,
+.js :is(.overlay,[data-page=markham-home-renovation],[data-page=boston-pizza-warden]:not(:has(#jv))) .mast:not(.scrolled):not(.open) .logo,
+.portfolio:has(.nd:not(.nd-past)) .mast:not(.open) .logo {
+  --metal:var(--chalk)
+}
+@media(max-width:940px){
+  .mast .bar .logo{--logo-width:min(51.5vw,14.5rem)}
+  .js .mast #main-nav{font-size:clamp(2.35rem,6.6vw,3.5rem)}
+}
+.mast .home-link{display:block;position:relative;isolation:isolate;color:inherit;line-height:1}
+.tn-sign{width:100%;height:auto;overflow:visible;display:block}
+.tn-sign,.tn-line{pointer-events:none}
+.tn-line{
+  display:flex;align-items:center;justify-content:space-between;gap:.76em;
+  margin-top:2.6cqw;color:var(--metal);
+  font:400 5.2cqw/1.12 Text,Arial,sans-serif;
+  text-transform:uppercase;letter-spacing:.149em;white-space:nowrap;-webkit-text-stroke:.015em
+}
+.tn-line:before,.tn-line:after{
+  content:"";height:1.5px;background:var(--terracotta);flex:1
+}
+.tn-line:before{margin-right:.168em}
+#tn-light stop{stop-color:var(--terracotta)}
+#tn-light stop:nth-child(2),#tn-light stop:nth-child(4){stop-opacity:.64}
+.tn-beam{opacity:0}
+.mast .node-switch{
+  --target:26px;
+  position:absolute;top:3.704cqw;left:4.63cqw;
+  height:var(--target);width:var(--target);transform:translate(-50%,-50%);
+  display:grid;place-items:center;isolation:isolate;border:none;touch-action:manipulation;background:transparent
+}
+.tn-inset{fill:var(--terracotta)}
+@media(pointer:coarse){.mast .node-switch{--target:32px}}
+@media(prefers-reduced-motion:no-preference){
+  .logo .tn-beam{transition:opacity .34s}
+  .logo.is-lit .tn-beam{opacity:1;transition-duration:.12s}
+  .logo .tn-line{transition:color .5s,text-shadow .45s,letter-spacing .5s var(--ease)}
+  .logo .tn-line:before,.logo .tn-line:after{transition:opacity .35s,box-shadow .35s}
+  .logo.is-lit .tn-line{
+    letter-spacing:.203em;color:currentColor;
+    text-shadow:0 0 1.1em color-mix(in srgb,var(--glint) 65%,transparent)
+  }
+  .logo.is-lit .tn-line:before,.logo.is-lit .tn-line:after{opacity:1;box-shadow:0 0 7px var(--glint)}
+}
+@media(prefers-reduced-motion:reduce){
+  .logo:is(:focus-within,:hover) .tn-line{color:currentColor}
+}
+@media(forced-colors:active){
+  .tn-inset{fill:ButtonText;forced-color-adjust:none}
+  .tn-beam{display:none}
+  .mast .tn-line{color:LinkText}
+}
+
+/* Type and spacing for the photographic opening. */
+.home .hero .opener h1{font-size:var(--tn-display);line-height:.96;letter-spacing:-.042em}
+.home .hero .opener h1 em{letter-spacing:-.045em}
+.home .hero .opener .label,.home .study-copy .label,.home .house-index,
+.home .home-sector,.home #founders .founder-eyebrow,.home .offering .label,.home #begin .label{
+  font-size:var(--tn-caption);font-weight:400;line-height:1.38;letter-spacing:.105em
+}
+.home .hero .opener .label{
+  gap:.78em;margin-bottom:clamp(1.15rem,2.65svh,1.875rem);
+  white-space:normal;color:#fff8ea;letter-spacing:.105em
+}
+.home .hero .opener .label:before{width:2.15em;flex:none}
+.home .hero .opener .label span{opacity:1;color:var(--h-warm)}
+.home .hero .opener .purpose{
+  font-size:var(--tn-read);line-height:1.48;letter-spacing:0;
+  margin-top:clamp(1.22rem,3svh,2rem);max-width:34ch
+}
+.home .hero .hero-links{margin-top:clamp(1.4rem,3.5svh,2.3rem)}
+.home .hero .model-link,.home .hero .location a,
+.home .house-open,.home .house-all,.home .house-model span,.home .house-flip,
+.home .study-links a,.home .text-link,.home .home-shelf button{
+  font-size:var(--tn-control);letter-spacing:0
+}
+.home .home-sector{color:var(--h-white)}
+.home .home-shelf button span{font-size:var(--tn-caption);opacity:.88}
+.home .study-copy h2,.home .house-intro h2,.home .offering h2,.home .invite#begin h2{
+  font-size:var(--tn-section);letter-spacing:-.04em;line-height:1.01
+}
+.home .house-page h3{font-size:var(--tn-subhead);letter-spacing:-.04em;line-height:1.01}
+.home .house-note,.home .study-copy p:not(.label),.home #founders .founder-note p,.home .offering p:not(.label){
+  font-size:var(--tn-read);line-height:1.52
+}
+.home .house-index span{font-size:1.45em}
+.home .house-index{gap:1em}
+
+@media(min-width:761px) and (max-width:1100px){
+  .home .hero .opener .label{font-size:.81rem;gap:.57em;letter-spacing:.075em}
+  .home .hero .opener .label:before{width:1.45em}
+  .home .home-shelf button{font-size:.90rem}
+}
+@media(max-aspect-ratio:1/1),(max-width:760px) and (max-aspect-ratio:6/5) {
+  .home .hero .opener h1{font-size:clamp(2.55rem,min(12.8vw,8.8svh),5.625rem);line-height:1.03}
+  .home .hero .opener .label{margin-bottom:.93rem}
+  .home .hero .opener .purpose{margin-top:1rem}
+  .home .hero .hero-links{margin-top:1.25rem}
+}
+@media(max-width:760px){
+  .home .hero .opener .label{gap:.65em;letter-spacing:.073em}
+  .home .hero .opener .label:before{width:1.75em}
+  .home .hero .opener .purpose{max-width:35ch}
+  .home .home-shelf{grid-template-columns:minmax(0,1fr) minmax(0,2.68fr);gap:.55rem}
+  .home .home-shelf>div{display:flex;justify-content:space-between;gap:.25rem}
+  .home .home-shelf button{font-size:clamp(.796875rem,3.47vw,.96rem)}
+  .home .home-shelf .home-sector{text-transform:none;font-size:clamp(.8rem,3.45vw,.96rem);gap:.3em;letter-spacing:0}
+  .home .hero .hero-links{gap:1.35rem}
+  .home .house-flip{font-size:.8625rem}
+}
+@media(max-width:370px){
+  .home .hero .opener .label{letter-spacing:.045em;gap:.48em}
+  .home .hero .opener .label:before{width:1.32em}
+  .home .home-sector svg{display:none}
+  .home .home-shelf button,.home .home-shelf .home-sector{font-size:.772rem}
+}
+@media(max-width:760px) and (max-height:735px){
+  .home .hero .opener .label{margin-bottom:.7rem}
+  .home .hero .opener .purpose{margin-top:.64rem;line-height:1.38}
+  .home .hero .hero-links{margin-top:.92rem}
+}
+@media(min-aspect-ratio:6/5) and (max-height:530px){
+  .home .hero .opener h1{font-size:clamp(2.6rem,12.5svh,4.125rem)}
+  .home .hero .opener .label{font-size:.765625rem;margin-bottom:.7rem;gap:.49rem}
+  .home .hero .opener .purpose{font-size:.95rem;margin-top:.85rem}
+  .home .hero .hero-links{margin-top:1rem}
+}
+/* A soft falloff preserves contrast behind the mast and the active column. */
+.home .hero .slides:before{
+  content:"";position:absolute;inset:0 0 auto;z-index:5;pointer-events:none;
+  height:calc(var(--top)*1.75);
+  background:linear-gradient(180deg,#0814119c,rgba(7,17,13,.49) 46%,transparent)
+}
+@media(min-width:761px) and (min-aspect-ratio:1.001){
+  .home .hero:not(.copy-left) .opener{width:max(34vw,22rem)}
+}
+@media(min-width:761px) and (min-aspect-ratio:1.001),(min-aspect-ratio:6/5) and (max-height:530px){
+  .home .hero:not(.copy-left) .slides:after,.home .hero.copy-left .slides:after{
+    background:linear-gradient(180deg,#090e0cbb,transparent 26%,transparent 60%,#09150f91 78%,#08100fef),
+      linear-gradient(90deg,transparent 30%,#0817121c 41%,#081510c9 60%,#071411e3 71%,#0d1915e0 100%)
+  }
+}
+@media(min-width:761px) and (max-width:1160px){
+  .home-shelf button span{display:none}
+}
+@media(min-width:761px) and (max-width:900px){
+  .home .home-shelf>div{grid-template-columns:repeat(3,auto);justify-content:space-between}
+}
+@media(max-width:940px){
+  .mast .tn-line{font-size:5.42cqw;letter-spacing:.115em}
+  .mast .logo.is-lit .tn-line{letter-spacing:.15em}
+}
+@media(max-width:370px){
+  .mast .tn-line{font-size:6.2cqw;letter-spacing:.09em;gap:.4em}
+  .mast .logo.is-lit .tn-line{letter-spacing:.103em}
+}
+@media(max-width:345px){
+  .mast .tn-line{font-size:6.85cqw;letter-spacing:.055em;justify-content:center}
+  .mast .logo.is-lit .tn-line{letter-spacing:.079em}
+  .mast .tn-line:before,.mast .tn-line:after{display:none}
+}
+
+/* Keep the portrait lettering large enough to frame the two figures. */
+@media (width > 760px) and (height > 560px) and (orientation:landscape),(width > 1100px) and (orientation:portrait){
+  .home #founders .founder-title-back{font-size:min(10.5vw,var(--scene)*.128)}
+  .home #founders .founder-title-front{font-size:min(12vw,var(--scene)*.146)}
+}
+@media (width < 560px),(max-width:760px) and (height > 560px),(max-width:1100px) and (orientation:portrait){
+  .home #founders .founder-title-back{font-size:min(19.4vw,10rem)}
+  .home #founders .founder-title-front{font-size:min(21vw,11rem)}
+}
+
+/* Use the same cadence at the next destination. Keep the fitted project
+   titles, including the long location names, inside their original frame. */
+.about .hello .label,.directory-copy p.label,.cover-copy .label,.journal p.label,
+.alai .at-banner .at-meta,.rn-name>p,.nd-copy .nd-meta,#jv .jv-head .jv-tag,
+.fj .fj-hero .fj-label,.nw-front .nw-note,.ak-hero-title .ak-label,
+.bg .bg-title .bg-label,#sq .sq-head .sq-tag{
+  font-size:var(--tn-caption);letter-spacing:.105em
+}
+.directory-copy h1+p,.cover-copy h1+p,.about .hello-note p,.nd-copy .nd-caption,
+.fj .fj-hero .fj-words p,.nw .nw-front h1+p{font-size:var(--tn-read);line-height:1.48}
+.portfolio .pf-feature{--section:var(--tn-caption)}
+@media(min-width:981px) and (min-height:561px){
+  .directory-copy h1,body[data-page] .cover-copy h1,.about .hello h1,.journal h1,
+  .bg .bg-title h1,.ak-hero-title h1,#sq .sq-head h1,.nw[data-walk] .nw-front h1,
+  .portfolio .nd-copy h2:not(.nd-long),.rn-name h1,.at-hero h1,
+  #jv[data-restaurant] .jv-head .jv-name,.fj[data-folio] .fj-hero .fj-name{
+    font-size:var(--tn-display);letter-spacing:-.044em
+  }
+  .portfolio .nd-copy h2.nd-long{font-size:min(var(--tn-display),6.34vw,12svh)}
+  #jv .jv-head p,#sq .sq-head p{font-size:clamp(1.75rem,2.64vw,3.25rem)}
+}
+@media(max-width:980px) and (min-height:561px){
+  .bg .bg-title h1,.ak-hero-title h1,#sq .sq-head h1,.nw[data-walk] .nw-front h1,
+  #jv[data-restaurant] .jv-head .jv-name,.fj[data-folio] .fj-hero .fj-name,
+  .at-hero h1,.rn-name h1{
+    font-size:clamp(2.72rem,min(14.5vw,9svh),5.625rem);line-height:.98
+  }
+}
+@media(max-width:760px){
+  .bg .bg-title .bg-label,.ak-hero-title .ak-label,#sq .sq-head .sq-tag,
+  .nw-front .nw-note,.fj .fj-hero .fj-label{
+    font-size:clamp(.65625rem,2.9vw,.875rem);letter-spacing:.055em;gap:.6em
+  }
+  .bg .bg-title .bg-label i,.ak-hero-title .ak-label i,.nw-front .nw-note i,#sq .sq-head .sq-tag b{
+    width:1.2em
+  }
+}
+@media(max-width:760px) and (orientation:portrait){
+  .directory-copy h1,.cover-copy h1,.journal h1,.at-hero h1,.rn-name h1{
+    font-size:clamp(2.55rem,13.4vw,5.625rem)
+  }
+  .portfolio .nd-copy h2:not(.nd-long){font-size:min(14.5vw,8.4svh,5.625rem)}
+  .portfolio .nd-sectors button{letter-spacing:.065em}
+  .portfolio .nd-sectors{gap:3vw}
+  #jv .jv-head .jv-tag,.alai .at-banner .at-meta{letter-spacing:.07em;gap:.65em}
+}
+
+/* Terranode chrome and editorial surfaces. Photographs, model canvases and
+   technical drawings retain their own lighting and project-specific colours. */
+:root{
+  --page-ink:var(--ink);--page-soft:var(--quiet);--page-ground:var(--paper);
+  --page-rule:color-mix(in srgb,var(--ink) 24%,transparent);
+  --tn-title:clamp(1.875rem,3.1vw,4rem);
+}
+@media screen and (forced-colors:none) {
+  ::selection,.maker .wordmark span::selection{
+    background-color:var(--terracotta);color:#060c09;text-shadow:none;
+    -webkit-text-fill-color:#060c09
+  }
+}
+:root .mast .bar .tn-line:before,:root .mast .bar .tn-line:after{background-color:var(--terracotta)}
+:is(.mast,.pm-panel,.hero,.house-story,.invite,.offering,.journal) :focus-visible{
+  outline-color:var(--terracotta)
+}
+:root .mast .bar #main-nav>a[aria-current]:after,
+:root .mast .bar #main-nav a:not(.menu-ask):is(:hover,:focus-visible):after,
+:root .mast .bar #main-nav .pm-open>a:after,.home .hero .opener .label:before,
+.mineral:before,.home-shelf button:before{background-color:var(--terracotta)}
+:root .mast .pm-panel .pm-label,:root .mast .pm-panel :is(.pm-all,button):hover,
+:root .mast .pm-panel .pm-filters [aria-pressed=true]{
+  color:var(--pm-ink)
+}
+:root .mast .pm-panel .pm-filters [aria-pressed=true]{box-shadow:inset 0 -2px var(--terracotta)}
+.pm-panel .pm-title{font-size:clamp(1.13rem,1.56vw,1.8125rem);overflow-wrap:anywhere}
+.pm-panel .pm-index section+section .pm-list{grid-template-columns:minmax(0,1fr)}
+@media(min-width:941px) and (max-width:1399px){
+  .pm-panel .pm-label svg{display:none}
+  .pm-panel .pm-index .pm-label{gap:.45rem;letter-spacing:.055em}
+  .pm-panel .pm-label span{flex:none}
+}
+.pm-panel :is(.pm-city,.pm-label,.pm-filters,.pm-number){font-size:var(--tn-caption)}
+.pm-panel .pm-label{letter-spacing:.105em}
+.pm-panel .pm-head input{font-size:var(--tn-control)}
+:root :is(.home,.about,.services,.service-detail,.reading,.portfolio,.project)
+  :is(.opener,.study-copy,.house-intro,.house-page,.offering,.journal,.hello,.plans-heading,.plans,.directory-copy,.service-examples,.movie,.casebook-head,.article-head,.nd-copy,.nd-index,.nd-bridge,.bg-title,.ak-hero-title,.nw-front,.nw-copy,.nw-end,.fj-titles,.jh-reading,.jh-end)
+  :is(h1,h2,h3,p) em,
+:root .home .hero .opener h1 em,.nd-copy h2 a em,
+:root .invite#begin .invitation-copy h2 em,
+:root .home .house-index span,.home .study-copy .label:before{
+  color:var(--terracotta)
+}
+:root .home .hero .opener h1 em,.nd-copy h2 em,.home .house-page h3 em,
+.invitation-copy h2 em,.house-intro h2 em{ -webkit-text-stroke:.006em currentColor }
+:root .home .hero .model-link:hover{background:var(--terracotta);color:#090e0c}
+:root .home .hero .home-shelf button[aria-pressed=true]{color:var(--chalk)}
+:root .home .hero .home-shelf button[aria-pressed=true] span{color:var(--chalk);opacity:1}
+.home .home-sector:hover,.home .hero .opener .label span{color:var(--chalk)}
+:root .home .hero .home-sector svg,.home .hero .location a:hover svg{color:var(--terracotta)}
+.home .study-copy .label[data-number]:before{
+  content:attr(data-number);font:italic 400 1.45em/1 var(--type);letter-spacing:-.025em;
+  margin-right:.68em;vertical-align:baseline
+}
+.home .study-copy .label{display:flex;align-items:baseline;flex-wrap:wrap}
+:root .home .study-copy h2{font-size:var(--tn-section)}
+.home-chapter .house-index i{background:var(--terracotta);opacity:1}
+.home :is(.house-model span,.house-open,.house-all,.text-link){border-bottom-color:var(--terracotta)}
+.home .house-story{--soft:var(--page-soft)}
+:root .home :is(.house-open,.house-all,.house-model):hover{color:inherit}
+.home .house-story .house-model img{margin-block:clamp(1.2rem,2vw,2.5rem)}
+.home .home-chapter{
+  --h-step:clamp(5.25rem,8.5vw,12rem);
+  padding-block:var(--h-step)
+}
+@media(max-width:760px){
+  .home .home-chapter{--h-step:clamp(3.8rem,12vw,6.5rem)}
+  .home .house-story .house-model img{margin-block:1.1rem}
+  .home .home-shelf button{min-height:44px}
+  .home .hero .opener .label{color:var(--chalk)}
+}
+@media(max-aspect-ratio:1/1),(max-width:760px) and (max-aspect-ratio:6/5){
+  .home .hero:not(.copy-left) .slides:after,.home .hero.copy-left .slides:after{
+    background:linear-gradient(180deg,#07120dc9,transparent 26%,#0a14102b 41%,#08120dbf 57%,#101914f7 70%,#101914)
+  }
+}
+@media(max-width:760px) and (max-height:735px){
+  .home .hero:not(.copy-left) .slides:after,.home .hero.copy-left .slides:after{
+    background:linear-gradient(#07120dae,transparent 23%,#07110e29 29%,#06150fce 45%,#101914 65%)
+  }
+}
+
+/* A single invitation, followed by a quiet margin for the waterline.
+   The wordmark sits below the landscape, clear of the action labels. */
+@media screen {
+  body .invite#begin{
+    --key-accent:var(--terracotta);--rail:var(--page-ink);
+    --river:clamp(4.75rem,min(9vw,13.5svh),10rem);
+    --contact-height:min(calc(100svh - var(--top)),66vw);
+    min-height:var(--contact-height);
+    scroll-margin-top:-1.3rem;align-content:center;
+    gap:clamp(1.5rem,4.6svh,3.4rem);
+    padding:clamp(1.5rem,4svh,3.5rem) 0 calc(var(--river) + min(13.2vw,19.8svh));
+    color:var(--page-ink);background:transparent
+  }
+  :root[data-theme=dark] body .invite#begin{
+    --key-accent:var(--terracotta);--rail:var(--page-ink);
+    background:transparent
+  }
+  body #begin .invitation-copy{width:88%;max-width:84rem}
+  body .invite#begin .label{
+    color:var(--page-ink);font:400 var(--tn-caption)/1.38 Text,Arial,sans-serif;
+    letter-spacing:.105em;margin-bottom:clamp(.7rem,1.7svh,1.4rem)
+  }
+  .invite#begin .label:before,.invite#begin .label:after{
+    height:.405em;width:3em;background:
+      linear-gradient(var(--terracotta) 0 0) right center/.405em 100% no-repeat,
+      linear-gradient(var(--terracotta) 0 0) left center/1.9em 1px no-repeat
+  }
+  body .invite#begin .invitation-copy h2{
+    font-size:clamp(2.8rem,min(5.1vw,7.65svh),5.875rem);
+    line-height:1.01;letter-spacing:-.04em;text-wrap:balance
+  }
+  #begin .contact-console{
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+    width:clamp(30rem,min(56vw,89svh),55rem);
+    --diameter:clamp(3.55rem,min(5.7vw,8.25svh),6rem);
+    row-gap:clamp(1.15rem,3.1svh,2.25rem);column-gap:1.2rem
+  }
+  #begin .key-bed{flex:1 0 100%;--rise:calc(.35*var(--diameter))}
+  #begin .contact-key{font:400 var(--tn-control)/1.35 Text,Arial,sans-serif;letter-spacing:0}
+  #begin .key-label{margin-top:calc(var(--depth) + .93em)}
+  #begin .contact-explore{
+    display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.32rem .1rem;
+    margin:0;color:inherit;font-size:var(--tn-control);
+    text-decoration-color:var(--terracotta);text-underline-offset:.38em
+  }
+  #begin .contact-explore:hover{text-decoration-thickness:2px}
+  #begin .console-rail{margin:0;gap:.54rem;align-items:center}
+  #begin .console-rail:before{
+    content:"";height:1.25rem;width:1px;background:var(--page-rule);margin-right:.33rem
+  }
+  #begin .console-rail .rail-switch{
+    font:400 var(--tn-control)/1.3 Text,Arial,sans-serif;letter-spacing:0;text-transform:none
+  }
+  body #begin .maker{width:min(56%,83svh,67rem);bottom:clamp(.85rem,1.7svh,2rem)}
+  body .invite#begin .shoreline{width:103%;left:-2%;max-height:68%}
+  #begin .maker .wordmark span:first-child:hover{color:var(--mark-ink)}
+}
+@media(max-width:940px){
+  body .invite#begin{
+    --river:clamp(4rem,11vw,6rem);--contact-height:min(100svh - var(--top),55rem);
+    gap:clamp(1.5rem,4svh,3.125rem);
+    padding-block:3.75rem calc(24vw + var(--river))
+  }
+  #begin .contact-console{width:min(80%,36rem)}
+  body #begin .maker{width:74%;bottom:1.8vw}
+}
+@media(max-width:760px){
+  body .invite#begin{
+    --river:clamp(3.25rem,14vw,5.25rem);
+    --contact-height:min(calc(100svh - var(--top)),46rem);
+    padding-block:clamp(2rem,6svh,3.75rem) calc(30vw + var(--river))
+  }
+  body .invite#begin .invitation-copy h2{font-size:var(--tn-section);line-height:1.04}
+  body .invite#begin .invitation-copy{width:93%}
+  body #begin .maker{width:81%;bottom:2.5vw}
+  #begin .contact-console{width:min(94%,32rem);--diameter:clamp(3rem,14.6vw,4.3rem);row-gap:.84rem}
+  #begin .console-rail{flex:1 0 100%;gap:.86rem}
+  #begin .console-rail:before{display:none}
+  #begin .contact-key{font-size:clamp(.8125rem,3.6vw,1rem)}
+  #begin .key-bed{margin-bottom:.75rem}
+  body .invite#begin .shoreline{width:100%;left:0}
+}
+@media(max-height:690px) and (max-width:760px){
+  body .invite#begin{gap:1.38rem;padding-block:1.8rem calc(22vw + var(--river))}
+  #begin .contact-console{row-gap:.54rem}
+  #begin .key-bed{margin-bottom:.28rem}
+}
+@media(max-height:525px) and (min-aspect-ratio:6/5){
+  body .invite#begin{padding-block:2.5rem calc(var(--river) + 13vw);gap:1.6rem}
+  body .invite#begin .invitation-copy h2 em{display:inline}
+}
+
+/* Titles, navigation and supporting text use the same steps across public
+   pages. Fine annotations printed on the drawings stay at drawing scale. */
+:root,:root[data-theme=dark]{--accent:var(--terracotta)}
+body :is(.home-chapter,.journal,.directory-copy,.study-copy,.scope,.faq,.service-line,.offering,.plans-heading,.about .hello,.invitation-copy,.note) .label,
+body .founders-experience .founder-eyebrow,body .direct .label,body .trail{
+  font-size:var(--tn-caption);letter-spacing:.105em;font-weight:400;color:inherit
+}
+body :is(.scope,.story,.service-examples,.faq,.movie,.plans-heading,.casebook-head,.sequence-study,.nd-index,.station,.ro-archive,.ak-pass-head) h2,
+.project :is(.fj-titles,.bg-gallery,.rn-chapter,.at-shelf,.jv-gt,.sq-gt,.nw-copy,.bp-album-head) h2{
+  font-size:var(--tn-section);line-height:1.02;letter-spacing:-.04em
+}
+body :is(.line-body,.trade,.evidence,.plans-heading) h3,
+body .notes-grid h2{font-size:var(--tn-title);line-height:1.08;letter-spacing:-.03em}
+body :is(.scope,.faq,.evidence,.trade,.casebook,.service-line,.line-body,.notes-grid,.offering,.article-text,.note-copy) p:not(.label,.ordinal),
+.home .offering p:not(.label){font-size:var(--tn-read);line-height:1.52}
+body .movie .label,.hero .label,.nd-coming small{color:var(--chalk)}
+body :is(.directory-links,.trade) .ordinal{font-size:var(--tn-caption);color:var(--quiet)}
+body .directory-links a{font-size:clamp(1.3rem,2.05vw,2.25rem)}
+body .directory-links :is(a:focus-visible,a:hover){color:inherit;border-color:var(--terracotta)}
+:root .project .case-handoff{background:var(--inverse);color:var(--chalk)}
+/* Transparent chapters share the page's continuous course of stone.
+   Only pinned rails and independent panels need to paint their own copy. */
+:root .project .fj .fj-gallery,
+:root .project :is(.nw,.ak-story,.bg,.jh-story,.ux-story,.ro-story,.rn-index,.nw-archive,.jv-gallery,.sq-gallery,.bp-inside),
+:root .project :is(.ak-rooms,.ak-final,.ak-sequence,.at-dark,.at-finale,.rn-desk,.bg-dark,.at-stone,.af-pin,.nw-walk,.nw-build,.jv-study,.sq-study,.bp-patio,.jh-night),
+:root .project .ro-story .chapter,
+:root .about .direct,:root .services .movie,:root .service-detail .sequence-study{
+  background:transparent;color:var(--page-ink)
+}
+:root .project :is(.jh-nav,.at-nav,.nw-rail,.ak-nav,.bg-nav,.rn-nav,.ro-nav,.jv-nav,.sq-nav){
+  background:var(--finish);color:var(--page-ink);border-color:var(--page-rule)
+}
+:root .project :is(.nw-end,.bg-last,.ro-hero,.jv-film,.sq-film,.bp-vision,.bp-hero,.ak-hero){
+  background:var(--inverse);color:var(--chalk)
+}
+:root .project :is(.jv-workbench,.sq-workbench,.jv-desk,.sq-desk,.rn-orbit,.ak-model,.at-object,.bg-window,.ux-sheet){
+  background:var(--finish);color:var(--page-ink)
+}
+:root .project :is(.jv-workbench,.sq-workbench,.ak-model,.bg-window,.at-object){box-shadow:inset 0 0 0 1px var(--page-rule)}
+:root .project :is(.jv-tools,.sq-tools,.jh-night,.at-dark,.at-finale,.ro-story .chapter,.ak-rooms,.ak-sequence,.ak-final,.bg-dark){
+  --ink:var(--page-ink);--quiet:var(--page-soft);--soft:var(--page-soft);--line:var(--page-rule);
+  --tint:var(--terracotta);--clay:var(--terracotta);--jv-accent:var(--terracotta);--sq-accent:var(--terracotta)
+}
+:root .project :is(.ro-build,.ro-studio,.ro-counter,.ro-finish,.bg-last,.jh-night,.nw-walk,.nw-build) :is(.ro-kicker,.nw-note,.bg-label,.jh-index){color:inherit}
+:root .project :is(.ro-studio-copy>p:not(.ro-kicker),.ro-choices button,.ak-final .ak-show-film i){color:var(--page-ink)}
+:root .project :is(.ro-nav a[aria-current],.ro-nav a:hover,.ro-choices button[aria-pressed=true]){color:var(--page-ink);border-color:var(--terracotta)}
+:root .project :is(.ro-heading,.jv-drawing figcaption,.sq-drawing figcaption,.ro-studio){border-color:var(--page-rule)}
+:root .project :is(.ro-story .chapter,.ak-rooms,.ak-final,.bg-last,.jh-night) :is(h2,h3) em{color:var(--terracotta)}
+:root .project .nw :is(.nw-build,.nw-walk) .nw-copy{color:var(--page-ink)}
+:root .services .movie .label{color:var(--page-ink)}
+:root .services .movie .text-link{color:inherit;border-color:var(--page-rule)}
+:root .about .direct,.about .introductions{border-block:0}
+.project .fj-gallery{--small:var(--tn-control)}
+.project .nw{--rule:var(--page-rule);--rust:var(--terracotta);--copy:var(--tn-read)}
+.project .ak-story{--card:var(--page-ground);--type-ink:var(--page-ink);--hair:var(--page-rule)}
+:root .project .nw-front .nw-note{color:var(--chalk)}
+:root .project .nw-front .nw-note i,
+:root .project :is(.bg-title .bg-label,.jv-tag,.sq-tag,.ak-hero-title .ak-label,.at-banner .at-meta) :is(i,b,span:empty){
+  background:var(--terracotta)
+}
+:root .project :is(.ak-story .ak-diptych-text,.ak-story .ak-pass-head,.bg .bg-dark,.bg .bg-short-copy,.rn-lede,.line-body,.ro-studio-copy) :is(h1,h2,h3) em,
+:root .project :is(.ak-hero-title,.bg-title,.nw-front) h1 em{color:var(--terracotta)}
+:root .project .fj-gallery :is(.fj-label,.fj-tiles span),.project .nw .nw-copy .nw-note{color:var(--page-ink)}
+:root .project :is(.fj-label,.sq-tag,.jv-tag,.at-meta,.bg-label,.ak-label){font-weight:400}
+:root .home .offering .label{color:var(--page-ink)}
+:root .portfolio .nd-coming small{color:var(--chalk)}
+:root .portfolio .nd-bridge p em{color:var(--terracotta)}
+:root .home .home-shelf button[aria-pressed=true]::before{background:var(--terracotta)}
+:root #founders .founder-note{color:var(--page-ink)}
+@media(min-width:761px){
+  #founders .founder-note a,.home .offering .text-link{font-size:var(--tn-control)}
+}
+@media(max-width:760px){
+  :root{--tn-title:clamp(1.7rem,7.6vw,2.75rem)}
+  .home .study-copy .label[data-number]:before{font-size:1.28em}
+  .home .study-copy .label[data-number]{letter-spacing:.06em}
+  body .directory-links a{font-size:clamp(1.17rem,4.62vw,1.45rem)}
+  .project .nw-rail,.project .at-nav{font-size:var(--tn-caption)}
+}
+
+/* Keep labels on stone separate from captions laid over photographs. */
+:root .project .nw :is(.nw-rail,.nw-pin,.nw-walk){
+  --sun:var(--terracotta);--rust:var(--terracotta)
+}
+:root .project .nw :is(.nw-cap,.nw-turn button,.nw-phase p,.nw-map p,.nw-mobile-head p,.nw-control,.nw-picks){
+  color:var(--page-ink);border-color:var(--page-rule)
+}
+:root .project .nw :is(.nw-rail a,.nw-steps button,.nw-map button,.nw-phase .nw-note){color:var(--page-ink)}
+:root .project .nw :is(.nw-rail [aria-current],.nw-steps [aria-pressed=true],.nw-picks [aria-pressed=true]){text-decoration:underline var(--terracotta);text-underline-offset:.37em}
+:root .project :is(.bg .bg-dark,.bg-window,.bg-film-copy){
+  --bg-ink:var(--page-ink);--bg-fine:var(--page-soft);--bg-line:var(--page-rule);--bg-accent:var(--terracotta)
+}
+:root .project :is(.at-dark,.at-finale,.at-stone,.af-pin){--warm:var(--terracotta);--hair:var(--page-rule)}
+:root .project :is(.af-head a,.af-titles p,.af-steps button,.af-direct span,.af-actions [data-forward],.at-kitchen-copy [data-stage-note] b,.ro-nav a){color:var(--page-ink)}
+:root .project .af-steps i{background:var(--page-rule)}
+:root .project .af-steps i:after{background:var(--terracotta)}
+:root .project .af-credit{color:var(--chalk)}
+:root .project :is(.at-stone,.at-dark,.at-finale) .at-meta{color:var(--page-ink)}
+:root .project :is(.at-stone,.at-dark,.at-finale) :is(h2,h3) em{color:var(--terracotta)}
+:root .project .bg .bg-last :is(.bg-label,p,.bg-play){color:var(--chalk)}
+:root .project .fj .fj-grid,:root .project .fj:not(.fj-live) .fj-plate{
+  background:linear-gradient(90deg,var(--page-rule) .45px,transparent .45px) 0 0/3rem 3rem,
+    linear-gradient(var(--page-rule) .45px,transparent .45px) 0 0/3rem 3rem,var(--finish)
+}
+:root .project .fj .fj-plate .fj-words,:root .project .fj-paper :is(.fj-bar,.fj-base){color:var(--page-ink)}
+:root .project .fj .fj-plate .fj-words :is(.fj-label,small){color:var(--page-ink)}
+:root .project .fj .fj-plate .fj-words .fj-label i{background:var(--terracotta)}
+:root .project .fj .fj-plate .fj-words em{color:var(--terracotta)}
+:root:not([data-theme=dark]) .footmain .logo-reverse,
+:root[data-theme=dark] .footmain .logo-horizontal{display:none}
+
+/* Playback controls and model labels that previously sat on dark panels. */
+:root .project :is(.ak-sequence,.ak-rooms,.ak-final){
+  --smoke:var(--page-soft);--hair:var(--page-rule);--brass:var(--terracotta)
+}
+:root .project :is(.ak-cues small,.ak-control .ak-link,.ak-number,.ak-model-bottom span,
+  .bg-number,.at-dark .at-film-link small,.bp-patio .bp-tag,.nw-legend .nw-expand,.nw-plate p,
+  .rn-notes .rn-description,.rn-notes .rn-legend,.rn-notes .rn-fine,.rn-slider output){color:var(--page-ink)}
+:root .project :is(.bg-dates button[aria-pressed=true],.ak-steps button[aria-pressed=true],.ak-transport button){
+  color:var(--page-ink);border-color:var(--terracotta)
+}
+:root .project :is(.bg-number b,.ak-number>span){color:var(--terracotta)}
+:root .project .bg-window :is(.bg-mode button[aria-pressed=true],.bg-tools button:hover){background:var(--pine);color:var(--chalk)}
+:root .project :is(.nw-plate,.rn-dock,.rn-orbit .rn-controls){color:var(--page-ink)}
+
+/* The last photograph in the tour gives way to the catalogue without
+   changing the measured travel or positioning any text over the blend. */
+@media screen and (forced-colors:none){
+  .portfolio:not(.overlay) .nd:not([hidden])~#work{
+    --dissolve:clamp(3.25rem,min(9vw,13svh),8rem);
+    margin-top:var(--dissolve)
+  }
+  .portfolio:not(.overlay) .nd:not([hidden])~#work::before{
+    content:"";position:absolute;bottom:100%;inset-inline:calc(-1 * var(--g));
+    height:calc(1px + var(--dissolve));pointer-events:none;
+    background:linear-gradient(#07120f,#07120fb5 21%,#07120f43 58%,#07120f0b 87%,transparent)
+  }
+}
+
+/* Native navigation retains history, focus and named project photo matches.
+   Appearance changes keep their own light sweep. */
+@media (prefers-reduced-motion:no-preference){
+  :root:not([data-light-from])::view-transition-group(root){
+    animation-duration:.48s;animation-timing-function:cubic-bezier(.37,0,.26,1)
+  }
+  :root:not([data-light-from])::view-transition-old(root),
+  :root:not([data-light-from])::view-transition-new(root){
+    animation-timing-function:cubic-bezier(.37,0,.26,1)
+  }
+  :root[data-anchor-scroll]{scroll-behavior:smooth}
+}
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  /* A solid rail arrives softly over a photograph. Its hit area never moves. */
+  :root.js :is(.overlay,.portfolio:has(.nd),[data-page=markham-home-renovation]) .mast:not(.open){
+    background:transparent;transition:color .35s,box-shadow .4s
+  }
+  :root.js :is(.overlay,.portfolio:has(.nd),[data-page=markham-home-renovation]) .mast:not(.open)::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+    background:var(--finish);opacity:1;transition:opacity .42s cubic-bezier(.27,.12,.28,1)
+  }
+  :root.js :is(.overlay,[data-page=markham-home-renovation]) .mast:not(.open,.scrolled)::after,
+  :root.js .portfolio:not(.overlay):has(.nd:not(.nd-past)) .mast:not(.open)::after{opacity:0}
+  .mast .tn-sign,.mast .tn-name{transition:color .32s}
+  .mast .bar{transition:border-color .4s}
+  /* Only non-sticky editorial material moves here. The tours keep their
+     own camera paths. No wheel handlers or scroll position adjustments. */
+  @supports (animation-timeline:view()) and (animation-range:entry 0% cover 18%){
+    @keyframes read-in{
+      from{opacity:.56;translate:0 min(1.15rem,2.5svh)}
+      to{opacity:1;translate:0 0}
+    }
+    :is(.home-chapter .house-intro,.house-story .house-page,.home .offering>div,
+        .invite .invitation-copy,.services .service-line>div,.project .case-nav-head,
+        .service-detail .scope>h2,.about .direct>div):not(:focus-within){
+      animation:read-in 1s cubic-bezier(.2,.66,.32,1) backwards;
+      animation-timeline:view(block 0px);
+      animation-range:entry 0% cover 18%
+    }
+  }
+}

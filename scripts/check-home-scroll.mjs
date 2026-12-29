@@ -21,6 +21,8 @@ const projects = [
 
 async function checkSlide(page,[key,name,city,poster,scene],still=false) {
   assert.equal(await page.locator('.slide.active').getAttribute('data-counter'),key);
+  const lower=await page.locator('[data-home-story]:not([hidden])').evaluateAll(nodes=>nodes.map(el=>el.dataset.homeStory));
+  assert.deepEqual([key,...lower].sort(),projects.map(([slug])=>slug).sort(),'One spread per project, including the featured model');
   assert.equal(await page.locator('.location a:visible').getAttribute('href'),projectPath(key));
   assert.equal(await page.locator('.project-story').getAttribute('href'),projectPath(key));
   assert.equal(await page.locator('.study-copy .project-call').getAttribute('href'),'https://portal.terranode.ca/connect?call=1&project='+encodeURIComponent(projectPath(key)));
@@ -141,6 +143,15 @@ async function checkCounterTours(viewport) {
   // position. Its timeline scrolls inside the dialog.
   const story=page.locator('[data-home-story="pita-pit-uxbridge"]');
   await story.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  const compare=story.locator('.house-compare'),range=compare.getByRole('slider');
+  await compare.getByRole('button',{name:'On site'}).click();
+  await story.locator('.house-before').evaluate(img=>img.decode());
+  assert.equal(await range.inputValue(),'0');
+  await range.press('ArrowRight');
+  assert.equal(await range.inputValue(),'1');
+  assert.equal(await story.getAttribute('data-phase'),'manual');
+  await compare.getByRole('button',{name:'Finished'}).click();
+  assert.equal(await range.inputValue(),'100');
   await story.locator('.house-model span').click();
   const dialog=page.locator('.home-inspection[open]');
   const origin=await page.evaluate(()=>scrollY);

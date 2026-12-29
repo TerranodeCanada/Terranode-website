@@ -1,6 +1,6 @@
 import { counterEdition, journey, portraitSource } from './counter-journeys.mjs';
 import { bluegrassEdition, bluegrassHeroSizes, bluegrassStory } from './bluegrass.mjs';
-import { continuation, collectionOrder, projectCover, companion, galleryFeature, galleryPhoto, displayTitle, folioIcon, storyPairs, opening as projectOpening, views as viewChoices, folioSize, catalogTools } from './collection.mjs';
+import { continuation, collectionOrder, projectCover, companion, galleryFeature, galleryPhoto, menuPhoto, displayTitle, tourName, folioIcon, storyPairs, opening as projectOpening, views as viewChoices, folioSize, catalogTools } from './collection.mjs';
 import { andeEdition, andeHeroSizes, andeStory } from './ande-ka-funda.mjs';
 import { applyInterface } from './interface.mjs';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
@@ -10,6 +10,7 @@ import { projectPath, projectFile, oldAddresses, redirectPage, residentialIdenti
 import { studies } from '../dist/counter-studies.js';
 import { homeFeatures, chapterLinks, homeChapter, cubeIcon, arrows as homeArrow } from './home.mjs';
 import { windsorStory } from './windsor.mjs';
+import { services as serviceList } from './services.mjs';
 import { serviceAssignments, renderServicePages } from './service-pages.mjs';
 import { markhamStory } from './markham.mjs';
 import { jimmyStory } from './jimmy.mjs';
@@ -105,10 +106,40 @@ const projectName = project => {
   return city && project.title.endsWith(', '+city) ? project.title.slice(0,-city.length-2) : project.title;
 };
 const projectType = project => [project.kind, project.location].filter(Boolean).map(escape).join(' &nbsp; / &nbsp; ');
-const projectFacet = (project, services=[]) => ({
-  slug:project.slug, path:projectUrl(project), reference:project.reference, category:project.category, franchise:project.franchise,
-  location:project.location, services:services.map(s=>s.id), cover:thumbnail(project)
-});
+// The menu and the filtered gallery share the same public, ordered catalog.
+// The menu portrait has its own crop. When the tour is the fallback,
+// carry across its portrait focus as well.
+function menuImages(shot,focus) {
+  if (!shot) return {};
+  return {
+    preview:src(shot,1280).file, large:src(shot,1720).file,
+    tile:src(shot,540).file, thumb:src(shot,160).file,
+    point:point(focus || shot.mobile || shot.desktop || [50,50])
+  };
+}
+// Service links stay in the HTML. Only attach photographs and trade keywords
+// from the published edition, so a retired image also leaves the menu.
+function serviceMenu(projects) {
+  return serviceList.map(service=>{
+    const [slug,id]=service.menu?.photo || [service.hero];
+    const project=projects.find(p=>p.slug===slug);
+    const shot=project?.photos.find(p=>p.id===(id || project.coverId) && isPublishedPhoto(p));
+    return {
+      slug:service.id, detail:service.menu?.detail || '', heading:service.menu?.heading,
+      terms:[service.terms,...service.scope.map(([title])=>title)].join(' '),
+      ...(shot && {location:[tourName(project),project.location?.split(',')[0]].filter(Boolean).join(', '),...menuImages(shot,service.menu?.focus)})
+    };
+  });
+}
+function projectFacet(project, services=[], frame) {
+  const shot = menuPhoto(project) || frame?.image || listingCover(project);
+  return {
+    slug:project.slug, path:projectUrl(project), reference:project.reference, category:project.category, franchise:project.franchise,
+    location:project.location, services:services.map(s=>s.id), cover:thumbnail(project),
+    name:tourName(project), kind:project.kind,
+    ...menuImages(shot,frame && shot===frame.image ? frame.focus.slice(2) : undefined)
+  };
+}
 // Only a verified location belongs on a project photo. Never substitute alt text.
 const locationLabel = project => escape(project.location?.trim() || '');
 const number = value => Math.min(100, Math.max(0, Number(value) || 0));
@@ -642,8 +673,8 @@ export function renderCatalog(projects, dir = siteRoot) {
   });
   home = section(home,'home-opening',illustrated.length ? homeOpener(opening.length ? opening : illustrated.slice(0,1)) :
     '<section class="inset archive-intro"><h1>Design and construction in Ontario</h1><a class="text-link" href="services.html">Explore our services</a></section>');
-  home = section(home,'home-selection',homeChapter(opening.filter(p=>sector(p)==='commercial'),false,image,escape));
-  home = section(home,'home-residential',homeChapter(opening.filter(p=>sector(p)==='residential'),true,image,escape));
+  home = section(home,'home-selection',homeChapter(opening.filter(p=>sector(p)==='commercial'),false,image,escape,opening[0]?.slug));
+  home = section(home,'home-residential',homeChapter(opening.filter(p=>sector(p)==='residential'),true,image,escape,opening[0]?.slug));
   files.set('index.html',home);
   // This sequence also drives next/previous links, structured data and filtered returns.
   projects=collectionOrder(projects);
@@ -735,10 +766,6 @@ export function renderCatalog(projects, dir = siteRoot) {
     if (project.storyLayout === 'boston') {
       html = html.replace('</head>', '<!-- boston-assets --><link rel="stylesheet" href="boston.css?v=2"><script type="module" src="boston.js?v=2"></script><!-- /boston-assets --></head>');
     }
-    if (project.folio || feature || cityFor[project.storyLayout] || project.storyLayout==='subway') {
-      // Supply the opt-in before the first paint, even on a cold visit.
-      html = html.replace('<title>', '<style data-jv-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style><title>');
-    }
     if (project.folio || feature || cityFor[project.storyLayout]) {
       const entry = project.folio ? 'counter-journey' : feature ? 'restaurant-story' : 'jv';
       html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=${project.folio?3:1}"><script type="module" src="${entry}.js?v=${project.folio?3:project.storyLayout==='london'?2:1}"></script><!-- /jv-assets --></head>`);
@@ -806,7 +833,9 @@ export function renderCatalog(projects, dir = siteRoot) {
     }
     files.set(own,html);
   }
-  files.set('portfolio-index.json',JSON.stringify(listings.map(p=>projectFacet(p,services.get(p.slug)))));
+  files.set('service-menu.json',JSON.stringify(serviceMenu(listings)));
+  const frames = new Map(pairs.map(frame=>[frame.slug,frame]));
+  files.set('portfolio-index.json',JSON.stringify(listings.map(p=>projectFacet(p,services.get(p.slug),frames.get(p.slug)))));
 
   const knownHtml=readdirSync(dir).filter(file=>file.endsWith('.html'));
   const currentProjects = new Set(projects.map(projectFile));

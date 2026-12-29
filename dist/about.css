@@ -1,7 +1,7 @@
 /* Paired portraits in the same stone finishes as the home and team pages. */
 .about main {
   --margin: max(var(--g), (100vw - 116rem) / 2);
-  --stone-filter: contrast(1.36) brightness(.86) saturate(1.08);
+  --stone-filter: contrast(1.12) brightness(.945);
   --wall-light: #fff0cdb3;
   --wall-shade: #71422260;
   --shade-strength: .26;
@@ -11,7 +11,7 @@
   --space: clamp(4rem, 8vw, 11rem);
 }
 [data-theme=dark] .about main {
-  --stone-filter: brightness(1.57) contrast(1.22) saturate(.87);
+  --stone-filter: brightness(1.07) contrast(1.04);
   --wall-light: #ffdcaa65;
   --wall-shade: #0a1a15c4;
   --shade-strength: .48;
@@ -51,8 +51,7 @@
   overflow: clip;
   margin: 0;
   padding-inline: var(--margin);
-  background: var(--stone) center / 59rem auto var(--paper);
-  border-bottom: 1px solid var(--seam);
+  background: transparent;
 }
 .studio, .ledge {
   grid-column: 1 / -1;

@@ -33,7 +33,7 @@ export function serviceAssignments(projects) {
 }
 
 export function serviceShare(service, projects) {
-  const shot = lookup(projects,service.hero)?.photo;
+  const shot = (lookup(projects,service.hero,service.heroShot)||lookup(projects,service.hero))?.photo;
   const card = shares[service.id];
   // A new cover in the portfolio must never be paired with an old share crop.
   if (shot && card?.source===shot.variants.at(-1).file) {
@@ -198,7 +198,7 @@ export function renderServicePages(projects, assignments, {read, image, preload,
   for (const [i,s] of [overview,...services].entries()){
     const file=s.id+'.html';
     const original=read(file);
-    const main=find(s.hero);
+    const main=find(s.hero,s.heroShot)||find(s.hero);
     const content = s===overview ? index(original) : detail(original,s,i-1,main);
     let html=original.replace(/<main id="main" tabindex="-1">[\s\S]*?<\/main>/,()=>`<main id="main" tabindex="-1">\n${content}\n</main>`)
       .replace(/<body data-page="([a-z-]+)" class="[^"]+"/,`<body data-page="$1" class="${s===overview?'services':'service-detail overlay'}"`)

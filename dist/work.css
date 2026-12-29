@@ -1,20 +1,17 @@
 /* Projects. An interactive project tour, the full project catalogue and photographic index. */
 body.portfolio{
-  overflow-anchor:none;--paper:#f6f3eb;--sheet:#e5e0d3;--ink:#26352f;--quiet:#55615a;--clay:#8c4931;
-  --finish:linear-gradient(#f8f6f0df,#f7f4ecdf),var(--sandstone-grain),var(--paper);
+  overflow-anchor:none;
   --seam:#28352d3d;--caption:clamp(.83rem,1.02vw,1.2rem);
   --pf-gap:clamp(3.25rem,6.45vw,9rem);--ease-photo:cubic-bezier(.2,.7,.12,1);
   --mat:clamp(1.85rem,3.6vw,5.5rem);--navbar:clamp(4rem,5.7vw,6.7rem);
 }
 [data-theme=dark] body.portfolio{
-  --paper:#1d2c26;--sheet:#2d3f35;--ink:#f7f4ea;--quiet:#cad2c9;--clay:#ecb48b;
-  --finish:linear-gradient(#1c2a24b8,#1e2d27bb),var(--basalt-grain),var(--paper);
   --seam:#e0e7df42
 }
 .portfolio:not(.overlay) .mast{box-shadow:0 1px 0 var(--seam)}
 .portfolio .pf-icon{display:block;flex:none;width:1.26em;height:1.26em;max-width:none}
 /* The mast and the bottom rail stay in the same place as each room passes. */
-body.portfolio{--top:clamp(4.65rem,5.7vw,6.65rem);--curve:cubic-bezier(.2,.73,.16,1);--white:#fffaf0;--honey:#f5cf9f}
+body.portfolio{--top:clamp(4.65rem,5.7vw,6.65rem);--curve:cubic-bezier(.2,.73,.16,1);--white:#fffaf0;--honey:var(--terracotta)}
 html:has(body.portfolio){scroll-padding-top:0}
 body.overlay .pf-opening{display:none}
 .pf-simple{margin:var(--g)}
@@ -22,8 +19,6 @@ body.overlay .pf-opening{display:none}
 .pf-simple a,.pf-actions,.pf-actions button,.pf-end,.pf-end a{display:flex;align-items:center}
 .portfolio:not(.overlay):has(.nd) .mast{position:fixed;transition:background-color .35s,color .28s}
 .portfolio:not(.overlay):has(.nd:not(.nd-past)) .mast:not(.open){color:white;background:transparent;box-shadow:none}
-.portfolio:not(.overlay):has(.nd:not(.nd-past)) .mast:not(.open) .logo-horizontal{display:none}
-.portfolio:not(.overlay):has(.nd:not(.nd-past)) .mast:not(.open) .logo-reverse{display:block}
 .portfolio:not(.overlay):has(.nd:not(.nd-past)) .mast:not(.open) .bar{border-bottom:1px solid #ffffff36}
 .portfolio:not(.overlay):has(.nd:not(.nd-past)) .mast:not(.open) .ask:hover{color:var(--pine);background:var(--chalk)}
 .nd{position:relative;isolation:isolate;background:#101a15;scroll-margin-top:0}
@@ -126,7 +121,7 @@ body.overlay .pf-opening{display:none}
 .nd-track button{display:grid;align-items:center;padding-right:3px;height:100%;flex:1;position:relative;min-width:0}
 .nd-track button:before{content:'';height:2px;background:#fff5;transition:height .22s,background .26s}
 .nd-track button:is(.nd-read,:hover):before{background:#ecd4b3}
-.nd-track button[aria-pressed=true]:before{background:linear-gradient(90deg,var(--honey) calc(var(--clock,0)*100%),#ffffff9c 0);height:7px}
+.nd-track button[aria-pressed=true]:before{background:linear-gradient(90deg,var(--terracotta) calc(var(--clock,0)*100%),#ffffff9c 0);height:7px}
 .nd-track button[data-journey="18"]{margin-left:8px}
 .nd-track .nd-tile-name,.nd-track .nd-tile-city,.nd-track .nd-thumb{display:none}
 .nd-track button:is(:hover,:focus-visible) .nd-tile-name{display:block;position:absolute;bottom:94%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.84rem;background:#13241ef2;color:var(--white);padding:.52rem 1rem;border-radius:4px}
@@ -139,7 +134,7 @@ body.overlay .pf-opening{display:none}
 .nd-arrow button:last-child .pf-icon{order:-1}
 .nd-arrow button:hover .pf-icon{background:var(--white);color:var(--pine)}
 .nd-coming{display:grid;justify-items:start;gap:.32em;min-width:8.4vw;text-align:left}
-.nd-coming small{text-transform:uppercase;letter-spacing:.17em;font-size:.68em;line-height:1.1;color:var(--honey)}
+.nd-coming small{text-transform:uppercase;letter-spacing:.17em;font-size:.84em;line-height:1.1;color:var(--chalk)}
 .nd-coming strong{font-weight:400;line-height:1.24}
 .nd:not(.nd-ready) :is(.nd-play,.nd-chapters,.nd-dock,.nd-sectors){display:none}
 .nd:not(.nd-ready) h1 span.sr{position:static;width:auto;height:auto;clip-path:none;font-size:1.6rem}

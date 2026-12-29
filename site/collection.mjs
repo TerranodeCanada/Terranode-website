@@ -4,10 +4,13 @@ const galleryViews={
   'chicknville-windsor':'cv-windows','jimmy-johns':'room-155604e92bea',
   atithi:'booths','mr-puffs-london':'room-c32ad8ea04c5',
   'raju-omlet':'raju-dining-wall','jay-etobicoke':'dining-e-wall',
-  'pita-pit-uxbridge':'ux-galley',
+  'pita-pit-uxbridge':'ux-checkout','boston-pizza-warden':'room-ac5fb1d278ab',
+  'jay-windsor':'stripes','jay-bhavani-brampton':'dining-b-window','jay-bhavani-hamilton':'jh-lit',
+  karnavati:'dining-k-final','spice-bar':'room-09454fe98612',
+  'markham-home-renovation':'alai-atrium','residential-addition-and-basement':'bg-skin',
   'raju-omlet-kitchener':'web-74ae9aff0378ae7d7e3b2021',
-  subway:'web-62a473a22d315cbabb376749','ande-ka-funda-mississauga':'akf-room',
-  'pickering-basement':'pk-long','jabbarbhai-biriyani':'jabbar-9136','royal-rouge':'island','oshawa-residential-study':'mn-stair'
+  subway:'web-62a473a22d315cbabb376749','ande-ka-funda-mississauga':'akf-new-aisle',
+  'pickering-basement':'pk-long','jabbarbhai-biriyani':'jabbar-9136','royal-rouge':'rr-seats','oshawa-residential-study':'mn-stair'
 };
 // Each wide photograph opens with an earlier view of the same project.
 const features={
@@ -44,6 +47,35 @@ const find=(p,key)=>{
   return shot?.state==='cleared' && !shot.video && shot.variants?.length ? shot : undefined;
 };
 export const galleryPhoto=p=>find(p,galleryViews[p.slug]);
+// A third angle for the navigation panel. Keep the tour camera registered
+// to its 3D model, and let new or retired images fall back to the tour.
+const menuViews={
+  'mr-puffs-london':'room-60e5ca72f693',
+  'jimmy-johns':'room-5e93bb521603',
+  'pita-pit-uxbridge':'ux-counter',
+  'raju-omlet':'room-79d829498223',
+  'boston-pizza-warden':'bp-forecast',
+  'jay-windsor':'leaves',
+  'subway':'web-794b1d6793d9c2a70d4581a0',
+  'chicknville-windsor':'cv-street',
+  'jay-bhavani-brampton':'dining-b-crest',
+  'raju-omlet-kitchener':'web-bf542a8c2506000c5b17f6ef',
+  'atithi':'dining-a-oak',
+  'jay-bhavani-hamilton':'jh-dining',
+  'ande-ka-funda-mississauga':'akf-booth-row',
+  'jabbarbhai-biriyani':'jabbar-9131',
+  'jay-etobicoke':'dining-e-table',
+  'jay-bhavani-kitchener':'web-cc54bff460dea11633faa38e',
+  'karnavati':'rt-ka-5',
+  'spice-bar':'web-d682cdcedc9da86613dd83bd',
+  'royal-rouge':'rr-dusk',
+  'markham-home-renovation':'alai-approach',
+  'residential-addition-and-basement':'bg-opening',
+  'oshawa-residential-study':'mn-empty',
+  'pickering-basement':'pk-rest',
+  'turnstone-node':'ts-gym'
+};
+export const menuPhoto=p=>find(p,menuViews[p.slug]);
 export const displayTitle=p=>(p.collectionTitle||p.title).split(', ')[0];
 // The chapter sequence sets the public Projects order within each sector.
 // Use published photo IDs so edits in Studio never shift another image into a caption.
@@ -186,7 +218,7 @@ export function storyPairs(projects){
 }
 const connected=`<svg class="nd-symbol" viewBox="0 0 40 28" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 18 18 7l15 12M8 20h23"/><circle cx="5" cy="20" r="3.4"/><circle cx="20" cy="6" r="4"/><circle cx="35" cy="20" r="3.4"/></svg>`;
 const place=p=>p.location?.split(',')[0]||'';
-const tourName=p=>({'markham-home-renovation':'Alai Circle','royal-rouge':'Royal Rouge','residential-addition-and-basement':'Bluegrass','oshawa-residential-study':'Maine','pickering-basement':'Honey Locust','turnstone-node':'Turnstone'}[p.slug]||displayTitle(p));
+export const tourName=p=>({'markham-home-renovation':'Alai Circle','royal-rouge':'Royal Rouge','residential-addition-and-basement':'Bluegrass','oshawa-residential-study':'Maine','pickering-basement':'Honey Locust','turnstone-node':'Turnstone'}[p.slug]||displayTitle(p));
 const markedName=(p,escape)=>{
   const name=tourName(p), i=name.lastIndexOf(' ');
   return i>0?escape(name.slice(0,i))+' <em>'+escape(name.slice(i+1))+'</em>':escape(name);

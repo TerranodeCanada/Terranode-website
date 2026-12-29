@@ -1,3 +1,4 @@
+import { signature as headerMark } from './wordmark.mjs';
 import { icon } from '../dist/icons.js';
 
 // Normalize the shared interface at the boundary between the hand-authored
@@ -9,19 +10,20 @@ const marks = {
 const sound = `<button type="button" class="sound-key" hidden aria-label="Interface sound" title="Turn sound on" aria-pressed="false">${icon('muted')}${icon('sound')}</button>`;
 // A real link and a separate switch keep navigation and the inset independent.
 const toggle = 'type="button" role="switch" aria-checked="false" aria-label="Night mode"';
-const logo = `<span class="logo"><a class="home-link" href="index.html" aria-label="Terranode home">` +
-  ['horizontal','reverse'].map(face => `<img class="logo-${face}" src="terranode-logo-${face}.svg" alt="Terranode Bespoke Construction" width="607" height="147">`).join('') +
-  `<span class="inlay" aria-hidden="true">${'<i></i>'.repeat(9)}</span></a>` +
+const logo = `<span class="logo"><a class="home-link" href="index.html" aria-label="Terranode home">${headerMark}</a>` +
   `<button class="node-switch" ${toggle}></button></span>`;
 const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-dial" aria-hidden="true">
   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>
   <span class="toggle-seat"><span class="lever"></span></span>
   <svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
 </span></button>`;
+// Keep the normal Projects destination, even without scripting or a catalog.
+const projectMenu = `<div class="project-nav">$1<button type="button" class="pm-toggle" hidden aria-expanded="false" aria-controls="project-menu" aria-label="Browse projects"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><div id="project-menu" hidden></div></div>`;
 const versions = {
-  'rooms.css':13, 'rooms.js':20, 'becoming.css':23, 'becoming.js':17,
+  'rooms.css':18, 'rooms.js':26, 'becoming.css':23, 'becoming.js':17,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':6, 'measurement.js':3, 'jabbar.css':5,
-  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':9
+  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':11,
+  'boston.css':3, 'alai.css':4, 'founders-experience.css':8, 'about.css':10
 };
 
 // Words carry the link. Use the lens only for the photographs that open
@@ -109,14 +111,24 @@ export function applyInterface(page) {
   if (page.includes('data-page="index"')) {
     page=page.replace(/<section id="(?:approach|selected|residential)"[\s\S]*?<\/section>/g,deferPhotos);
   }
-  const assets = page.includes('data-page="index"') ? {...versions,'rooms.js':22,'becoming.css':24,'becoming.js':20,'home.js':4,'home.css':4} : page.includes('data-page="work"') ? {...versions, 'portfolio.js':5, 'collection.js':5} : versions;
+  const assets = page.includes('data-page="index"') ? {...versions,'becoming.css':27,'becoming.js':21,'home.js':6,'home.css':7} : page.includes('data-page="work"') ? {...versions, 'portfolio.js':5, 'collection.js':6} : versions;
+  // Opt in before any blocking script or stylesheet. A named project photo
+  // can still carry across the navigation using its existing transition.
+  const transition='<style data-site-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>';
   return simplifyLinks(page
+    .replace(/<style data-(?:site|jv|node)-transition>[\s\S]*?<\/style>/g,'')
+    .replace(/<meta charset="utf-8">/i,tag=>tag+transition)
     .replaceAll('href="controls.svg#','href="controls.svg?v=2#')
     .replace(/(href|src)="([\w-]+\.(?:css|js))\?v=\d+"/g,
       (tag, attr, file) => assets[file] ? `${attr}="${file}?v=${assets[file]}"` : tag)
     .replace('href="assets/type/display.woff" as="font" type="font/woff"', 'href="assets/type/display.woff2" as="font" type="font/woff2"')
+    .replace(/(<a href="projects"[^>]*>Projects<\/a>)(?=<div class="svc">)/,projectMenu)
+    .replace('class="svc-toggle" aria-label=', 'class="svc-toggle" hidden aria-label=')
+    .replace(/(class="svc-toggle"[^>]*><svg[^>]*><path d=")[^"]+"/, '$1M3 5.5 8 10.5 13 5.5"')
+    .replace(/<link rel="stylesheet" href="composition\.css[^>]*>|<script defer src="wordmark\.js[^>]*><\/script>/g,'')
+    .replace(/<link rel="stylesheet" href="project-menu\.css[^>]*>|<script defer src="project-menu\.js[^>]*><\/script>/g,'')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=16"><script defer src="precision.js?v=22"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=19"><script defer src="precision.js?v=23"></script><link rel="stylesheet" href="project-menu.css?v=3"><script defer src="project-menu.js?v=3"></script><link rel="stylesheet" href="composition.css?v=4"><script defer src="wordmark.js?v=2"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace(/(<header class="mast"><div class="bar">).*?(?=<nav )/s, '$1' + logo + '\n')
     .replace(/<div class="themes"[^>]*>.*?<\/div>|<button class="wall-switch".*?<\/button>/s, wallSwitch)

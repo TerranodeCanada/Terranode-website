@@ -2,15 +2,15 @@
    shadows registered to the same stationary photograph. */
 section.portrait-story.founders-experience {
   --portrait-rule: color-mix(in srgb, var(--ink) 24%, transparent);
-  --stone-filter: contrast(1.36) brightness(.86) saturate(1.08);
+  --stone-filter: contrast(1.12) brightness(.945);
   --side-light: #fff0cdb3;
-  --wall-shade: #71422260;
+  --wall-shade: #7142223b;
   --floor-light: #fff4dcbd;
   --floor-shade: #54341b40;
   --occlusion: #36200d5e;
   position: relative;
   isolation: isolate;
-  background: var(--stone) center / 58rem auto var(--paper);
+  background: transparent;
   --depth-x: 0deg;
   --depth-y: 0deg;
   --parallax-x: 0px;
@@ -24,12 +24,12 @@ section.portrait-story.founders-experience {
   perspective-origin: 50% 48%;
   overflow: hidden;
   overflow: clip;
-  border-block: 1px solid var(--portrait-rule);
+  border-block: 0;
 }
 [data-theme=dark] section.portrait-story.founders-experience {
-  --stone-filter: brightness(1.57) contrast(1.22) saturate(.87);
-  --side-light: #ffdcaa65;
-  --wall-shade: #0a1a15c4;
+  --stone-filter: brightness(1.07) contrast(1.04);
+  --side-light: #ffdcaa47;
+  --wall-shade: #0a1a1585;
   --floor-shade: #112e2499;
   --floor-light: #ffdcaa57;
   --occlusion: #0a1a1570;
@@ -50,6 +50,12 @@ section.portrait-story.founders-experience {
   transform: translate3d(calc(var(--parallax-x) * -1.3), calc(var(--scroll-depth) * -.85 - var(--parallax-y)), -75px)
     rotateX(var(--depth-x)) rotateY(var(--depth-y));
   pointer-events: none;
+}
+/* Bring up the studio lighting inside the room. Only the set dissolves.
+   The outlined portrait, text and controls remain at full opacity. */
+.founders-experience .founder-architecture::before,
+.founders-experience .founder-light {
+  mask-image: linear-gradient(transparent 25%, #0002 35%, #000b 52%, #000 69%);
 }
 .founders-experience .founder-architecture::before {
   content: "";
@@ -79,7 +85,7 @@ section.portrait-story.founders-experience {
   inset: calc(100% - 1px) 0 auto;
   height: 105%;
   overflow: hidden;
-  mask-image: linear-gradient(black 65%, transparent 100%);
+  mask-image: linear-gradient(#000 12%, #000e 26%, #0006 42%, transparent 55%);
 }
 .founders-experience .founder-floor::before,
 .founders-experience .founder-floor::after {
@@ -197,7 +203,7 @@ section.portrait-story.founders-experience {
   justify-content: space-between;
   align-items: center;
   gap: 2rem;
-  border-top: 1px solid var(--portrait-rule);
+  border-top: 0;
   color: var(--quiet);
   z-index: 6;
 }

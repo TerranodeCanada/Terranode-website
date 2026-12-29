@@ -98,7 +98,8 @@ for (const name of names.length ? names : ['chrome']) {
         assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'false');
         await page.waitForFunction(()=>!document.querySelector('.rail-switch').classList.contains('pressed'));
         // The mark, the lakeshore and the enamel keys load near the invitation.
-        await page.waitForFunction(()=>document.querySelector('.mast.scrolled .logo-horizontal')?.naturalWidth>0 &&
+        await page.waitForFunction(()=>document.querySelector('.mast.scrolled .tn-sign')?.getBoundingClientRect().width>0 &&
+          document.querySelector('.mast.scrolled .tn-line')?.getBoundingClientRect().height>0 &&
           [...document.querySelectorAll('#begin img')].every(img=>img.naturalWidth>0));
         assert.equal(await page.locator('#begin .impression').count(),3);
         assert.equal(await get('.maker .wordmark').textContent(),'TERRANODE');
