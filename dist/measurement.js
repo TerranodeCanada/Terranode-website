@@ -78,6 +78,17 @@
   window.addEventListener('pageshow',event=>{
     if(event.persisted)try{if(localStorage.getItem(storageKey)!==consent)location.reload();}catch{}
   });
+  // The form lives on the portal. Count intent once per page, never a completed lead.
+  // Only the event name is sent. The destination, project and query stay out of the event.
+  let clicked=false;
+  document.addEventListener('click',event=>{
+    if(consent!=='yes'||clicked||!event.isTrusted||event.defaultPrevented) return;
+    const link=event.target.closest?.('a[href]');
+    if(!link || link.origin!=='https://portal.terranode.ca' || link.pathname!=='/connect')return;
+    if(new URL(link.href).searchParams.get('call')!=='1')return;
+    clicked=true;
+    tag('event','request_call_click',{send_to:id});
+  });
   if(page==='start')document.querySelector('form.enquiry')?.addEventListener('input',event=>{
     if(consent!=='yes'||started||!event.isTrusted) return;
     started=true;

@@ -57,7 +57,7 @@ export function bluegrassEdition(project){
     scope:'Rear extension, roof and wall framing, insulation, cladding, exterior stair formwork and basement renovation.',
     headline:'Two ways',emphasis:'into the house.',
     narrative:'At the side of the house, a flight of steps leads down to a glazed door. In the garden room, daylight reaches the old brick wall through a new skylight.',
-    seo:{...project.seo,title:'Bluegrass Node | Extension and basement renovation | Terranode',share:'bg-garden',
+    seo:{...project.seo,title:'Bluegrass Node | Mississauga home addition & basement | Terranode',share:'bg-garden',
       description:'Explore a garden room and basement renovation in Mississauga. Follow the sloping roof and the new basement walkout from construction photographs into a 3D cutaway.'}};
 }
 

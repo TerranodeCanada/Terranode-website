@@ -60,8 +60,8 @@ export function redirectPage(path) {
 <title>Projects | Terranode</title>
 <meta name="robots" content="noindex, follow">
 <link rel="canonical" href="https://terranode.ca/${path}">
-<script>location.replace("${path}"+location.search+location.hash)</script>
-<noscript><meta http-equiv="refresh" content="0;url=${path}"></noscript>
+<meta http-equiv="refresh" content="0;url=${path}">
+<script>if(location.search||location.hash)location.replace("${path}"+location.search+location.hash)</script>
 </head><body><a href="${path}">Continue to Terranode</a></body></html>
 `;
 }
