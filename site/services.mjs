@@ -27,8 +27,8 @@ export const overview = {
 export const services = [
   {
     id: 'restaurant-construction', anchor: 'hospitality', name: 'Restaurant construction',
-    title: 'Restaurant Construction & Renovations in Ontario | Terranode',
-    description: 'Planning a restaurant build-out in Ontario? See how Terranode fits out commercial kitchens, service counters and dining rooms in Windsor, London and Markham.',
+    title: 'Restaurant Construction in Toronto & Across Ontario | Terranode',
+    description: 'Planning a restaurant renovation or a new build-out? Explore kitchens, service counters and dining rooms in Toronto, Markham, London and Windsor.',
     social: 'Inside three Ontario restaurants, from the counter to the booth',
     heading: ['Restaurant', 'construction.'], hero: warden, preview: chick,
     card: [warden], cardTitle: ['Room for', 'one more.'],
@@ -53,7 +53,7 @@ export const services = [
   },
   {
     id: 'commercial-interiors', anchor: 'commercial', name: 'Commercial & franchise interiors',
-    title: 'Commercial Fit-Outs & Leasehold Improvements | Terranode',
+    title: 'Ontario Commercial Fit-Outs & Leasehold Improvements | Terranode',
     description: 'Terranode coordinates commercial renovations, leasehold improvements and franchise build-outs in Ontario, from a site walk to counters, fixtures and finishes.',
     social: 'What happens when a franchise plan meets a new address?',
     heading: ['Commercial', 'interiors.'], hero: windsor, previewShot: 'room-5b20d6ec0045',

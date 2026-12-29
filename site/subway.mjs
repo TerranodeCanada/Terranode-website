@@ -64,7 +64,7 @@ export function subwayEdition(project){
     ...(project.photos[original[key]]||albumPhoto(key)),key,chapter,caption,alt
   }));
   return {...project,photos,storyLayout:'subway',storyType:'Restaurant fit-out',serviceEntry:project,
-    seo:{...project.seo,title:'Subway Scarborough | Both sides of the glass | Terranode',
+    seo:{...project.seo,title:'Subway Scarborough | Franchise fit-out | Terranode',
       description:'Follow the sandwich line through Terranode’s Subway fit-out in Scarborough, from the curved glass counter to the last table. Photographs, diagrams and a 3D cutaway.'}};
 }
 const paths={

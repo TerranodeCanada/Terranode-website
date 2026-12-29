@@ -50,7 +50,7 @@ export function andeEdition(project) {
     scope:'Restaurant interior refit in an existing food-service unit in Mississauga, Ontario.',
     headline:'A new name',emphasis:'above the booths.',
     narrative:'The timber ceiling, brass lights and row of booths carry through from the first site visits. The refit brings the Ande ka Funda lettering into the dining room and wraps the passage beside the counter in yellow.',
-    seo:{...project.seo,title:'Ande ka Funda | Table Three in Mississauga | Terranode',description:'Follow table three through the transformation of a Mississauga restaurant, from the January site walk to Ande ka Funda’s finished dining room.',share:'akf-room'},
+    seo:{...project.seo,title:'Ande ka Funda | Mississauga restaurant construction | Terranode',description:'Follow table three through the transformation of a Mississauga restaurant, from the January site walk to Ande ka Funda’s finished dining room.',share:'akf-room'},
     serviceEntry:project};
 }
 

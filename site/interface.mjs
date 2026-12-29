@@ -20,7 +20,7 @@ const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-di
 </span></button>`;
 const versions = {
   'rooms.css':13, 'rooms.js':20, 'becoming.css':23, 'becoming.js':17,
-  'light-panel.css':2, 'light-panel.js':3, 'services.css':6, 'jabbar.css':5,
+  'light-panel.css':2, 'light-panel.js':3, 'services.css':6, 'measurement.js':3, 'jabbar.css':5,
   'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':9
 };
 

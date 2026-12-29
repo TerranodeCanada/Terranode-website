@@ -467,7 +467,7 @@ function setMeta(html, kind, key, value) {
     () => `<meta ${kind}="${key}" content="${escape(value)}">`);
 }
 
-function projectMetadata(html, project, templateSlug) {
+function projectMetadata(html, project, templateSlug, services) {
   const url = canonical + projectUrl(project);
   const title = project.seo.title || project.title + ' | Terranode';
   const desc = project.seo.description || project.narrative;
@@ -531,6 +531,10 @@ function projectMetadata(html, project, templateSlug) {
     if (page) {
       Object.assign(page, {'@id':url+'#page',url,name:title,description:desc,
         primaryImageOfPage:{'@type':'ImageObject',contentUrl:canonical+share.file,description:alt}});
+      // Describe the public project location, never a client's address or a branch office.
+      const location = project.archiveLocation || project.location;
+      if (location) page.spatialCoverage = {'@type':'Place', name:location};
+      if (services.length) page.about = services.map(s=>({'@id':canonical+s.href+'#service', name:s.name}));
       if(page.breadcrumb?.itemListElement?.length) Object.assign(page.breadcrumb.itemListElement.at(-1),{name:project.reference,item:url});
       if (!photo) delete page.primaryImageOfPage;
       page.image=photoList(project).map(item=>({'@type':'ImageObject',contentUrl:canonical+item.variants.at(-1).file,
@@ -548,7 +552,7 @@ const htmlJson = value => JSON.stringify(value).replace(/</g,'\\u003c');
 const schema = (html, update) => html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (_, before, json, after)=>{
   const graph = JSON.parse(json);
   const page = graph['@graph'].find(item=>item['@id']?.endsWith('#page'));
-  if (page) update(page);
+  if (page) update(page,graph['@graph']);
   return before + htmlJson(graph) + after;
 });
 function verifyCatalog(projects) {
@@ -626,7 +630,13 @@ export function renderCatalog(projects, dir = siteRoot) {
   const art = leadProject && homePhoto(leadProject);
   home = art ? preload(home,art,openingSizes) : home.replace(/<link rel="preload" as="image"[^>]+>/g,'');
   home = home.replace(/class="home(?: overlay)?"/, art ? 'class="home overlay"' : 'class="home"');
-  home = schema(home,page=>{
+  home = schema(home,(page,nodes)=>{
+    const company=nodes.find(node=>node['@id']===canonical+'#organization');
+    if (company) {
+      company.areaServed={'@type':'AdministrativeArea',name:'Ontario, Canada'};
+      company.location={'@type':'City',name:'Toronto, Ontario, Canada'};
+      company.description=page.description;
+    }
     if (art) page.primaryImageOfPage={'@type':'ImageObject',contentUrl:canonical+art.variants.at(-1).file,description:art.alt};
     else delete page.primaryImageOfPage;
   });
@@ -692,7 +702,7 @@ export function renderCatalog(projects, dir = siteRoot) {
         restaurantExperience(project,ordered,{image,escape,scope,rooms,story:feature,archive});
     }
     const page = section(section(template,'project-gallery',body),'related-projects',related(project,projects,services));
-    let html = withStyles(projectMetadata(page,project,templateSlug))
+    let html = withStyles(projectMetadata(page,project,templateSlug,work))
       .replace(/<!-- bluegrass-assets -->[\s\S]*?<!-- \/bluegrass-assets -->/g, '')
       .replace(/<!-- ande-assets -->[\s\S]*?<!-- \/ande-assets -->/g, '')
       .replace(/<!-- windsor-assets -->[\s\S]*?<!-- \/windsor-assets -->/g, '')

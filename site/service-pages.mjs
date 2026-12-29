@@ -62,7 +62,7 @@ function metadata(html, service, projects, main, esc) {
     }))};
   }else{
     const serviceType = id==='project-management' ? 'Construction project management' : service.name;
-    Object.assign(node.mainEntity,{name:serviceType,serviceType,description,areaServed:{'@type':'AdministrativeArea',name:'Ontario, Canada'},image:node.primaryImageOfPage.contentUrl});
+    Object.assign(node.mainEntity,{'@id':url+'#service',name:serviceType,serviceType,description,areaServed:{'@type':'AdministrativeArea',name:'Ontario, Canada'},image:node.primaryImageOfPage.contentUrl});
     node.breadcrumb.itemListElement.at(-1).name = service.name;
   }
   const values = {

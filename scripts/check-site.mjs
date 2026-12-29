@@ -42,6 +42,8 @@ for (const [file,path] of aliases) {
   assert.ok(old.includes('location.replace("'+path+'"+location.search+location.hash)'),file+' preserves bookmarks');
   assert.ok(old.includes('href="'+path+'"') && old.includes('content="0;url='+path+'"'),file+' no-script fallback');
   assert.ok(old.includes('content="noindex, follow"'));
+  assert.ok(old.includes('<meta http-equiv="refresh" content="0;url='+path+'">') && !old.includes('<noscript>'),
+    file+' immediate HTML redirect without rendering JavaScript');
   assert.ok(existsSync(resolve(dist,path+'.html')) && !aliases.has(path+'.html'),file+' direct destination');
 }
 const files = entryPages.filter(file=>file!==retired && !aliases.has(file));
@@ -417,6 +419,17 @@ for(const {slug,model,shots,image,site,detail,subject,pin,focus,aim,trace} of to
 if(!edition)assert.deepEqual(sequence,order);
 assert.deepEqual(serviceIndex.map(p=>p.slug), order);
 assert.deepEqual(serviceIndex.map(p=>p.path),order.map(projectPath));
+// A published project describes the same public location and services as its archive record.
+for (const {path,location,services} of serviceIndex) {
+  const html=pages[path+'.html'];
+  const graph=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  const page=graph.find(n=>n['@id']?.endsWith('#page'));
+  if (location) assert.equal(page.spatialCoverage.name,location,path+' location');
+  assert.deepEqual((page.about||[]).map(entry=>entry['@id']),
+    services.map(id=>'https://terranode.ca/'+id+'.html#service'),path+' related services');
+  if (!edition && ['honey-locust-node','turnstone-node'].includes(path))
+    assert.ok(/Pickering/i.test(page.name) && /basement renovation/i.test(page.name),path+' descriptive title');
+}
 for(const project of catalogSeed) {
   const shot = listingCover(project);
   const pieces = work.split('data-key="'+project.slug+'"').slice(1).map(part=>part.split('</article>')[0]);
@@ -471,6 +484,7 @@ for (const service of [overview,...serviceList]) {
   }
   assert.ok(services.includes('data-preview="'+service.id+'" href="'+file+'"'),file+' directory link');
   assert.equal(node.mainEntity['@type'],'Service',file+' service schema');
+  assert.equal(node.mainEntity['@id'],node.url+'#service',file+' permanent service reference');
   assert.equal(node.mainEntity.areaServed.name,'Ontario, Canada');
   assert.equal(node.mainEntity.image,node.primaryImageOfPage.contentUrl);
   assert.equal((page.match(/<details><summary>/g)||[]).length,service.questions.length,file+' planning questions');
