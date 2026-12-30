@@ -191,10 +191,14 @@ try {
       const width=document.querySelector('.tn-sign').viewBox.baseVal.width;
       return Math.abs(x/width-pos)<.02 && document.querySelector('.mast .logo.is-lit');
     },fraction,{timeout:3000});
+    const letters=logo.locator('#tn-name');
+    const outlines=await letters.innerHTML();
     await aim(.41);
     await litAt(.41);
+    assert.equal(await letters.innerHTML(),outlines,'the letters stay on their baseline under the light');
     await aim(.82);
     await litAt(.82);
+    assert.equal(await letters.innerHTML(),outlines,'the light preserves the letter spacing');
     assert.deepEqual(await logo.locator('.tn-sign').boundingBox(),sign,'the light never moves the link');
     assert.deepEqual(await initial.boundingBox(),mark,'the original T stays fixed');
     assert.deepEqual(await inset.boundingBox(),node,'the inset stays fixed inside the T');
