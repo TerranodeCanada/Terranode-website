@@ -7,20 +7,10 @@
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const caps=sign.querySelector('.tn-sign');
   const width=caps.viewBox.baseVal.width;
-  const letters=[...sign.querySelectorAll('#tn-name path')].map(path=>{
-    const {x,width}=path.getBBox();
-    const origin=path.transform.baseVal.getItem(0).matrix.e;
-    return {path,origin,mid:origin+x+width/2};
-  });
-  const start=-200, end=width+200;
+  const start=-width*.2, end=width*1.2;
   let frame=0, pos=start, target=start, previous=0, sweep=0;
   function paint(){
     light.setAttribute('gradientTransform','translate('+pos.toFixed(1)+' 0)');
-    letters.forEach(({path,origin,mid})=>{
-      const distance=Math.min(1,Math.abs(pos-mid)/175);
-      const rise=3.2*(Math.cos(Math.PI*distance)+1);
-      path.setAttribute('transform','translate('+origin+' '+(-rise).toFixed(2)+')');
-    });
   }
   function stop(){
     if (frame) cancelAnimationFrame(frame);

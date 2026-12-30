@@ -128,7 +128,7 @@ export function applyInterface(page) {
     .replace(/<link rel="stylesheet" href="composition\.css[^>]*>|<script defer src="wordmark\.js[^>]*><\/script>/g,'')
     .replace(/<link rel="stylesheet" href="project-menu\.css[^>]*>|<script defer src="project-menu\.js[^>]*><\/script>/g,'')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=19"><script defer src="precision.js?v=23"></script><link rel="stylesheet" href="project-menu.css?v=3"><script defer src="project-menu.js?v=3"></script><link rel="stylesheet" href="composition.css?v=4"><script defer src="wordmark.js?v=2"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=19"><script defer src="precision.js?v=23"></script><link rel="stylesheet" href="project-menu.css?v=3"><script defer src="project-menu.js?v=3"></script><link rel="stylesheet" href="composition.css?v=5"><script defer src="wordmark.js?v=3"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace(/(<header class="mast"><div class="bar">).*?(?=<nav )/s, '$1' + logo + '\n')
     .replace(/<div class="themes"[^>]*>.*?<\/div>|<button class="wall-switch".*?<\/button>/s, wallSwitch)
