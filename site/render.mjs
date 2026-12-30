@@ -650,7 +650,7 @@ export function renderCatalog(projects, dir = siteRoot) {
   const read = file => readFileSync(join(dir,file),'utf8');
   const serviceListings = projects.map(project => project.serviceEntry ?? project);
   const services = portfolioServices(dir,projects);
-  for (const [key,body] of renderServicePages(serviceListings,services,{read,image,preload,escape})) files.set(key,body);
+  for (const [key,body] of renderServicePages(serviceListings,services,{read,image,preload,escape},projects)) files.set(key,body);
   projects.sort(commercialFirst);
   let home = read('index.html');
   const opening = homeFeatures(projects);

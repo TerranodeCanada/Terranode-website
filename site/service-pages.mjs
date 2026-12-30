@@ -1,4 +1,5 @@
 import { projectPath } from './project-paths.mjs';
+import { opening, studies } from './service-studies.mjs';
 import { services, overview } from './services.mjs';
 import shares from './service-shares.json' with { type: 'json' };
 
@@ -10,7 +11,7 @@ const lookup = (projects, slug, id) => {
   const project = projects.find(p=>p.slug === slug);
   const photo = project?.photos.find(p=>p.state==='cleared' && p.variants?.length && p.id===(id||project.coverId));
   if (!photo) return null;
-  return { project, photo, place: project.location?.trim() || '' };
+  return { project, photo, place: (project.archiveLocation||project.location)?.trim() || '' };
 };
 
 // Use the same relationships for portfolio filters, case-study links and
@@ -43,7 +44,7 @@ export function serviceShare(service, projects) {
   return {file:'terranode-a-square-of-sun-bb1f2f22.jpg',alt:'Sunlight on the stairs through a T-shaped stone entrance.',width:1200,height:630};
 }
 
-function metadata(html, service, projects, main, esc) {
+function metadata(html, service, projects, main, esc, edition) {
   const {id,title,description,social} = service;
   const url = root+id+'.html';
   const page = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
@@ -65,6 +66,25 @@ function metadata(html, service, projects, main, esc) {
     Object.assign(node.mainEntity,{'@id':url+'#service',name:serviceType,serviceType,description,areaServed:{'@type':'AdministrativeArea',name:'Ontario, Canada'},image:node.primaryImageOfPage.contentUrl});
     node.breadcrumb.itemListElement.at(-1).name = service.name;
   }
+  // Tie visible project evidence to the same stable IDs used by the
+  // portfolio. Project locations describe examples, not branch offices.
+  const refs = service===overview ? services : [service];
+  const mentions = refs.flatMap(s=>{
+    const work=studies[s.id];
+    const frames=service===overview?work.spread:work.detail;
+    if(!frames.every(shot=>lookup(edition,work.project,shot)))return [];
+    const href=root+projectPath(work.project);
+    return [{'@type':'WebPage','@id':href+'#page',name:work.name,url:href}];
+  });
+  if(mentions.length)node.mentions=mentions;else delete node.mentions;
+  if(service!==overview){
+    node.mainEntity.hasOfferCatalog={'@type':'OfferCatalog',name:service.name,
+      itemListElement:service.scope.map(([name,description],i)=>({
+        '@type':'Offer',itemOffered:{'@type':'Service',name,description,url:url+'#'+service.topics[i],
+          provider:{'@id':root+'#organization'}
+        }
+      }))};
+  }
   const values = {
     description,'og:title':social,'og:description':description,'og:image':jpeg,'og:image:secure_url':jpeg,
     'og:image:width':share.width,'og:image:height':share.height,'og:image:alt':share.alt,'og:image:type':'image/'+mime,
@@ -77,68 +97,110 @@ function metadata(html, service, projects, main, esc) {
 }
 
 const split = ([plain,italic])=>`${plain} <em>${italic}</em>`;
+const openingSizes = 'max(100vw, 134svh)';
 const entrySizes = '(max-width: 800px) 100vw, (max-aspect-ratio: 3/2) 90vw, 81vw';
 const coverSizes = '(max-width: 800px) max(100vw, 42rem), (max-aspect-ratio: 7/5) 130vw, 100vw';
 const wideSizes = '(max-width: 800px) 100vw, 46vw';
 
-export function renderServicePages(projects, assignments, {read, image, preload, escape:esc}) {
+export function renderServicePages(projects, assignments, {read, image, preload, escape:esc}, edition=projects) {
   const files = new Map();
   const find = (slug,id)=>lookup(projects,slug,id);
   function credit(entry){
     const {project,place}=entry;
-    return `<a class="place-link" href="${projectPath(project.slug)}"><span>${esc(place || 'View project')}</span>${arrow}</a>`;
+    return `<a class="place-link" href="${projectPath(project.slug)}"><span>${esc([project.title.split(',')[0],place.split(',')[0]].filter(Boolean).join(' · ') || 'View project')}</span>${arrow}</a>`;
   }
   function cta(s) {
     const route = s===overview?'start.html':'start.html?service='+s.id;
     return `<section class="invite" id="begin"><div><div class="label">Get in touch</div><h2 id="invitation-title">What are you <em>planning?</em></h2></div><a class="solid" href="${route}">${s.cta||'Discuss your space'} ${arrow}</a></section>`;
   }
-  function index(page) {
+  const active = (slug,id) => lookup(edition,slug,id);
+  function chapter(s,i,inside=false){
+    const t = studies[s.id];
+    const project = edition.find(p=>p.slug===t.project);
+    const shots = (inside ? t.detail : t.spread).map(id=>active(t.project,id));
+    const usable = shots.every(Boolean);
+    const heading = inside?t.lesson:t.headline;
+    const places = edition.filter(p=>assignments.get(p.slug)?.some(a=>a.id===s.id));
+    const terms = [s.name,s.terms,s.description,s.intro,...s.scope.map(r=>r[0])];
+    const connections=places.map(p=>[
+      p.slug===t.project?t.name:p.title.split(',')[0],
+      (p.archiveLocation||p.location||'').split(',')[0],projectPath(p.slug),p.category
+    ]);
+    const tag = inside?'h2':'h3';
+    const route = projectPath(t.project);
+    const loc = project && (project.archiveLocation||project.location)?.split(',')[0];
+    const label = inside ? 'Inside the build' : s.name;
+    const steps = ['On site','In 3D',t.model==='gable'?'In place':'Finished'];
+    const link = inside ? (usable?route:'#scope') : s.id+'.html';
+    const sizes='(max-width:800px) 95vw, 54vw';
+    // A removed photograph invalidates its story. Keep the service link and
+    // usable scope text in the edition even if a complete pair is unavailable.
+    return `<section class="service-line" id="${inside?'case-study':s.anchor}" data-model="${t.model}" data-terms="${esc(terms.join(' '))}"${inside?'':` data-nearby="${esc(JSON.stringify(connections))}"`} aria-labelledby="case-${s.id}">
+      <div class="sv-pair${usable?'':' sv-plain'}">
+        <div class="sv-story">
+          <p class="sv-kicker"><span aria-hidden="true">${number(i)}</span>${esc(label)}</p>
+          <${tag} id="case-${s.id}">${usable?`<span class="sr">${esc(inside?t.name:s.name)}. </span>`+split(heading):esc(s.name)}</${tag}>
+          <p class="sv-caption">${esc(usable?(inside?t.note:t.copy):s.context)}</p>
+          ${inside?'':`<div class="sv-nearby" hidden></div><ul class="sv-topics">${s.scope.map(([topic],n)=>`<li><a href="${s.id}.html#${s.topics[n]}">${esc(topic)} ${arrow}</a></li>`).join('')}</ul>`}
+          <a class="sv-action" ${inside?'':`data-preview="${s.id}" `}href="${link}">${inside?(usable?'View '+esc(t.name):'Scope of work'):esc(t.route)} ${arrow}</a>
+        </div>
+        ${usable?`<figure class="sv-plate">
+          <div class="sv-media">
+            <div class="sv-photo sv-site">${image(shots[0].photo,{sizes,framed:true})}</div>
+            <div class="sv-photo sv-done">${image(shots[1].photo,{sizes,framed:true})}</div>
+            <div class="sv-model" aria-hidden="true">
+              <span class="sv-object">${esc(t.subject)}</span>
+              <span class="sv-part">${t.parts.map((n,k)=>`<span data-part="${k}">${esc(n)}</span>`).join('')}</span>
+            </div>
+          </div>
+          <figcaption>
+            <a href="${route}" class="sv-credit">${esc(t.name)}<span>${esc(loc)}</span>${arrow}</a>
+            <div class="sv-steps" role="group" aria-label="${esc(t.name)} construction stages" hidden>
+              ${steps.map((name,k)=>`<button data-stage="${k}" aria-pressed="false" type="button">${name}</button>`).join('')}
+              <button class="sv-run" aria-label="Play construction sequence" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.8 19 12 7 19.2Z"/><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
+            </div>
+          </figcaption>
+        </figure>`:''}
+      </div></section>`;
+  }
+
+  function index(page,main) {
     const movie = page.match(/<section class="movie"[\s\S]*?<\/section>/)?.[0] || '';
-    const previews = services.map(s=>[s,find(s.preview||s.hero,s.previewShot)]).filter(([,entry])=>entry);
-    const plates = previews.map(([s,entry],i)=>{
-      return `<figure class="directory-view" data-view="${s.id}"${i ? ' hidden' : ''}>
-        ${image(entry.photo,{sizes:entrySizes,priority:!i})}<figcaption>${credit(entry)}</figcaption>
-      </figure>`;
-    }).join('\n');
-    const links = services.map((s,i)=>`<a data-preview="${s.id}" href="${s.id}.html"><span aria-hidden="true" class="ordinal">${number(i)}</span>${esc(s.name)}${arrow}</a>`).join('\n');
-    const lines = services.map((s,i)=>{
-      const shot = find(...s.card);
-      const label = esc(s.name);
-      const names = [...new Set([s.hero,s.preview,s.card[0],...s.examples.map(r=>r[0])])].map(slug=>slug&&find(slug)?.project.title).filter(Boolean);
-      const terms = esc([s.terms,...names,...s.scope.map(r=>r[0])].join(' '));
-      return `<section class="service-line" id="${s.anchor}" data-terms="${terms}">
-        ${shot ? `<figure><a class="frame" href="${projectPath(shot.project.slug)}">${image(shot.photo,{sizes:i===2?'(max-width:800px) 100vw, 54vw':wideSizes})}</a><figcaption>${credit(shot)}</figcaption></figure>` : ''}
-        <div class="line-body"><p class="label">${number(i)} &nbsp; / &nbsp; ${label}</p>
-          <h3>${shot ? split(s.cardTitle) : label}</h3>
-          <p>${shot ? s.cardText : s.intro}</p>
-          <p class="scope-preview">${s.scope.map(([topic])=>`<span>${esc(topic)}</span>`).join('')}</p>
-          <a class="text-link" href="${s.id}.html">Explore ${label.toLowerCase()} ${arrow}</a>
-        </div></section>`;
-    }).join('\n');
-    return `<section class="directory" id="spaces" aria-labelledby="spaces-title">
-      <div class="directory-copy"><p class="label mineral">Design &amp; construction &nbsp; / &nbsp; Ontario</p>
-        <h1 id="spaces-title">Our <em>services.</em></h1>
-        <p>${overview.intro}</p>
+    const links = services.map((s,i)=>`<a href="#${s.anchor}"><span>${number(i)}</span>${esc(studies[s.id].short)}</a>`).join('');
+    const mapped=main?.photo.id===opening[1] && main.project.slug===opening[0];
+    return `<section class="sv-intro" id="spaces" aria-labelledby="spaces-title">
+      ${main?`<div class="sv-hero" aria-hidden="true">${image(main.photo,{sizes:openingSizes,priority:true,framed:true})}
+        ${mapped?'<img class="sv-lines" width="1000" height="750" alt="" src="assets/services/ande-drawing.svg?v=1">':''}
+      </div>`:''}
+      <div class="sv-lead">
+        <h1 id="spaces-title"><span class="sv-kicker">Construction services in Ontario</span> From plan <em>to place.</em></h1>
+        <p>${esc(overview.intro)}</p>
+        <a class="sv-action" href="#services">Explore our services ${down}</a>
       </div>
-      <nav class="directory-links" aria-label="Service index">${links}</nav>
-      <div class="directory-photos" role="group" aria-label="Featured projects by service"${previews.length ? '' : ' hidden'}>${plates}
-        <span class="sr" role="status"></span>
-        <div class="entry-controls" hidden><button type="button" data-step="-1" aria-label="Previous service image">←</button><button type="button" data-step="1" aria-label="Next service image">→</button></div>
+      <div class="sv-byline">
+        ${mapped?`<button type="button" class="sv-draw" hidden aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M2 7h15v15H2zM7 2h15v15H7zM2 7l5-5M17 7l5-5M17 22l5-5M2 22l5-5"/></svg><span>View drawing</span></button>`:''}
+        ${main?`<a class="sv-credit" href="${projectPath(main.project.slug)}">${esc(main.project.title)} <span>${esc(main.place.split(',')[0])}</span>${arrow}</a>`:''}
       </div>
+      <nav class="sv-toc" aria-label="Jump to a service">${links}</nav>
     </section>
-    <div class="casebook inset" id="services"><div class="casebook-head">
-      <h2>The work <em>in detail.</em></h2>
-      <div class="trade-finder" role="search" hidden><label for="trade">Find a service or trade</label>
-      <div><input type="search" id="trade" autocomplete="off" placeholder="Try millwork or flooring" aria-controls="service-results"><button type="button" hidden>Clear</button></div></div>
+    <div class="sv-book inset" id="services">
+      <div class="sv-find">
+        <h2>Five <em>services.</em></h2>
+        <div class="trade-finder" role="search" hidden>
+          <label for="trade" class="sr">Find a service, project, trade or city</label>
+          <div><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="trade" autocomplete="off" placeholder="Service, project, trade or city" aria-controls="service-results">
+            <button type="button" hidden>Clear</button></div>
+        </div>
+      </div>
+      <p class="matches" role="status"></p>
+      <div class="sv-studies" id="service-results">${services.map((s,i)=>chapter(s,i)).join('\n')}</div>
+      <p class="no-match" hidden>Have something else in mind? <a href="start.html">Tell us about your project ${arrow}</a></p>
     </div>
-    <p class="matches" role="status"></p>
-    <div class="service-stories" id="service-results">${lines}</div>
-    <p class="no-match" hidden>Have something else in mind? <a href="start.html">Tell us about your project ${arrow}</a></p></div>
     ${movie}
     <aside class="library inset"><a href="field-notes.html">Read our Field Notes ${arrow}</a><a href="projects">View all projects ${arrow}</a></aside>
     ${cta(overview)}`;
   }
-
   function schedule() {
     const steps = [
       ['room-ff28be90d985','Steel framing','First, the steel framer sets the radius above the counter. The shape needs to match the shelf drawings below.'],
@@ -157,13 +219,30 @@ export function renderServicePages(projects, assignments, {read, image, preload,
       <div class="build-photos">${shots.map((shot,i)=>`<figure class="frame" id="step-photo-${i}"${i!==2?' hidden':''}>${image(shot.photo,{sizes:entrySizes})}</figure>`).join('\n')}</div>
     </section>`;
   }
+  function cities(service){
+    const towns=new Map();
+    for(const p of edition){
+      if(!assignments.get(p.slug)?.some(a=>a.id===service.id))continue;
+      const location=(p.archiveLocation||p.location||'').split(',')[0].trim();
+      if(!location||location==='Ontario')continue;
+      const name=p.title.split(',')[0];
+      const town=towns.get(location)||[];
+      town.push(`<a href="${projectPath(p.slug)}">${esc(name)}${arrow}</a>`);
+      towns.set(location,town);
+    }
+    if(!towns.size)return '';
+    return `<details class="sv-places"><summary>Projects by location <span>Ontario</span></summary>
+      <dl>${[...towns].sort(([a],[b])=>a.localeCompare(b,'en-CA')).map(([city,links])=>
+        `<div><dt>${esc(city)}</dt><dd>${links.join('')}</dd></div>`).join('\n')}</dl>
+    </details>`;
+  }
   function detail(page, s, i, hero) {
     const examples = s.examples.map(([slug,shot,headline,copy])=>{
       const entry=find(slug,shot);
       if(!entry) return '';
       return `<article class="evidence">
         <a href="${projectPath(slug)}"><figure class="frame">${image(entry.photo,{sizes:wideSizes})}</figure>
-        ${entry.place ? `<small>${esc(entry.place)}</small>` : ''}
+        <small>${esc(entry.project.title.split(',')[0]+(entry.place?' · '+entry.place:''))}</small>
         <h3>${headline} ${arrow}</h3></a><p>${copy}</p></article>`;
     }).join('\n');
     const count=projects.filter(p=>assignments.get(p.slug)?.some(a=>a.id===s.id)).length;
@@ -184,29 +263,38 @@ export function renderServicePages(projects, assignments, {read, image, preload,
       <div><p class="label mineral">${esc(s.name)}</p>
         <h2>${split(s.lead)}</h2><p>${s.context}</p>${level?`<figure class="plan-visit frame">${level}</figure>`:''}
       </div>
-      <div>${s.scope.map(([what,why],k)=>`<section class="trade"><span class="ordinal" aria-hidden="true">${number(k)}</span><div><h3>${what}</h3><p>${why}</p></div></section>`).join('\n')}</div>
+      <div>${s.scope.map(([what,why],k)=>`<section class="trade" id="${s.topics[k]}"><span class="ordinal" aria-hidden="true">${number(k)}</span><div><h3>${what}</h3><p>${why}</p></div></section>`).join('\n')}</div>
     </section>
+    <div class="sv-single inset">${chapter(s,i,true)}</div>
     ${s.id==='project-management' ? schedule() : ''}
     ${examples?`<section class="service-examples inset"><h2>Selected <em>projects.</em></h2>
-      <div class="work-pair">${examples}</div></section>`:''}
+      <div class="work-pair">${examples}</div>${cities(s)}</section>`:''}
     <section class="faq inset"><div><p class="label mineral">Planning your project</p><h2>Before we <em>start.</em></h2></div><div>
       ${s.questions.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('\n')}
     </div></section>
     <aside class="library inset">${readMore}${count ? `<a href="projects?view=gallery&amp;service=${s.id}#work">Browse ${count} related ${count===1?'project':'projects'} ${arrow}</a>`:''}</aside>
+    <nav class="sv-sibling inset" aria-label="More services"><a href="services.html#${s.anchor}">All services</a><a href="${services[(i+1)%services.length].id}.html">${esc(services[(i+1)%services.length].name)} ${arrow}</a></nav>
     ${cta(s)}`;
   }
   for (const [i,s] of [overview,...services].entries()){
     const file=s.id+'.html';
     const original=read(file);
-    const main=find(s.hero,s.heroShot)||find(s.hero);
-    const content = s===overview ? index(original) : detail(original,s,i-1,main);
+    const plate=s===overview?opening:{
+      'restaurant-construction':['raju-omlet','raju-chandelier'],
+      'commercial-interiors':['pita-pit-uxbridge','ux-counter'],
+      preconstruction:['mr-puffs-london','room-9fbd3072b820'],
+      'project-management':['markham-home-renovation','room-ad796cc80864'],
+      'residential-renovations':['royal-rouge','rr-dusk']
+    }[s.id];
+    const main=active(...plate)||find(s.hero,s.heroShot)||find(s.hero);
+    const content = s===overview ? index(original,main) : detail(original,s,i-1,main);
     let html=original.replace(/<main id="main" tabindex="-1">[\s\S]*?<\/main>/,()=>`<main id="main" tabindex="-1">\n${content}\n</main>`)
-      .replace(/<body data-page="([a-z-]+)" class="[^"]+"/,`<body data-page="$1" class="${s===overview?'services':'service-detail overlay'}"`)
+      .replace(/<body data-page="([a-z-]+)" class="[^"]+"/,`<body data-page="$1" class="${s===overview?'services overlay':'service-detail overlay'}"`)
       .replace(/<link rel="stylesheet" href="services\.css[^"]*">|<script defer src="services\.js[^"]*"><\/script>/g,'')
       .replace(/<link rel="stylesheet" href="rooms\.css[^"]*">/, '$&<link rel="stylesheet" href="services.css?v=1">')
       .replace(/<script defer src="rooms\.js[^"]*"><\/script>/,'$&<script defer src="services.js?v=1"></script>');
-    html=metadata(html,s,projects,main,esc);
-    html=main ? preload(html,main.photo,s===overview ? entrySizes : coverSizes) : html.replace(/<link rel="preload" as="image"[^>]+>/g,'');
+    html=metadata(html,s,projects,main,esc,edition);
+    html=main ? preload(html,main.photo,s===overview ? openingSizes : coverSizes) : html.replace(/<link rel="preload" as="image"[^>]+>/g,'');
     files.set(file,html);
   }
   return files;

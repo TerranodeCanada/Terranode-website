@@ -21,7 +21,7 @@ const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-di
 const projectMenu = `<div class="project-nav">$1<button type="button" class="pm-toggle" hidden aria-expanded="false" aria-controls="project-menu" aria-label="Browse projects"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><div id="project-menu" hidden></div></div>`;
 const versions = {
   'rooms.css':18, 'rooms.js':26, 'becoming.css':23, 'becoming.js':17,
-  'light-panel.css':2, 'light-panel.js':3, 'services.css':6, 'measurement.js':3, 'jabbar.css':5,
+  'light-panel.css':2, 'light-panel.js':3, 'services.css':7, 'services.js':2, 'measurement.js':3, 'jabbar.css':5,
   'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':11,
   'boston.css':3, 'alai.css':4, 'founders-experience.css':8, 'about.css':10
 };

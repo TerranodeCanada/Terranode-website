@@ -526,6 +526,7 @@ for (const service of [overview,...serviceList]) {
   if (service===overview) {
     assert.equal(node.mainEntity['@type'],'ItemList');
     assert.deepEqual(node.mainEntity.itemListElement.map(item=>item.url),serviceList.map(s=>'https://terranode.ca/'+s.id+'.html'));
+    assert.ok(services.includes('class="sv-toc"'), 'Service index is present without JS');
     continue;
   }
   assert.ok(services.includes('data-preview="'+service.id+'" href="'+file+'"'),file+' directory link');
@@ -533,6 +534,17 @@ for (const service of [overview,...serviceList]) {
   assert.equal(node.mainEntity['@id'],node.url+'#service',file+' permanent service reference');
   assert.equal(node.mainEntity.areaServed.name,'Ontario, Canada');
   assert.equal(node.mainEntity.image,node.primaryImageOfPage.contentUrl);
+  const offers=node.mainEntity.hasOfferCatalog.itemListElement.map(o=>o.itemOffered);
+  assert.deepEqual(offers.map(o=>o.name),service.scope.map(([name])=>name));
+  for (const [i,topic] of service.topics.entries()) {
+    assert.equal(offers[i].url,node.url+'#'+topic);
+    assert.ok(page.includes('id="'+topic+'"') && services.includes('href="'+file+'#'+topic+'"'));
+  }
+  for(const ref of node.mentions||[]){
+    const path = new URL(ref.url).pathname.slice(1);
+    assert.ok(serviceIndex.some(entry=>entry.path===path && entry.services.includes(service.id)),file+' related project');
+    assert.ok(page.includes('href="'+path+'"'));
+  }
   assert.equal((page.match(/<details><summary>/g)||[]).length,service.questions.length,file+' planning questions');
   const count = serviceIndex.filter(item=>item.services.includes(service.id)).length;
   if (count) assert.ok(page.includes('service='+service.id+'#work">Browse '+count+' related'),file+' archive count');
