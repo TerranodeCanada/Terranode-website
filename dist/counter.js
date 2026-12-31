@@ -541,21 +541,59 @@ async function elements(scene,image){
   }};
 }
 
+// A blocked module worker should never turn a whole model build into a
+// single input-blocking task. Workers can exhaust the same iterator at once.
+async function assembleInSteps(parts){
+  let start=performance.now();
+  for(;;){
+    const part=parts.next();
+    if(part.done)return part.value;
+    if(local&&performance.now()-start>=7){
+      await pause();
+      start=performance.now();
+    }
+  }
+}
+async function primeGraphics(renderer,scene,camera){
+  await pause();
+  await renderer.compileAsync(scene,camera);
+  const maps=new Set();
+  scene.traverse(obj=>{
+    const m=obj.material;
+    if(m?.map)maps.add(m.map);
+    if(m?.emissiveMap)maps.add(m.emissiveMap);
+  });
+  await pause();
+  let start=performance.now();
+  for(const texture of maps){
+    renderer.initTexture(texture);
+    if(performance.now()-start>=6){
+      await pause();
+      start=performance.now();
+    }
+  }
+  await pause();
+}
+const setup={assemble:assembleInSteps,pause:local?pause:null,prime:local?primeGraphics:null};
+
 // The same renderer runs in a dedicated worker, or locally on browsers
 // without WebGL2 on a transferable canvas. It never reads layout or input.
 export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
   // Load only the selected project’s geometry.
   const house=({'royal-rouge':'royal','markham-home-renovation':'alai','residential-addition-and-basement':'bluegrass'})[key];
   if(house){
-    const {createHome}=await import('./home-models.js?v=4');
-    return createHome(canvas,image,onLoss,house,cinematic);
+    const {createHome}=await import('./home-models.js?v=5');
+    return createHome(canvas,image,onLoss,house,cinematic,setup);
   }
   if(key==='pita-pit-uxbridge'){
-    const {createAisle}=await import('./uxbridge-film.js?v=1');
-    return createAisle(canvas,image,onLoss,cinematic);
+    const {createAisle}=await import('./uxbridge-film.js?v=2');
+    return createAisle(canvas,image,onLoss,cinematic,setup);
   }
   let assemble=elements;
-  if(key==='jimmy-johns') assemble=(await import('./counter-windsor.js?v=2')).assemble;
+  if(key==='jimmy-johns'){
+    const {buildWindsor}=await import('./counter-windsor.js?v=3');
+    assemble=(world,img)=>assembleInSteps(buildWindsor(world,img));
+  }
   if(key==='raju-omlet') assemble=(await import('./counter-etobicoke.js?v=2')).assemble;
   const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
   if(!context)return null;
@@ -597,6 +635,7 @@ export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
   contact.rotation.x=-half;
   // Etobicoke's foreground haze needs to veil the contact shadow too.
   if(key==='raju-omlet')contact.renderOrder=-9;
+  if(local&&key==='jimmy-johns')await pause();
   const model=await assemble(scene,image);
   if(assemble===elements&&local){
     await pause();
@@ -621,12 +660,13 @@ export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
       ? await import('./chandelier-film.js?v=2')
       : key==='raju-omlet'
       ? await import('./etobicoke-film.js?v=1')
-      : await import('./windsor-film.js?v=2');
+      : await import('./windsor-film.js?v=3');
     try{
-      film=module.createFilm(scene,model.parts,image,renderer);
+      film=module.createFilm(scene,model.parts,image,renderer,setup);
       await film.prepare?.(camera);
     }catch(error){dispose();throw error;}
   }
+  if(local&&key==='jimmy-johns')await primeGraphics(renderer,scene,camera);
   const probe=new T.Vector3(),aim=new T.Vector3(),eye=new T.Vector3();
   const smooth=t=>t*t*(3-2*t);
   // Frame the actual projected floor and fascia, including their perspective

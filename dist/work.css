@@ -1,4 +1,9 @@
 /* Projects. An interactive project tour, the full project catalogue and photographic index. */
+/* Reuse the precomputed grain so the stone intertitles never run the
+   sediment filters on the first touch. Contrast overrides still win. */
+@media screen and (pointer:coarse),screen and (max-width:760px){
+  :root{--bedding:url(assets/sediment-touch.webp)}
+}
 body.portfolio{
   overflow-anchor:none;
   --seam:#28352d3d;--caption:clamp(.83rem,1.02vw,1.2rem);
@@ -223,7 +228,7 @@ html:has(.nd-atlas[open]){overflow:hidden}
   .pf-story:after,.pf-story[data-model=hex]:after{background:linear-gradient(0deg,#061510ad 22%,#06151087 39%,transparent 65%)}
   .nd-pictures .pf-site{background:radial-gradient(ellipse 60% 40% at 66% 36%,#355548,#10261e 79%,#0a1813)}
   .nd-sheet{width:100%;height:57%;mask-image:linear-gradient(#0009 30%,#0002 78%,transparent)}
-  .nd-sketch{inset:16% 4% auto auto;width:90%;height:32%;grid-template-rows:minmax(0,1fr)}
+  .nd-sketch{inset:16% 4% auto auto;width:90%;height:calc(.32 * var(--nd-screen,100svh));grid-template-rows:minmax(0,1fr)}
   .nd-sketch span{position:absolute;grid-row:auto;bottom:0;right:3vw;font-size:.71rem;min-height:33px;padding:.58em 1.05em}
 }
 /* Keep the full storefront sign above the caption on narrow screens. */
@@ -249,7 +254,7 @@ html:has(.nd-atlas[open]){overflow:hidden}
  .nd-copy{bottom:calc(var(--base) + var(--key) + 1rem)}
  .nd-copy h2{font-size:min(14vw,9.4svh)}.nd-copy h2.nd-long{font-size:10.28vw}
  .nd-caption{font-size:.86rem;margin-top:.55rem}
- .nd-sketch{height:29%;top:17%}
+ .nd-sketch{height:calc(.29 * var(--nd-screen,100svh));top:17%}
  .nd-sketch span{font-size:.655rem}
 }
 @media(max-height:560px) and (min-aspect-ratio:1/1){
@@ -349,7 +354,7 @@ html:not(.js) .nd-head h1{color:var(--white)}
  .nd-caption{min-height:2.6em}
 }
 @media(max-width:800px) and (min-height:561px),(max-aspect-ratio:4/5){
-  .nd-sketch[data-model=gable]{inset:29.8% 0 auto auto;width:62%;height:22%}
+  .nd-sketch[data-model=gable]{inset:29.8% 0 auto auto;width:62%;height:calc(.22 * var(--nd-screen,100svh))}
   .nd-sketch[data-model=gable] span{bottom:3%;font-size:.64rem}
   .nd-lift{height:47%;mask-image:linear-gradient(black 60%,transparent)}
 }
@@ -638,13 +643,14 @@ body.portfolio #work{scroll-margin-top:var(--top)}
    margin, and the title never has to cross a photograph or a moving edge. */
 @media screen and (prefers-reduced-motion:no-preference){
   #work .pf-scenes .card[data-feature]:not(.pf-static){
-    --air:clamp(1rem,2.75svh,3rem);
+    --screen:var(--pf-screen,100svh);
+    --air:clamp(1rem,calc(.0275 * var(--screen)),3rem);
     --head:calc(var(--top) + var(--tools-height,5.5rem));
-    --space:calc(100svh - var(--head) - 2 * var(--air));
+    --space:calc(var(--screen) - var(--head) - 2 * var(--air));
     --credit:clamp(6.8rem,8.6vw,10.75rem);
     --print:min(53vw,calc(var(--space) - var(--credit)),64rem);
-    --pin:calc(var(--head) + (100svh - var(--head) - var(--print) - var(--credit)) / 2);
-    --travel:clamp(34rem,120svh,98rem);
+    --pin:calc(var(--head) + (var(--screen) - var(--head) - var(--print) - var(--credit)) / 2);
+    --travel:clamp(34rem,calc(1.2 * var(--screen)),98rem);
     --trim:clamp(1.25rem,2.65vw,4.2rem);
     display:grid;grid-template: auto var(--travel) / minmax(0,1fr);align-items:start;
     scroll-margin-top:var(--pin)
@@ -710,7 +716,7 @@ body.portfolio #work{scroll-margin-top:var(--top)}
   }
   @media(max-width:720px){
     #work .pf-scenes .card[data-feature]:not(.pf-static){
-      --credit:clamp(8rem,34.5vw,10rem);--trim:5vw;--travel:clamp(29rem,104svh,68rem);
+      --credit:clamp(8rem,34.5vw,10rem);--trim:5vw;--travel:clamp(29rem,calc(1.04 * var(--screen)),68rem);
       --print:min(138vw,calc(var(--space) - var(--credit)))}
     #work .work-grid.pf-scenes:not(.list) .card[data-key=jabbarbhai-biriyani]:not(.pf-static){--print:min(71vw,calc(var(--space) - var(--credit)))}
     #work .pf-scenes .card[data-feature]:not(.pf-static) .card-line{

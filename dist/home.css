@@ -85,7 +85,8 @@ html:not(.js) .home :is(.home-shelf>div,.slide-nav,.house-model span,.model-link
 .home .home-inspection.watching :is(.model-bar,.inspector-head .label,.room-title,[data-model-lens],.film-replay){visibility:hidden}
 .home .home-inspection.watching .exit-room{z-index:9;position:absolute;right:var(--g);top:max(1.15rem,4.8svh);color:var(--h-white);background:#162f2abc;border-color:#fff7}
 .home .home-inspection.watching .model-view canvas{position:fixed;inset:0;max-height:none;max-width:none;width:100vw;height:100dvh;filter:none;pointer-events:none}
-.ux-screen{position:absolute;inset:0;z-index:6;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+/* Resizing the sticky film must not move the visitor along its timeline. */
+.ux-screen{position:absolute;inset:0;z-index:6;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:none}
 .ux-screen:after{content:"";display:block;height:var(--travel)}
 .home .ux-screen .project-film{position:sticky;top:0;height:100%;pointer-events:none}
 .home .ux-screen .film-top{right:calc(var(--g) + 3.85rem)}

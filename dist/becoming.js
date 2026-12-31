@@ -1,6 +1,6 @@
 /* Coordinate the room, its detail, and the camera. Ordinary page scrolling
    and the HTML gallery work even when the 3D module is unavailable. */
-import { studies } from './counter-studies.js?v=5';
+import { studies } from './counter-studies.js?v=6';
 (() => {
   const sequence = document.querySelector('.sequence');
   if (!sequence) return;
@@ -110,7 +110,12 @@ import { studies } from './counter-studies.js?v=5';
   let opening=null, entryFailed=false;
   function movePlate(amount){
     const transform=amount?'translate3d('+(-2.6*amount)+'%,0,0) scale('+(1+.062*amount)+')':'';
-    opening.image.style.transform=canvas.style.transform=transform;
+    opening.image.style.transform=transform;
+    // The films already render at the size of the photograph. Keep both
+    // planes aligned while the first full-resolution frame takes over.
+    const surface=info.film==='alai'?stage.querySelector('.crane-opening'):
+      info.film?view.querySelector('canvas'):canvas;
+    if(surface)surface.style.transform=transform;
   }
   function waitingPhoto(){
     const {top,span}=opening;
@@ -125,12 +130,19 @@ import { studies } from './counter-studies.js?v=5';
     if(!opening)return;
     movePlate(0);
     opening=null;
+    previous=-1;
     if(!moving){
       mast.classList.remove('touring');
       mast.classList.toggle('scrolled',scrollY>16);
       mast.style.removeProperty('--nav-in');
       hero.style.removeProperty('--hero-copy');
     }
+  }
+  function startPhoto(top){
+    player?.warm?.();
+    opening={image:shot,span:hero.offsetHeight,width:hero.offsetWidth,top,amount:0};
+    mast.classList.add('touring');
+    waitingPhoto();
   }
   function prime() {
     if (moving || entrance || !info || session.signal.aborted || entryFailed || !eligible() || sequence.classList.contains('primed')) return;
@@ -140,11 +152,7 @@ import { studies } from './counter-studies.js?v=5';
     // is ready. The first wheel or touch gesture must not land below it.
     sequence.style.setProperty('--travel',travel()+'px');
     sequence.classList.add('primed');
-    if(direct.matches&&!info.film){
-      opening={image:shot,span:hero.offsetHeight,width:hero.offsetWidth,top,amount:0};
-      mast.classList.add('touring');
-      waitingPhoto();
-    }
+    if(direct.matches)startPhoto(top);
   }
   function unprime() {
     if(!moving)releasePhoto();
@@ -170,6 +178,7 @@ import { studies } from './counter-studies.js?v=5';
   }
   function seek(t){
     stop();
+    releasePhoto();
     scrollTo({top:origin+Math.round(t*distance),behavior:'instant'});
     resetFollow(t);
     requestPaint();
@@ -217,7 +226,7 @@ import { studies } from './counter-studies.js?v=5';
     // A retracting toolbar must not pull the camera backwards underneath a
     // forward swipe. Reframe the viewport but keep this walk's original span.
     const span=wasMoving?trackHeight:opening?.span;
-    const toolbar=!player&&direct.matches&&width===priorWidth&&height>width&&Math.abs(span-height)<=170;
+    const toolbar=direct.matches&&width===priorWidth&&height>width&&Math.abs(span-height)<=170;
     trackHeight=toolbar?span:height;
     distance=Math.round(trackHeight*(info.travel||2.42));
     sequence.style.setProperty('--travel',distance+'px');
@@ -235,15 +244,6 @@ import { studies } from './counter-studies.js?v=5';
       // Catch up through the opening frames when the visitor scrolled while
       // the entrance was loading, instead of appearing halfway through it.
       resetFollow(wasPrimed ? 0 : clamp((scrollY-origin)/distance));
-      if(opening){
-        const lead=clamp((scrollY-origin)/distance);
-        if(!lead||lead>=1)releasePhoto();
-        else{
-          opening.start=performance.now();
-          opening.duration=100+480*lead;
-          opening.from=opening.amount;
-        }
-      }
       if(player)return;
       // During an early scroll the photograph and WebGL plate crossfade
       // while the opening zoom is still running. Share its original clock.
@@ -325,7 +325,20 @@ import { studies } from './counter-studies.js?v=5';
       return;
     }
     const next = y/distance;
+    // Never fade a touch visitor into a worker that has only signalled
+    // geometry readiness. Wait for its first rendered frame behind the photo.
+    if(player&&counter&&!counter.visible&&direct.matches&&next>0&&next<1){
+      if(!opening)startPhoto(origin);
+      else waitingPhoto();
+      value=0;
+      return;
+    }
     if(opening){
+      if(opening.start==null){
+        opening.start=time;
+        opening.duration=100+480*clamp(next);
+        opening.from=opening.amount;
+      }
       // Bound this one startup blend. Never replay a queue of missed
       // swipe events or continue a forward move through a reversal.
       const mix=ease(0,opening.duration,time-opening.start);
@@ -409,6 +422,7 @@ import { studies } from './counter-studies.js?v=5';
   }
   function jumpToDetail() {
     stop();
+    releasePhoto();
     if (moving) {
       scrollTo({top:origin+distance,behavior:'instant'});
       resetFollow(1);
@@ -424,7 +438,7 @@ import { studies } from './counter-studies.js?v=5';
     // A click can follow a swipe before the new photograph has decoded.
     // Keep the guide attached to that selection, unless the visitor moves on.
     warm();
-    const guided=info?.house||info?.film==='uxbridge';
+    const guided=!!info?.film;
     if (event.detail && !session.signal.aborted && eligible() && (!entrance || (guided&&!counter?.visible))) {
       const intent = pendingTour = {};
       const signal=session.signal;
@@ -564,13 +578,16 @@ import { studies } from './counter-studies.js?v=5';
     if (!ready || !info || session.signal.aborted || entryFailed || !shot?.naturalWidth || !eligible() || entrance) return;
     const current = shot;
     if (info.film) {
-      if(!counter || session.signal.aborted)return;
+      if(!counter&&(!preloaded||info.film!=='alai'))return;
       const {signal}=session;
-      const {createPlayer}=preloaded||await import('./counter-player.js?v=6');
+      const {createPlayer}=preloaded||await import('./counter-player.js?v=7');
       if(signal.aborted || !eligible() || entrance)return;
-      entrance=player=createPlayer(stage,shot,view,signal,info,{
+      player??=createPlayer(stage,shot,view,signal,info,{
         stop,run,seek,skip:jumpToDetail,update(){previous=-1;requestPaint();}
       });
+      if(opening)player.warm?.();
+      if(!counter)return;
+      entrance=player;
       player.setPlay(false);
       remeasure();
       return;
@@ -596,16 +613,23 @@ import { studies } from './counter-studies.js?v=5';
     try {
       // Have the player ready before the renderer's first frame. An initial
       // inspection pose would waste a full-size draw before the photograph.
-      const [{createCounter},preloaded] = await Promise.all([import('./counter-view.js?v=13'),
-        (info.house||info.film==='uxbridge')&&eligible()?import('./counter-player.js?v=6'):null]);
+      const [{createCounter},preloaded] = await Promise.all([import('./counter-view.js?v=14'),
+        info.film&&eligible()?import('./counter-player.js?v=7'):null]);
       if (signal.aborted) return;
       const film=info.film;
+      // On an early swipe, let the crane seek while the separate model
+      // assembles. Loading the cover alone still downloads no video.
+      if(film==='alai'&&preloaded&&direct.matches)await prepareEntrance(preloaded);
+      if(signal.aborted)return;
       const model = await createCounter(study,()=>progress,motion,showStill,shot,requestPaint,info,signal,
         film && !navigator.connection?.saveData,anchors=>player?.place(anchors));
       if (signal.aborted) return;
       counter = model;
       requestPaint();
-      if(film)await prepareEntrance(preloaded);
+      if(film){
+        model.firstFrame.then(()=>{if(!signal.aborted)requestPaint()});
+        await prepareEntrance(preloaded);
+      }
     } catch (error) {
       if (!signal.aborted) {console.warn('The 3D view is unavailable.',error);showStill();}
     }
@@ -665,7 +689,7 @@ import { studies } from './counter-studies.js?v=5';
     // session, even when several keypresses land within the same frame.
     const {signal} = session;
     if (!info || signal.aborted || ready) return;
-    if(direct.matches&&!info.film&&eligible())prepareFinish();
+    if(direct.matches&&eligible())prepareFinish();
     else document.documentElement.classList.add('finish-ready');
     still.src = still.dataset.poster;
     still.hidden = false;
@@ -673,6 +697,12 @@ import { studies } from './counter-studies.js?v=5';
   }
   async function start(signal) {
     if (signal.aborted) return;
+    // Begin fetching controls alongside the selected photograph. The
+    // renderer itself still needs a decoded photograph and user intent.
+    if(info.film&&eligible()){
+      import('./counter-view.js?v=14').catch(()=>{});
+      import('./counter-player.js?v=7').catch(()=>{});
+    }
     if (!shot.complete) {
       await new Promise(resolve=>{
         for (const type of ['load','error']) shot.addEventListener(type,resolve,{once:true,signal});

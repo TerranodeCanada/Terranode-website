@@ -8,7 +8,15 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=(v,a,b)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 const V=(...v)=>new T.Vector3(...v);
 const paper=0xf1ecdf;
-export function createHouse(canvas,{studio=false,plate}={}){
+// Standalone project pages build synchronously. The homepage can pause
+// at the same assembly boundaries when WebGL runs on the UI thread.
+export function createHouse(canvas,options){
+  const parts=buildHouse(canvas,options);
+  let part=parts.next();
+  while(!part.done)part=parts.next();
+  return part.value;
+}
+export function* buildHouse(canvas,{studio=false,plate}={}){
   const gl=new T.WebGLRenderer({canvas,alpha:!!plate,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:studio});
   gl.shadowMap.enabled=true;
   gl.shadowMap.type=T.PCFSoftShadowMap;
@@ -50,8 +58,9 @@ export function createHouse(canvas,{studio=false,plate}={}){
     const geo=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false});
     return mesh(g,geo,c,0,0,z,1,1,1);
   }
+  yield;
   // Material sheets are generated locally. Row alignment is in model space.
-  function material(type){
+  function* material(type){
     const side=768,tex=plate?.surface?.(side,side)||document.createElement('canvas');tex.width=tex.height=side;
     const p=tex.getContext('2d');
     if(type==='brick'){
@@ -78,15 +87,16 @@ export function createHouse(canvas,{studio=false,plate}={}){
     }
     const pixels=p.getImageData(0,0,side,side);
     for(let i=0;i<pixels.data.length;i+=4){
+      if((i&262143)===0)yield;
       const n=(roll()-.5)*(type==='glass'?4:27);
-      for(let j=0;j<3;j++)pixels.data[i+j]+=n;
+      pixels.data[i]+=n;pixels.data[i+1]+=n;pixels.data[i+2]+=n;
     }
     p.putImageData(pixels,0,0);
     const map=new T.CanvasTexture(tex);
     map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
     return new T.MeshStandardMaterial({map,roughness:type==='glass'?.24:.84,side:T.DoubleSide});
   }
-  const brick=material('brick'),roofMat=material('roof'),glass=material('glass');
+  const brick=yield* material('brick'),roofMat=yield* material('roof'),glass=yield* material('glass');
   function masonry(g,x,y,z,w,h,d){
     const geo=cuboid.clone(),p=geo.attributes.position,uv=geo.attributes.uv,normal=geo.attributes.normal;
     for(let i=0;i<p.count;i++){
@@ -117,6 +127,7 @@ export function createHouse(canvas,{studio=false,plate}={}){
     }else box(g,off,x,y,z+.075,.049,h,.09);
     if(style!=='slider')box(g,trim,x,y-h/2-.039,z+.059,w+.084,.07,.19);
   }
+  yield;
   // High brick gable and the return behind the garden room.
   masonry(main,2.127,2.78,-6.7,4.77,5.47,8.38);
   masonry(main,-2.45,2.71,-8.45,4.42,5.28,4.9);
@@ -185,6 +196,7 @@ export function createHouse(canvas,{studio=false,plate}={}){
   }
   tree(5.52,1.17,3.75);
 
+  yield;
   // Raked addition. The front studs are interrupted by actual openings.
   const x0=-4.63,x1=-.26,centre=(x0+x1)/2;
   const top=x=>2.94+(x-x0)*.254;
@@ -265,6 +277,7 @@ export function createHouse(canvas,{studio=false,plate}={}){
     mesh(roof,cylinder,trim,x,top(x)-.056,.239,.126,.027,.126);
     mesh(roof,cylinder,white,x,top(x)-.08,.239,.105,.021,.105);
   }
+  yield;
   // Section at the side door, drawn as a representative slice of the lower level.
   const floor=-2.72;
   box(terrain,0xc5b393,-.02,-1.68,-3.39,13.82,2.575,17.196);
@@ -338,6 +351,7 @@ export function createHouse(canvas,{studio=false,plate}={}){
   box(inside,white,-3.76,-2.568,-7.544,1.347,.102,1.332);
   box(inside,lead,-3.621,-1.603,-8.146,1.453,2.03,.052);
   box(inside,lead,-4.342,-1.603,-7.527,.052,2.03,1.276);
+  yield;
   // Ground, stair and temporary riser forms separate to expose the section.
   box(stair,concrete,5.345,floor+.14,-5.709,1.572,.291,1.56);
   box(stair,concrete,5.331,-1.415,-4.893,1.698,2.77,.175);
@@ -365,6 +379,7 @@ export function createHouse(canvas,{studio=false,plate}={}){
   for(let i=0;i<2;i++)box(shutter,ply,6.061,-1.418,-6.18-i*2.343,.06,2.763,2.331);
   for(let i=0;i<10;i++)box(shutter,pine,6.014,-1.432,-5.215-i*.47,.064,2.724,.073);
   for(const part of groups){
+    yield;
     batch(T,part);
     for(const m of part.children)m.castShadow=m.receiveShadow=true;
   }

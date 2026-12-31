@@ -270,18 +270,31 @@ function bulkhead(soffit,frame,skin,m,image){
     [489,78,573,35,509,279,593,265]
   ],.791,1.41,.045,.013);
 }
+// Standalone project pages build synchronously. The homepage can pause
+// at the same assembly boundaries when WebGL runs on the UI thread.
 export function assemble(scene,image){
+  const parts=buildWindsor(scene,image);
+  let part=parts.next();
+  while(!part.done)part=parts.next();
+  return part.value;
+}
+export function* buildWindsor(scene,image){
   const m=finishes();
   const floor=group(scene),staff=group(scene),walls=group(scene),base=group(scene);
   const work=group(scene),soffit=group(scene),frame=group(scene),skin=group(scene);
+  yield;
   plinth(floor,m);
   spot(floor,m,-2.181,-.25,2.18,5.15);
   spot(floor,m,.241,1.462,7.239,1.437);
+  yield;
   register(base,work,m);
+  yield;
   service(base,work,m);
+  yield;
   equipment(staff,walls,m);
+  yield;
   bulkhead(soffit,frame,skin,m,image);
-  for(const g of [floor,staff,walls,base,work,soffit,frame,skin])join(g);
+  for(const g of [floor,staff,walls,base,work,soffit,frame,skin]){yield;join(g)}
   return {
     parts:{floor,staff,walls,base,work,soffit,frame,skin},
     lights:[[.33,2.25,-.343],[-2.158,2.086,.714]],

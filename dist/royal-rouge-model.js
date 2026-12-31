@@ -1,7 +1,13 @@
 import { batch } from './rouge-geometry.js';
 // Royal Rouge, a photographic interpretation in relative units. Each zone can be
 // cut away independently. The two-tone stone and lighting are illustrative.
-export function kitchen(T,canvas,plate) {
+export function kitchen(T,canvas,plate){
+  const parts=buildKitchen(T,canvas,plate);
+  let part=parts.next();
+  while(!part.done)part=parts.next();
+  return part.value;
+}
+export function* buildKitchen(T,canvas,plate){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:!plate,powerPreference:plate?'high-performance':'default'});
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,4,-4,.1,65);
   plate?.attach(renderer,scene);
@@ -30,6 +36,7 @@ export function kitchen(T,canvas,plate) {
     const c=plate?.surface?.(w,h)||document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
     const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(6,renderer.capabilities.getMaxAnisotropy());return t
   }
+  yield;
   // Layered noise bends a band of translucent material around opaque deposits.
   const grain=Float32Array.from({length:65536},()=>random()-.5);
   const blend=(a,b,t)=>a+(b-a)*t;
@@ -40,6 +47,9 @@ export function kitchen(T,canvas,plate) {
   }
   const deposits=[[.48,.84,.049],[.918,.48,.052],[.89,.36,.036],[.96,.51,.019],[.23,.23,.012]];
   const veins=texture(512,1024,(ctx,w,h)=>{
+    // The homepage caches these exact pixels. Keep the seeded sequence
+    // above intact because the following tiles also draw from it.
+    if(plate?.veins){ctx.drawImage(plate.veins,0,0);return}
     const data=ctx.createImageData(w,h),d=data.data;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const u=x/w,v=y/h;
@@ -109,6 +119,7 @@ export function kitchen(T,canvas,plate) {
   });
   box(floor,dark,0,-.13,0,5.14,.065,5.78);box(floor,plaster,0,-.048,0,5.13,.098,5.77);
   plane(floor,mat(0xffffff,{map:tile}),0,.003,0,5.12,5.76,true);
+  yield;
   // Island. End doors face the coffee station. Storage opens into the working aisle.
   const bench=group(island,-.24,0,.41);
   box(bench,gap,.076,.455,0,1.03,.9,3.16);
@@ -153,6 +164,7 @@ export function kitchen(T,canvas,plate) {
     box(stool,brass,.201,.24,0,.024,.02,.438);
     for(const a of [-1,1])box(stool,brass,0,.24,a*.217,.41,.019,.017)
   }
+  yield;
   // North elevation. Timber-coloured reveals and brass pulls break up the white faces.
   box(back,plaster,0,1.36,-2.913,5.18,2.72,.106);
   box(back,paint,0,2.73,-2.913,5.2,.048,.124);
@@ -183,6 +195,7 @@ export function kitchen(T,canvas,plate) {
   hood.rotation.y=pi/4;hood.scale.z=.61;box(cooker,steel,0,2.58,-.118,.46,.185,.456);
   cyl(cooker,brass,-.214,1.474,-.279,.038,.116).rotation.x=pi/2;
   box(cooker,brass,0,1.473,-.206,.42,.022,.022);cyl(cooker,brass,.192,1.425,-.206,.017,.114);
+  yield;
   // Sink wall, with a tall refrigerator and the pantry turning the corner.
   box(side,plaster,2.598,1.359,-.341,.102,2.718,5.16);
   box(side,paint,2.598,2.737,-.341,.12,.04,5.19);
@@ -243,6 +256,7 @@ export function kitchen(T,canvas,plate) {
   box(section,steel,2.097,1.43,.561,.973,.005,1.113);
   box(section,dark,1.59,1.43,.561,.043,.004,.027);
   for(const g of [floor,back,side,west,island,cafe]){
+    yield;
     batch(T,g);
     g.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=g!==floor&&g!==west}})
   }

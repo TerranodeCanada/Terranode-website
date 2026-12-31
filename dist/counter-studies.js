@@ -10,7 +10,7 @@ export const studies = {
     views: ['The curved counter', 'The open kitchen', 'The steel frame']
   },
   'jimmy-johns': {
-    shot: 'room-5b20d6ec0045', name: 'Jimmy John’s', city: 'Windsor', film: 'windsor',
+    shot: 'room-5b20d6ec0045', name: 'Jimmy John’s', city: 'Windsor', film: 'windsor', duration: 12000, travel: 2.42,
     poster: 'assets/atelier/counter-windsor.webp', angle: -.809, kitchen: -.19,
     title: ['From order', 'to pickup.'],
     copy: 'The red bulkhead turns the corner above the register. Follow it along the glass and you can watch the crew make your sandwich all the way to pickup.',

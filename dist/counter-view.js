@@ -1,7 +1,7 @@
 import { icon } from './icons.js';
 /* Controls and layout stay on the page. Model construction, shader setup
    and drawing use a worker where transferable WebGL is available. */
-const source=new URL('./counter.js?v=13',import.meta.url);
+const source=new URL('./counter.js?v=14',import.meta.url);
 async function connect(image,onLoss,key,signal,cinematic){
   const canvas=document.createElement('canvas');
   if(canvas.transferControlToOffscreen && window.Worker && window.createImageBitmap){
@@ -71,6 +71,8 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
   const firstFrame=new Promise(resolve=>{painted=resolve});
   const adaptive=info.house||info.film==='uxbridge';
   let budget=1900000,slowFrames=0,landed=false;
+  const touch=matchMedia('(pointer:coarse)');
+  let portrait;
 
   function reveal(){
     visible=true;
@@ -79,7 +81,7 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     controls.hidden=false;
     expand.hidden=!!lensHost;
     const still=study.querySelector('.model-still');
-    if(motion.matches || lensHost || !canvas.animate){still.hidden=true;return;}
+    if(motion.matches || lensHost || (stage&&progress<.08) || !canvas.animate){still.hidden=true;return;}
     canvas.animate({opacity:[0,1]},140);
     still.animate({opacity:[1,0]},140).onfinish=()=>{if(!retired)still.hidden=true;};
   }
@@ -130,7 +132,20 @@ export async function createCounter(study,getProgress,motion,onLoss,image,reques
     // scrolling starts and stops. Keep the larger budget for inspection.
     const pixels=screen.open ? 3500000 : stage&&!landed?budget:1900000;
     const density=Math.min(2.5,Math.max(1.25,devicePixelRatio),2000/w,1750/h,Math.sqrt(pixels/(w*h)));
-    const x=Math.round(w*density),y=Math.round(h*density);
+    let x=Math.round(w*density),y=Math.round(h*density);
+    // The camera projects against the live CSS frame, independently of
+    // the backing pixels. Reserve the toolbar's height once within the
+    // existing GPU budget, avoiding a blank resize on each scroll event.
+    if(stage&&touch.matches&&h>w){
+      if(!portrait||portrait.w!==w||portrait.pixels!==pixels||
+          portrait.dpr!==devicePixelRatio||Math.abs(portrait.h-h)>170){
+        const densityLimit=Math.min(2.5,Math.max(1.25,devicePixelRatio));
+        y=Math.max(y,Math.min(1750,Math.round((h+170)*densityLimit),Math.floor(pixels/x)));
+        x=Math.max(x,Math.min(Math.round(w*densityLimit),Math.floor(pixels/y)));
+        portrait={w,h,pixels,dpr:devicePixelRatio,x,y};
+      }
+      x=portrait.x;y=portrait.y;
+    }else portrait=null;
     if(width===x&&height===y&&ratio===aspect)return;
     width=x;height=y;ratio=aspect;
     request();
