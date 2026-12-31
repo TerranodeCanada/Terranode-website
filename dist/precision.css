@@ -197,8 +197,8 @@ body .solid, body .action { border-radius:var(--edge); box-shadow:var(--seat) }
 }
 body :is(.solid,.action,.slide-nav button,.ask,.model-bar button):active { box-shadow:var(--pressed) }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  .work-grid:not(.list) .frame, .featured .frame { transition:transform var(--drift); transform:perspective(96rem) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) }
-  .work-grid:not(.list) .card a:hover .frame, .featured .card a:hover .frame { box-shadow:0 .85rem 1.9rem #091c1221 }
+  .featured .frame { transition:transform var(--drift); transform:perspective(96rem) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) }
+  .featured .card a:hover .frame { box-shadow:0 .85rem 1.9rem #091c1221 }
 }
 
 /* The sky and copperplate use the masthead's day/night setting. The

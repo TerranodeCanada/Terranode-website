@@ -453,6 +453,8 @@ function layers(model,t){
 export function drawing(canvas){
   const ctx=canvas.getContext('2d');
   let type,extent=0,angle=.5,phase=.5;
+  let displayWidth=0;
+  new ResizeObserver(([entry])=>{displayWidth=entry.contentRect.width}).observe(canvas);
   // A moving reflection brings the cut faces forward while the construction
   // lines stay fine. Use the same projected geometry for print and touch.
   function material(color){
@@ -465,7 +467,7 @@ export function drawing(canvas){
   }
   function project(){
     const width=560,height=380;
-    const dpr=Math.max(1.5,Math.min((devicePixelRatio||1)*canvas.clientWidth/width,2.8));
+    const dpr=Math.max(1.5,Math.min((devicePixelRatio||1)*(displayWidth||canvas.clientWidth)/width,2.8));
     if(canvas.width!==Math.round(width*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)}
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,width,height);

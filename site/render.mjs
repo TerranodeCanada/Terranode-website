@@ -300,12 +300,17 @@ function projectCard(project, artworkSizes, services = [], { onHome = false, fea
   }
   const build = feature ? image({...feature.build,alt:''},{sizes:artworkSizes,wait:true,classes:'pf-build'})
     .replace('data-shot=','aria-hidden="true" data-construction=') : '';
+  const finished = art + plate + companion(project,image);
+  const scene = build ? `<div class="pf-leaf pf-final"><div class="pf-shot">${finished}</div></div>
+      <div class="pf-leaf pf-sitework" aria-hidden="true"><div class="pf-shot">${build}</div></div>
+      <span class="pf-legend pf-early" aria-hidden="true">On site</span><span class="pf-legend pf-late" aria-hidden="true">Finished</span>
+      <span class="pf-meter" aria-hidden="true"></span>` : finished;
   const short = displayTitle(project);
   const galleryLabel = short === title ? `<h3>${escape(title)}</h3>` :
     `<div class="pf-album-label"><h3>${escape(title)}</h3></div><span class="pf-short" aria-hidden="true">${escape(short)}</span>`;
   return `<article class="card" data-key="${project.slug}"${feature?' data-feature':''} data-group="${escape(project.category)}" data-location="${escape(project.location)}" data-services="${escape(services.map(s=>s.id).join(' '))}"${project.franchise ? ' data-franchise' : ''}>
   <a href="${projectUrl(project)}">
-    <div class="frame${picture ? '' : ' summary-frame'}">${art}${plate}${companion(project,image)}${build}</div>
+    <div class="frame${picture ? '' : ' summary-frame'}">${scene}</div>
     <div class="card-line">${galleryLabel}
       <span class="pf-city"><span class="pf-number" aria-hidden="true">${String(number).padStart(2,'0')}</span>${escape(city)}${project.kind==='Basement renovation'?' <span class="pf-kind">· Basement</span>':''}</span>${folioIcon('open')}
       ${feature?`<span class="pf-thread">${escape(feature.caption)}</span>`:''}</div>
@@ -768,7 +773,7 @@ export function renderCatalog(projects, dir = siteRoot) {
     }
     if (project.folio || feature || cityFor[project.storyLayout]) {
       const entry = project.folio ? 'counter-journey' : feature ? 'restaurant-story' : 'jv';
-      html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=${project.folio?3:1}"><script type="module" src="${entry}.js?v=${project.folio?3:project.storyLayout==='london'?2:1}"></script><!-- /jv-assets --></head>`);
+      html = html.replace('</head>', `<!-- jv-assets --><link rel="stylesheet" href="${entry}.css?v=${project.folio?3:1}"><script type="module" src="${entry}.js?v=${project.folio?3:project.storyLayout==='london'?3:1}"></script><!-- /jv-assets --></head>`);
     }
     if (project.storyLayout === 'brampton') {
       html = html.replace('</head>', '<!-- brampton-assets --><link rel="stylesheet" href="brampton.css?v=5"><script type="module" src="brampton.js?v=5"></script><!-- /brampton-assets --></head>');

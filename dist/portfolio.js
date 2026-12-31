@@ -16,7 +16,6 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
   const mode=value=>value==='index'||value==='list'?'list':value==='immersive'?'immersive':'gallery';
   const slug=value=>typeof value==='string' && /^[a-z][a-z0-9-]{0,63}$/.test(value) ? value : '';
   const locationValue=value=>typeof value==='string' ? value.slice(0,150) : '';
-  const offset=value=>Number.isFinite(Number(value)) ? Math.max(0,Math.min(Math.round(Number(value)),99999)) : 0;
   function archivePath({filter,view,location,service,slide}){
     const q=new URLSearchParams();
     if(filter!=='all')q.set('filter',filter);
@@ -228,8 +227,13 @@ export function portfolio(params, { $, all, remember, loadPhoto, filterFor, visi
     if(a.closest('.card'))active=cards.indexOf(a.closest('.card'));
     passVisit(event,save(y));
   });
-  const top=offset(visit?.top ?? params.get('at'));
+  // On tall displays the residential comparisons can be more than 100,000
+  // pixels down the page. Use the actual document limit after layout.
+  const saved=Number(visit?.top ?? params.get('at'));
+  const top=Number.isFinite(saved)?Math.max(0,Math.round(saved)):0;
   if(params.has('at') || params.has('slide'))save(top);
-  if(top>0&&top<1e5)requestAnimationFrame(()=>window.scrollTo(0,top));
+  if(top>0)requestAnimationFrame(()=>window.scrollTo({
+    top:Math.min(top,document.documentElement.scrollHeight),left:0,behavior:'instant'
+  }));
 
 }

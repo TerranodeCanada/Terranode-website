@@ -168,8 +168,8 @@
 .sv-hero::after{content:"";background:
  linear-gradient(to bottom,#07100eda 0,transparent 29%,transparent 55%,#07110ebd 85%,#06110fec 100%),
  linear-gradient(88deg,#081613eb 0%,#0c1816b8 24%,#0916113d 56%,#080e0b0d 94%)}
-.sv-intro .sv-hero .photo{transition:opacity 1.05s var(--ease)}
-.sv-lines{opacity:var(--sv-ink,0);pointer-events:none;transition:opacity .44s ease}
+.sv-intro .sv-hero .photo{transition:opacity .32s var(--ease)}
+.sv-lines{opacity:var(--sv-ink,0);pointer-events:none}
 .sv-intro.drawn .sv-hero .photo{opacity:.125}
 .sv-intro.drawn .sv-lines{opacity:1}
 .sv-intro.drawn .sv-hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#f5f2e90a 1px,transparent 1px),linear-gradient(90deg,#f5f2e90a 1px,transparent 1px);background-size:38px 38px}
@@ -344,10 +344,6 @@ body .sv-pair .sv-story .sv-action{margin-top:1em}
 @media(max-width:360px){
  .sv-lead .sv-kicker{letter-spacing:.055em;font-size:.68rem}
  .sv-steps{gap:.48rem}
-}
-@media(prefers-reduced-motion:no-preference){
- .sv-single .sv-enter .sv-story,.sv-studies:not(.filtered) .sv-enter .sv-story{animation:sv-enter .84s var(--ease) backwards}
- @keyframes sv-enter{from{opacity:.22;transform:translateY(22px)}}
 }
 @media(prefers-reduced-motion:reduce),print{
  .service-line.sv-pinned::after{display:none}

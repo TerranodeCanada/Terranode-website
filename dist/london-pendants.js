@@ -101,9 +101,16 @@ export function pendants(host){
   let lost=false,prev='',key='';
   canvas.addEventListener('webglcontextlost',()=>{lost=true;host.classList.remove('nd-lit')});
   host.prepend(canvas);
+  // Compile while the cover photograph is still on screen. Reuse the
+  // measured size through each turn rather than forcing a layout per draw.
+  renderer.compileAsync(scene,camera).catch(()=>{});
+  let width=0,height=0;
+  new ResizeObserver(([{contentRect:r}])=>{
+    width=Math.round(r.width);height=Math.round(r.height);
+  }).observe(canvas);
   function draw(p,t){
     if(lost)return false;
-    const w=canvas.clientWidth,h=canvas.clientHeight;
+    const w=width||canvas.clientWidth,h=height||canvas.clientHeight;
     if(!w||!h)return false;
     const mark=w+'x'+h;
     if(prev!==mark){

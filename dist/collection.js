@@ -32,10 +32,13 @@ function feature(stage){
   const live=$('#pf-announcement',stage), label=$('.nd-count span',root);
   const play=$('.nd-play',stage), open=$('.nd-open',stage), sketch=$('.nd-sketch',stage);
   const steps=all('[data-beat]',stage);
+  const ring=$('.nd-ring',play), controls=all('.nd-chapters,.nd-actions',stage);
   const next=$('[data-turn="1"]',stage), coming=$('.nd-coming strong',next);
   const frames=slides.map(el=>all('.nd-pictures>div',el));
   const pics=frames.map(row=>row.map(f=>$('img',f)));
   const sheets=slides.map(s=>$('.nd-registered',s));
+  const captions=slides.map(s=>$('.nd-caption',s));
+  const copies=slides.map(s=>$('.nd-copy',s));
   const weight=slides.map(s=>({hex:3.85,gable:3.6,return:3.25}[s.dataset.model]||3));
   const marks=[0];
   for(const w of weight)marks.push(marks.at(-1)+w);
@@ -43,8 +46,11 @@ function feature(stage){
   const finish=N-.19;
   const stops=[0,.427,.69];
   const projected=i=>marks[Math.floor(i)]+weight[Math.floor(i)]*(i%1);
-  const at=distance=>{
-    const i=Math.min(N-1,marks.findLastIndex(v=>v<=Math.max(0,distance)));
+  const at=(distance,tolerance=0)=>{
+    // move() rounds to a CSS pixel. A rounded-down arrival must not
+    // reactivate the preceding project while the new cover decodes.
+    const reached=Math.max(0,distance)+tolerance;
+    const i=Math.min(N-1,marks.findLastIndex(v=>v<=reached));
     return Math.min(finish,i+clamp((distance-marks[i])/weight[i]));
   };
   let index=0, beat=-1, visible=[], position=0, target=0, manual=0, travel=0, height=0;
@@ -90,12 +96,14 @@ function feature(stage){
     if(i!==index||beat<0){
       if(old&&old!==current){old.inert=true;old.setAttribute('aria-hidden','true');old.classList.remove('is-current')}
       current.inert=false;current.removeAttribute('aria-hidden');current.classList.add('is-current');
+      const prior=index;
       index=i;
       label.textContent=String(i+1).padStart(2,'0');
-      for(const group of [tiles,cells])group.forEach((el,j)=>{
-        el.setAttribute('aria-pressed',String(i===j));
-        el.classList.toggle('nd-read',j<i);
-      });
+      for(const group of [tiles,cells]){
+        group[prior].setAttribute('aria-pressed','false');
+        group[i].setAttribute('aria-pressed','true');
+        for(let j=Math.min(prior,i);j<Math.max(prior,i);j++)group[j].classList.toggle('nd-read',j<i);
+      }
       const sector=sectors.findLast(b=>i>=+b.dataset.start);
       sectors.forEach(b=>b.setAttribute('aria-pressed',String(b===sector)));
       const n=slides[i+1];
@@ -126,7 +134,7 @@ function feature(stage){
   function prepareLondon(){
     if(fixtureLoading||sparse||!motion.matches||!slides.some(el=>el.dataset.model==='hex'))return;
     fixtureLoading=true;
-    import('./london-pendants.js?v=1').then(({pendants})=>{
+    import('./london-pendants.js?v=2').then(({pendants})=>{
       fixture=pendants(sketch);schedule();
     }).catch(()=>{}); // The projected, interactive assembly is also the non-WebGL version.
   }
@@ -204,11 +212,11 @@ function feature(stage){
       $('p em',bridge).textContent=end||'';
     }
     const fade=ease(.16,.30,edge)*(1-ease(.70,.84,edge));
-    write(stage,'join',fade);
+    write(bridge,'join',fade);
     write(bridge,'across',edge);
-    const controls=1-ease(0,.18,edge)+ease(.82,1,edge);
-    write(stage,'keys',controls);
-    stage.classList.toggle('nd-between',controls<.5);
+    const amount=1-ease(0,.18,edge)+ease(.82,1,edge);
+    for(const el of controls)write(el,'keys',amount);
+    stage.classList.toggle('nd-between',amount<.5);
   }
   // A single caption follows the dominant photograph. Pass through the
   // site's stone surface between projects, never through a split frame.
@@ -217,18 +225,29 @@ function feature(stage){
     const construction=prepared.has(pic[1])?ease(.128,.24,t):0;
     const detail=prepared.has(pic[2])?ease(.498,.604,t):0;
     if(construction&&detail<1)register(i);
-    write(slide,'note',1-.28*Math.sin(Math.PI*(construction+detail)));
-    write(slide,'room',ease(-.06,.28,t));
-    write(slide,'build',construction);
-    write(slide,'part',detail);
-    write(slide,'light',construction*(1-detail));
-    write(slide,'back',ease(.50,.79,t));
-    write(slide,'trace',ease(.19,.36,t));
-    write(slide,'in',copy);
+    const [front,site,finish]=frames[i];
+    const light=construction*(1-detail);
+    write(captions[i],'note',1-.28*Math.sin(Math.PI*(construction+detail)));
+    write(front,'room',ease(-.06,.28,t));
+    write(front,'build',construction);
+    write(site,'build',construction);
+    write(finish,'part',detail);
+    write(finish,'back',ease(.50,.79,t));
+    write(sheets[i],'light',light);
+    write(sheets[i],'trace',ease(.19,.36,t));
+    write(copies[i],'light',light);
+    write(copies[i],'in',copy);
     write(slide,'shade',cover);
     return detail>=.5?2:construction>=.5?1:0;
   }
+  let drawingRequested=false;
+  function prepareDrawing(){
+    if(drawingRequested)return;
+    drawingRequested=true;
+    import('./node-sketch.js?v=5').then(({drawing})=>{engine=drawing($('.nd-drawing',stage));schedule()}).catch(()=>{});
+  }
   function paint(p){
+    prepareDrawing();
     const base=Math.floor(p), t=p-base, upcoming=base+1, end=upcoming<N;
     load(base,0,true);
     if(t>.025||!sparse)load(base,1,t>.09);
@@ -253,7 +272,11 @@ function feature(stage){
     for(const n of shown)slides[n].classList.toggle('nd-mix',n!==i);
     syncLift(base,t);
     join(base,edge);
-    write(stage,'clock',i===base?Math.min(1,t/.956):0);
+    // A progress change on the stage would invalidate all 24 stories and
+    // both navigation grids. Only the ring and the active mark use it.
+    const progressInRoom=i===base?Math.min(1,t/.956):0;
+    write(ring,'clock',progressInRoom);
+    write(tiles[i],'clock',progressInRoom);
     if(slides[i].dataset.model==='hex'&&phase>.01)prepareLondon();
     studyAt(i,phase,prepared.has(pics[i][1])?ease(.18,.263,phase)*(1-ease(.474,.56,phase)):0);
   }
@@ -314,13 +337,13 @@ function feature(stage){
       const u=ease(0,override.duration,now-override.start);
       move(override.a+u*(override.b-override.a));
       if(u>=1)override=null;else schedule();
-    }else target=still?manual:at(scrollY/height);
+    }else target=still?manual:at(scrollY/height,.5/height);
     if(Math.abs(target-previousMove)>.003){forced=null;roll=null;previousMove=target}
     // Touch momentum, trackpads and the guided tour already supply an eased
     // position. A second clock here would keep moving after a stop or reversal.
     position=target;
     root.classList.toggle('nd-past',scrollY>travel+height*.12);
-    if(scrollY>travel+height*1.2&&beat!==-1)return;
+    if(scrollY>=travel+height+480)return;
     paint(position);
   }
   const cells=tiles.map(tile=>tile.cloneNode(true));panel.replaceChildren(...cells);
@@ -403,12 +426,23 @@ function feature(stage){
     const t=Number.isFinite(state?.tour)?state.tour:first+(here.get('study')==='1'?stops[1]:0);
     target=position=manual=Math.max(0,Math.min(finish,t));move(position);
   }
-  paint(position);
-  if(motion.matches&&!album&&position<1)prepareLondon();
-  import('./node-sketch.js?v=4').then(({drawing})=>{engine=drawing($('.nd-drawing',stage));schedule()}).catch(()=>{});
+  if(!album){
+    paint(position);
+    if(motion.matches&&position<1)prepareLondon();
+  }
   new ResizeObserver(measure).observe(stage);
   motion.addEventListener('change',()=>{labelPlay();measure()});
-  addEventListener('scroll',schedule,{passive:true});
+  // Let the native archive scroll independently. Wake the pinned tour just
+  // before its last scene can re-enter the viewport, including on Back.
+  new IntersectionObserver(([entry])=>{
+    if(entry.isIntersecting){
+      addEventListener('scroll',schedule,{passive:true});
+      schedule();
+    }else{
+      removeEventListener('scroll',schedule);
+      root.classList.add('nd-past');
+    }
+  },{rootMargin:'480px 0px'}).observe(root);
   root.addEventListener('focusin',()=>{if(!still&&position<1)prepareLondon()});
   stage.addEventListener('pointerenter',()=>{if(!still&&position<1)prepareLondon()});
   // Keep the in-page study shortcut on this scroll track. The plain URL
@@ -428,6 +462,171 @@ function feature(stage){
     root.classList.remove('nd-connecting');
     schedule();
   });
+}
+// Two photographs move like separate prints. Keep each subject centred in
+// the visible portion of its own frame while the other comes into view.
+function galleryMotion(grid,cards,bar){
+  if(navigator.connection?.saveData||!Element.prototype.animate)return;
+  const active=new Map(), loaded=new WeakSet(), loading=new WeakSet();
+  const tall=matchMedia('(min-height:320px)');
+  const enabled=()=>motion.matches&&tall.matches&&!grid.classList.contains('list')&&!grid.hidden;
+  let repaint=0;
+  const schedule=()=>{if(!repaint)repaint=requestAnimationFrame(paint)};
+  function paint(){
+    repaint=0;
+    // Older engines use the same keyframes. Read all positions before writing.
+    const steps=[];
+    for(const [card,item] of active){
+      if(!item.manual)continue;
+      const r=card.getBoundingClientRect();
+      const t=item.feature?(item.top-r.top)/item.travel:(innerHeight-r.top)/(innerHeight+r.height);
+      steps.push([item,clamp(t)]);
+    }
+    for(const [item,t] of steps)for(const a of item.effects)a.currentTime=t*1000;
+  }
+  function stop(card){
+    const item=active.get(card);
+    if(!item)return;
+    active.delete(card);
+    for(const a of item.effects)a.cancel();
+    card.classList.remove('pf-pair');
+    if(!active.size)removeEventListener('scroll',schedule);
+  }
+  function mount(card){
+    stop(card);
+    const stage=$('a',card), frame=$('.frame',card), feature=card.hasAttribute('data-feature');
+    const w=frame.clientWidth,h=frame.clientHeight;
+    if(!w||!h||!enabled()||card.hidden)return;
+    const top=feature?parseFloat(getComputedStyle(stage).top):0;
+    const travel=card.offsetHeight-stage.offsetHeight;
+    let timeline;
+    if(window.ViewTimeline&&CSS.percent&&CSS.px&&CSS.supports('animation-range:contain 0% contain 100%')){
+      // The timeline starts exactly when the image docks below the filters.
+      // Keep the lower inset relative to the scrollport as the browser's
+      // address bar retracts. No resize work during a swipe.
+      try{
+        const inset=feature?[CSS.px(top),CSS.percent(100).sub(CSS.px(top+stage.offsetHeight))]:undefined;
+        timeline=new ViewTimeline({subject:card,axis:'block',inset});
+      }catch{} // Use the measured progress below with partial timeline implementations.
+    }
+    const item={feature,top,travel,effects:[],manual:!timeline};
+    active.set(card,item);
+    const range=feature?'contain':'cover';
+    function run(node,keys){
+      const a=node.animate(keys,timeline?
+        {timeline,fill:'both',rangeStart:range+' 0%',rangeEnd:range+' 100%'}:
+        {duration:1000,fill:'both'});
+      if(!timeline)a.pause();
+      item.effects.push(a);
+    }
+    if(feature){
+      const stacked=phone.matches, size=stacked?h:w, gap=stacked?9:Math.min(20,w*.014);
+      const shift=(v,s=1)=>stacked?`translate3d(0,${v}px,0) scale(${s})`:`translate3d(${v}px,0,0) scale(${s})`;
+      // Pull back into a diptych, linger on both prints, then come in to the
+      // completed room. Each intermediate composition works in reverse.
+      const frames=[[0,0],[.075,0],[.38,.5],[.62,.5],[.925,1],[1,1]];
+      const keys=fn=>frames.map(([offset,p],i)=>({offset,...fn(p,i),easing:i===1||i===3?'cubic-bezier(.35,0,.28,1)':'linear'}));
+      for(const side of ['.pf-sitework','.pf-final']){
+        const leaf=$(side,frame),shot=$('.pf-shot',leaf),early=side==='.pf-sitework';
+        const img=early?$('.pf-build',shot):$('img.photo:not(.pf-album)',shot);
+        const portraits=!stacked&&!early&&$('.nd-companion',shot);
+        const ratio=+img.getAttribute('width')/+img.getAttribute('height');
+        const extra=portraits?1.2:Math.min(2,Math.max(1,stacked?ratio*h/w:w/h/ratio));
+        shot.style.setProperty('--film-width',(stacked?extra:1)*100+'%');
+        shot.style.setProperty('--film-height',(stacked?1:extra)*100+'%');
+        const distance=p=>(early?-p:1-p)*(size+gap);
+        run(leaf,keys(p=>({transform:shift(distance(p))})));
+        run(shot,keys((p,i)=>{
+          const edge=early?p:1-p;
+          const zoom=1-Math.min(1,edge*2)*(1-1/extra);
+          // In Brampton the second portrait enters only after the comparison.
+          let centre=-distance(p)*(portraits ? .18 : .5);
+          // Keep the sign on the right wall inside the Windsor print.
+          if(!stacked&&!early&&card.dataset.key==='jay-windsor'){
+            const crop=Math.max(0,w*zoom-(w-distance(p)));
+            centre-=crop*.46;
+          }
+          const breathe=i===0||i===5?1.025:1;
+          return {transform:shift(centre,zoom*breathe)};
+        }));
+      }
+      run($('.pf-early',frame),[{opacity:1,offset:0},{opacity:1,offset:.63},{opacity:0,offset:.73},{opacity:0,offset:1}]);
+      run($('.pf-late',frame),[{opacity:0,offset:0},{opacity:0,offset:.17},{opacity:1,offset:.27},{opacity:1,offset:1}]);
+      run($('.pf-meter',frame),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}]);
+      card.classList.add('pf-pair');
+    }else{
+      // A quiet change in camera distance links the smaller prints. The
+      // artwork stays sharp and the cursor cannot start a second zoom.
+      const photo=$('img.photo:not(.pf-album)',frame);
+      if(photo)run(photo,[
+        {transform:'translateY(-2.8%) scale(1.115)'},
+        {transform:'translateY(0) scale(1.01)',offset:.61},
+        {transform:'translateY(1.7%) scale(1.05)'}
+      ]);
+      run(frame,[{transform:'translateY(2.6%)',opacity:.72},{transform:'none',opacity:1,offset:.31},{transform:'none',opacity:1}]);
+    }
+    if(!timeline){
+      addEventListener('scroll',schedule,{passive:true});
+      schedule();
+    }
+  }
+  // Only keep timelines near the screen. Leave the finished cover in place
+  // when a construction photo is unavailable, and never pin a failed pair.
+  const near=new Set();
+  async function start(card){
+    if(card.hasAttribute('data-feature')&&!loaded.has(card)){
+      if(loading.has(card)||card.classList.contains('pf-static'))return;
+      const photos=all('.pf-build,img.photo:not(.pf-album),.nd-companion',card)
+        .filter(img=>!phone.matches||!img.matches('.nd-companion'));
+      loading.add(card);
+      const ok=(await Promise.all(photos.map(prepare))).every(Boolean);
+      loading.delete(card);
+      if(!ok){card.classList.add('pf-static');return}
+      loaded.add(card);
+    }
+    if(near.has(card)&&enabled()&&!active.has(card))mount(card);
+  }
+  // Warm just the next pair before it enters the animation zone. A brisk
+  // scroll should never show the finished space as a loading placeholder.
+  const ahead=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries)if(isIntersecting&&enabled()){
+      ahead.unobserve(target);
+      start(target);
+    }
+  },{rootMargin:Math.round(innerHeight*1.8)+'px 0px'});
+  const watch=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(isIntersecting){near.add(target);start(target)}
+      else{near.delete(target);stop(target)}
+    }
+  },{rootMargin:'70% 0px'});
+  let current;
+  function configure(){
+    const on=enabled();
+    if(on===current)return;
+    current=on;
+    grid.classList.toggle('pf-scenes',on);
+    watch.disconnect();
+    ahead.disconnect();
+    for(const card of near)stop(card);
+    near.clear();
+    if(on)for(const card of cards){
+      if(card.hasAttribute('data-feature')&&!loaded.has(card))ahead.observe(card);
+      watch.observe(card);
+    }
+  }
+  function reframe(){
+    grid.style.setProperty('--tools-height',bar.offsetHeight+'px');
+    for(const card of near)if(active.has(card))mount(card);
+  }
+  const resize=new ResizeObserver(reframe);
+  resize.observe(bar);
+  resize.observe(grid);
+  tall.addEventListener('change',configure);
+  motion.addEventListener('change',configure);
+  new MutationObserver(configure).observe(grid,{attributes:true,attributeFilter:['class','hidden']});
+  configure();
+  reframe();
 }
 function collection(work){
   const grid=$('.work-grid',work), cards=all('.card',grid);
@@ -511,19 +710,7 @@ function collection(work){
       }
     }
   }
-  // Load the earlier photograph just before a scene arrives. The finished view
-  // is always available on its own, including in print and reduced motion.
-  if(!navigator.connection?.saveData && CSS.supports('animation-timeline: view()')){
-    const preload=new IntersectionObserver(entries=>{
-      for(const entry of entries){
-        if(!entry.isIntersecting || !motion.matches)continue;
-        const img=entry.target;
-        preload.unobserve(img);
-        prepare(img).then(ok=>{if(ok)img.classList.add('pf-ready')});
-      }
-    },{rootMargin:'85% 0px'});
-    all('.pf-build',grid).forEach(img=>preload.observe(img));
-  }
+  galleryMotion(grid,cards,bar);
   function refresh(){
     const visible=cards.filter(card=>!card.hidden);
     const list=grid.classList.contains('list');
