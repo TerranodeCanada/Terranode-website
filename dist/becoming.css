@@ -1,5 +1,10 @@
 /* Keep becoming — a full-bleed room, followed by a working architectural model. */
 .home{--sienna:#b66a4e;--stage:#161a17;--tray:clamp(4.7rem,9.2svh,10rem)}
+/* Cache sediment.svg at its 101rem display size. WebKit otherwise builds
+   the two noise filters synchronously during the first touch gesture. */
+@media screen and (pointer:coarse), screen and (max-width:760px){
+  :root{--bedding:url(assets/sediment-touch.webp)}
+}
 /* The hero completely covers the limestone. Request the real finish
    when the visitor first needs a nav surface or approaches the study. */
 :root.js:has(body.home.overlay):not(.finish-ready):not(:has(.mast.open,.mast .pm-open)) {
@@ -291,16 +296,18 @@
  .home .sequence.primed .hero{position:absolute;inset:0;width:100%;height:100svh;min-height:0;z-index:3}
  .home .sequence.primed .study{min-height:100svh}
  .home .sequence.moving .hero,.home .moving .entrance{position:absolute;inset:0;width:100%;height:100svh;min-height:0}
- .home .moving .entrance{display:block;z-index:2;pointer-events:none}
+ .home .moving .entrance{display:block;z-index:2;pointer-events:none;object-fit:cover;object-position:50% 100%}
  .home .moving .entrance[hidden]{display:none}
- .home .sequence.moving .hero{z-index:3;background:transparent}
+ .home .sequence.moving .hero{z-index:3;background:rgb(20 25 20 / var(--photo,1))}
  .home .moving .inside .hero{visibility:hidden}
  .home .moving .hero .slides{background:transparent}
- .home .moving .hero .slides:before{content:"";position:absolute;inset:0;background:#141914;opacity:var(--photo,1);pointer-events:none}
+ /* Leave the mast's photographic gradient intact while the canvas warms. */
+ :root.js body.home.overlay .mast:not(.open,.scrolled)::after{opacity:0}
+ .home .moving .hero .slides:before{opacity:var(--photo,1)}
  .home .moving .slides img.active{opacity:var(--photo,1)}
  .home .moving .hero .slides:after{opacity:var(--shade,1)}
- .home .moving .hero .opener,.home .moving .hero-base{opacity:var(--hero-copy,1)}
- .home .moving .hero .opener{transform:translateY(calc((var(--hero-copy,1) - 1) * 27px))}
+ .home .sequence:is(.primed,.moving) .hero .opener,.home .sequence:is(.primed,.moving) .hero-base{opacity:var(--hero-copy,1)}
+ .home .sequence:is(.primed,.moving) .hero .opener{transform:translateY(calc((var(--hero-copy,1) - 1) * 27px))}
  .home .mast.touring{opacity:var(--nav-in,1);transform:translateY(calc((var(--nav-in,1) - 1) * 14px))}
  .home .moving .study{min-height:100svh;z-index:1}
  .home .moving .study:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 48% 46%,#ffe2aa0c 3%,#ffe2aa45 29%,#ffdc9e 79%);opacity:var(--wash-in,0)}

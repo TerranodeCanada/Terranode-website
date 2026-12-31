@@ -4,32 +4,42 @@ import * as T from './assets/vendor/three-170.js';
 
 import { pi, half, group, mat, piece, block, tube, map, surface, join, spot, cabinet } from './counter-kit.js';
 
-function grain(parquet){
+// Embedded browsers can lack worker WebGL. On that path, split the London
+// assembly into short jobs so an incoming touch can paint between them.
+// In a dedicated worker there is no need to wait for the page's frame clock.
+const local=typeof document!=='undefined';
+const pause=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+
+async function grain(parquet){
   let seed=2387;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
-  return map(1024,parquet?768:384,(c,w,h)=>{
-    function board(x,y,a,b){
-      const r=rand()*19;
-      c.fillStyle=parquet?'rgb('+(174+r)+','+(136+r)+','+(94+r)+')':'#b77c50';
-      c.fillRect(x,y,a,b);
-      for(let i=0;i<(parquet?b:1950);i++){
-        const v=y+b*rand(),u=x+a*rand()*.6;
-        c.lineWidth=rand()*1.6;
-        c.strokeStyle=rand()<.47?'#59301c19':'#ffdda520';
-        c.beginPath();
-        c.moveTo(x,v);
-        c.bezierCurveTo(u,v+2,u+a*.21,v-3,x+a,v);
-        c.stroke();
-      }
-      if(parquet){c.lineWidth=.9;c.strokeStyle='#46200c52';c.strokeRect(x,y,a,b);}
+  let c;
+  const texture=map(1024,parquet?768:384,context=>{c=context;});
+  const {width:w,height:h}=c.canvas;
+  function board(x,y,a,b){
+    const r=rand()*19;
+    c.fillStyle=parquet?'rgb('+(174+r)+','+(136+r)+','+(94+r)+')':'#b77c50';
+    c.fillRect(x,y,a,b);
+    for(let i=0;i<(parquet?b:1950);i++){
+      const v=y+b*rand(),u=x+a*rand()*.6;
+      c.lineWidth=rand()*1.6;
+      c.strokeStyle=rand()<.47?'#59301c19':'#ffdda520';
+      c.beginPath();
+      c.moveTo(x,v);
+      c.bezierCurveTo(u,v+2,u+a*.21,v-3,x+a,v);
+      c.stroke();
     }
-    if(!parquet){board(0,0,w,h);return;}
-    c.translate(w/2,h/2);
-    c.rotate(-pi/4);
-    c.fillStyle='#946e4a';
-    c.fillRect(-800,-800,1600,1600);
-    const s=23;
-    for(let i=-28;i<29;i++)for(let j=-7;j<8;j++){
+    if(parquet){c.lineWidth=.9;c.strokeStyle='#46200c52';c.strokeRect(x,y,a,b);}
+  }
+  if(!parquet){board(0,0,w,h);return texture;}
+  c.translate(w/2,h/2);
+  c.rotate(-pi/4);
+  c.fillStyle='#946e4a';
+  c.fillRect(-800,-800,1600,1600);
+  const s=23;
+  for(let i=-28;i<29;i++){
+    if(local&&i%12===0)await pause();
+    for(let j=-7;j<8;j++){
       const x=(-i+j*4)*s,y=(i+j*4)*s;
       c.save();
       c.translate(x,y);
@@ -39,9 +49,10 @@ function grain(parquet){
       board(0,0,s*4,s);
       c.restore();
     }
-  });
+  }
+  return texture;
 }
-function finish(){
+async function finish(){
   const brushed=map(256,256,(c,w,h)=>{
     const grad=c.createLinearGradient(0,0,w,0);
     ['#8d9193','#cad2d6','#a6a9a8','#e0ded5','#8e949a'].forEach((s,i)=>grad.addColorStop(i/4,s));
@@ -78,10 +89,10 @@ function finish(){
       c.fillRect(j*94-(i%2)*47,i*32,92,30);
     }
   });
-  const oak=grain(false);
+  const oak=await grain(false);
   return {
     wood:mat(0xfff8ef,{map:oak}), darker:mat(0x976543,{map:oak}),
-    floor:mat(0xfff7ee,{map:grain(true)}), steel,
+    floor:mat(0xfff7ee,{map:await grain(true)}), steel,
     graphite:mat(0x24262a,{roughness:.52}), trim:mat(0x121415),
     stone:mat(0xfff9eb,{roughness:.36}), pale:mat(0xdad7cb), wall:mat(0xffffff,{map:subway}),
     blue:mat(0x546570), orange:mat(0xe76817), scarlet:mat(0xc33614), cobalt:mat(0x1c56ae),
@@ -493,8 +504,9 @@ function canopy(soffit,frame,fascia,m,image){
   }
   shopGraphics(fascia,soffit,m,image);
 }
-function elements(scene,image){
-  const m=finish();
+async function elements(scene,image){
+  const m=await finish();
+  if(local)await pause();
   const floor=group(scene),staff=group(scene),walls=group(scene),counter=group(scene);
   const worktop=group(scene),soffit=group(scene),frame=group(scene),fascia=group(scene);
   block(floor,m.trim,-.012,-.086,.04,7.349,.146,5.314);
@@ -506,11 +518,18 @@ function elements(scene,image){
   stool(floor,m,-2.946,-.065);
   stool(floor,m,-2.946,-1.037);
   kitchen(staff,walls,m);
+  if(local)await pause();
   counterBase(counter,m);
+  if(local)await pause();
   woodReturn(worktop,m);
+  if(local)await pause();
   glazing(worktop,m);
+  if(local)await pause();
   canopy(soffit,frame,fascia,m,image);
-  for(const g of [floor,staff,walls,counter,worktop,soffit,frame,fascia])join(g);
+  for(const g of [floor,staff,walls,counter,worktop,soffit,frame,fascia]){
+    if(local)await pause();
+    join(g);
+  }
   return {walls,update(layers,cut){
     // Keep kitchen runs at floor level. Expose the steel between the ceiling
     // finish and charcoal skin. A plan view removes the ceiling entirely.
@@ -578,7 +597,17 @@ export async function createRenderer(canvas,image,onLoss,key,cinematic=false){
   contact.rotation.x=-half;
   // Etobicoke's foreground haze needs to veil the contact shadow too.
   if(key==='raju-omlet')contact.renderOrder=-9;
-  const model=assemble(scene,image);
+  const model=await assemble(scene,image);
+  if(assemble===elements&&local){
+    await pause();
+    await renderer.compileAsync(scene,camera);
+    const maps=new Set();
+    scene.traverse(obj=>{if(obj.material?.map)maps.add(obj.material.map)});
+    for(const texture of maps){
+      await pause();
+      renderer.initTexture(texture);
+    }
+  }
   if(model.lights){
     const [work,front]=model.lights;
     prep.position.set(...work);

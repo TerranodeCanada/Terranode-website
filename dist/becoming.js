@@ -85,7 +85,7 @@ import { studies } from './counter-studies.js?v=5';
   let counter, entrance, entryTask, play, pendingTour;
   let player, filmFrame;
   let frame = 0, value = 0, progress = 1;
-  let width, height, origin, distance, dx, dy;
+  let width, height, origin, distance, dx, dy, trackHeight;
   let measure = true, moving = false, previous = -1;
   const clamp = n => Math.max(0, Math.min(1,n));
   function ease(a,b,n) {
@@ -104,16 +104,50 @@ import { studies } from './counter-studies.js?v=5';
   }
   // Each tour reserves its own wheel travel before the renderer loads.
   const travel=()=>Math.round(hero.offsetHeight*(info?.travel||2.42));
+  // When the first swipe beats WebGL, let the photograph and lettering
+  // respond immediately. Keep the photo and projected room registered
+  // through the blend, then give control entirely to the touch position.
+  let opening=null, entryFailed=false;
+  function movePlate(amount){
+    const transform=amount?'translate3d('+(-2.6*amount)+'%,0,0) scale('+(1+.062*amount)+')':'';
+    opening.image.style.transform=canvas.style.transform=transform;
+  }
+  function waitingPhoto(){
+    const {top,span}=opening;
+    const y=Math.max(0,scrollY-top);
+    const amount=opening.amount=y/(y+.28*span);
+    movePlate(amount);
+    mast.classList.remove('scrolled');
+    mast.style.setProperty('--nav-in',1-amount);
+    hero.style.setProperty('--hero-copy',1-amount);
+  }
+  function releasePhoto(){
+    if(!opening)return;
+    movePlate(0);
+    opening=null;
+    if(!moving){
+      mast.classList.remove('touring');
+      mast.classList.toggle('scrolled',scrollY>16);
+      mast.style.removeProperty('--nav-in');
+      hero.style.removeProperty('--hero-copy');
+    }
+  }
   function prime() {
-    if (moving || entrance || !info || !eligible() || sequence.classList.contains('primed')) return;
+    if (moving || entrance || !info || session.signal.aborted || entryFailed || !eligible() || sequence.classList.contains('primed')) return;
     const top = scrollY + sequence.getBoundingClientRect().top;
     if (scrollY > top + innerHeight*.2) return;
     // Reserve the sticky scroll distance before the asynchronous WebGL entry
     // is ready. The first wheel or touch gesture must not land below it.
     sequence.style.setProperty('--travel',travel()+'px');
     sequence.classList.add('primed');
+    if(direct.matches&&!info.film){
+      opening={image:shot,span:hero.offsetHeight,width:hero.offsetWidth,top,amount:0};
+      mast.classList.add('touring');
+      waitingPhoto();
+    }
   }
   function unprime() {
+    if(!moving)releasePhoto();
     sequence.classList.remove('primed');
   }
   function stop() {
@@ -127,6 +161,7 @@ import { studies } from './counter-studies.js?v=5';
     requestPaint();
   }
   function run() {
+    releasePhoto();
     resetFollow(value);
     const duration=info.duration||(player?filmDuration:guidedDuration);
     play = {from:value,start:performance.now(),duration:duration*(1-value)};
@@ -142,6 +177,7 @@ import { studies } from './counter-studies.js?v=5';
   function setMoving(active) {
     if (active === moving) return;
     if (!active) {
+      releasePhoto();
       door.hidden=true;
       resetFollow(value);
     }
@@ -156,6 +192,8 @@ import { studies } from './counter-studies.js?v=5';
       stop();
       mast.classList.toggle('scrolled',scrollY > 16);
       mast.inert = hero.inert = false;
+      mast.style.removeProperty('--nav-in');
+      hero.style.removeProperty('--hero-copy');
       progress = 1;
       filmFrame = null;
       if (next) scrollBy({top:next.getBoundingClientRect().top-anchor,behavior:'instant'});
@@ -173,9 +211,15 @@ import { studies } from './counter-studies.js?v=5';
     setMoving(!!entrance && eligible() && (moving || nearTop || wasPrimed));
     if (!eligible()) unprime();
     if (!moving) return;
+    const priorWidth=wasMoving?width:opening?.width;
     height = hero.offsetHeight;
     width = hero.offsetWidth;
-    distance = travel();
+    // A retracting toolbar must not pull the camera backwards underneath a
+    // forward swipe. Reframe the viewport but keep this walk's original span.
+    const span=wasMoving?trackHeight:opening?.span;
+    const toolbar=!player&&direct.matches&&width===priorWidth&&height>width&&Math.abs(span-height)<=170;
+    trackHeight=toolbar?span:height;
+    distance=Math.round(trackHeight*(info.travel||2.42));
     sequence.style.setProperty('--travel',distance+'px');
     // offset measurements ignore the current transform. A dialog moves
     // the model out of the stage and restores it on close.
@@ -191,6 +235,15 @@ import { studies } from './counter-studies.js?v=5';
       // Catch up through the opening frames when the visitor scrolled while
       // the entrance was loading, instead of appearing halfway through it.
       resetFollow(wasPrimed ? 0 : clamp((scrollY-origin)/distance));
+      if(opening){
+        const lead=clamp((scrollY-origin)/distance);
+        if(!lead||lead>=1)releasePhoto();
+        else{
+          opening.start=performance.now();
+          opening.duration=100+480*lead;
+          opening.from=opening.amount;
+        }
+      }
       if(player)return;
       // During an early scroll the photograph and WebGL plate crossfade
       // while the opening zoom is still running. Share its original clock.
@@ -203,7 +256,7 @@ import { studies } from './counter-studies.js?v=5';
   function scene() {
     previous = value;
     const {t,p} = player ? {t:value,p:value} : entrance.timing(value);
-    const title = 1-ease(.001,.083,t);
+    const title = (1-ease(.001,.083,t))*(1-(opening?.amount||0));
     const finish = ease(.914,.995,p);
     const dock = 1-ease(player ? .852 : .773,.974,p);
     const copy = ease(.912,.998,p);
@@ -212,9 +265,10 @@ import { studies } from './counter-studies.js?v=5';
     const opacity = Math.max(title,finish);
 
     mast.classList.toggle('scrolled',p>.5);
-    mast.inert = t>.072 && p<.934;
+    const hideMast = t>.072 && p<.934;
+    if (mast.inert!==hideMast) mast.inert=hideMast;
     mast.style.setProperty('--nav-in',opacity);
-    hero.inert = t>=.104;
+    if (hero.inert!==(t>=.104)) hero.inert=t>=.104;
     hero.style.setProperty('--photo',1-ease(.001,.041,t));
     hero.style.setProperty('--shade',1-ease(.011,player ? .096 : .127,t));
     hero.style.setProperty('--hero-copy',title);
@@ -266,10 +320,27 @@ import { studies } from './counter-studies.js?v=5';
   function follow(time) {
     const y = Math.max(0,scrollY-origin);
     if (y >= distance+height || (y >= distance && target >= 1 && !steps.length)) {
+      releasePhoto();
       resetFollow(1);
       return;
     }
     const next = y/distance;
+    if(opening){
+      // Bound this one startup blend. Never replay a queue of missed
+      // swipe events or continue a forward move through a reversal.
+      const mix=ease(0,opening.duration,time-opening.start);
+      if(mix<1&&next>0&&next<1){
+        if(next<target&&position>0)opening.from*=next/target;
+        const fraction=next<target?Math.min(mix,position/next):mix;
+        opening.amount=opening.from*(1-mix);
+        movePlate(opening.amount);
+        target=next;
+        value=position=next*fraction;
+        requestPaint();
+        return;
+      }
+      releasePhoto();
+    }
     // Touch has native momentum. Keep the camera under the finger and
     // cancel any unfinished wheel steps immediately on a direction change.
     if (direct.matches || (next-target)*(target-position)<0) {
@@ -319,6 +390,7 @@ import { studies } from './counter-studies.js?v=5';
   function paint(time) {
     frame = 0;
     if (measure || (!moving && entrance && eligible() && scrollY<=origin)) layout();
+    if (!moving&&opening)waitingPhoto();
     if (moving) {
       if (play) {
         // Frame drops should not extend the tour. Only pause in a hidden tab.
@@ -426,6 +498,7 @@ import { studies } from './counter-studies.js?v=5';
     link.setAttribute('aria-label','View the '+info.name+(info.controls?' model':' counter detail'));
   }
   function retireEntrance() {
+    entryFailed=true;
     const wasInside = moving && value>.1 && scrollY<=origin+distance;
     const wasPrimed = sequence.classList.contains('primed');
     entryTask = entrance = null;
@@ -434,8 +507,61 @@ import { studies } from './counter-studies.js?v=5';
     if (wasInside || (wasPrimed && scrollY>origin+innerHeight*.2)) jumpToDetail();
     remeasure();
   }
+  // Only the landing photograph uses this entrance. Start its renderer
+  // after the hero is painted on touch screens. The counter worker and
+  // interactive controls still wait for intent.
+  function londonEntry(image){
+    if(entryTask)return entryTask;
+    const lost=()=>{
+      if(task!==entryTask)return;
+      entryTask=null;
+      if(!info?.film&&ready)retireEntrance();
+    };
+    const task=(async()=>{
+      // Use the decoded resource, not the CSS width of the responsive image.
+      const source=new Image();
+      source.src=image.currentSrc||image.src;
+      const [mod]=await Promise.all([
+        import('./walkthrough.js?v=6'),source.decode(),
+        import('./assets/vendor/three-170.js')
+      ]);
+      const scene=await mod.buildEntry(canvas,lost);
+      if(!scene||task!==entryTask)return null;
+      scene.setRoom(image,source);
+      await scene.prepare();
+      if(task!==entryTask)return null;
+      // Upload the full-size first frame while the photograph still covers it.
+      if(image===shot&&eligible()){
+        scene.size(hero.offsetWidth,hero.offsetHeight);
+        scene.draw(0,.15);
+      }
+      return scene;
+    })();
+    entryTask=task;
+    return task;
+  }
+  // Changing the root material invalidates styles across the whole page.
+  // Keep that work out of the first touch handler and its geometry reads.
+  let finishPending=false;
+  function prepareFinish(){
+    const root=document.documentElement;
+    if(finishPending||root.classList.contains('finish-ready'))return;
+    finishPending=true;
+    requestAnimationFrame(()=>setTimeout(()=>root.classList.add('finish-ready'),0));
+  }
+  function anticipate(image,signal){
+    if(!direct.matches||info.film||!eligible()||document.hidden||entryTask)return;
+    const begin=()=>{
+      if(signal.aborted||!image.naturalWidth||!eligible()||document.hidden||scrollY>innerHeight*.2)return;
+      // prepareEntrance handles the accessible fallback if this fails.
+      londonEntry(image).then(()=>{if(!signal.aborted)prepareFinish();},()=>{});
+    };
+    const painted=()=>requestAnimationFrame(()=>requestAnimationFrame(begin));
+    if(image.complete)painted();
+    else image.addEventListener('load',painted,{once:true,signal});
+  }
   async function prepareEntrance(preloaded) {
-    if (!ready || !info || !shot?.naturalWidth || !eligible() || entrance) return;
+    if (!ready || !info || session.signal.aborted || entryFailed || !shot?.naturalWidth || !eligible() || entrance) return;
     const current = shot;
     if (info.film) {
       if(!counter || session.signal.aborted)return;
@@ -450,19 +576,11 @@ import { studies } from './counter-studies.js?v=5';
       return;
     }
     try {
-      // The London opening reuses its WebGL context on a return visit.
-      entryTask ??= import('./walkthrough.js?v=5').then(({buildEntry})=>buildEntry(canvas,()=>{
-        entryTask=null;
-        if(!info?.film)retireEntrance();
-      }));
-      // Responsive elements report CSS dimensions. Use the same cached
-      // resource at its decoded pixel size for the WebGL texture.
-      const source = new Image();
-      source.src = current.currentSrc || current.src;
-      const [scene] = await Promise.all([entryTask,source.decode()]);
-      if (!scene || current!==shot || entrance || !eligible()) return;
+      const {signal}=session;
+      const scene=await londonEntry(current);
+      if(signal.aborted||current!==shot||entrance||!eligible())return;
+      if(!scene){retireEntrance();return;}
       canvas.hidden=false;
-      scene.setRoom(shot,source);
       scene.size(hero.offsetWidth,hero.offsetHeight);
       scene.draw(0,.15);
       entrance = scene;
@@ -478,7 +596,7 @@ import { studies } from './counter-studies.js?v=5';
     try {
       // Have the player ready before the renderer's first frame. An initial
       // inspection pose would waste a full-size draw before the photograph.
-      const [{createCounter},preloaded] = await Promise.all([import('./counter-view.js?v=12'),
+      const [{createCounter},preloaded] = await Promise.all([import('./counter-view.js?v=13'),
         (info.house||info.film==='uxbridge')&&eligible()?import('./counter-player.js?v=6'):null]);
       if (signal.aborted) return;
       const film=info.film;
@@ -497,6 +615,7 @@ import { studies } from './counter-studies.js?v=5';
     unprime();
     session?.abort();
     session = new AbortController();
+    entryFailed=false;
     const {signal} = session;
     counter = entrance = player = filmFrame = null;
     setMoving(false);
@@ -527,6 +646,7 @@ import { studies } from './counter-studies.js?v=5';
     ready = null;
     if (location.hash === '#detail' || scrollY || image !== hero.querySelector('.slide')) warm();
     else {
+      anticipate(image,signal);
       // Give the hero the connection first. Any sign of intent takes priority
       // over visibility-based loading, including keyboard and touch navigation.
       for (const type of ['pointerenter','focus','pointerdown']) link.addEventListener(type,warm,{once:true,signal});
@@ -545,7 +665,8 @@ import { studies } from './counter-studies.js?v=5';
     // session, even when several keypresses land within the same frame.
     const {signal} = session;
     if (!info || signal.aborted || ready) return;
-    document.documentElement.classList.add('finish-ready');
+    if(direct.matches&&!info.film&&eligible())prepareFinish();
+    else document.documentElement.classList.add('finish-ready');
     still.src = still.dataset.poster;
     still.hidden = false;
     ready = Promise.resolve().then(() => start(signal));
