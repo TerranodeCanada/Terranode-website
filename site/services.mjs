@@ -59,11 +59,11 @@ export const services = [
   {
     id: 'commercial-interiors', anchor: 'commercial', name: 'Commercial & franchise interiors',
     topics: ['tenant-improvements','franchise-build-outs','retail-fixtures'],
-    menu: {photo:[windsor,'jj-pickup'], heading:'Commercial interiors', detail:'Retail fit-outs and leasehold improvements'},
+    menu: {photo:[windsor,'room-5b20d6ec0045'], heading:'Commercial interiors', detail:'Retail fit-outs and leasehold improvements'},
     title: 'Ontario Commercial Fit-Outs & Leasehold Improvements | Terranode',
     description: 'Terranode coordinates commercial renovations, leasehold improvements and franchise build-outs in Ontario, from a site walk to counters, fixtures and finishes.',
     social: 'What happens when a franchise plan meets a new address?',
-    heading: ['Commercial', 'interiors.'], hero: windsor, previewShot: 'jj-light',
+    heading: ['Commercial', 'interiors.'], hero: windsor, previewShot: 'room-093f33dd9d56',
     card: ['subway'], cardTitle: ['A familiar counter', 'in a new space.'],
     cardText: 'Customers know where to order before they see the menu. At Subway, a glass counter separates the prep line from a narrow aisle for guests.',
     intro: 'We fit out retail and franchise spaces across Ontario. Before you sign a lease, we can walk the unit and check how the layout fits the space.',

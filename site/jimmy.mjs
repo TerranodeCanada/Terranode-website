@@ -61,8 +61,8 @@ const scenes=[
   ],
   [
     "Pickup · December",
-    "The turn towards pickup",
-    "pickup light",
+    "From the counter to the tables",
+    "light seating",
     4
   ],
   [
@@ -189,8 +189,8 @@ export function jimmyStory(project,photos,{escape,image,glyph}){
    <div class="jj-row jj-register">${view('front','After &nbsp; / &nbsp; Menus, register and cooler',51,.73)}${view('cashier','Site film &nbsp; / &nbsp; The view from the register',38,.56)}</div>
    ${spread('02 &nbsp; / &nbsp; Preparation','The other side<br><em>of the glass.</em>','Move behind the counter and the same space reads differently. Ingredient pans, stainless worktops and undercounter storage run along the inside of the glass. The guest sees a clear screen; the team has a continuous preparation line.')}
    <div class="jj-row jj-preparation">${view('prep','After &nbsp; / &nbsp; From the working side',64,1.77)}${view('prepclip','Site film &nbsp; / &nbsp; Along the preparation line',26,.56)}</div>
-   ${spread('03 &nbsp; / &nbsp; Pickup','Around <em>the corner.</em>','The long face of the counter carries the line towards pickup. Dark panels sit beneath the glass; red returns at the end. Above, parallel strips of light make the stainless steel and transparent screen easy to read.')}
-   <div class="jj-row jj-pickup">${view('pickup','After &nbsp; / &nbsp; The long face of the counter',55,1.77)}${view('guestclip','Site film &nbsp; / &nbsp; Approaching from the guest side',35,1.77)}</div>
+   ${spread('03 &nbsp; / &nbsp; Pickup','Around <em>the corner.</em>','The long face of the counter carries the line towards pickup. Across the aisle, pendant lights hang above the tables along the windows.')}
+   <div class="jj-row jj-pickup">${view('seating','After &nbsp; / &nbsp; Window seating opposite the counter',55,.75)}${view('guestclip','Site film &nbsp; / &nbsp; Approaching from the guest side',35,1.77)}</div>
    <div class="jj-detail"><div><p class="jj-tag">A closer look</p><h3>Light under<br><em>the red line.</em></h3><p>The bulkhead holds the menu boards on one face and lighting beneath the other. Its change of direction ties the two sides of service together.</p><a href="#chapter-3">Lift the cladding in 3D ↑</a></div>${view('light','After &nbsp; / &nbsp; Reflections along the glass',58)}</div>
    ${spread('Back of house &nbsp; / &nbsp; November — December','Beyond <em>the counter.</em>','The work continues past the public-facing line. Stainless equipment arrives against the tiled wall, and white panels line the back corridor. In the finished hall and washroom, black tile meets the patterned wallcovering.')}
    <div class="jj-row jj-support">${view('equipment','During &nbsp; / &nbsp; Equipment installation',30,1.33)}${view('store','During &nbsp; / &nbsp; Back corridor fit-out',20,.75)}${view('hall','After &nbsp; / &nbsp; The finished hall',20,.75)}${view('wash','After &nbsp; / &nbsp; Washroom details',20,.75)}</div>

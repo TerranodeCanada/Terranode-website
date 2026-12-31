@@ -22,7 +22,7 @@ const projectMenu = `<div class="project-nav">$1<button type="button" class="pm-
 const versions = {
   'rooms.css':18, 'rooms.js':26, 'becoming.css':23, 'becoming.js':17,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':7, 'services.js':2, 'measurement.js':3, 'jabbar.css':5,
-  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':12,
+  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':13,
   'boston.css':3, 'alai.css':4, 'founders-experience.css':8, 'about.css':10
 };
 
