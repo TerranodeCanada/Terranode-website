@@ -83,11 +83,20 @@
       appearance();
     }
   });
-  const setPosition=()=>{
-    const header=$('.mast');
-    if(header && !header.classList.contains('touring'))header.classList.toggle('scrolled',scrollY>16);
-  };
-  window.addEventListener('scroll',setPosition,{passive:true});
+  // Only the first 16px change the mast. Let the browser report crossings
+  // instead of reading the scroll offset on every frame of every page.
+  const header=$('.mast');
+  function shade(past){
+    if(header && !header.classList.contains('touring'))header.classList.toggle('scrolled',past);
+  }
+  const setPosition=()=>shade(scrollY>16);
+  if(header && 'IntersectionObserver' in window){
+    const edge=document.createElement('span');
+    edge.setAttribute('aria-hidden','true');
+    edge.style.cssText='position:absolute;inset:0 auto auto 0;width:1px;height:16px;pointer-events:none';
+    document.body.append(edge);
+    new IntersectionObserver(([entry])=>shade(entry.boundingClientRect.bottom<0)).observe(edge);
+  }else window.addEventListener('scroll',setPosition,{passive:true});
   function menu(open){
     $('.mast')?.classList.toggle('open',open);
     const btn=$('.menu');if(!btn)return;
@@ -412,7 +421,7 @@
       }
     }
     if(id==='work' || (project && visit)){
-      import('./portfolio.js?v=5').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor,visit,passVisit}))
+      import('./portfolio.js?v=6').then(({portfolio})=>portfolio(params,{$,all,remember,loadPhoto,filterFor,visit,passVisit}))
         .catch(error=>{
           console.warn('Using the standard project gallery.',error);
           document.querySelector('.archive-controls')?.setAttribute('hidden','');

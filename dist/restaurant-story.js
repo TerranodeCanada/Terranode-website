@@ -34,7 +34,7 @@ function londonDetail(u){
  }
  if(!commissioned&&u>.015&&u<.9){
    commissioned=true;
-   import('./london-pendants.js?v=1').then(({london})=>{
+   import('./london-pendants.js?v=2').then(({london})=>{
      ceiling=london(film,beats[3]);request();
    }).catch(()=>{}); // The fourth room view remains intact without WebGL.
  }

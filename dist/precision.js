@@ -318,6 +318,28 @@
     }
   },{capture:true,passive:true});
 
+  // A new gesture takes priority over the page snapshot, including Back.
+  // Ignore automatic scroll restoration during the navigation itself.
+  let arrival;
+  function watchArrival(viewTransition){
+    if(!viewTransition||arrival===viewTransition)return;
+    arrival=viewTransition;
+    const input=new AbortController();
+    const release=()=>{
+      input.abort();
+      if(arrival===viewTransition)arrival=null;
+    };
+    const interrupt=()=>{release();viewTransition.skipTransition()};
+    for(const type of ['wheel','pointerdown','touchstart','keydown','pagehide']){
+      window.addEventListener(type,interrupt,{passive:true,capture:true,signal:input.signal});
+    }
+    viewTransition.ready.catch(()=>{});
+    viewTransition.finished.then(release,release);
+  }
+  window.addEventListener('pagereveal',e=>watchArrival(e.viewTransition));
+  // Large galleries can paint before this deferred script is evaluated.
+  watchArrival(document.activeViewTransition);
+
   // A fast local navigation can destroy the audio graph before its first
   // output block. Only protect the attack if the device still needs time.
   // Run after the gallery, project history and other document listeners.
@@ -455,7 +477,7 @@
   }
 
   const allow = matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
-  const targets = '.contact-key,.featured .card,.work-grid:not(.list) .card';
+  const targets = '.contact-key,.featured .card';
   let current, frame, x, y;
   function reset() {
     clearTimeout(brushTimer);

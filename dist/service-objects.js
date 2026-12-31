@@ -7,7 +7,7 @@ const ease=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 const clamp=x=>Math.max(0,Math.min(1,x));
 
 // The same studio, geometry and material samples serve all five objects.
-export function makeStudio(lost){
+export function makeStudio(lost,first){
   const canvas=document.createElement('canvas');
   const context=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
   if(!context)throw new Error('3D is unavailable on this display');
@@ -207,9 +207,10 @@ export function makeStudio(lost){
     box(unit,-.731,.724,.721,3.3,1.08,.077,0xefdfc0);
     box(unit,-.73,1.21,.789,3.27,.045,.061,glow);
     box(unit,-.73,1.28,.36,3.37,.104,1.1,stone);
+    const cell=new T.RingGeometry(.061,.074,6);
     for(let i=0;i<22;i++)for(let j=0;j<6;j++){
       const x=-2.23+i*.142+j%2*.071,y=.34+j*.124;
-      const honey=mesh(unit,new T.RingGeometry(.061,.074,6),x,y,.761,0xbf8754);
+      const honey=mesh(unit,cell,x,y,.761,0xbf8754);
       honey.castShadow=false;
     }
     bend(shelves,.084,.075,walnut);
@@ -333,23 +334,53 @@ export function makeStudio(lost){
     return {turn:[.14,1.23],target:1.56,span:7.62};
   }
 
+  // Parts sharing a rigid layer keep their original transforms. Submit
+  // repeated opaque pieces together, leaving glass and moving slings alone.
+  function batch(group){
+    const sets=new Map();
+    for(const child of group.children){
+      if(!child.isMesh||child.material.transparent)continue;
+      const key=[child.geometry.id,child.material.id,child.castShadow,child.receiveShadow].join('/');
+      if(!sets.has(key))sets.set(key,[]);
+      sets.get(key).push(child);
+    }
+    for(const parts of sets.values()){
+      if(parts.length<3)continue;
+      const first=parts[0];
+      const copies=new T.InstancedMesh(first.geometry,first.material,parts.length);
+      copies.castShadow=first.castShadow;
+      copies.receiveShadow=first.receiveShadow;
+      parts.forEach((part,i)=>{
+        part.updateMatrix();
+        copies.setMatrixAt(i,part.matrix);
+        group.remove(part);
+      });
+      group.add(copies);
+    }
+  }
   const objects={booth,counter,curve,gable,island};
   const cache=new Map();
   let current;
+  function select(name){
+    if(current===name)return;
+    if(current)for(const {g} of cache.get(current).frames)g.visible=false;
+    if(!cache.has(name)){
+      frames=[];
+      const view=objects[name]();
+      for(const {g} of frames)batch(g);
+      cache.set(name,{...view,frames});
+    }
+    current=name;
+  }
+  // The first model can compile behind its photograph, before the pinned turn.
+  select(first);
+  renderer.compileAsync(scene,camera).catch(()=>{});
   return {
-    draw(host,name,t){
+    draw(host,name,t,w,h){
       if(canvas.parentNode!==host)host.append(canvas);
-      if(current!==name){
-        if(current)for(const {g} of cache.get(current).frames)g.visible=false;
-        if(!cache.has(name)){
-          frames=[];
-          cache.set(name,{...objects[name](),frames});
-        }
-        current=name;
-      }
+      select(name);
       const {turn,span,target,frames:parts}=cache.get(name);
       for(const {g,pose} of parts){g.visible=true;pose(t)}
-      const w=host.clientWidth,h=host.clientHeight;
       if(!w||!h)return;
       const pixel=Math.min(devicePixelRatio,2,1550/w,1200/h);
       if(canvas.width!==Math.round(pixel*w)||canvas.height!==Math.round(pixel*h)){

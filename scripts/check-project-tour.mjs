@@ -63,6 +63,40 @@ try{
   await go(23,.801);await active(23,'detail');
   await $('[data-turn="1"]').click();
   await p.waitForFunction(()=>document.querySelector('#work').getBoundingClientRect().top<150);
+  // A reversal through the same scroll positions must show the same prints.
+  // Measure the visible area, so a hidden, clipped or stalled image fails too.
+  const pairs=$('#work .card[data-feature]');
+  assert.equal(await pairs.count(),6);
+  for(const pair of await pairs.all()){
+    const el=await pair.elementHandle();
+    const key=await pair.getAttribute('data-key');
+    for(const t of [0,.5,1,.5,0]){
+      await pair.evaluate((card,t)=>{
+        const a=card.querySelector('a'), top=parseFloat(getComputedStyle(a).top);
+        const start=scrollY+card.getBoundingClientRect().top-top;
+        scrollTo({top:start+t*(card.offsetHeight-a.offsetHeight),behavior:'instant'});
+      },t);
+      await p.waitForFunction(card=>card.classList.contains('pf-pair')&&
+        [...card.querySelectorAll('.pf-build,img.photo:not(.pf-album)')].every(img=>img.naturalWidth>0),el);
+      const result=await pair.evaluate(async(card,mobile)=>{
+        for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
+        const rect=s=>card.querySelector(s).getBoundingClientRect();
+        const f=rect('.frame'), start=mobile?'top':'left', end=mobile?'bottom':'right';
+        const portion=s=>Math.max(0,Math.min(rect(s)[end],f[end])-Math.max(rect(s)[start],f[start]))/(f[end]-f[start]);
+        const labels=[...card.querySelectorAll('.pf-legend')].filter(l=>Number(getComputedStyle(l).opacity)>.95);
+        return {early:portion('.pf-sitework'),late:portion('.pf-final'),meter:rect('.pf-meter').width/f.width,
+          labels:labels.map(l=>l.textContent),top:f.top,bar:document.querySelector('#work .archive-controls').getBoundingClientRect().bottom,
+          bottom:rect('.card-line').bottom,caption:rect('.pf-thread').bottom};
+      },mobile);
+      const debug=JSON.stringify({width,key,t,...result});
+      assert.ok(Math.abs(result.early-(1-t))<.03&&Math.abs(result.late-t)<.03,debug);
+      assert.ok(Math.abs(result.meter-t)<.01,debug);
+      assert.deepEqual(result.labels,t===0?['On site']:t===1?['Finished']:['On site','Finished'],debug);
+      assert.ok(result.top>=result.bar-1&&Math.max(result.bottom,result.caption)<=height+1,debug);
+    }
+    assert.ok(await $('#work .pf-pair').count()<4);
+  }
+  console.log('PASS',width,'gallery, all six comparisons, caption clearance and reverse scrolling');
   await $('.card[data-key=mr-puffs-london] .study-link').click();
   await active(0,'site');
   await $('.nd-sketch.nd-lit').waitFor();
@@ -99,6 +133,29 @@ try{
   await active(1,'front');
   await p.waitForFunction(y=>scrollY===y,Math.round(H*track[1]));
   console.log('PASS',width,'reverse scrolling, play/pause, London pendants, map, return and handoff');
+  // A return from the end of a long gallery should restore the actual
+  // comparison position even beyond the previous 99,999px scroll limit.
+  if(!mobile)await p.setViewportSize({width:1920,height:1080});
+  await p.goto(new URL('projects#work',base).href);
+  await $('#work .pf-scenes').waitFor();
+  await p.evaluate(()=>document.fonts.ready);
+  const last=$('#work .card[data-key=turnstone-node] > a:first-child');
+  const y=await last.evaluate(a=>{
+    const card=a.closest('.card'),top=parseFloat(getComputedStyle(a).top);
+    return Math.round(scrollY+card.getBoundingClientRect().top-top+(card.offsetHeight-a.offsetHeight)/2);
+  });
+  await p.evaluate(top=>scrollTo({top,behavior:'instant'}),y);
+  const comparison=()=>p.waitForFunction(y=>{
+    const card=document.querySelector('#work .card[data-key=turnstone-node].pf-pair');
+    if(!card||Math.abs(scrollY-y)>2)return false;
+    const width=s=>card.querySelector(s).getBoundingClientRect().width;
+    return Math.abs(width('.pf-meter')/width('.frame')-.5)<.01;
+  },y);
+  await comparison();
+  await last.click();
+  await $('.return:visible').first().click();
+  await comparison();
+  console.log('PASS',p.viewportSize().width,'Turnstone comparison restored at',y);
   await p.close();
  }
  assert.deepEqual(errors,[]);

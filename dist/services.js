@@ -40,7 +40,11 @@
     const drawing=intro.querySelector('.sv-lines');
     drawing.decode().then(()=>{toggle.hidden=false}).catch(()=>drawing.hidden=true);
     toggle.addEventListener('click',()=>{
+      // Only deliberate button presses need a timed dissolve. Scroll ink
+      // always follows the viewport directly, including on reverse.
+      const opacity=getComputedStyle(drawing).opacity;
       const on=intro.classList.toggle('drawn');
+      if(!reduced.matches)drawing.animate?.([{opacity},{}],{duration:320,easing:'ease-out'});
       toggle.setAttribute('aria-pressed',String(on));
       toggle.querySelector('span').textContent=on?'View photograph':'View drawing';
     });
@@ -61,10 +65,11 @@
     for(const r of rows){ r.buttons[1].hidden=true;r.last=-1; }
     schedule();
   }
-  function prepare(){
+  const mast=document.querySelector('.mast');
+  function prepare(row){
     if(disabled||loading||!rows.length)return;
-    loading=import('./service-objects.js?v=1').then(module=>{
-      studio=module.makeStudio(fallback);
+    loading=import('./service-objects.js?v=2').then(module=>{
+      studio=module.makeStudio(fallback,row.el.dataset.model);
       for(const r of rows)r.last=-1;
       schedule();
     }).catch(fallback);
@@ -88,19 +93,19 @@
         r.play.setAttribute('aria-label','Pause construction sequence');
       }
     }
-    if(to===.5||(!lowData&&!reduced.matches))prepare();
+    if(to===.5||(!lowData&&!reduced.matches))prepare(r);
     schedule();
   }
   function reset(){
     stop();
+    const space=innerHeight-mast.offsetHeight+3;
     for(const r of rows){
       r.manual=null;r.last=-1;r.anim=null;
       // Never pin a composition that cannot fit on this screen.
-      const ok=!reduced.matches && !lowData && !r.el.hidden && !r.el.closest('.filtered')
-        && innerHeight>=580 && r.pair.offsetHeight<=innerHeight-document.querySelector('.mast').offsetHeight+3;
-      r.el.classList.toggle('sv-pinned',ok);
-      r.pinned=ok;
+      r.pinned=!reduced.matches && !lowData && !r.el.hidden && !r.el.closest('.filtered')
+        && innerHeight>=580 && r.pair.offsetHeight<=space;
     }
+    for(const r of rows)r.el.classList.toggle('sv-pinned',r.pinned);
     schedule();
   }
   for(const r of rows){
@@ -113,7 +118,7 @@
       move(r,1,true);
     });
   }
-  function draw(r,x){
+  function draw(r,x,w,h){
     if(r.last===x)return;
     r.last=x;
     const local=clamp((x-.19)/.62);
@@ -126,7 +131,7 @@
     set('done',full?end:1-start);set('model',model);
     set('push',reduced.matches?1:1+.058*(1-Math.abs(x*2-1)));
     if(model>0){
-      studio.draw(r.model,r.el.dataset.model,local);
+      studio.draw(r.model,r.el.dataset.model,local,w,h);
       r.parts.forEach((e,i)=>e.classList.toggle('active',i===Math.min(2,Math.floor(local*3))));
     }
     const index=model>.48?1:start>.5?0:2;
@@ -137,30 +142,39 @@
   }
   function paint(now){
     frame=0;
-    if(intro&&intro.getBoundingClientRect().bottom>0){
-      const p=reduced.matches?0:clamp(scrollY/intro.offsetHeight);
-      intro.style.setProperty('--sv-zoom',String(1+.055*p));
-      intro.style.setProperty('--sv-ink',String(.85*ease(.06,.38,p)));
-    }
-    const head=document.querySelector('.mast').offsetHeight;
+    // Capture the viewport and visible plates together before changing a
+    // single transform, canvas size or caption. No interleaved layouts.
+    const y=scrollY, viewport=innerHeight, head=mast.offsetHeight;
+    const lead=intro?.getBoundingClientRect();
+    const visible=[];
     for(const r of rows){
       if(r.el.hidden||r.el.closest('.filtered'))continue;
       const box=r.el.getBoundingClientRect();
-      if(r.position!=null&&Math.abs(scrollY-r.position)>36){
+      if(!loading&&!lowData&&!reduced.matches&&r.pinned&&box.bottom>0&&box.top<viewport*1.6)prepare(r);
+      if(box.top>viewport+180||box.bottom<0)continue;
+      const x=r.pinned?clamp((head-box.top)/Math.max(1,box.height-r.pair.offsetHeight)):1;
+      visible.push({r,x,w:r.model.clientWidth,h:r.model.clientHeight});
+    }
+    if(lead?.bottom>0){
+      const p=reduced.matches?0:clamp(y/lead.height);
+      intro.style.setProperty('--sv-zoom',String(1+.055*p));
+      intro.style.setProperty('--sv-ink',String(.85*ease(.06,.38,p)));
+    }
+    for(const r of rows){
+      if(r.position!=null&&Math.abs(y-r.position)>36){
         if(playing===r)stop();
         r.manual=r.position=r.anim=null;
       }
-      if(box.top>innerHeight+180||box.bottom<0)continue;
-      if(!lowData&&!reduced.matches&&box.top<innerHeight*.95)prepare();
-      if(!r.entered && box.top<innerHeight*.91){r.entered=true;r.el.classList.add('sv-enter')}
-      let x=r.manual ?? (r.pinned?clamp((head-box.top)/Math.max(1,box.height-r.pair.offsetHeight)):1);
+    }
+    for(const {r,x:progress,w,h} of visible){
+      let x=r.manual ?? progress;
       if(r.anim){
         const {from,to,start,duration,run}=r.anim;
         const p=clamp((now-start)/duration);
         x=from+(to-from)*(run?p:ease(0,1,p));
         if(p===1){r.anim=null;if(playing===r)stop()}else schedule();
       }
-      draw(r,x);
+      draw(r,x,w,h);
     }
   }
   addEventListener('scroll',schedule,{passive:true});

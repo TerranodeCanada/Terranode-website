@@ -39,7 +39,7 @@ function paint(){
     item.show(t*t*(3-2*t));
   }
 }
-function queue(){if(!frame)frame=requestAnimationFrame(paint)}
+function queue(){if(active.size&&!frame)frame=requestAnimationFrame(paint)}
 function compare(el){
   const control=$('.house-compare',el),before=$('.house-before',el);
   if(!before||!control)return;
@@ -104,6 +104,7 @@ function compare(el){
 stories.forEach(compare);
 function approach(el){
   active.add(el);
+  el.classList.add('in-range');
   if(el.classList.contains('tracked'))comparisons.get(el).prepare();
   queue();
 }
@@ -113,6 +114,7 @@ if('IntersectionObserver' in window){
       if(isIntersecting)approach(target);
       else{
         active.delete(target);
+        target.classList.remove('in-range');
         if(target.classList.contains('tracked'))delete target.dataset.phase;
       }
     }

@@ -15,10 +15,10 @@ const galleryViews={
 // Each wide photograph opens with an earlier view of the same project.
 const features={
   'mr-puffs-london':['room-e73d73ec098a','An empty shop in London becomes a neighbourhood dessert stop.'],
-  'jay-windsor':['jb-crew','Blue and yellow baffles lead the way to the order counter.'],
-  'jay-bhavani-brampton':['br-shell','A canopy of timber and leaves shelters the tables.'],
-  'jabbarbhai-biriyani':['jabbar-3824','A dark storefront lights up on a winter evening.'],
-  'royal-rouge':['rr-bases','From the first cabinet box to the last vein of backlit stone.'],
+  'jay-windsor':['jb-crew','The ceiling takes shape, one curved baffle at a time.'],
+  'jay-bhavani-brampton':['br-shell','A bare shell becomes a dining room under a timber canopy.'],
+  'jabbarbhai-biriyani':['jabbar-3824','By night, a once-blank storefront glows through the snow.'],
+  'royal-rouge':['rr-bases','Backlit stone wraps the island’s bare cabinet boxes.'],
   'turnstone-node':['ts-frame','Where the framing once stood open, a window seat catches the light.']
 };
 export function galleryFeature(project){
