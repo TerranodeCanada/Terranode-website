@@ -57,7 +57,7 @@ try{
     await click('Save Gmail draft');await done();
     assert.deepEqual(saved[0].files.map(f=>f.source),['library','drive','device']);
     assert.equal(Buffer.from(saved[0].files[2].data,'base64').toString(),'%PDF-demo');
-    await page.locator('#bd nav').getByRole('button',{name:'Gmail'}).click();
+    await click('More');await page.locator('dialog').getByRole('button',{name:'Gmail'}).click();
     await click('Reply to inquiry');await click('Search inbox');await click('Reply');
     assert.equal(await page.locator('dialog input[name=to]').inputValue(),email);
     assert.ok(!await page.locator('dialog input[name=to]').isEditable());
@@ -79,7 +79,7 @@ try{
     assert.equal(saved[3].action,'mail.attach');
     assert.equal(saved[3].files.length,1);
     assert.equal(saved[3].version,'existing');assert.equal(saved[3].text,undefined);
-    await click('Overview');await click('Draft email');
+    await click('More');await page.locator('dialog').getByRole('button',{name:'Reports'}).click();await click('Draft email');
     assert.equal(await page.locator('dialog input[name=to]').inputValue(),email);
     await check();await click('Close');
     assert.deepEqual(errors,[]);

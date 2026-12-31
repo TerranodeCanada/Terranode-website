@@ -4,6 +4,7 @@ import {jump,link,openSheet,openDoc,fmt,stamp} from './outreach-elements.mjs';
 import {missingDetails} from './outreach-model.mjs';
 
 export const taskNames={reply:'New reply',message:'Inquiry reply',inquiry:'Website inquiry',linked:'Project inquiry',
+  schedule:'Scheduled work',invoice:'Client invoice',vendor:'Vendor payment',chat:'Project message',
   handoff:'Awarded',discovery:'Discovery',meeting:'Meeting',follow:'Follow-up',check:'Check conversation',
   qualify:'Project details',opportunity:'Next step',deck:'Check PDF',draft:'Draft review',research:'Research'};
 const groups=['Today','Review','Later','Done'];
@@ -31,7 +32,12 @@ export function firstReply(q){
 function context(data){
   const byId=rows=>new Map(rows.map(r=>[r.id,r]));
   const leads=byId(data.leads),jobs=byId(data.deals),sources=byId(data.inquiries),mail=byId(data.inbox?.rows||[]);
+  const projects=byId(data.projects||[]);
   return data.focus.items.map(task=>{
+    if(task.project){
+      const p=projects.get(task.project);
+      return {task,p,title:p.name,who:join([p.code,p.phase]),terms:join([p.name,p.code,taskNames[task.kind],p.ops.task?.name]).toLowerCase()};
+    }
     const r=leads.get(task.lead),d=jobs.get(task.deal),q=sources.get(task.inquiry),t=mail.get(task.thread);
     const title=d?.name||r?.name||q?.name||t?.title||'Conversation';
     const who=d?join([d.buyer,d.stage,fmt(d.cents)]):join([r?.person||q?.person,r?.role,r?.location||q?.location].filter(v=>v!==title));
@@ -43,7 +49,16 @@ function context(data){
 const primary=(text,doWhat,id)=>jump(text,doWhat,id,'primary');
 const visit=(title,url,away=false)=>`<a class="primary" href="${e(url)}"${away?' target="_blank" rel="noopener noreferrer"':''}>${e(title)} ${icon(away?'ArrowUpRight':'ArrowRight',16)}</a>`;
 
-function guidance(data,{task,r,q,t,d},canCompose){
+function guidance(data,{task,r,q,t,d,p},canCompose){
+  if(p){
+    const href='/admin?open=project.'+encodeURIComponent(p.id);
+    const when=task.due<data.focus.today?'overdue':'due today';
+    if(task.kind==='chat')return ['Check the conversation','The client wrote last. Review their message in the project thread.',
+      visit('Open chat','/admin/enquiries?request='+encodeURIComponent(task.chat))];
+    if(task.kind==='schedule')return ['Work '+when,p.ops.task.name,visit('Open schedule',href+'#schedule')];
+    if(task.kind==='invoice')return ['Client invoice '+when,fmt(p.ops.due)+' outstanding across all invoices for this project.',visit('Open invoices',href+'#invoices')];
+    return ['Vendor payment overdue','Check the vendor bill and its payment history.',visit('Open project',href)];
+  }
   const inquiry=q&&'/admin/enquiries?request='+encodeURIComponent(q.id);
   const openMail=t&&visit('Open in Gmail',t.link,true);
   const review=r&&primary('Review draft','review',r.id);
@@ -78,11 +93,24 @@ function guidance(data,{task,r,q,t,d},canCompose){
   }
 }
 
-function brief(data,row,canCompose){
+export function draftCheck(data,r){
+  const draft=r.gmail||r.draft;
+  const file=data.library.find(m=>m.key===draft?.pdf);
+  const suggestion=r.gmail?data.library.find(m=>m.audience==='Design partners'&&m.kind===file?.kind):
+    data.library.find(m=>m.key===r.recommended);
+  const show=m=>m?.file?link(m.audience+' · '+m.kind,openDoc(m.file),true):e(m?m.audience+' · '+m.kind:'Check original');
+  return `<div class="deck-pair"><div><small>${r.gmail?'At import':'Attached'}</small>${show(file)}</div>
+    <div><small>Suggested for ${e(r.role||'contact')}</small>${show(suggestion)}</div></div>`;
+}
+
+export const draftBatch=focus=>focus.items.filter(a=>a.bucket==='Review'&&['draft','deck'].includes(a.kind))
+  .slice(0,5).map(({id,version})=>({id,version}));
+
+function brief(data,row,canCompose,batch){
   const {task:a,r,d,q,t,title,who}=row;
   const [heading,reason,controls]=guidance(data,row,canCompose);
   const date=a.until||a.due;
-  const when=date?shortDate(date):q?stamp(q.updated||q.created_at):t?.reply_at?stamp(t.reply_at):'';
+  const when=date?shortDate(date):a.updated?stamp(a.updated):q?stamp(q.updated||q.created_at):t?.reply_at?stamp(t.reply_at):'';
   const deck=data.library.find(m=>m.key===(r?.gmail||r?.draft)?.pdf);
   const draft=['draft','deck'].includes(a.kind);
   const note=d?.scope||q?.idea||(draft?r.gmail?.opening||r.draft?.body:r?.conversation||r?.notes);
@@ -103,16 +131,18 @@ function brief(data,row,canCompose){
   if(d?.client)related.push(link('Paying client','/admin?open=client.'+encodeURIComponent(d.client)));
   return `<article class="brief" tabindex="-1" aria-label="Next action">
     <div class="between brief-meta">${jump('← List','focusBack','','return')}<span>${e(join([taskNames[a.kind],when]))}</span>
-      <button data-do="skip" data-id="${e(a.id)}">Next ${icon('ArrowRight',15)}</button></div>
+      <button data-do="skip" data-id="${e(a.id)}">${batch?'Skip':'Next'} ${icon('ArrowRight',15)}</button></div>
     <h2 class="hero">${e(title)}</h2>${who?'<p>'+e(who)+'</p>':''}
-    <div class="brief-step"><h3>${e(heading)}</h3><p>${e(reason)}</p><div class="pills">${controls}</div></div>
+    ${draft?`<div class="brief-draft"><small>To ${e(r.email||r.draft?.to?.join(', ')||'Check recipient')}</small>
+      <strong>${e((r.gmail||r.draft).subject)}</strong>
+      ${a.kind==='deck'?draftCheck(data,r):deck?`<small>${r.gmail?'At import':'Attached'} · ${deck.file?link(deck.audience+' · '+deck.kind,openDoc(deck.file),true):e(deck.name)}</small>`:''}
+      <div class="pills">${controls}<small>${a.kind==='deck'?'Check the PDF audience. ':''}Review only. Nothing is sent.</small></div></div>`:
+      `<div class="brief-step"><h3>${e(heading)}</h3><p>${e(reason)}</p><div class="pills">${controls}</div></div>`}
     <div class="evidence">
-      ${draft?'<strong>'+e((r.gmail||r.draft).subject)+'</strong>':''}
-      ${note?'<p>'+e(note.length>220?note.slice(0,217)+'…':note)+'</p>':''}
-      ${draft&&deck?'<small>Recorded PDF · '+(deck.file?link(deck.audience+' · '+deck.kind,openDoc(deck.file),true):e(deck.name))+'</small>':''}
+      ${note&&!draft?'<p>'+e(note.length>220?note.slice(0,217)+'…':note)+'</p>':''}
       ${related.length?'<div class="related">'+related.join('')+'</div>':''}
     </div>
-    ${reviewControls(data.focus,a,d?.owner||r?.owner)}</article>`;
+    ${a.version?reviewControls(data.focus,a,d?.owner||r?.owner):'<div class="brief-foot"><small>Updates with the project</small></div>'}</article>`;
 }
 
 export function reviewControls(focus,a,owner){
@@ -126,28 +156,45 @@ export function reviewControls(focus,a,owner){
 }
 
 export function workList(data,state,canCompose){
-  const rows=context(data).filter(v=>v.task.bucket===state.group&&v.terms.includes(state.term.trim().toLowerCase()));
+  const batch=state.batch;
+  const rows=context(data).filter(v=>v.task.bucket===state.group&&v.terms.includes(state.term.trim().toLowerCase())&&
+    (!batch||batch.some(x=>x.id===v.task.id&&x.version===v.task.version&&!x.skipped)));
   if(!rows.length){
+    if(batch)return `<div class="focus-empty"><h2>Review session finished.</h2>
+      <p>Any skipped or changed drafts stay in the main queue.</p>${jump('Back to review','group','Review')}</div>`;
     const empty=state.term?'No matches in this list.':({Today:'You’re caught up for today.',Review:'Nothing waiting for review.',Later:'No upcoming reminders.',Done:'Reviewed items will appear here.'})[state.group];
     const other=groups.find(g=>g!==state.group&&data.focus.items.some(a=>a.bucket===g));
-    return `<div class="focus-empty"><h2>${e(empty)}</h2>${state.term?jump('Clear search','group',state.group):other?jump('Open '+other.toLowerCase(),'group',other):jump('New relationship','new')}</div>`;
+    const next=state.group==='Today'&&!state.term?(data.projects||[]).filter(p=>p.ops?.task?.end>data.focus.today)
+      .sort((a,b)=>a.ops.task.end.localeCompare(b.ops.task.end)).slice(0,3):[];
+    const upcoming=next.map(p=>`<a href="/admin?open=project.${encodeURIComponent(p.id)}#schedule">
+        <span><strong>${e(p.name)}</strong><small>${e(p.ops.task.name)}</small></span>
+        <time>${shortDate(p.ops.task.end)}</time></a>`).join('');
+    return `<div class="focus-empty"><h2>${e(empty)}</h2>
+      ${upcoming?'<div class="coming-up"><strong>Next deadlines</strong>'+upcoming+'</div>':''}
+      ${state.term?jump('Clear search','group',state.group):other?jump(other==='Today'?'Due now':'Open '+other.toLowerCase(),'group',other):
+        link('Open Operating Hub','/admin#operating-hub')}</div>`;
   }
   const current=rows.find(v=>v.task.id===state.id)||rows[0];
   const list=rows.map(({title,task:a})=>{
     const date=a.until||a.due;
     const due=date&&date<data.focus.today&&a.bucket==='Today'?'Overdue':date?shortDate(date):'';
-    const glyph=({reply:'ArrowDownRight',inquiry:'UserRound',message:'ArrowDownRight',linked:'UserRound',follow:'Clock3',draft:'FileText',deck:'FileCheck2',check:'Info',meeting:'CalendarDays',discovery:'CalendarDays',research:'Search'})[a.kind]||'FolderKanban';
+    const glyph=({schedule:'CalendarDays',invoice:'ReceiptText',vendor:'Truck',reply:'ArrowDownRight',inquiry:'UserRound',message:'ArrowDownRight',linked:'UserRound',follow:'Clock3',draft:'FileText',deck:'FileCheck2',check:'Info',meeting:'CalendarDays',discovery:'CalendarDays',research:'Search'})[a.kind]||'FolderKanban';
     return `<button data-do="pick" data-id="${e(a.id)}" aria-current="${a===current.task}">
       <span class="glyph">${icon(glyph,19)}</span><span><strong>${e(title)}</strong><small>${e(join([taskNames[a.kind],due]))}</small></span>${icon('ChevronRight',15)}</button>`;
   }).join('');
-  return `<div class="focus-grid ${state.detail?'show-brief':''}"><div class="work-list" aria-label="Work list">${list}</div>${brief(data,current,canCompose)}</div>`;
+  return `<div class="focus-grid ${state.detail?'show-brief':''}"><div class="work-list" aria-label="Work list">${list}</div>${brief(data,current,canCompose,batch)}</div>`;
 }
 export function workbench(data,state,canCompose){
   if(!data.focus)return '';
   const count=g=>data.focus.items.filter(a=>a.bucket===g).length;
-  if(!state.group)state.group=groups.find(g=>count(g))||'Today';
-  return `<section class="workbench" aria-label="Outreach priorities">
-    <div class="work-tools"><div role="group" aria-label="Review status">${groups.map(g=>`<button data-do="group" data-id="${g}" aria-pressed="${state.group===g}">${g}<span>${count(g)}</span></button>`).join('')}</div>
-      <label>${icon('Search',16)}<input type="search" id="task-search" aria-label="Search this list" placeholder="Search this list" value="${e(state.term)}"></label></div>
+  if(!state.group)state.group=count('Today')||!count('Review')?'Today':'Review';
+  const batch=draftBatch(data.focus),session=state.batch;
+  const left=session?.filter(x=>!x.skipped&&data.focus.items.some(t=>t.id===x.id&&t.version===x.version&&t.bucket==='Review')).length;
+  return `<section class="workbench${session?' session':''}" aria-label="Work priorities">
+    <div class="work-tools">${session?
+      `<strong>Draft review · ${left} of ${session.length} left</strong>${jump('Exit review','group','Review')}`:
+      `<div role="group" aria-label="Review status">${groups.map(g=>`<button data-do="group" data-id="${g}" aria-pressed="${state.group===g}">${g==='Today'?'Due now':g}<span>${count(g)}</span></button>`).join('')}</div>
+       <label>${icon('Search',16)}<input type="search" id="task-search" aria-label="Search this list" placeholder="Filter this list" value="${e(state.term)}"></label>
+       ${batch.length?jump('Review '+batch.length+(batch.length===1?' draft':' drafts'),'batch'):''}`}</div>
     <div id="work-list">${workList(data,state,canCompose)}</div></section>`;
 }

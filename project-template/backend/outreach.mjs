@@ -7,7 +7,7 @@ import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLin
 import {materials,bindings} from './outreach-catalog.mjs';
 import {ownerChange} from './operations.mjs';
 import {itemKey,productionItemKey} from './drive-plan.mjs';
-import {saveProject} from '../hub-data.mjs';
+import {projectSummary,saveProject} from '../hub-data.mjs';
 import {ownerEmail} from '../access-data.mjs';
 
 const check=(ok,message='Check the highlighted details.')=>requireThat(ok,400,message);
@@ -88,6 +88,19 @@ const profiles=tx=>rows(tx,`SELECT id,body->>'name' AS name,body->>'email' AS em
   WHERE body->>'kind'='client' ORDER BY position`);
 const requireOwner=p=>requireThat(p?.audience==='owner'&&p.email===ownerEmail,403,forbidden);
 const suppressed=async(tx,email)=>!!email&&(await one(tx,'SELECT reason FROM bd_suppressions WHERE address_key=$1',[key(email)]))?.reason;
+// Derive the same open-project figures as the Operating Hub. Keep invoice
+// snapshots, cost lines, payment details and vendor profiles out of the CRM.
+export function dashboardProject({tasks,invoices,vendors,pending,...project},today){
+  const info=projectSummary({tasks:tasks||[],invoices:invoices||[],vendors,quotes:[]},today);
+  const overdue=info.invoices.filter(i=>i.due<today);
+  const late=info.open.filter(t=>t.end<today);
+  const vendor=info.alerts.find(a=>a.page==='Vendor');
+  return {...project,ops:{
+    pending,progress:info.progress,due:info.due,bills:info.invoices.length,overdue:overdue.length,
+    invoiceDay:info.invoices[0]?.due,vendorDay:vendor?.when,late:late.length,
+    task:info.next&&{name:info.next.name,end:info.next.end}
+  }};
+}
 export async function readCRM(tx,p,production=false,sheets=!production,deckFiles=[],inbox){
   requireOwner(p);
   const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR SHARE');
@@ -95,8 +108,19 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
   const leads=await rows(tx,'SELECT id,body,created_at FROM bd_relationships ORDER BY created_at,source_key');
   const stops=new Map((await rows(tx,'SELECT * FROM bd_suppressions')).map(s=>[s.address_key,s.reason]));
   const directory=await profiles(tx);
-  const projects=await rows(tx,`SELECT id,client_id AS client,body->>'name' AS name,body->>'code' AS code FROM projects
-    WHERE NOT (body ? 'archivedOn') ORDER BY position`);
+  const today=day();
+  const projects=(await rows(tx,`SELECT id,client_id AS client,body->>'name' AS name,body->>'code' AS code,
+    body->>'phase' AS phase,body->'tasks' AS tasks,body->'invoices' AS invoices,body->'vendors' AS vendors,
+    EXISTS(SELECT 1 FROM quotes q WHERE q.project=p.id AND q.status='Pending') AS pending
+    FROM projects p WHERE coalesce(body->>'archivedOn','')='' ORDER BY position`)).map(p=>dashboardProject(p,today));
+  // Use existing threads only. Listing priorities must not create a chat,
+  // mark a conversation read, or copy its message text into a CRM record.
+  const chats=await rows(tx,`SELECT r.project,r.id,m.id AS latest,m.created_at AS updated
+    FROM website_requests r JOIN projects p ON p.id=r.project AND p.client_id=r.profile
+    JOIN LATERAL (SELECT id,author,created_at FROM website_messages WHERE request=r.id
+      ORDER BY created_at DESC,id DESC LIMIT 1) m ON true
+    WHERE m.author='visitor' AND coalesce(p.body->>'archivedOn','')=''
+    ORDER BY m.created_at DESC,r.id`);
   const deals=[];
   for(const {body,...d} of await rows(tx,`SELECT o.*,m.project IS NOT NULL AS enrolled,m.file_id AS book,m.problem AS issue FROM bd_opportunities o
     LEFT JOIN drive_masters m ON m.project=o.project ORDER BY o.created_at DESC`)){
@@ -118,7 +142,7 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
     sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
     library:materials.map((m,i)=>({...m,file:deckFiles[i]||resource(i),cached:cached.get(m.key)===m.digest,revision:state.sync?.versions?.[i]}))};
-  return prepareFocus(data,history);
+  return prepareFocus(data,history,today,chats);
 }
 const storeLead=async(tx,r,source='manual:'+uuid())=>{
   const id=uuid();
@@ -194,7 +218,7 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
   if(action==='focus'){
     const {focus}=await readCRM(tx,p,production,autoMasters,[],inbox);
     const task=focus.items.find(t=>t.id===id);
-    requireThat(task&&task.version===input.version,409,'This item has changed. Refresh to review it again.');
+    requireThat(task?.version&&task.version===input.version,409,'This item has changed. Refresh to review it again.');
     const choiceMade=choice(input.choice,['done','later','reopen']);
     check(choiceMade==='reopen'?task.bucket==='Done'||task.until>focus.today:
       task.bucket!=='Done'&&(choiceMade!=='later'||task.bucket!=='Later'));

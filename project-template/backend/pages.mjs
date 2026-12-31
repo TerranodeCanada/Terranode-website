@@ -7,6 +7,7 @@ import {browserAssets} from './assets.mjs';
 export async function pages(local,adminOnly=false,googleOwner=false,portals=false,phase='Staging',controlled=false,features={}){
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
   const production=phase==='Production',environment=production?'production':'staging';
+  const dashboard=portals&&phase==='Staging'?'data-dashboard':'';
   const {entries,assets,stylesheet,appearance,image}=await browserAssets({
     appearance:'backend/login-theme.mjs',brand:'brand.css',base:'base.css',admin:'app.mjs',
     // The editor includes its previews. Members only receive documents and their own controls.
@@ -38,7 +39,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   function html(page){
     const security=googleOwner&&page==='admin'?entries.security:'';
     return `${head}<title>Terranode · Project workspace</title><style>${styles[page]}${page==='admin'?entries.workspace:entries.entry}${security}${navStyle}${continuity}</style></head>
-      <body data-backend ${features.sheets?'data-masters':''} ${entries.outreach&&page==='admin'?'data-outreach':''} data-start="operating-hub" ${production?'data-production':''} ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
+      <body data-backend ${page==='admin'?dashboard:''} ${features.sheets?'data-masters':''} ${entries.outreach&&page==='admin'?'data-outreach':''} data-start="operating-hub" ${production?'data-production':''} ${local?'data-local':''} ${adminOnly&&page==='admin'?(portals?'data-admin':'data-admin data-admin-only'):''} ${googleOwner&&page==='admin'?'data-google-owner':''} ${portals?'data-staging-portals':''} data-audience="${page}">
       <!-- ${licenses} -->${read('icons.svg')}
       <div id="app"></div><dialog aria-labelledby="dialog-title"></dialog>
       <div id="toast" role="status"></div><script src="/${page}.js"></script></body></html>`;
@@ -73,7 +74,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
     const shared=portals&&step==='google';
     const member=shared||step==='invite';
     return `${step==='locked'?plainHead:head}<title>Node login · Terranode</title><style>${entries.ownerStyle}${nodeStyle}${member?entries.accessStyle:''}${portals?navStyle:dial}</style></head>
-      <body class="node-login" data-theme="dark" ${production?'data-production':''} data-step="${step}">
+      <body class="node-login" data-theme="dark" ${production?'data-production':''} ${dashboard} data-step="${step}">
       <header class="node-top">
         <a class="node-brand" href="https://terranode.ca/" aria-label="Terranode home" title="Back to Terranode.ca">
           <img class="day" src="${logo}" alt="Terranode">

@@ -139,3 +139,44 @@ test('private review decisions survive reload, are reversible, and never swallow
     assert.equal((await one(db,'SELECT count(*)::int AS n FROM bd_compositions')).n,0);
   }finally{await db.close()}
 });
+
+test('Team dashboard follows invoice payments, current projects and new chat without copying private content',async()=>{
+  const db=new PGlite();
+  try{
+    await migrate(db);await seed(db);
+    const owner=localAuth.local({audience:'owner'},{});
+    const read=()=>db.transaction(tx=>readCRM(tx,owner));
+    const {projects:[job,past]}=await read();
+    const bill={due:'2020-01-01',ref:'unpublished-id',total:123456,status:'Part paid',payments:[{amount:10001,note:'payment note'}]};
+    const body={invoices:[bill,{...bill,status:'Paid'}],tasks:[
+      {name:'Completed task',status:'Complete',end:'2019-01-01'},
+      {name:'Cabinetry',status:'Planned',end:'2020-01-12'}],
+      vendors:[{id:'v',active:true,invoices:[bill],notes:'vendor note'}]};
+    await db.query('UPDATE projects SET body=body||$1::jsonb WHERE id=$2',[JSON.stringify(body),job.id]);
+    await db.query('UPDATE projects SET body=body||$1::jsonb WHERE id=$2',[JSON.stringify({...body,archivedOn:'2020-01-01'}),past.id]);
+    for(const ref of ['base','option'])await db.query(
+      "INSERT INTO quotes(project,ref,snapshot,issued_by,status) VALUES ($1,$2,$3,'owner','Pending')",
+      [job.id,ref,JSON.stringify({ref,notes:'quote note'})]);
+    const first=await read();
+    assert.equal(first.projects.length,1);
+    const o=first.projects[0].ops;
+    assert.deepEqual([o.pending,o.bills,o.overdue,o.due,o.late,o.progress],[true,1,1,113455,1,50]);
+    assert.deepEqual(first.focus.items.filter(t=>t.project).map(t=>t.kind).sort(),['invoice','schedule','vendor']);
+    assert.doesNotMatch(JSON.stringify(first),/unpublished-id|payment note|vendor note|quote note|Completed task/);
+    await assert.rejects(db.transaction(tx=>changeCRM(tx,owner,{action:'focus',choice:'done',id:'invoice:'+job.id,
+      request:randomUUID(),revision:first.revision})),{status:409});
+    await db.query("UPDATE quotes SET status='Superseded'");
+    await db.query("UPDATE projects SET body=body||$1::jsonb WHERE id=$2",[JSON.stringify({invoices:[{...bill,status:'Paid'}]}),job.id]);
+    await db.query(`INSERT INTO accounts(id,person,profile,kind,email,state,until_day,issuer,subject)
+      VALUES('client','p',$1,'client','demo@example.com','active','','fixture','client')`,[job.client]);
+    await db.query(`INSERT INTO website_requests(id,email,profile,project,account,kind,fields)
+      VALUES('chat','demo@example.com',$1,$2,'client','enquiry','{}')`,[job.client,job.id]);
+    await db.query("INSERT INTO website_messages(id,request,author,body) VALUES('m','chat','visitor','message stays in thread')");
+    const next=await read(),chat=next.focus.items[0];
+    assert.deepEqual([next.projects[0].ops.due,next.projects[0].ops.pending,chat.kind,chat.project],[0,false,'chat',job.id]);
+    assert.doesNotMatch(JSON.stringify(next),/message stays in thread/);
+    assert.equal(next.revision,first.revision);
+    await db.query("UPDATE website_messages SET author='owner'");
+    assert.ok(!(await read()).focus.items.some(t=>['invoice','chat'].includes(t.kind)));
+  }finally{await db.close()}
+});

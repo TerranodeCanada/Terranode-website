@@ -4,6 +4,9 @@ import {join} from 'node:path';
 import {pages} from '../project-template/backend/pages.mjs';
 import {materials} from '../project-template/backend/outreach-catalog.mjs';
 import {prepareFocus} from '../project-template/backend/outreach-focus.mjs';
+import {fixtures} from '../project-template/backend/test-data.mjs';
+import {dashboardProject} from '../project-template/backend/outreach.mjs';
+import {invoiceSample} from '../project-template/sample.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const built=await pages(false,true,true,true,'Production',false,{business:true,mail:true});
@@ -18,25 +21,42 @@ const leads=Array.from({length:125},(_,i)=>lead(studios[i]||'Practice Studio '+i
 const rows=leads.map((r,i)=>({id:r.gmail.link,title:r.name,link:'https://mail.google.com/mail/#all/example'+i,signal:'s'+i,
   ...(!i?{last_event:'Reply received',reply_at:when,sent_at:'2026-12-01'}:
     i===1?{last_event:'Awaiting reply',can_remind:true,sent_at:'2026-11-28'}:{last_event:'Draft only'})}));
-const seed={revision:1,prepared:true,days:7,leads,clients:[],projects:[],events:[],library:materials,
+const workspace=fixtures();
+const project=workspace.projects[0];
+project.invoices=invoiceSample().invoices;
+project.invoices[0].due='2026-12-07';
+project.tasks[0].end='2026-12-10';
+project.tasks[0].start='2026-12-09';
+project.phase='In progress';
+const projects=workspace.projects.map(({id,name,code,clientId,phase,invoices,tasks})=>
+  dashboardProject({id,name,code,client:clientId,phase,invoices,tasks,pending:id===project.id},day));
+const seed={revision:1,prepared:true,days:7,leads,clients:workspace.contacts.slice(0,2),projects,events:[],library:materials,
   deals:[{id:'d',name:'Queen Street café',relationship:'r0',buyer:'Riverside Coffee',referral:true,role:'Designer',cents:null,
     owner:'Team Terranode',stage:'Estimating',address:'Toronto',scope:'Interior fit-out and custom millwork'}],
   inquiries:[{id:'q',name:'Alder House',person:'Robin Chen',email:'robin@example.com',space:'Restaurant',idea:'New restaurant fit-out',location:'Toronto',created_at:when}],
   inbox:{rows,connected:true,renewed:when,saved:true,email:'test@example.com',configured:true,replies:1}};
 try{
   const staging=await pages(false,true,true,true,'Staging');
-  for(const [width,height,colorScheme,preview] of [[1440,920,'light'],[1280,800,'dark'],[768,900,'light'],[390,844,'dark'],[320,760,'light'],[414,870,'light',true]]){
+  assert.doesNotMatch(built.admin,/data-dashboard/);
+  assert.match(staging.admin,/data-dashboard/);
+  for(const [width,height,colorScheme,preview] of [[1440,920,'light'],[1366,768,'light',true],[1280,800,'dark'],[768,900,'light'],[390,844,'dark',true],[320,760,'light'],[414,870,'light',true]]){
     const site=preview?staging:built;
     const page=await browser.newPage({viewport:{width,height},colorScheme,serviceWorkers:'block'});
     page.setDefaultTimeout(4500);
     const errors=[],calls=[],history=new Map();
     page.on('pageerror',error=>errors.push(error.message));
-    const read=()=>prepareFocus(structuredClone(seed),[...history.values()],day);
+    let quiet=false;
+    const read=()=>prepareFocus({...structuredClone(seed),revision:1+calls.length,...(quiet?{
+      inbox:{...seed.inbox,rows:[]},leads:[],inquiries:[],deals:[],projects:[projects[0]].map(p=>({...p,ops:{
+        due:0,late:0,bills:0,task:{name:'Site walk',end:'2026-12-15'}}}))}:{})},[...history.values()],day);
     await page.route('**/*',async route=>{
       const req=route.request(),u=new URL(req.url()),path=u.pathname;
       if(u.hostname!=='terranode.test'){errors.push('Unexpected external request');return route.abort()}
       const asset=site.assets.get(path);
       if(asset)return route.fulfill({contentType:asset.type,body:Buffer.from(asset.bytes)});
+      if(path==='/admin')return route.fulfill({contentType:'text/html',body:site.admin});
+      if(path==='/admin.js')return route.fulfill({contentType:'text/javascript',body:site.scripts.admin});
+      if(path==='/draft'&&req.method()==='GET')return route.fulfill({json:{...workspace,revision:2}});
       if(path==='/admin/outreach.js')return route.fulfill({contentType:'text/javascript',body:site.scripts.outreach});
       if(path!=='/admin/outreach')return route.abort();
       if(req.method()==='GET')return route.fulfill({contentType:'text/html',body:site.outreach});
@@ -48,7 +68,7 @@ try{
       assert.equal(read().focus.items.find(x=>x.id===id).version,version);
       const details={version,choice,until:choice==='later'?'2026-12-14':''};
       history.set(id,{resource:id,details});
-      return route.fulfill({json:details});
+      return route.fulfill({json:{...details,revision:1+calls.length}});
     });
     const capture=async name=>{
       await page.evaluate(()=>document.fonts.ready);
@@ -58,10 +78,25 @@ try{
     };
     const press=(action,id)=>page.locator(`[data-do="${action}"]${id?'[data-id="'+id+'"]':''}`).first().click();
     const pick=async id=>{await press('pick',id);await page.locator('.brief:visible').waitFor()};
-    await page.goto('https://terranode.test/admin/outreach');
+    await page.goto('https://terranode.test/admin'+(preview?'':'/outreach'));
     await page.locator('.work-list button').first().waitFor();
     await page.locator('body[data-theme="'+colorScheme+'"]').waitFor();
     await capture('today');
+    assert.equal(new URL(page.url()).pathname,'/admin/outreach');
+    assert.equal(await page.locator('[data-do=nav][data-id=Overview]').evaluate(el=>
+      new Set([...el.parentNode.querySelectorAll('button')].map(b=>b.offsetTop)).size),1);
+    assert.equal(await page.locator('[data-id=invoices] strong').innerText(),'$12,860');
+    await press('metric','invoices');
+    assert.match(await page.locator('.dash-panel a').first().getAttribute('href'),/open=project\..*#invoices$/);
+    await capture('balances');
+    await page.keyboard.press('Escape');
+    await press('universal');
+    await page.locator('#universal').fill('PRJ-0001');
+    assert.equal(await page.locator('#matches a').count(),1);
+    await page.locator('#universal').fill('hello2@example.com');
+    assert.equal(await page.locator('#matches [data-do=open]').count(),1);
+    await capture('find');
+    await page.keyboard.press('Escape');
     assert.equal(await page.locator('.brief').isVisible(),width>760);
     const borders=await page.locator('#bd>nav button').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).borderBottomColor));
     assert.notEqual(borders[0],borders[1]);
@@ -104,7 +139,52 @@ try{
     assert.match(await brief.textContent(),/Referred by Fieldstone Studio/);
     await capture('deal');
     assert.deepEqual(calls,['focus','focus','focus']);
-    console.log('PASS',width,colorScheme,'125 linked drafts, reply, later, return, inquiry, review, Back, handoff');
+    await press('group','Review');
+    await press('batch');
+    await page.locator('.session .brief').waitFor();
+    await capture('batch');
+    const batchCount=async n=>page.locator('.session .work-tools').getByText(n+' of 5 left',{exact:false}).waitFor();
+    await batchCount(5);
+    await press('skip');await batchCount(4);
+    const first=await page.locator('.session .hero').textContent();
+    await press('done');await batchCount(3);
+    await press('undo');await batchCount(4);
+    assert.equal(await page.locator('.session .hero').textContent(),first);
+    for(let i=0;i<4;i++)await press('skip');
+    await page.getByText('Review session finished.').waitFor();
+    assert.deepEqual(calls,Array(5).fill('focus'));
+    await press('group','Review');
+    await press('nav','Relationships');
+    await page.locator('.record').first().click();
+    await capture('contacts');
+    await press('nav','Opportunities');
+    await capture('pipeline');
+    await press('nav','Library');
+    await capture('library');
+    if(preview){
+      await press('nav','Overview');
+      await pick('schedule:'+project.id);
+      assert.equal(await page.locator('.brief [data-do=done],.brief [data-do=later]').count(),0);
+      assert.match(await page.locator('.brief a.primary').getAttribute('href'),/#schedule$/);
+      await press('nav','Overview');
+      await press('metric','invoices');
+      await page.locator('.dash-panel a').first().click();
+      await page.locator('#work').waitFor();
+      await page.getByRole('heading',{name:'Invoices',exact:true}).first().waitFor();
+      await page.goBack();
+      await page.locator('.dash-figures').waitFor();
+      await press('addMenu');
+      await page.locator('.dash-panel a[href="/admin#new-project"]').click();
+      await page.locator('dialog[open] form').waitFor();
+      await page.keyboard.press('Escape');
+      quiet=true;
+      await page.locator('.hub-business').click();
+      await page.locator('.dash-figures').waitFor();
+      await page.getByText('Site walk',{exact:true}).waitFor();
+      await capture('quiet');
+    }
+    assert.deepEqual(errors,[]);
+    console.log('PASS',width,colorScheme,'dashboard, search, 125 fictional drafts, skip, undo, inquiry, Back, pipeline',preview?'and Team routes':'');
     await page.close();
   }
 }finally{await browser.close()}

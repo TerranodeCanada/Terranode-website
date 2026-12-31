@@ -1051,6 +1051,10 @@ window.addEventListener('popstate',()=>{
   routes.traverse(restoreRoute,settingsEditor?.pending?leaveSettings:null);
 });
 async function start(){
+  // Fragments are only visible here. Explicit Hub, project and security
+  // bookmarks must survive even when a bare Team visit opens the dashboard.
+  if(document.body.hasAttribute('data-dashboard')&&!location.hash&&!location.search)
+    return location.replace('/admin/outreach');
   try{
     const response=offline?null:await fetch('/draft');
     if(backend&&response.status===401)return location.replace('/login?next=/admin');
@@ -1080,6 +1084,11 @@ async function start(){
       open:(job,page,ref)=>selectProject(job.id,page,ref||''),preview:hubPreview});
     if(offline)selectProject(null,linkedPage()||'Overview');
     else routes.restore(saved=>{
+      if(backend&&location.hash==='#new-project'){
+        hub.restore('project');
+        selectProject(null,hubName);
+        return hub.perform('hubNew');
+      }
       const record=backend&&new URLSearchParams(location.search).get('open');
       if(record){
         const [kind,id]=record.split('.');
@@ -1088,6 +1097,9 @@ async function start(){
           selectProject(null,hubName);
           return notify('This record is unavailable.');
         }
+        const section=linkedPage();
+        if(kind==='project'&&!item.archivedOn&&['Overview','Schedule','Invoices','Quotes'].includes(section))
+          return selectProject(id,section);
         hub.restore(kind,{id,expanded:true,group:item.archivedOn?'archive':'current'});
         return selectProject(kind==='project'?id:null,hubName);
       }

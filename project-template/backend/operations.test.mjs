@@ -1143,7 +1143,7 @@ test('returning Team browsers resume without resetting idle, absolute, or sensit
 
 test('Team login script resumes a valid browser or completes Google without prompting for WebAuthn',async()=>{
   const {scripts}=await pages(false,true,true,true);
-  async function run(search,signedIn){
+  async function run(search,signedIn,dashboard=false){
     const requests=[],opened=[],scriptsLoaded=[];
     let googleCallback;
     const google={accounts:{id:{
@@ -1152,7 +1152,7 @@ test('Team login script resumes a valid browser or completes Google without prom
     }}};
     const container={clientWidth:320,replaceChildren(){}};
     const panel={hidden:false,querySelector:()=>null};
-    const document={body:{dataset:{step:'google'}},
+    const document={body:{dataset:{step:'google',...(dashboard?{dashboard:''}:{})}},
       querySelector:key=>({'#team-access':panel,'#google':container})[key],
       createElement:()=>({addEventListener(type,cb){this[type]=cb}}),
       head:{append(script){scriptsLoaded.push(script.src);script.load()}}
@@ -1172,7 +1172,11 @@ test('Team login script resumes a valid browser or completes Google without prom
   assert.deepEqual(active.scriptsLoaded,[]);
   assert.deepEqual(active.opened,['/admin']);
   assert.deepEqual(active.requests,[['/auth/start',{next:'/admin',managePasskey:false,resume:true}]]);
-  const confirm=await run('?next=%2Fadmin%2Fdrive',false);
+  for(const signedIn of [true,false]){
+    assert.deepEqual((await run('?role=team',signedIn,true)).opened,['/admin/outreach']);
+    assert.deepEqual((await run('?next=%2Fadmin%2Fenquiries',signedIn,true)).opened,['/admin/enquiries']);
+  }
+  const confirm=await run('?next=%2Fadmin%2Fdrive',false,true);
   assert.deepEqual(confirm.opened,['/admin/drive']);
   assert.deepEqual(confirm.requests,[['/auth/start',{next:'/admin',managePasskey:false,resume:false}],
     ['/auth/google',{credential:'synthetic'}]]);

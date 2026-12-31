@@ -33,6 +33,10 @@ try{
       return route.fulfill(await result);
     });
     await page.goto('https://terranode.test/admin/outreach#Gmail');
+    const outreach=async()=>{
+      await page.getByRole('button',{name:'More',exact:true}).click();
+      await page.getByRole('dialog').getByRole('button',{name:'Outreach',exact:true}).click();
+    };
     const button=page.locator('[data-do="mail.check"]'),status=page.locator('#gmail-check');
     let resolve;
     result=new Promise(done=>{resolve=done});
@@ -53,7 +57,7 @@ try{
     await page.getByText('Confirm sign-in',{exact:false}).first().waitFor();
     assert.match(await status.textContent(),/Sign in again/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    await page.getByRole('button',{name:'Outreach',exact:true}).click();
+    await outreach();
     const records=page.locator('.record');
     assert.equal(await records.count(),2);
     await records.first().click();
@@ -66,7 +70,7 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await page.reload();
     await panel.getByText('Design & build 0').waitFor();
-    await page.getByRole('button',{name:'Outreach',exact:true}).click();
+    await outreach();
     await page.locator('#filter').selectOption('Holds');
     assert.equal(await records.count(),1);
     await records.first().click();

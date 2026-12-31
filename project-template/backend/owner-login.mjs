@@ -4,14 +4,15 @@ import {ownerDestination,ownerForward} from './owner-return.mjs';
 
 const step=document.body.dataset.step;
 // Carry only an approved owner destination through both authentication steps.
-const destination=ownerDestination(location.search);
+const params=new URLSearchParams(location.search);
+const destination=document.body.dataset.dashboard!==undefined&&!params.has('next')&&!params.has('security')?
+  '/admin/outreach':ownerDestination(location.search);
 const panel=document.querySelector('#team-access')||document.querySelector('.node-content');
 const button=panel.querySelector(':scope > button');
 const error=panel.querySelector('[role=alert]');
 const guide=panel.querySelector('#guide');
 const recovery=document.querySelector('#recovery');
 const current=document.querySelector('#current');
-const params=new URLSearchParams(location.search);
 const managePasskey=step==='passkey'||params.get('security')==='passkey';
 const begin=()=>post('/auth/start',step==='google'?
   {next:'/admin',managePasskey,resume:!managePasskey&&!params.has('next')}:{next:'/admin'});

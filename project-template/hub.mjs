@@ -57,7 +57,7 @@ function shell(kind,projects,contacts,state,entries,review,security) {
       <div class="hub-nav">
         <nav aria-label="Operating Hub">${Object.entries(tabs).map(([key,[name,ico]])=>
           btn('hubTab',`${name}<span>${counts[key]}</span>`,ico,'hub-tab',key,`aria-pressed="${kind===key}"`)).join('')}
-          ${document.body.hasAttribute('data-outreach')?'<a class="hub-tab hub-business" href="/admin/outreach" aria-label="Business Development" title="Business Development">Business <b>Development</b></a>':''}
+          ${document.body.hasAttribute('data-outreach')?'<a class="hub-tab hub-business" href="/admin/outreach" title="Business Development and company dashboard">Dashboard</a>':''}
           ${btn('hubTab','<b>Private administration</b><b>Admin</b>','ShieldCheck','hub-tab hub-admin','admin',`aria-label="Private administration" aria-pressed="${kind==='admin'}"`)}</nav>
         ${ownerAdmin||first?'':kind==='admin'?primary('accessNew','Add contact'):kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
       </div>

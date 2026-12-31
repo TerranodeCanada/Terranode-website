@@ -3,7 +3,7 @@ import {day,reminder,torontoDate,needsDeck,missingDetails,openDeal,threadKey} fr
 
 // Build the owner's working list from one CRM read. Only the review decisions
 // are stored. Nothing here writes a profile, changes a stage or contacts Gmail.
-export function prepareFocus(data,history=[],today=day()){
+export function prepareFocus(data,history=[],today=day(),chats=[]){
   const {leads,inquiries,deals,inbox}=data;
   const threads=new Map(inbox?.rows.map(t=>[t.id,t]));
   const linked=new Map(leads.filter(threadKey).map(r=>[threadKey(r),r]));
@@ -31,6 +31,20 @@ export function prepareFocus(data,history=[],today=day()){
     const lead=sources.get(q.id);
     if(lead&&!q.latest&&withJobs.has(lead.id))continue;
     add('inquiry:'+q.id,q.latest?'message':lead?'linked':'inquiry',1,{inquiry:q.id,lead:lead?.id},[q.latest,q.status]);
+  }
+
+  const current=new Set(data.projects?.map(p=>p.id));
+  for(const c of chats){
+    if(current.has(c.project))add('chat:'+c.id,'chat',0,{project:c.project,chat:c.id,updated:c.updated},[c.latest]);
+  }
+  // Project alerts clear at source. A review decision must never hide a
+  // missed payment or an unfinished task, or write back to the job.
+  for(const p of data.projects||[]){
+    const o=p.ops;
+    if(!o)continue;
+    for(const [kind,due] of [['schedule',o.task?.end],['invoice',o.invoiceDay],['vendor',o.vendorDay]]){
+      if(due&&due<=today)items.push({id:kind+':'+p.id,kind,project:p.id,due,rank:due<today?1:2,bucket:'Today'});
+    }
   }
 
   const connected=inbox?.connected&&inbox.renewed&&!inbox.problem;
