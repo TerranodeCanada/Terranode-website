@@ -8,7 +8,8 @@ const invite=setup?location.hash.slice(1):'';
 const quotePage=new URLSearchParams(location.search).has('quote');
 const proposal=!setup&&context.role==='client'&&/^#proposal=[\w-]{43}(?:&pick=[\w%-]+)?$/.test(location.hash)
   ?location.hash.slice(10):'';
-if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+const teamSection=!setup&&context.role==='team'&&/^#[a-z-]{1,32}$/i.test(location.hash);
+if(location.hash&&!teamSection)history.replaceState(null,'',location.pathname+location.search);
 const original=location.pathname+location.search;
 const entry=document.querySelector('#entry');
 const team=document.querySelector('#team-access');

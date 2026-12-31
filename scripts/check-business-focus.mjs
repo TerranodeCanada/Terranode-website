@@ -30,7 +30,7 @@ project.tasks[0].start='2026-12-09';
 project.phase='In progress';
 const projects=workspace.projects.map(({id,name,code,clientId,phase,invoices,tasks})=>
   dashboardProject({id,name,code,client:clientId,phase,invoices,tasks,pending:id===project.id},day));
-const seed={revision:1,prepared:true,days:7,leads,clients:workspace.contacts.slice(0,2),projects,events:[],library:materials,
+const seed={hubCounts:{project:2,client:2,vendor:2,form:0},revision:1,prepared:true,days:7,leads,clients:workspace.contacts.slice(0,2),projects,events:[],library:materials,
   deals:[{id:'d',name:'Queen Street café',relationship:'r0',buyer:'Riverside Coffee',referral:true,role:'Designer',cents:null,
     owner:'Team Terranode',stage:'Estimating',address:'Toronto',scope:'Interior fit-out and custom millwork'}],
   inquiries:[{id:'q',name:'Alder House',person:'Robin Chen',email:'robin@example.com',space:'Restaurant',idea:'New restaurant fit-out',location:'Toronto',created_at:when}],
@@ -82,6 +82,29 @@ try{
     await page.locator('.work-list button').first().waitFor();
     await page.locator('body[data-theme="'+colorScheme+'"]').waitFor();
     await capture('today');
+    const tabs=page.getByRole('navigation',{name:'Operating Hub',exact:true});
+    const checkTabs=async index=>{
+      await page.evaluate(()=>document.fonts.ready);
+      const children=tabs.locator(':scope > *');
+      assert.equal(await children.count(),6);
+      assert.equal(await children.evaluateAll(nodes=>nodes.findIndex(el=>el.matches('[aria-current=page],[aria-pressed=true]'))),index);
+      assert.ok(await tabs.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.children].every(tab=>{
+        const box=tab.getBoundingClientRect();
+        return box.left>=0&&box.right<=innerWidth+1&&box.height>=44;
+      })),'all six destinations fit '+width);
+      assert.deepEqual(await tabs.locator('span').allTextContents(),['2','2','2','0']);
+    };
+    await checkTabs(0);
+    const checkBreakpoints=async index=>{
+      const original=page.viewportSize();
+      for(const w of [375,621,760,761,901,991,1121,1211,1660]){
+        await page.setViewportSize({width:w,height:800});
+        await checkTabs(index);
+        assert.ok(await tabs.evaluate(el=>[...el.children].every(tab=>tab.scrollWidth<=tab.clientWidth+1)), 'tab text fits at '+w);
+      }
+      await page.setViewportSize(original);
+    };
+    if(width===1366)await checkBreakpoints(0);
     assert.equal(new URL(page.url()).pathname,'/admin/outreach');
     assert.equal(await page.locator('[data-do=nav][data-id=Overview]').evaluate(el=>
       new Set([...el.parentNode.querySelectorAll('button')].map(b=>b.offsetTop)).size),1);
@@ -188,6 +211,39 @@ try{
       await page.locator('.dash-figures').waitFor();
       await page.getByText('Site walk',{exact:true}).waitFor();
       await capture('quiet');
+      // The primary tabs and dashboard sections have separate history entries.
+      const activeTab=id=>tabs.locator('[data-id="'+id+'"][aria-pressed=true]').waitFor();
+      const openTab=async(hash,id,index)=>{
+        await tabs.locator('a[href="/admin#'+hash+'"]').click();
+        await activeTab(id);
+        assert.equal(new URL(page.url()).hash,'#'+hash);
+        await checkTabs(index);
+        if(width<=900&&index<=3)assert.equal(await page.locator('.hub-index').isVisible(),true);
+      };
+      await press('nav','Library');
+      await press('dashboard');
+      await press('dashboard');
+      await page.goBack();
+      await page.locator('#bd>nav [data-id=Library][aria-pressed=true]').waitFor();
+      await openTab('projects','project',1);
+      if(width===1366)await checkBreakpoints(1);
+      await tabs.locator('[data-id=client]').click();
+      await activeTab('client');
+      await tabs.locator('[data-id=vendor]').click();
+      await activeTab('vendor');
+      await page.goBack();await activeTab('client');
+      await page.goForward();await activeTab('vendor');
+      await page.reload();await activeTab('vendor');
+      await tabs.locator('.hub-business').click();
+      await page.locator('.dash-figures').waitFor();
+      for(const args of [['client-portfolio','client',2],['vendor-portfolio','vendor',3],['forms','form',4],['private-administration','admin',5]]){
+        await openTab(...args);
+        await page.goBack();await page.locator('.dash-figures').waitFor();
+        await checkTabs(0);
+      }
+      await page.goto('https://terranode.test/admin#operating-hub');
+      await page.locator('.dash-figures').waitFor();
+      await checkTabs(0);
     }
     assert.deepEqual(errors,[]);
     console.log('PASS',width,colorScheme,'dashboard, search, 125 fictional drafts, skip, undo, inquiry, Back, pipeline',preview?'and Team routes':'');

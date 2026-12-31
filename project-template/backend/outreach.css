@@ -1,5 +1,9 @@
+@import './hub-tabs.css';
 body{background:var(--light-stone);min-height:100svh}
-#bd{max-width:1520px;margin:auto;padding:clamp(14px,3vw,42px);overflow-wrap:anywhere}
+[data-audience=outreach]>.tn-bar{min-height:var(--team-bar);padding-inline:max(var(--team-edge),calc((100% - var(--team-max))/2 + var(--team-edge)))}
+#team-nav{width:calc(min(100%,var(--team-max)) - 2 * var(--team-edge));margin:auto}
+#team-nav:empty{display:none}
+#bd{max-width:var(--team-max);margin:auto;padding-inline:var(--team-edge);overflow-wrap:anywhere}
 #bd .between,.tools,.pills,dialog footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #bd .between{justify-content:space-between}
 .queue>small,dialog form>small{font-size:12px;letter-spacing:.045em;font-weight:700}
@@ -88,7 +92,6 @@ footer{justify-content:end;margin-top:16px}
  .intro{align-items:start;flex-direction:column}
 }
 @media(max-width:540px){
- #bd{padding:14px}
  .desk.detail{margin-top:10px}
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
  .lanes,.fields{grid-template-columns:1fr}.tiles,.summary,.pills,.tools{gap:8px}
@@ -336,10 +339,17 @@ dialog :is(.dash-panel,#matches)>:is(a,button){width:100%;text-align:left;border
 .dash-panel .icon{flex:none}
 .dash-panel small{margin-top:3px}
 @media(min-width:761px){
-  .focus-grid{min-height:clamp(334px,calc(100dvh - 464px),680px)}
-  #bd .brief{max-height:max(348px,calc(100dvh - 454px));overflow:auto;overscroll-behavior:contain}
+  .focus-grid{min-height:clamp(334px,calc(100dvh - var(--tabs-height) - 464px),680px)}
+  #bd .brief{max-height:max(348px,calc(100dvh - var(--tabs-height) - 454px));overflow:auto;overscroll-behavior:contain}
   #bd .brief .brief-foot{position:sticky;bottom:0;background:var(--paper)}
-  .desk{height:max(455px,calc(100dvh - 305px))}
+  .desk{height:max(455px,calc(100dvh - var(--tabs-height) - 305px))}
+}
+@media(min-width:991px) and (max-height:810px){
+  #bd{padding-top:10px}
+  #bd .dash-head h1{font-size:38px}
+  #bd>nav{margin-block:0 10px}
+  .dash-figures{margin-bottom:10px}
+  #bd .dash-figures button{padding-block:9px}
 }
 @media(max-width:990px){
   #bd .work-tools button{padding-inline:8px}
@@ -460,7 +470,7 @@ dialog:has(#universal) #matches{max-height:calc(82dvh - 162px);overflow:auto}
 .view-item{padding:10px 0;border-bottom:1px solid var(--rule)}
 .view-item button:first-child{flex:1;min-width:0;text-align:left}
 .contact-card summary{cursor:pointer;padding-block:12px}
-@media(min-width:891px){#bd .desk:has(.contact-card){height:max(380px,calc(100dvh - clamp(290px,calc(260px + 3vw),316px)))}}
+@media(min-width:891px){#bd .desk:has(.contact-card){height:max(380px,calc(100dvh - var(--tabs-height) - clamp(290px,calc(260px + 3vw),316px)))}}
 @media(max-width:890px){
  #bd .contact-card .pills>*{flex:1 1 auto;justify-content:center}
  .next-step{gap:14px;padding:12px}
@@ -489,7 +499,7 @@ dialog:has(#universal) #matches{max-height:calc(82dvh - 162px);overflow:auto}
 #bd .letter-search button,.letter-search input{min-height:44px}
 #bd .letter-search button:last-child{padding:8px;min-width:44px}
 .letter-note{color:var(--stone-quiet);font-size:13px;margin:12px 4px}
-#letter-list{max-height:max(290px,calc(100dvh - 375px));overflow-y:auto;scrollbar-width:thin}
+#letter-list{max-height:max(290px,calc(100dvh - var(--tabs-height) - 375px));overflow-y:auto;scrollbar-width:thin}
 .letter-empty{text-align:center;padding:clamp(32px,7vh,88px) 22px}
 .letter-empty>.icon{color:var(--work-accent)}
 .letter-empty h2{font:400 clamp(31px,3.2vw,48px)/1.1 Desk,Georgia,serif;letter-spacing:-.035em;margin:16px 0 10px}

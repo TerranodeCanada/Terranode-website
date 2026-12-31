@@ -1,3 +1,4 @@
+import {dashboardPath,hubHash,opensDashboard} from './backend/team-routes.mjs';
 import {workspaceHistory} from './workspace-history.mjs';
 import {home,teamNav} from './backend/site-nav.mjs';
 import logo from '../dist/terranode-logo-reverse.svg';
@@ -1029,19 +1030,17 @@ async function perform(b) {
 }
 
 const pageKey=name=>name.toLowerCase().replace(' ','-');
-const portfolioKind=()=>location.hash==='#vendor-portfolio'?'vendor':location.hash==='#client-portfolio'?'client':!location.hash?document.body.dataset.portfolio:'';
-const securityPage=()=>location.hash==='#security-activity'&&document.body.hasAttribute('data-google-owner');
-// The hosted owner starts with projects. Keep explicit admin links and the
-// standalone administration walkthrough on their own screens.
-const adminPage=()=>securityPage()||location.hash==='#private-administration'||
+const portfolioKind=()=>location.hash===hubHash.vendor?'vendor':location.hash===hubHash.client?'client':!location.hash?document.body.dataset.portfolio:'';
+const securityPage=()=>location.hash===hubHash.security&&document.body.hasAttribute('data-google-owner');
+const adminPage=()=>securityPage()||location.hash===hubHash.admin||
   (!backend&&!location.hash&&document.body.hasAttribute('data-admin'));
-const linkedPage=()=>location.hash==='#forms'||portfolioKind()||adminPage()?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
+const linkedPage=()=>location.hash===hubHash.project||location.hash===hubHash.form||portfolioKind()||adminPage()?hubName:[[hubName],...sections].find(([name])=>pageKey(name)===(location.hash.slice(1)||document.body.dataset.start))?.[0];
 function restoreRoute(saved){
   const preview=['#client-view','#vendor-view'].includes(location.hash);
   const target=linkedPage()||(preview?view:hubName);
   if(dialog.open)dialog.close();
   if(target===hubName&&!preview){
-    const tab=securityPage()?'security':adminPage()?'admin':location.hash==='#forms'?'form':portfolioKind()||'project';
+    const tab=securityPage()?'security':adminPage()?'admin':location.hash===hubHash.form?'form':portfolioKind()||'project';
     hub.restore(tab,saved?.hub);
   }
   selectProject(saved?.project||p.id,target,undefined,saved||{});
@@ -1053,8 +1052,8 @@ window.addEventListener('popstate',()=>{
 async function start(){
   // Fragments are only visible here. Explicit Hub, project and security
   // bookmarks must survive even when a bare Team visit opens the dashboard.
-  if(document.body.hasAttribute('data-dashboard')&&!location.hash&&!location.search)
-    return location.replace('/admin/outreach');
+  if(document.body.hasAttribute('data-dashboard')&&opensDashboard(location,history.state))
+    return location.replace(dashboardPath);
   try{
     const response=offline?null:await fetch('/draft');
     if(backend&&response.status===401)return location.replace('/login?next=/admin');
@@ -1075,7 +1074,7 @@ async function start(){
     hub=operatingHub(projects,contacts,entries,{dialog,show,status,commit:hubCommit,autosave,
       navigate:(hash,hub,passive)=>routes?.visit(hash,{hub},passive),
       command:backend?command:null,commandError,notify,startSecurity:securityPage(),
-      startForms:location.hash==='#forms'||(!location.hash&&document.body.hasAttribute('data-forms')),
+      startForms:location.hash===hubHash.form||(!location.hash&&document.body.hasAttribute('data-forms')),
       startPortfolio:portfolioKind(),startAdmin:adminPage(),
       resume:job=>{
         const last=!offline&&sessionStorage.getItem('tn-section-'+job.id);

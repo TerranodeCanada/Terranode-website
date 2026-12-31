@@ -1,13 +1,14 @@
+@import './backend/hub-tabs.css';
 /* Company-wide review. Only the record list and detail body scroll. */
 .hub{
-  --bar:clamp(68px,8.5vh,88px);--gutter:clamp(22px,3.4vw,64px);--unit:clamp(16px,1.65vw,30px);
-  --space:clamp(16px,2vh,24px);--max:1640px;--row:clamp(78px,10.5vh,112px);
-  background:var(--light-stone);height:100vh;height:100dvh;min-height:460px;display:grid;grid-template-rows:var(--bar) minmax(0,1fr);
+  --unit:clamp(16px,1.65vw,30px);
+  --space:clamp(16px,2vh,24px);--row:clamp(78px,10.5vh,112px);
+  background:var(--light-stone);height:100vh;height:100dvh;min-height:460px;display:grid;grid-template-rows:var(--team-bar) minmax(0,1fr);
 }
 .hub :is(.hub-index,.hub-detail,.hub-grid,main){min-height:0}
-.hub :is(.hub-nav,.hub-bar>div,.hub-nav nav,.hub-tools,.hub-segments,.hub-foot,.hub-sub,.hub-person,.hub-bottom,.hub-profile,.hub-jump){display:flex;align-items:center}
-.hub :is(.hub-nav,.hub-foot,.hub-sub,.hub-bottom){justify-content:space-between}
-.hub .hub-bar>div,.hub main{max-width:var(--max);width:100%;margin:0 auto;padding-inline:var(--gutter)}
+.hub :is(.hub-bar>div,.hub-tools,.hub-segments,.hub-foot,.hub-sub,.hub-person,.hub-bottom,.hub-profile,.hub-jump){display:flex;align-items:center}
+.hub :is(.hub-foot,.hub-sub,.hub-bottom){justify-content:space-between}
+.hub .hub-bar>div,.hub main{max-width:var(--team-max);width:100%;margin:0 auto;padding-inline:var(--team-edge)}
 .hub-bar{background:var(--dark-stone);color:#faf3e4}
 .hub-bar>div{height:100%;gap:24px}
 .hub-bar img{width:162px;display:block}
@@ -18,14 +19,6 @@
 .hub-bar #saved.accent{color:#ffcfb7}
 .hub-user{background:#eadfcd;color:#2d473a;border-radius:50%;width:37px;height:37px;font-weight:700;font-size:13px}
 .hub main{padding-block:0 var(--space);grid-template-rows:auto minmax(0,1fr);gap:var(--space)}
-.hub-nav{min-height:clamp(68px,9.5vh,94px);border-bottom:1px solid #35453740;gap:12px}
-.hub-nav nav{align-self:stretch;gap:clamp(20px,3vw,52px)}
-.hub-tab{position:relative;height:100%;font-weight:700;font-size:17px;color:var(--stone-quiet);gap:9px}
-.hub-tab span{font-size:13px;background:#e7e9e2;padding:1px 8px;border-radius:7px;color:#55645a}
-.hub-tab:hover,.hub-tab[aria-pressed=true]{color:var(--pine)}
-.hub-tab[aria-pressed=true]:after{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;background:#a45133;border-radius:4px}
-.hub-tab[aria-pressed=true] span{background:#2d4c3e;color:#fff}
-.hub-tab[aria-pressed=true] svg{color:#a45133}
 .hub .btn.primary{min-height:42px;padding:0 18px;font-size:14px;gap:9px}
 .hub-grid{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(400px,1fr);gap:var(--space)}
 .hub-grid .card{overflow:hidden;border-radius:6px;display:flex;flex-direction:column}
@@ -184,8 +177,7 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
   .hub-row:has(.hub-avatar){min-height:clamp(68px,9.2vh,100px);padding-block:9px}
 }
 @media(max-height:820px){
-  .hub{--bar:60px;--space:13px;--row:clamp(72px,11.4vh,90px);--unit:17px}
-  .hub-nav{min-height:63px}
+  .hub{--space:13px;--row:clamp(72px,11.4vh,90px);--unit:17px}
   .hub-hero{min-height:135px;gap:6px;padding-block:13px}
   .hub-hero h2{font-size:clamp(32px,3vw,42px)}
   .hub-bottom{padding-block:10px}
@@ -199,13 +191,12 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
   .hub-foot{min-height:38px}
 }
 @media(max-width:1140px){
-  .hub{--gutter:18px;--unit:15px;--space:13px}
+  .hub{--unit:15px;--space:13px}
   .hub-grid{grid-template-columns:minmax(0,1.2fr) minmax(380px,1fr)}
   .hub-row .hub-label b{font-size:14px}
   .hub-progress{display:none}
   .hub-phase{width:105px}
   .hub-segment{padding-inline:9px}
-  .hub-tab{font-size:16px}
 }
 @media(max-width:900px){
   .hub-sample{display:none}
@@ -213,26 +204,19 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
   .hub-grid:not(.show-detail) .hub-detail,.hub-grid.show-detail .hub-index{display:none}
   .hub-grid:not(.show-detail) .hub-row[aria-current]{box-shadow:none;background:none}
   .hub .hub-detail .hub-back{display:flex;align-self:flex-start;min-height:43px;margin-left:var(--unit)}
-  .hub-nav{min-height:64px}
-  .hub-nav nav{gap:18px}
   .hub .btn.primary{font-size:13px;min-height:42px;padding-inline:14px}
   .hub-tools input,.hub-tools select{font-size:16px}
   .hub-person .ib,.hub-profile .ib,.hub-hero .ib{width:40px;height:40px}
   .hub-person{min-height:53px}
-  .hub-tab{gap:6px}
 }
 @media(max-width:620px){
-  .hub{--bar:58px;--gutter:11px;--space:10px;--unit:13px;--row:78px;position:relative}
+  .hub{--space:10px;--unit:13px;--row:78px;position:relative}
   .hub-bar>div{gap:12px}
   .hub-bar img{width:108px}
   .hub-bar h1{font-size:23px;padding-left:12px}
   .hub .hub-bar #saved{display:flex;padding:0;width:34px;min-height:40px}
-  .hub-bar #saved span,.hub-user,.hub-nav .hub-tab svg,.hub-phase small:not(.hub-alert),.hub-label small span{display:none}
-  .hub-nav{justify-content:center;min-height:53px}
-  .hub-nav nav{width:100%;justify-content:space-around;gap:4px}
-  .hub-tab{font-size:15px}
-  .hub-tab span{font-size:11px;padding-inline:6px}
-  .hub-nav>.btn.primary{position:absolute;bottom:calc(var(--space) + 8px);right:calc(var(--gutter) + 10px);z-index:2}
+  .hub-bar #saved span,.hub-user,.hub-phase small:not(.hub-alert),.hub-label small span{display:none}
+  .hub-nav>.btn.primary{position:absolute;bottom:calc(var(--space) + 8px);right:calc(var(--team-edge) + 10px);z-index:2}
   .hub:has(.show-detail) .hub-nav>.btn.primary{display:none}
   .hub-foot{min-height:58px;justify-content:flex-start;gap:14px}
   .hub-foot .link{font-size:12px}
@@ -267,14 +251,12 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
   .hub-empty{padding-inline:12px}
 }
 @media(max-width:365px),(max-height:690px) and (max-width:620px){
-  .hub{--gutter:7px;--unit:10px;--row:68px;--space:7px;--bar:50px}
-  .hub-tab{font-size:14px;gap:4px}
+  .hub{--unit:10px;--row:68px;--space:7px}
   .hub-segment{padding:0 4px;gap:3px;font-size:11px}
   .hub-row{gap:6px;padding:8px}
   .hub-phase{max-width:85px}
   .hub-tools input,.hub-tools select{height:41px}
   .hub-tools svg{top:11px}
-  .hub-nav{min-height:48px}
   .hub-segments{padding-block:6px}
   .hub-row .hub-label b{font-size:13px}
   .hub-bar img{width:94px}
@@ -295,8 +277,7 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
   .hub-muted{margin-block:5px}
 }
 @media(max-height:733px) and (min-width:901px){
-  .hub{--bar:53px;--space:10px;--row:70px}
-  .hub-nav{min-height:56px}
+  .hub{--space:10px;--row:70px}
   .hub-nav .btn.primary{min-height:38px}
   .hub-row{padding-block:8px}
   .hub-tools{padding-top:10px}
@@ -308,10 +289,9 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
 /* In landscape, let the cover move out of the way while keeping navigation
    and the primary action visible at opposite ends of the detail pane. */
 @media(max-height:610px){
-  .hub{min-height:320px;--bar:46px;--space:7px;--row:66px}
+  .hub{min-height:320px;--space:7px;--row:66px}
   .hub-bar h1{font-size:22px}
   .hub-bar img{max-width:118px}
-  .hub-nav{min-height:48px}
   .hub-tools{padding-top:7px}
   .hub-segments{padding-block:5px}
   .hub-grid .hub-detail{overflow:auto;overscroll-behavior:contain}
@@ -340,19 +320,3 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
 .hub-bill:hover .hub-edit-link{text-decoration:underline;text-underline-offset:3px}
 .hub-sub .hub-folder{min-height:40px;padding:4px 0;text-align:right}
 .hub-folder[hidden]{display:none}
-
-.hub-nav nav:has(.hub-business){gap:clamp(10px,2vw,32px)}
-.hub .hub-business{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
-@media(max-width:1040px){
-  .hub-nav:has(.hub-business){max-width:100%;min-width:0}
-  .hub-nav nav:has(.hub-business){overflow-x:auto;min-width:0;scrollbar-width:thin}
-  .hub-nav nav:has(.hub-business) .hub-tab{flex:none;white-space:nowrap}
-}
-@media(max-width:620px){
-  .hub-nav nav:has(.hub-business){gap:5px;justify-content:space-between}
-  .hub-nav nav:has(.hub-business) .hub-tab{font-size:clamp(13px,3.38vw,14px)}
-}
-@media(max-width:374px){
-  .hub .hub-nav nav:has(.hub-business){display:grid;grid-template-columns:repeat(3,1fr);gap:0}
-  .hub-nav nav:has(.hub-business) .hub-tab{justify-content:center;min-height:44px}
-}

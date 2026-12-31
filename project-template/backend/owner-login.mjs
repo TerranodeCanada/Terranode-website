@@ -1,12 +1,11 @@
 import {startRegistration,startAuthentication} from '@simplewebauthn/browser';
 import {post} from './request.mjs';
-import {ownerDestination,ownerForward} from './owner-return.mjs';
+import {teamDestination,ownerForward,ownerLoginURL} from './owner-return.mjs';
 
 const step=document.body.dataset.step;
 // Carry only an approved owner destination through both authentication steps.
 const params=new URLSearchParams(location.search);
-const destination=document.body.dataset.dashboard!==undefined&&!params.has('next')&&!params.has('security')?
-  '/admin/outreach':ownerDestination(location.search);
+const destination=teamDestination(location,document.body.dataset.dashboard!==undefined);
 const panel=document.querySelector('#team-access')||document.querySelector('.node-content');
 const button=panel.querySelector(':scope > button');
 const error=panel.querySelector('[role=alert]');
@@ -16,7 +15,7 @@ const current=document.querySelector('#current');
 const managePasskey=step==='passkey'||params.get('security')==='passkey';
 const begin=()=>post('/auth/start',step==='google'?
   {next:'/admin',managePasskey,resume:!managePasskey&&!params.has('next')}:{next:'/admin'});
-const loginAgain=()=>managePasskey?'/login?security=passkey':'/login?next='+encodeURIComponent(destination);
+const loginAgain=()=>managePasskey?'/login?security=passkey':ownerLoginURL(destination);
 const restart=document.querySelector('#restart');
 if(restart)restart.href=loginAgain();
 

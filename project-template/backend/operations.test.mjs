@@ -29,7 +29,9 @@ import {folderLink,syncFiles,roots,productionRoots,parents} from './drive-files.
 import {defaultInvoiceProfile,invoiceProfile} from '../invoice-profile.mjs';
 import {bundle} from '../bundle.mjs';
 import {loginContext,memberDestination} from './login-context.mjs';
-import {ownerDestination,ownerForward} from './owner-return.mjs';
+import {ownerDestination,ownerForward,teamDestination} from './owner-return.mjs';
+import {opensDashboard} from './team-routes.mjs';
+import {stageOrigin} from './drive-workspace.mjs';
 import {masters,masterStatus,applyMaster,syncMaster} from './master-sync.mjs';
 import {workbookTabs,masterData} from './master-workbook.mjs';
 import {propose,readInputs} from './master-model.mjs';
@@ -756,15 +758,15 @@ test('migration and startup reject unrelated databases, insecure endpoints and a
   assert.throws(()=>service({origin,db,auth:localAuth,adminOnly:true}));
 });
 
-async function hosted(t,auth,portals=false,driveEnv={}){
+async function hosted(t,auth,portals=false,driveEnv={},origin=hostedOrigin){
   const content=await pages(false,true,auth?.google,portals);
   assert.equal(!!content.scripts.portal,portals);
-  const target=service({db,origin:hostedOrigin,auth,pages:content,adminOnly:true,portals,driveEnv,intake:portals?{}:null});
+  const target=service({db,origin,auth,pages:content,adminOnly:true,portals,driveEnv,intake:portals?{}:null});
   target.listen(0,'127.0.0.1');
   await once(target,'listening');
   t.after(()=>target.close());
   const visit=(path,body,cookie,headers={})=>http(path,body,cookie,
-    {origin:hostedOrigin,host:new URL(hostedOrigin).host,...headers},target);
+    {origin,host:new URL(origin).host,...headers},target);
   visit.close=()=>new Promise(resolve=>target.close(resolve));
   return visit;
 }
@@ -1141,9 +1143,39 @@ test('returning Team browsers resume without resetting idle, absolute, or sensit
   assert.ok((await visit('/auth/start',{next:'/admin',resume:true},current)).body.nonce);
 });
 
+test('staging resumes owners directly at Dashboard without changing portal or sensitive-action routes',async t=>{
+  const {session}=await recoveryFixture(t,true);
+  const env={GOOGLE_OWNER_CLIENT_ID:'123-example.apps.googleusercontent.com',OPERATIONS_MODE:'admin-staging'};
+  const visit=await hosted(t,await authentication(db,stageOrigin,env,true),true,env,stageOrigin);
+  for(const entry of ['/login','/login?role=team','/portal/login?role=team']){
+    const result=await visit(entry,undefined,session);
+    assert.equal(result.headers.location,'/admin/outreach');
+  }
+  for(const entry of ['/login?role=client','/portal/login?role=vendor','/login?security=passkey','/login?next=/admin/drive'])
+    assert.equal((await visit(entry,undefined,session)).status,200);
+  assert.equal((await visit('/admin/outreach.js')).status,401);
+});
+
+test('ordinary entry opens Dashboard while explicit bookmarks and Back keep the correct screen',()=>{
+  const admin='?next=%2Fadmin';
+  assert.ok(opensDashboard({hash:'',search:''}));
+  assert.ok(opensDashboard({hash:'#operating-hub',search:''}));
+  assert.equal(opensDashboard({hash:'#operating-hub',search:''},{hub:{tab:'project'}}),false);
+  assert.equal(opensDashboard({hash:'',search:'?open=project.id'}),false);
+  for(const hash of ['#projects','#client-portfolio','#vendor-portfolio','#forms','#security-activity','#schedule']){
+    assert.equal(opensDashboard({hash,search:''}),false);
+    const next=teamDestination({search:admin,hash},true);
+    assert.equal(next,'/admin'+hash);
+    assert.equal(ownerForward('/login/passkey',next),'/login/passkey'+admin+hash);
+  }
+  assert.equal(teamDestination({search:admin,hash:'#not-a-section'},true),'/admin/outreach');
+  assert.equal(teamDestination({search:'?security=passkey',hash:'#projects'},true),'/admin');
+  assert.equal(teamDestination({search:'?next=/admin/outreach',hash:'#proposal=secret'},true),'/admin/outreach');
+});
+
 test('Team login script resumes a valid browser or completes Google without prompting for WebAuthn',async()=>{
   const {scripts}=await pages(false,true,true,true);
-  async function run(search,signedIn,dashboard=false){
+  async function run(search,signedIn,dashboard=false,hash=''){
     const requests=[],opened=[],scriptsLoaded=[];
     let googleCallback;
     const google={accounts:{id:{
@@ -1162,7 +1194,7 @@ test('Team login script resumes a valid browser or completes Google without prom
       const start=path==='/auth/start'&&!signedIn;
       return {ok:true,json:()=>start?{clientId:'example',nonce:'one-use'}:{url:'/admin'}};
     };
-    runInNewContext(scripts.login,{google,document,location:{search,replace:url=>opened.push(url)},
+    runInNewContext(scripts.login,{google,document,location:{search,hash,replace:url=>opened.push(url)},
       window:{},fetch,URLSearchParams});
     await new Promise(resolve=>setImmediate(resolve));
     if(googleCallback)await googleCallback({credential:'synthetic'});
@@ -1174,6 +1206,9 @@ test('Team login script resumes a valid browser or completes Google without prom
   assert.deepEqual(active.requests,[['/auth/start',{next:'/admin',managePasskey:false,resume:true}]]);
   for(const signedIn of [true,false]){
     assert.deepEqual((await run('?role=team',signedIn,true)).opened,['/admin/outreach']);
+    assert.deepEqual((await run('?next=%2Fadmin',signedIn,true)).opened,['/admin/outreach']);
+    assert.deepEqual((await run('?next=%2Fadmin',signedIn,true,'#projects')).opened,['/admin#projects']);
+    assert.deepEqual((await run('?next=%2Fadmin%2Foutreach',signedIn,true,'#Drafts')).opened,['/admin/outreach#Drafts']);
     assert.deepEqual((await run('?next=%2Fadmin%2Fenquiries',signedIn,true)).opened,['/admin/enquiries']);
   }
   const confirm=await run('?next=%2Fadmin%2Fdrive',false,true);

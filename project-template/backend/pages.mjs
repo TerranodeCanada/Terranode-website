@@ -1,4 +1,5 @@
 import {identities} from './letter.mjs';
+import {teamHome} from './team-routes.mjs';
 import {home,lightSwitch,siteNav,teamNav} from './site-nav.mjs';
 import {read} from '../bundle.mjs';
 import {browserAssets} from './assets.mjs';
@@ -51,15 +52,16 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   function websitePage(owner=false){
     return `${head}<title>Inquiries · Terranode</title><style>${base}${entries.inquiryStyle}${navStyle}</style></head>
       <body ${production?'data-production':''} ${production&&controlled?'data-controlled':''} ${entries.outreach&&owner?'data-outreach':''} data-audience="${owner?'websiteAdmin':'website'}">
-      ${bar(owner?teamNav(false,true):siteNav('<a class="tn-workspace" href="/login">Node login</a>'))}
+      ${bar(owner?teamNav(false,true,!!dashboard):siteNav('<a class="tn-workspace" href="/login">Node login</a>'))}
       <main class="web-shell">${owner?'':'<header class="web-top"><nav aria-label="Inquiries"><a href="/connect" id="website-new">New inquiry</a><a href="/connect?inbox=1" id="website-inbox">Inquiries</a></nav></header>'}
       ${production&&!controlled?'':`<div class="web-stage">${local?'Local preview · Fictional inquiries only':production?'Private setup · Controlled inquiries for info@terranode.ca only':'Private staging · Invitations and test inquiries only'}</div>`}
       <div id="website-content"><p role="status">Opening your workspace…</p></div></main><script src="${owner?'/admin/enquiries.js':'/connect.js'}"></script></body></html>`;
   }
-  const outreach=entries.outreach&&`${head}<title>Business Development · Terranode</title><style>${base}${navStyle}${entries.outreachStyle}${continuity}</style></head>
-    <body data-audience="outreach" ${production?'data-production':''}>${bar(teamNav())}
+  const outreach=entries.outreach&&`${head}<title>Dashboard · Terranode</title><style>${base}${navStyle}${entries.outreachStyle}${continuity}</style></head>
+    <body data-audience="outreach" ${production?'data-production':''}>${bar(teamNav(true,false,!!dashboard))}
     <!-- ${licenses} -->${read('icons.svg')}
-    <main id="bd"><p role="status">Opening Business Development…</p></main><dialog aria-labelledby="title"></dialog>
+    <div id="team-nav" class="hub-nav"></div>
+    <main id="bd"><p role="status">Opening Dashboard…</p></main><dialog aria-labelledby="title"></dialog>
     ${identities.map(i=>`<template data-signature="${i.key}" data-email="${i.email}" data-name="${i.name}">${i.html}</template>`).join('')}
     <div id="feedback" role="status"></div><script src="/admin/outreach.js"></script></body></html>`;
   const websitePages={outreach,assets,website:websitePage(),websiteAdmin:websitePage(true)};
@@ -146,7 +148,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
         <footer class="privacy-end"><span>Terranode</span><a href="/login">Return to Node Login →</a></footer>
       </main></body></html>`;
   if(portals)return {...websitePages,google,admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,portalLogin,mail,drive,proposal,website,websiteAdmin,outreach:entries.outreach},
-    drive:`${head}<title>Google Drive · Operating Hub | Terranode</title><style>${entries.ownerStyle}${entries.connections}${navStyle}</style></head><body ${production?'data-production':''}>${bar(teamNav())}<main class="drive">
+    drive:`${head}<title>Google Drive · Operating Hub | Terranode</title><style>${entries.ownerStyle}${entries.connections}${navStyle}</style></head><body ${production?'data-production':''}>${bar(teamNav(false,false,!!dashboard))}<main class="drive">
       <section><span>Private administration · ${phase}</span><h1>Google Drive</h1>
       <p>${production?'Private project files are in <strong>02 — Projects</strong>. Client and vendor folders link to the same records.':'Create a project in the Operating Hub. Its private Master Sheet is created automatically and linked to the client and assigned vendor profiles. No template copy needed.'}</p>
       <div id="summary" role="status"><b id="status">Checking Drive…</b><small id="detail"></small></div>
@@ -167,8 +169,8 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
       <details><summary>What gets saved?</summary><p>The Hub updates private text records and an index of linked files. Each profile’s 02 - Projects folder has shortcuts to its own records. Only the owner has Drive access. Link Google Photos separately from the project in the Hub.</p>
       <p>On first connection, move the new ${environment} folders from My Drive to the locations shown. Choose Check folders. The Hub verifies all three before filing project information.</p>
       <p>Google access is limited to files created by or opened with this app. The Hub encrypts the renewal credential and removes it when you disconnect. Google account permissions are managed separately.</p></details>
-      <a id="back" href="/admin#operating-hub">Back to Operating Hub</a></section></main><script src="/admin/drive.js"></script></body></html>`,
-    mail:`${head}<title>Project email · Terranode</title><style>${entries.ownerStyle}${entries.connections}${navStyle}</style></head><body>${bar(teamNav())}<main class="mail">
+      <a id="back" href="${teamHome(dashboard)}">Back to Operating Hub</a></section></main><script src="/admin/drive.js"></script></body></html>`,
+    mail:`${head}<title>Project email · Terranode</title><style>${entries.ownerStyle}${entries.connections}${navStyle}</style></head><body>${bar(teamNav(false,false,!!dashboard))}<main class="mail">
       <section><span>Private administration · ${phase}</span><h1>Project email</h1>
       <p>Send client and vendor invitations and let clients request a quote verification code, even when you’re signed out.</p>
       <div id="summary" role="status"><b id="status">Checking Gmail…</b>

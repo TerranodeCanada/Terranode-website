@@ -1,3 +1,5 @@
+import {teamHome} from './team-routes.mjs';
+
 // Reuse the public site's destinations and order. Only the authenticated
 // renderer supplies the workspace link. No personal data in the masthead.
 export const home=src=>`<a class="tn-home" href="https://terranode.ca/" aria-label="Terranode home"><img src="${src}" alt="Terranode"></a>`;
@@ -31,8 +33,8 @@ export function siteNav(workspace='',extra='',lighting=true){
   </nav>`;
 }
 
-export function teamNav(active=false,inbox=false){
-  const hub=`<a href="/admin#operating-hub"${active?' aria-current="location"':''}>Operating Hub</a>`;
+export function teamNav(active=false,inbox=false,dashboard=globalThis.document?.body?.hasAttribute('data-dashboard')){
+  const hub=`<a href="${teamHome(dashboard)}"${active?' aria-current="location"':''}>Operating Hub</a>`;
   return siteNav(hub,`<a href="/admin/enquiries"${inbox?' aria-current="page"':''}>Inquiries</a>`);
 }
 

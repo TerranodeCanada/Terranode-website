@@ -1,4 +1,5 @@
 import {e} from '../escape.mjs';
+import {hubPath} from './team-routes.mjs';
 import {icon} from '../ui.mjs';
 import {jump,link,openDoc,openSheet,fmt} from './outreach-elements.mjs';
 import {openDeal,totals} from './outreach-model.mjs';
@@ -7,7 +8,7 @@ const hubs={Overview:'Today',Relationships:'Contacts',Drafts:'Drafts',Opportunit
 const join=parts=>parts.filter(Boolean).join(' · ');
 const count=(n,label)=>n+' '+label+(n===1?'':'s');
 const projectLink=(id,section='')=>'/admin?open=project.'+encodeURIComponent(id)+(section?'#'+section:'');
-const hub='/admin#operating-hub';
+const projectsPath=hubPath('project');
 
 export function dashboardHeader(data,view,live,sync){
   const date=new Date((data.focus?.today||new Date().toISOString().slice(0,10))+'T12:00Z')
@@ -61,7 +62,7 @@ export function projectList(projects,key){
       !invoices&&o.late&&count(o.late,'task')+' overdue']),
       projectLink(id,invoices?'invoices':quotes?'quotes':''))).join('')||
       '<p>'+ (invoices?'No open balances.':quotes?'No pending quotes.':'No current projects.')+'</p>')+
-    link('All projects in Operating Hub ↗',hub)];
+    link('All projects ↗',projectsPath)];
 }
 
 export function menu(data,add,outreach,contact){
@@ -72,11 +73,10 @@ export function menu(data,add,outreach,contact){
     row('Opportunity','Start a conversation about a job','','choose','')+
     row('Project','Open the new project form','/admin#new-project')];
   return ['Workspace',`<div class="dash-menu">
-    ${link('Operating Hub',hub)}${link('Inquiries','/admin/enquiries')}
+    ${link('Inquiries','/admin/enquiries')}
     ${outreach?jump('Outreach','nav','Outreach'):''}${jump('Follow-ups','nav','Follow-ups')}
     ${['Gmail','Reports','Activity'].map(n=>jump(n,'nav',n)).join('')}
     ${data.sheet?link('Open tracker',openSheet(data.sheet),true):''}
-    ${link('Private administration','/admin#private-administration')}
     ${jump('Refresh','refresh')}${jump('Sign out','logout')}
   </div>`];
 }
@@ -86,7 +86,7 @@ export function menu(data,add,outreach,contact){
 const norm=s=>s.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 export function results(data,term){
   const words=norm(term).split(/\s+/);
-  if(!words[0])return row('Projects','Current and completed work',hub)+row('Inquiries','Website and project conversations','/admin/enquiries')+
+  if(!words[0])return row('Projects','Current and completed work',projectsPath)+row('Inquiries','Website and project conversations','/admin/enquiries')+
     row('Gmail','Linked conversations','','nav','Gmail')+row('Follow-ups','Upcoming reminders','','nav','Follow-ups');
   const found=[];
   const match=(title,detail,terms,href='',action='',id='')=>{

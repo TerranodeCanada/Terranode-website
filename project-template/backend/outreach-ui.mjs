@@ -1,3 +1,5 @@
+import {hubTabs} from './hub-tabs.mjs';
+import {dashboardPath as path,dashboardViews as nav,hubPath} from './team-routes.mjs';
 import {contactCard,historyRows,planLabel,savedViews,canPlan} from './contact-ui.mjs';
 import {e} from '../escape.mjs';
 import {draftWorkspace} from './drafts-ui.mjs';
@@ -9,11 +11,10 @@ import {workbench,workList,firstReply,taskNames,shortDate,reviewControls,draftBa
 import {pipeline,relationships,roles,day,blocked,totals,matchClients,needsDeck,openDeal,missingDetails,threadKey,
   contactFilters,contactMethods,contactBlocked,phoneOnly,linkProblem,allowedSteps,inquiryMatches} from './outreach-model.mjs';
 
-const $=s=>document.querySelector(s),root=$('#bd'),modal=$('dialog'),path='/admin/outreach';
+const $=s=>document.querySelector(s),root=$('#bd'),modal=$('dialog'),team=$('#team-nav');
 const live=document.body.hasAttribute('data-production');
 const distinct=(name,value)=>value&&value.trim().toLowerCase()!==name.trim().toLowerCase()?value:'';
 const quantity=(n,label)=>n+' '+(n===1?label:label.endsWith('y')?label.slice(0,-1)+'ies':label+'s');
-const nav=['Overview','Relationships','Drafts','Outreach','Opportunities','Follow-ups','Library','Gmail','Activity','Reports'];
 const badge=(s,flag=false)=>`<span class="tag${flag?' alert':''}">${e(s)}</span>`;
 const blank=message=>`<p class="empty-state">${e(message)}</p>`;
 const group=(heading,content)=>`<section class="paper"><h2>${e(heading)}</h2>${content}</section>`;
@@ -85,7 +86,9 @@ function go(next,params={}){
   view=next;search=params.search??'';filter=params.filter??'';lead=params.lead||'';deal=params.deal||'';
   const url=lead?recordURL(next==='Outreach'?'review':'lead',lead):deal?recordURL('deal',deal):path+'#'+encodeURIComponent(next);
   const state={view,search,filter,lead,deal,recent,mode,fromDesk,fromList:params.fromList===true};
-  history.pushState(state,'',url);draw();
+  const same=!Object.keys(params).length&&(url===location.pathname+location.search+location.hash||
+    next==='Overview'&&!location.search&&!location.hash);
+  history[same?'replaceState':'pushState'](state,'',url);draw();
   window.scrollTo(0,0);
 }
 function restore(){
@@ -414,6 +417,11 @@ async function checkGmail(){
   }
 }
 function draw(){
+  const counts=JSON.stringify(data.hubCounts||{});
+  if(!team.firstChild||team.dataset.counts!==counts){
+    team.innerHTML=hubTabs('dashboard',data.hubCounts||{});
+    team.dataset.counts=counts;
+  }
   const other={Overview:overview,Drafts:drafts.render,Reports:reports,Gmail:gmail,'Follow-ups':tasks,Activity:()=>group('Activity',connections()+timeline()),Library:library};
   root.innerHTML=dashboardHeader(data,view,live,syncLabel())+
     (other[view]?other[view]():toolbar()+'<div id="results">'+recordArea()+'</div>');
@@ -693,7 +701,12 @@ function actionClick(button){
   if(action.startsWith('mail.')&&action!=='mail.link')return mailAction(action,id);
   if(action==='cancel')return modal.close();
   if(action==='refresh')return refresh(false);
-  if(action==='nav'){recent=false;if(id==='Overview')desk=freshDesk();return go(id)}
+  if(action==='dashboard'||action==='nav'){
+    const next=action==='dashboard'?'Overview':id;
+    recent=false;
+    if(next==='Overview')desk=freshDesk();
+    return go(next);
+  }
   if(action==='period'){recent=!recent;return draw()}
   if(action==='tile'){
     const [n,f]=id.split('|');return go(n,{filter:f});
@@ -788,6 +801,7 @@ async function refresh(poll){
       result.inbox?.rows?.some((r,i)=>r.last_event!==data?.inbox?.rows[i]?.last_event||r.issue!==data?.inbox?.rows[i]?.issue);
     const changed=!data||data.prepared!==result.prepared||result.inbox?.replies!==data.inbox?.replies||mailChanged||
       result.inbox?.connected!==data.inbox?.connected||result.inbox?.problem!==data.inbox?.problem||
+      JSON.stringify(result.hubCounts)!==JSON.stringify(data.hubCounts)||
       JSON.stringify(result.focus)!==JSON.stringify(data.focus)||JSON.stringify(result.projects)!==JSON.stringify(data.projects)||
       data.revision!==result.revision||data.sheet!==result.sheet||data.problem!==result.problem||data.retryAt!==result.retryAt||
       data.pending!==result.pending||data.tracker!==result.tracker||result.deals.some(d=>dealById(d.id)?.book!==d.book||dealById(d.id)?.folder!==d.folder);
@@ -811,8 +825,13 @@ async function refresh(poll){
       for(const s of root.querySelectorAll('#sync,#connection-sync'))s.textContent=syncLabel();
     }
   }catch(err){
-    if(err.status===401){data=null;root.innerHTML=blank('Session ended.')+link('Sign in','/login?role=team&next='+encodeURIComponent(location.pathname+location.search));return}
-    if(!data)root.innerHTML=blank('Could not load the dashboard.')+jump('Retry','refresh')+' '+link('Open Operating Hub','/admin#operating-hub');
+    if(err.status===401){
+      data=null;team.replaceChildren();
+      const section=nav.includes(view)?'#'+view:'';
+      root.innerHTML=blank('Session ended.')+link('Sign in','/login?role=team&next='+encodeURIComponent(location.pathname+location.search)+section);
+      return;
+    }
+    if(!data)root.innerHTML=blank('Could not load the dashboard.')+jump('Retry','refresh')+' '+link('Open projects',hubPath('project'));
     else $('#sync').textContent='Offline · showing last saved version';
   }
 }
@@ -820,6 +839,6 @@ addEventListener('focus',()=>{if(view==='Gmail')refresh(true)});
 addEventListener('popstate',()=>{if(modal.open)modal.close();if(data)restore()});
 addEventListener('online',()=>refresh(true));
 addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
-addEventListener('pagehide',()=>{root.replaceChildren();modal.close();modal.replaceChildren();$('#feedback').textContent='';undo=null;data=null});
+addEventListener('pagehide',()=>{team.replaceChildren();root.replaceChildren();modal.close();modal.replaceChildren();$('#feedback').textContent='';undo=null;data=null});
 addEventListener('pageshow',event=>{if(event.persisted)refresh(false)});
 refresh(false);setInterval(()=>refresh(true),12000);

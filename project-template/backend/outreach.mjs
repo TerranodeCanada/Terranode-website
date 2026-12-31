@@ -119,7 +119,10 @@ export function dashboardProject({tasks,invoices,vendors,pending,...project},tod
 }
 export async function readCRM(tx,p,production=false,sheets=!production,deckFiles=[],inbox){
   requireOwner(p);
-  const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR SHARE');
+  const state=await one(tx,`SELECT *,
+    (SELECT count(*)::int FROM contacts WHERE body->>'kind'='vendor') AS vendor_count,
+    (SELECT count(*)::int FROM entries) AS form_count
+    FROM bd_state WHERE id=1 FOR SHARE`);
   const prepared=production||!!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1');
   const leads=await rows(tx,'SELECT id,body,created_at FROM bd_relationships ORDER BY created_at,source_key');
   const stops=new Map((await rows(tx,'SELECT * FROM bd_suppressions')).map(s=>[s.address_key,s.reason]));
@@ -158,6 +161,7 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
       suppression:stops.get(key(body.email||''))||body.suppression||(body.stage!=='Hold'&&restriction(body.email)||undefined),version:body.draft&&fingerprint(body.draft)})),
     inquiries:requests.map(({fields,...r})=>({...r,name:fields.company||fields.name,person:fields.name,
       location:fields.location,space:fields.space,timing:fields.timing,idea:fields.idea,phone:fields.phone,preference:preference(r.email,fields.reply),budget:fields.budget,restricted:restriction(r.email)})),
+    hubCounts:{project:projects.length,client:directory.length,vendor:state.vendor_count,form:state.form_count},
     deals,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
     sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),

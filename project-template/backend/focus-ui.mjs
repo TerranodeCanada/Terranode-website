@@ -1,4 +1,5 @@
 import {e} from '../escape.mjs';
+import {hubPath} from './team-routes.mjs';
 import {icon} from '../ui.mjs';
 import {jump,link,openSheet,openDoc,fmt,stamp} from './outreach-elements.mjs';
 import {missingDetails} from './outreach-model.mjs';
@@ -174,7 +175,7 @@ export function workList(data,state,canCompose){
     return `<div class="focus-empty"><h2>${e(empty)}</h2>
       ${upcoming?'<div class="coming-up"><strong>Next deadlines</strong>'+upcoming+'</div>':''}
       ${state.term?jump('Clear search','group',state.group):other?jump(other==='Today'?'Due now':'Open '+other.toLowerCase(),'group',other):
-        link('Open Operating Hub','/admin#operating-hub')}</div>`;
+        link('Open projects',hubPath('project'))}</div>`;
   }
   const current=rows.find(v=>v.task.id===state.id)||rows[0];
   const list=rows.map(({title,task:a})=>{
@@ -196,7 +197,7 @@ export function workbench(data,state,canCompose){
     <div class="work-tools">${session?
       `<strong>Draft review · ${left} of ${session.length} left</strong>${jump('Exit review','group','Review')}`:
       `<div role="group" aria-label="Review status">${groups.map(g=>`<button data-do="group" data-id="${g}" aria-pressed="${state.group===g}">${g==='Today'?'Due now':g}<span>${count(g)}</span></button>`).join('')}</div>
-       <label>${icon('Search',16)}<input type="search" id="task-search" aria-label="Search this list" placeholder="Filter this list" value="${e(state.term)}"></label>
+       <label>${icon('Search',16)}<input type="search" id="task-search" aria-label="Search this list" placeholder="Filter list" value="${e(state.term)}"></label>
        ${batch.length?jump('Review '+batch.length+(batch.length===1?' draft':' drafts'),'batch'):''}`}</div>
     <div id="work-list">${workList(data,state,canCompose)}</div></section>`;
 }

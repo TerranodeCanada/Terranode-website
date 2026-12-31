@@ -2,7 +2,6 @@
 .hub .hub-record-actions{gap:12px}
 .hub .hub-record-actions .btn{margin-left:auto;min-width:38%}
 .hub .hub-record-actions .link:first-child,.hub-bottom [data-action=hubForms]{color:#854427}
-.hub-tab[data-id=form]:not([aria-pressed=true]) span{background:#eee3d8;color:#86472d}
 .hub .intake-review{background:#fff8f0;color:#8c4529;border-color:#dfc8b9}
 .hub .intake-review:hover{background:#faeada}
 .hub .intake{grid-template-columns:minmax(330px,.85fr) minmax(0,1.45fr);--ip:clamp(16px,1.65vw,30px)}
@@ -99,15 +98,9 @@
   .intake-head .ib{width:38px;height:38px}
   .hub .intake .fields input,.hub .intake .fields select,.hub .intake .fields textarea{font-size:16px}
   .intake .fields label small{font-size:10px}
-  .hub-nav nav{gap:12px}
-  .hub-tab{gap:4px}
-  .hub-nav .hub-tab svg{display:none}
 }
 @media(max-width:620px){
   .hub .intake{--ip:14px}
-  .hub-nav nav{gap:3px;justify-content:space-between}
-  .hub-tab{font-size:14px}
-  .hub-tab span{padding-inline:5px}
   .intake .intake-head{gap:10px;min-height:55px;padding-block:8px}
   .intake-head h2{font-size:27px}
   .intake-options{grid-auto-rows:minmax(70px,1fr)}
@@ -138,8 +131,7 @@
   .intake-reading dd{font-size:14px}
 }
 @media(max-width:370px){
-  .hub-tab:not([data-id=form]) span,.intake-footer .btn svg,.intake-head .intake-icon,.hub-record-actions .link svg{display:none}
-  .hub-nav nav{gap:4px;justify-content:space-around}
+  .intake-footer .btn svg,.intake-head .intake-icon,.hub-record-actions .link svg{display:none}
   .intake .hub-segment{font-size:11px;padding-inline:4px}
   .intake .intake-footer .btn{font-size:12px;padding-inline:9px}
   .intake .intake-option{padding-block:7px;gap:9px}

@@ -1,4 +1,6 @@
 import {home,teamNav} from './backend/site-nav.mjs';
+import {tabs,hubTabs} from './backend/hub-tabs.mjs';
+import {hubHash} from './backend/team-routes.mjs';
 import logo from '../dist/terranode-logo-reverse.svg';
 import {$,btn,ib,e,icon,options,money,date,covers,sortTasks} from './ui.mjs';
 import {invoiceView} from './invoices.mjs';
@@ -16,7 +18,6 @@ import {inScope,needsReview} from './intake-data.mjs';
 import {editor,panel,newProjectForm,projectFields,profileForm,mountClientPicker} from './forms.mjs';
 import {clients,vendorContacts,nextCode,saveContact,saveProject,projectSummary,contactSummary,archiveProject,hubMatches,reconcileContacts} from './hub-data.mjs';
 
-const tabs={project:['Projects','FolderKanban'],client:['Clients','UsersRound'],vendor:['Vendors','Building2'],form:['Forms','FileText']};
 const initial=()=>({query:'',group:'current',filter:'',id:'',top:0,expanded:false});
 const avatar=c=>`<span class="hub-avatar">${e(c.name.split(/\s+/).filter(x=>x!=='&').slice(0,2).map(x=>x[0]).join('').toUpperCase())}</span>`;
 const text=(title,hint)=>`<span class="hub-label"><b>${e(title)}</b>${hint?`<small>${e(hint)}</small>`:''}</span>`;
@@ -55,11 +56,7 @@ function shell(kind,projects,contacts,state,entries,review,security) {
     </div></header>
     <main class="${ownerAdmin?'admin-main':''}">
       <div class="hub-nav">
-        <nav aria-label="Operating Hub">
-          ${document.body.hasAttribute('data-outreach')?`<a class="hub-tab hub-business" href="/admin/outreach" title="Business Development and company dashboard">${icon('LayoutDashboard',18)}Dashboard</a>`:''}
-          ${Object.entries(tabs).map(([key,[name,ico]])=>
-          btn('hubTab',`${name}<span>${counts[key]}</span>`,ico,'hub-tab',key,`aria-pressed="${kind===key}"`)).join('')}
-          ${btn('hubTab','<b>Private administration</b><b>Admin</b>','ShieldCheck','hub-tab hub-admin','admin',`aria-label="Private administration" aria-pressed="${kind==='admin'}"`)}</nav>
+        ${hubTabs(kind,counts,document.body.hasAttribute('data-outreach'))}
         ${ownerAdmin||first?'':kind==='admin'?primary('accessNew','Add contact'):kind==='form'?(review?btn('intakeReview',review+' to review','Clock3','btn intake-review'):''):primary('hubNew','New '+kind)}
       </div>
       ${ownerAdmin?`<div class="admin-tools">
@@ -201,7 +198,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
   const security=document.body.hasAttribute('data-google-owner')?securityDesk({show,dialog,notify,commandError}):null;
   let showSecurity=!!(security&&startSecurity);
   const desk=intakeDesk(projects,contacts,entries,{dialog,show,commit,autosave,open,refresh:render,select,
-    onView:(context,entry)=>navigate?.('#forms',{tab:'form',context,entry})});
+    onView:(context,entry)=>navigate?.(hubHash.form,{tab:'form',context,entry})});
   const portfolioTools={dialog,show,commit,open,refresh:render,avatar,formsLink,phase,photo};
   const portfolios={client:portfolioArchive(portfolioTools),vendor:portfolioArchive(portfolioTools,true)};
   let kind='project',current,rows,assignment,editing,mode,first;
@@ -211,14 +208,14 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
   if(last&&(!last.kind||last.kind===startPortfolio)){
     kind=last.kind||'project';
     state[kind].id=last.id;
-    if(last.archivedOn)state[kind].group='archive';
+    if(last.archivedOn&&location.hash!==hubHash.project)state[kind].group='archive';
   }
   if(startForms)kind='form';
   const websiteEntry=new URLSearchParams(location.search).get('entry');
   const requestedEntry=entries.find(r=>r.id===websiteEntry);
   if(requestedEntry){kind='form';desk.start(null,requestedEntry)}
   if(startAdmin)kind='admin';
-  if(startPortfolio){kind=startPortfolio;state[kind].expanded=true}
+  if(startPortfolio){kind=startPortfolio;state[kind].expanded=!document.body.hasAttribute('data-backend')}
   const narrow=()=>matchMedia('(max-width:900px)').matches;
   const selection=()=>state[kind];
   const filtered=(row,group)=>{
@@ -231,7 +228,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
   };
   function rememberSelection(passive=false){
     const {id,expanded,group}=selection();
-    navigate?.(portfolios[kind]?'#'+kind+'-portfolio':'#operating-hub',{tab:kind,id,expanded,group},passive);
+    navigate?.(hubHash[kind],{tab:kind,id,expanded,group},passive);
   }
   function restore(tab,saved){
     kind=tab==='security'?'admin':tab;
@@ -244,7 +241,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       if(saved){
         if(s.id!==saved.id)Object.assign(s,initial());
         Object.assign(s,{id:saved.id,expanded:saved.expanded,group:saved.group});
-      }else s.expanded=!!portfolios[kind];
+      }else s.expanded=false;
     }
   }
   function detail(focus=false) {
@@ -295,7 +292,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
     const s=selection();
     $('#app').innerHTML=shell(kind,projects,contacts,s,entries,desk.reviewCount(),showSecurity);
     refreshDrive();
-    const adminHash=showSecurity?'#security-activity':'#private-administration';
+    const adminHash=showSecurity?hubHash.security:hubHash.admin;
     if(kind==='admin')navigate?.(adminHash,{tab:showSecurity?'security':'admin',context:admin.context});
     if(kind==='admin'&&showSecurity){
       security.render();
@@ -307,7 +304,7 @@ export function operatingHub(projects,contacts,entries,{dialog,show,commit,autos
       desk.render();
       return status();
     }
-    document.title=(portfolios[kind]?roleLabel(kind)+' portfolio · ':'')+'Operating Hub | Terranode';
+    document.title=tabs[kind][0]+' · Operating Hub | Terranode';
     if(kind==='project'&&!projects.length){
       const grid=$('.hub-grid');
       grid.classList.add('is-first');

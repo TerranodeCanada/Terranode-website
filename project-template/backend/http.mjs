@@ -5,6 +5,7 @@ import {businessMail} from './business-mail.mjs';
 import {signatureImages} from './letter.mjs';
 import {readCRM,changeCRM,contactHistory} from './outreach.mjs';
 import {productionFeatures} from './release.mjs';
+import {dashboardPath} from './team-routes.mjs';
 import {stageOrigin} from './drive-workspace.mjs';
 import {createServer} from 'node:http';
 import {hash,Problem,requireThat,now} from './rules.mjs';
@@ -243,7 +244,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             role||path==='/portal/login'?['portal']:['owner','portal'];
           for(const audience of audiences){
             const target=await resume(audience,role);
-            if(target)return redirect(target);
+            if(target)return redirect(target==='/admin'&&business&&portals&&!production?dashboardPath:target);
           }
         }
         if(portals){

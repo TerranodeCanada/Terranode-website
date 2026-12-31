@@ -29,6 +29,7 @@ test('only the existing owner can read, edit or start a rehearsal, including dir
     await assert.rejects(db.transaction(tx=>readCRM(tx,p)),{status:403});
     await assert.rejects(db.transaction(tx=>changeCRM(tx,p,{})),{status:403});
   }
+  assert.deepEqual((await state()).hubCounts,{project:2,client:2,vendor:2,form:0});
   const path='/admin/outreach?lead='+studio;
   assert.equal(ownerDestination('?next='+encodeURIComponent(path)),path);
   const review='/admin/outreach?review='+studio;

@@ -54,11 +54,11 @@
     color:var(--night-ink);border-color:var(--night-edge)
   }
   [data-theme=dark] :is(.hub-nav .hub-tab,.hub-nav .hub-tab:hover,.portal-nav .link,.portal-nav .vendor-company,#top .link,#work .heading .undo){color:var(--night-text)}
-  [data-theme=dark] .hub-nav .hub-tab[aria-pressed=true]{color:var(--night-ink)}
-  [data-theme=dark] .hub-nav .hub-tab[aria-pressed=true] svg{color:var(--night-warm)}
-  [data-theme=dark] .hub-nav .hub-tab[aria-pressed=true]:after{background:var(--night-warm)}
+  [data-theme=dark] .hub-nav .hub-tab:is([aria-pressed=true],[aria-current=page]){color:var(--night-ink)}
+  [data-theme=dark] .hub-nav .hub-tab:is([aria-pressed=true],[aria-current=page]) svg{color:var(--night-warm)}
+  [data-theme=dark] .hub-nav .hub-tab:is([aria-pressed=true],[aria-current=page]):after{background:var(--night-warm)}
   [data-theme=dark] .hub-nav .hub-tab span{background:#486052;color:#fff9ee}
-  [data-theme=dark] .hub-nav .hub-tab[aria-pressed=true] span{background:#e1c6a7;color:#26352f}
+  [data-theme=dark] .hub-nav .hub-tab:is([aria-pressed=true],[aria-current=page]) span{background:#e1c6a7;color:#26352f}
   [data-theme=dark] :is(.hub-grid:not(.is-first),.security-grid,.admin-tools,.portal main,.web-shell,#bd),[data-theme=dark][data-audience=outreach] dialog{
     color-scheme:dark;--ink:var(--night-ink);--pine:var(--night-ink);--quiet:var(--night-text);
     --muted:var(--quiet);--line:var(--night-edge);--rule:#e5ebd92e;--paper:var(--night-fill);
