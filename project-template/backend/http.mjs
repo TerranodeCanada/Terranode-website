@@ -2,7 +2,7 @@ import {portfolio} from './portfolio-catalog.mjs';
 import {readFile} from 'node:fs/promises';
 import {deckIds,cacheDeck} from './outreach-files.mjs';
 import {businessMail} from './business-mail.mjs';
-import {contactCards} from './outreach-cards.mjs';
+import {signatureImages} from './letter.mjs';
 import {readCRM,changeCRM,contactHistory} from './outreach.mjs';
 import {productionFeatures} from './release.mjs';
 import {stageOrigin} from './drive-workspace.mjs';
@@ -197,7 +197,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         post&&path==='/admin/security/end-others');
       if(!get)requireThat((post||method==='PUT')&&headers.origin===origin&&
         headers['content-type']==='application/json'&&(!headers['sec-fetch-site']||headers['sec-fetch-site']==='same-origin'),403);
-      const card=business&&get&&path.match(/^\/admin\/outreach\/(dp|ms)\.png$/);
+      const artwork=business&&get&&path.match(/^\/admin\/outreach\/(\w+)\.png$/);
+      const card=artwork&&signatureImages.has(artwork[1])&&artwork;
       const cover=business&&get&&path.startsWith('/admin/outreach/cover/')&&portfolio.find(c=>path==='/admin/outreach/cover/'+c.path);
       const outreach=business&&(get&&(card||cover||path==='/admin/outreach'||path==='/admin/outreach.js')||post&&path==='/admin/outreach');
       const websiteOwner=!!intake&&['/admin/enquiries','/admin/enquiries.js'].includes(path);
@@ -349,7 +350,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         });
       }
       const body=get?null:await bodyOf(req,upload);
-      if(upload)requireThat(['mail.cache','mail.compose','mail.save','mail.attach'].includes(body.action),400);
+      if(upload)requireThat(['mail.cache','mail.compose','mail.save','mail.attach','mail.draftSave'].includes(body.action),400);
       const revisionCheck=get&&path==='/admin/revision';
       const watching=get&&url.searchParams.has('watch')&&(member||revisionCheck||path==='/draft');
       const observed=revisionCheck?decisionRevision:accessRevision;
@@ -380,7 +381,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             if(body.action==='read')return readCRM(tx,principal,production,!!drive?.autoMasters,decks,inbox);
             requireThat((!body.poll||body.action==='mail.renew')&&typeof body.action==='string',400);
             if(body.action==='mail.cache'){
-              requireThat(upload&&production&&principal.email===ownerEmail&&principal.audience==='owner',403);
+              requireThat(upload&&(production||origin===stageOrigin)&&principal.email===ownerEmail&&principal.audience==='owner',403);
               return cacheDeck(tx,principal,body);
             }
             if(body.action.startsWith('mail.')){requireThat(inbox,403);return principal}
@@ -507,7 +508,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       }
       if(deliver)result.delivery=await deliver();
       if(card){
-        const bytes=contactCards.get(card[1]);
+        const bytes=signatureImages.get(card[1]);
         res.writeHead(200,{'Content-Type':'image/png','Content-Length':bytes.length});
         return res.end(bytes);
       }

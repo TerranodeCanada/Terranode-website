@@ -79,7 +79,7 @@ export async function readDriveResponse(response,limit){
   }
   return Buffer.concat(chunks);
 }
-async function deckFile(db,drive,ids,key,remaining){
+async function deckFile(db,drive,ids,{key,id},remaining){
   const index=materials.findIndex(m=>m.key===key),m=materials[index];
   check(m&&m.size<=remaining,'Check the deck and the 10 MB attachment limit.');
   const row=await db.transaction(tx=>one(tx,'SELECT content FROM bd_decks WHERE key=$1 AND digest=$2',[key,m.digest]));
@@ -88,8 +88,9 @@ async function deckFile(db,drive,ids,key,remaining){
     requireThat(hash(bytes)===m.digest,409,'The Library needs to be synced.');
     return {name:m.name,bytes};
   }
-  requireThat(ids[index]&&drive,412,'Sync the approved PDFs in Library first.');
-  const file=await drive.download(await drive.details(ids[index]),remaining);
+  const approved=ids[index]||(fileID(id)&&hash(id)===bindings[index]&&id);
+  requireThat(approved&&drive,412,'Select this PDF from your device or prepare the approved PDFs in Library first.');
+  const file=await drive.download(await drive.details(approved),remaining);
   requireThat(hash(file.bytes)===m.digest,409,'The file in Drive differs from the approved deck.');
   return file;
 }
@@ -100,9 +101,9 @@ export async function attachments(items,{db,drive,ids=[],existing}={}){
   for(const item of items){
     check(item&&typeof item==='object'&&remaining>0,'Check attachments. The limit is 10 MB.');
     let file;
-    if(item.source==='library')file=await deckFile(db,drive,ids,item.key,remaining);
+    if(item.source==='library')file=await deckFile(db,drive,ids,item,remaining);
     else if(item.source==='drive'&&drive)file=await drive.download(item,remaining);
-    else if(item.source==='gmail'&&existing)file=await existing(item,remaining);
+    else if(['gmail','stored'].includes(item.source)&&existing)file=await existing(item,remaining);
     else if(item.source==='device')file={name:item.name,bytes:uploaded(item.data)};
     else throw new Problem(400,'Choose the attachment again.');
     const {name,bytes}=file,type=fileType(name);

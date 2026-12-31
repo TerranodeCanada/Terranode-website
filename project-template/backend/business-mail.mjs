@@ -1,3 +1,5 @@
+import {gmailDrafts} from './gmail-drafts.mjs';
+import {letterDesk,deliveryEnabled} from './letter-desk.mjs';
 import {reserveEditor,editorSession,repairLink,matchRecipient,checkLinkedContact} from './mail-contacts.mjs';
 import {randomUUID} from 'node:crypto';
 import {one,audit} from './database.mjs';
@@ -47,7 +49,7 @@ export function summarize(thread){
     event:reply>sent?'Reply received':sent?'Awaiting reply':'Draft only'};
 }
 
-// There is no delivery or deletion operation. Private text edits stay separate
+// This draft adapter never delivers or deletes. Private text edits stay separate
 // from explicit attachment-only changes to an existing, version-checked draft.
 export function mailbox(grant,version,fetcher=fetch,production=false,resources={}){
   const marker=production?'X-Terranode-Copy':'X-Terranode-Practice';
@@ -83,10 +85,10 @@ export function mailbox(grant,version,fetcher=fetch,production=false,resources={
     }
     return {result,subject};
   }
-  async function read(row){
+  async function read(row,provided){
     const id=row.draft||row.original;
     requireThat(validDraft(id)&&!row.busy,409,'Copy on hold. Check Gmail first.');
-    const response=await request('drafts/'+encodeURIComponent(id)+'?format=full');
+    const response=provided||await request('drafts/'+encodeURIComponent(id)+'?format=full');
     const m=response.message;
     requireThat(response.id===id&&m?.id&&m.labelIds?.includes('DRAFT'),409,'Draft changed or unavailable.');
     if(row.draft){
@@ -174,7 +176,7 @@ export function mailbox(grant,version,fetcher=fetch,production=false,resources={
       return result.message.id;
     });
   }
-  return {inspect,replacement,open,save,verifyOriginal,compose:create,target,attach,...inquiries(request)};
+  return {drafts:gmailDrafts(request,read),inspect,replacement,open,save,verifyOriginal,compose:create,target,attach,...inquiries(request)};
 }
 
 export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,origin,env,'business'),fetcher){
@@ -185,7 +187,7 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     const s=await grant.status(tx,p);
     const rows=(await tx.query('SELECT id,title,thread,checked,reply_at,sent_at,can_remind,signal,held,issue,last_event,original IS NOT NULL AS editable,draft IS NOT NULL AS copy,busy IS NOT NULL AS blocked FROM business_threads ORDER BY reply_at DESC NULLS LAST,title')).rows;
     const recent=production?(await tx.query('SELECT id,thread,subject,created_at FROM bd_compositions WHERE NOT busy ORDER BY created_at DESC LIMIT 8')).rows:[];
-    return {...s,recent:recent.map(r=>({id:r.id,subject:r.subject,link:mailLink(r.thread),at:r.created_at})),replies:rows.filter(r=>r.last_event==='Reply received').length,rows:rows.map(({thread,...r})=>({...r,link:'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(s.email)+'#all/'+thread}))};
+    return {...s,letters:!!env?.DRIVE_ENCRYPTION_KEY,delivery:deliveryEnabled(env,origin),recent:recent.map(r=>({id:r.id,subject:r.subject,link:mailLink(r.thread),at:r.created_at})),replies:rows.filter(r=>r.last_event==='Reply received').length,rows:rows.map(({thread,...r})=>({...r,link:'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(s.email)+'#all/'+thread}))};
   }
   async function check(row,client){
     const keys=[row.id,row.lease];
@@ -217,6 +219,14 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
   const run=verify=>tick(verify).catch(()=>console.warn('Business Development sync deferred.'));
   async function handle(p,key,b,files={}){
     requireThat(p?.audience==='owner'&&p.email===ownerEmail,403);
+    if(b.action?.startsWith('mail.draft')){
+      const remote=async()=>{
+        const account=await db.transaction(grant.sender);
+        requireThat(account&&account.subject===p.subject,412,'Connect Gmail in the Gmail tab first.');
+        return {account,api:mailbox(grant,account.version,fetcher,production).drafts};
+      };
+      return letterDesk({db,env,origin,grant,remote,fetcher,resources:{...files,db}},p,b);
+    }
     if(b.action==='mail.connect'){ownerFresh(p);return grant.begin(key)}
     if(b.action==='mail.disconnect'){await db.transaction(tx=>grant.disconnect(tx,p));return {}}
     if(b.action==='mail.check')return grant.check(p);

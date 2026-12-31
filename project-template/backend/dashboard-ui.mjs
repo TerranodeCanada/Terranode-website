@@ -3,7 +3,7 @@ import {icon} from '../ui.mjs';
 import {jump,link,openDoc,openSheet,fmt} from './outreach-elements.mjs';
 import {openDeal,totals} from './outreach-model.mjs';
 
-const hubs={Overview:'Today',Relationships:'Contacts',Opportunities:'Pipeline',Library:'Library'};
+const hubs={Overview:'Today',Relationships:'Contacts',Drafts:'Drafts',Opportunities:'Pipeline',Library:'Library'};
 const join=parts=>parts.filter(Boolean).join(' · ');
 const count=(n,label)=>n+' '+label+(n===1?'':'s');
 const projectLink=(id,section='')=>'/admin?open=project.'+encodeURIComponent(id)+(section?'#'+section:'');
@@ -14,18 +14,18 @@ export function dashboardHeader(data,view,live,sync){
     .toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric',timeZone:'America/Toronto'});
   const heading=view==='Overview'?'Terranode <em>today</em>':hubs[view]||view;
   const more=!hubs[view];
-  const add=view==='Opportunities'?'choose':'addMenu';
+  const add=view==='Drafts'?'letterNew':view==='Opportunities'?'choose':'addMenu';
   return `<header class="dash-head">
     <div><small>${live?'':'Staging · '}${view==='Overview'?e(date):'Business Development'}</small>
       <h1>${heading}</h1></div>
     <div class="dash-actions">
       <button data-do="universal" aria-label="Search workspace" aria-keyshortcuts="Meta+k Control+k">${icon('Search',18)}<span>Search workspace</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl'} K</kbd></button>
-      <button data-do="${add}" class="primary">${icon('Plus',17)} New</button>
+      <button data-do="${add}" class="primary">${icon('Plus',17)} ${view==='Drafts'?'New draft':'New'}</button>
     </div></header>
     <nav aria-label="Business Development">${Object.entries(hubs).map(([key,label])=>
       `<button data-do="nav" data-id="${key}" aria-pressed="${key===view}">${label}</button>`).join('')}
       <button data-do="more" aria-pressed="${more}" aria-haspopup="dialog">More ${icon('ChevronDown',15)}</button>
-      <div class="dash-status"><span>Sending disabled</span><span id="sync">${e(sync)}</span></div>
+      <div class="dash-status"><span>${data.inbox?.delivery?'Send after review':'Sending disabled'}</span><span id="sync">${e(sync)}</span></div>
     </nav>`;
 }
 
@@ -68,7 +68,7 @@ export function menu(data,add,outreach,contact){
   if(add&&contact)return ['Create',row('Opportunity',contact.name,'','create',contact.id)+
     row('Referral',contact.name,'','referral',contact.id)+row('Contact','Add someone new','','new','')+
     row('Project','Open the new project form','/admin#new-project')];
-  if(add)return ['Create',row('Contact','Add an outreach relationship','','new','')+
+  if(add)return ['Create',row('Draft','Write an email','','letterNew','')+row('Contact','Add an outreach relationship','','new','')+
     row('Opportunity','Start a conversation about a job','','choose','')+
     row('Project','Open the new project form','/admin#new-project')];
   return ['Workspace',`<div class="dash-menu">

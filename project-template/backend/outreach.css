@@ -476,3 +476,131 @@ dialog:has(#universal) #matches{max-height:calc(82dvh - 162px);overflow:auto}
  .contact-address{gap:2px 12px}
  .contact-card .hero{text-wrap:pretty}
 }
+
+/* Draft workspace */
+#bd .letter-desk{padding:0;overflow:hidden}
+.letter-tools,.letter-tools [role=group],.letter-search,.letter-line,.letter-parts,.letter-parts span{display:flex;gap:8px;align-items:center}
+.letter-tools{padding:14px 18px;justify-content:space-between;border-bottom:1px solid var(--rule)}
+.letter-tools [role=group]{background:var(--work-tint);border-radius:9px;padding:3px;gap:0}
+#bd .letter-tools [role=group] button{font-size:14px;background:transparent;min-height:44px;border:1px solid transparent}
+#bd .letter-tools [role=group] button[aria-pressed=true]{background:var(--paper);color:var(--pine);border-color:var(--rule);box-shadow:0 1px 3px #0001}
+.letter-search{flex:1 1 auto;max-width:500px}
+.letter-search input{min-width:0;flex:1}
+#bd .letter-search button,.letter-search input{min-height:44px}
+#bd .letter-search button:last-child{padding:8px;min-width:44px}
+.letter-note{color:var(--stone-quiet);font-size:13px;margin:12px 4px}
+#letter-list{max-height:max(290px,calc(100dvh - 375px));overflow-y:auto;scrollbar-width:thin}
+.letter-empty{text-align:center;padding:clamp(32px,7vh,88px) 22px}
+.letter-empty>.icon{color:var(--work-accent)}
+.letter-empty h2{font:400 clamp(31px,3.2vw,48px)/1.1 Desk,Georgia,serif;letter-spacing:-.035em;margin:16px 0 10px}
+.letter-empty p{max-width:390px;margin:0 auto 20px;text-wrap:balance}
+.letter-empty .pills{justify-content:center}
+#bd .letter-row{width:100%;display:flex;align-items:center;text-align:left;gap:18px;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:18px 22px}
+#bd .letter-row:hover{background:var(--work-tint)}
+.letter-glyph{display:grid;place-items:center;width:36px;height:36px;flex:none;background:var(--work-tint);border-radius:50%;color:var(--work-accent)}
+.letter-text,.letter-tag{display:grid;gap:4px;min-width:0}
+.letter-tag{text-align:right;font-size:13px;font-weight:600}
+.letter-text{flex:1;font-size:16px}
+.letter-row small{font-weight:400;color:var(--stone-quiet)}
+.letter-text>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#bd .letter-row:disabled{opacity:.72;cursor:default}
+#bd [data-do=letterMore]{display:flex;margin:14px auto}
+dialog[data-letter]{width:min(740px,96vw);max-height:96dvh}
+dialog[data-letter] .draft{padding:20px 24px 0;gap:10px}
+dialog[data-letter] .draft-head h2{font-size:30px}
+dialog[data-letter] .draft-head small{letter-spacing:.06em;font-weight:650;font-size:11px}
+.letter-address{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px}
+.letter-recipient{display:grid;gap:4px}
+.letter-choose{position:relative;min-width:0}
+dialog[data-letter] .letter-choose input[name=to]{padding-right:43px;width:100%}
+dialog[data-letter] .draft .letter-choose button{position:absolute;right:0;bottom:0;width:42px;padding:0;background:transparent;color:inherit;border:0}
+#letter-people{position:absolute;inset:auto 0;top:calc(100% + 4px);z-index:4;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--pine);box-shadow:0 8px 24px #0c1b1426;max-height:min(255px,35dvh);overflow:auto;overscroll-behavior:contain}
+#letter-people [role=option]{padding:9px 12px;cursor:pointer;font-size:14px}
+#letter-people span{display:block;font-size:13px;color:var(--stone-quiet)}
+#letter-people [role=option]:is(:hover,[aria-selected=true]){background:var(--work-tint)}
+[data-theme=dark] #letter-people{color:var(--night-ink)}
+#bd .dash-actions [data-do=letterNew]{white-space:nowrap;flex:none}
+dialog[data-letter] .draft [data-cmd=signature]:disabled{cursor:default;opacity:.5}
+dialog[data-letter] .draft label{gap:4px}
+dialog[data-letter] .draft :is(input,select,button){min-height:44px}
+dialog[data-letter] .draft :is(input,textarea,select){font-size:16px;padding:10px 12px;border:1px solid var(--rule);color:var(--pine);background:var(--paper)}
+dialog[data-letter] .draft textarea[name=text]{height:clamp(122px,19dvh,280px);line-height:1.48}
+.letter-line{justify-content:space-between;gap:10px}
+.letter-line label{grid-template-columns:auto minmax(0,1fr);align-items:center;flex:1}
+dialog[data-letter] .letter-line label{gap:12px}
+.letter-card{scroll-margin-bottom:82px;padding:12px;overflow:hidden;background:white;color:#26352f;border-radius:8px;border:1px solid var(--rule);overflow-wrap:normal}
+.letter-card table{margin-inline:auto;border:0;line-height:normal}
+.letter-card img{max-width:none}
+.letter-card td{border:0}
+.letter-meta{display:grid;gap:5px;padding-block:12px;border-block:1px solid var(--rule)}
+.letter-meta small{display:inline-block;width:48px;font-weight:600}
+.letter-proof{margin-block:8px;line-height:1.5}
+.letter-proof>strong{font-size:20px}
+dialog[data-letter] .letter-proof p{margin-block:12px 16px;white-space:pre-wrap}
+.letter-parts{flex-wrap:wrap}
+.letter-parts span{border:1px solid var(--rule);border-radius:6px;padding:6px 10px;font-size:14px}
+dialog[data-letter] .draft-drop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+dialog[data-letter] .draft-drop .pills{margin:0}
+dialog[data-letter] .draft-drop .draft-head{display:grid;gap:0}
+dialog[data-letter] .draft-files:empty{display:none}
+dialog[data-letter] .draft-files:not(:empty),dialog[data-letter] .draft-picker{width:100%;order:2}
+dialog[data-letter] .draft footer{justify-content:flex-end;padding:10px 0 16px;box-shadow:0 -6px 10px var(--paper)}
+dialog[data-letter] .draft footer [data-cmd=removeLetter]{margin-right:auto}
+dialog[data-letter] .draft footer button{flex:none}
+dialog[data-letter] .draft [role=alert]:not(:empty){position:sticky;bottom:72px;padding:10px;background:var(--paper);z-index:2;grid-row:2}
+[data-theme=dark] dialog[data-letter] .draft :is(input,select,textarea){background:#192d26;color:var(--night-ink);border-color:var(--night-edge)}
+[data-theme=dark] dialog[data-letter] .draft [role=alert]{color:var(--night-warm)}
+[data-theme=dark] #bd .letter-tools [role=group] button[aria-pressed=true]{background:var(--work-active);color:var(--night-ink)}
+@media(min-width:761px) and (max-height:810px){
+ dialog[data-letter] .draft{gap:8px;padding-top:14px}
+ dialog[data-letter] .draft-drop{padding:8px 12px}
+ dialog[data-letter] .drop-hint{display:none}
+ dialog[data-letter] .draft textarea[name=text]{height:125px}
+}
+@media(max-width:810px){
+ .letter-tools{align-items:stretch;flex-direction:column;padding:10px}
+ .letter-tools [role=group]>*{flex:1}
+ .letter-search{max-width:none}
+ #letter-list{max-height:none}
+ .letter-empty{padding:32px 14px}
+ .letter-empty .pills>*{flex:1 1 auto}
+ #bd .letter-row{padding:15px 12px;gap:9px}
+ .letter-glyph{display:none}
+ .letter-tag small{display:none}
+ .letter-text{font-size:15px}
+ .letter-tag{font-size:12px}
+ .dash-status{display:none}
+}
+@media(max-width:540px){
+ #bd>nav button{font-size:clamp(12px,3.35vw,14px);padding-inline:0}
+ #bd>nav .icon{display:none}
+ dialog[data-letter] .draft{padding:12px 14px 0;gap:9px}
+ .letter-address{grid-template-columns:minmax(0,1fr);gap:8px}
+ dialog[data-letter] .letter-address>label,.letter-recipient{grid-template-columns:42px minmax(0,1fr);align-items:center}
+ #bd .dash-actions [data-do=letterNew]{padding-inline:10px}
+ #bd .dash-head:has([data-do=letterNew]) small{font-size:0}
+ #bd .dash-head:has([data-do=letterNew]) small::after{content:'Business Development';font-size:10px}
+ body:not([data-production]) #bd .dash-head:has([data-do=letterNew]) small::after{content:'Staging'}
+ .letter-search input{font-size:16px}
+ dialog[data-letter] .draft-head h2{font-size:26px}
+ dialog[data-letter] .letter-line label{gap:5px}
+ dialog[data-letter] .letter-line select{font-size:14px;padding-inline:6px}
+ dialog[data-letter] .draft button{font-size:14px;padding-inline:9px}
+ dialog[data-letter] .draft-drop .pills{width:100%;justify-content:space-between}
+ dialog[data-letter] .draft-drop .draft-head{width:100%;display:flex}
+ dialog[data-letter] .draft textarea[name=text]{height:clamp(114px,21dvh,170px)}
+ dialog[data-letter] .drop-hint{display:none}
+ dialog[data-letter] .draft footer{gap:7px;justify-content:space-between}
+ dialog[data-letter] .draft footer button{flex:1 1 auto}
+}
+@media(max-width:370px){
+ dialog[data-letter] .draft{padding:11px 10px 0}
+ dialog[data-letter] .letter-choose input[name=to]{padding-inline:7px 34px}
+ dialog[data-letter] .draft .letter-choose button{width:34px}
+ dialog[data-letter] .letter-address>label,.letter-recipient{grid-template-columns:40px minmax(0,1fr)}
+ dialog[data-letter] .draft button{font-size:13px;padding-inline:6px}
+ dialog[data-letter] .draft .pills button{font-size:12px;padding-inline:4px}
+ dialog[data-letter] .letter-line label{display:block}
+ .letter-line{align-items:end}
+ #bd .letter-tools [role=group] button{padding-inline:6px;font-size:13px}
+}

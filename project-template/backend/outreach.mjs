@@ -474,3 +474,5 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
   await audit(tx,who,'outreach.'+action,resource,(await one(tx,'SELECT revision FROM workspace WHERE id=1')).revision);
   return {id:resource,revision,hub,...details};
 }
+
+export {signature as outreachSignature};

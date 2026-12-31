@@ -1,3 +1,4 @@
+import {letterFields,reviewLetter,previewCard,bindRecipient} from './drafts-ui.mjs';
 import {e} from '../escape.mjs';
 import {maxBytes,maxFiles,fileType,fileTypes,driveId} from './attachment-rules.mjs';
 
@@ -5,7 +6,7 @@ const size=n=>n===null?'PDF export':n<1048576?Math.ceil(n/1024)+' KB':(n/1048576
 const picker=Object.keys(fileTypes).map(s=>'.'+s).join(',');
 const button=(cmd,text,i='',css='')=>`<button type="button" class="${css}" data-cmd="${cmd}" data-index="${i}">${e(text)}</button>`;
 const gmail=(link,title)=>`<a href="${e(link)}" target="_blank" rel="noopener noreferrer">${e(title)} ↗</a>`;
-const deck=m=>({source:'library',key:m.key,name:m.name,size:m.size});
+const deck=m=>({source:'library',key:m.key,id:m.file,name:m.name,size:m.size});
 const read=file=>new Promise((resolve,reject)=>{
   const reader=new FileReader();
   reader.onload=()=>resolve(reader.result.split(',')[1]);
@@ -23,13 +24,13 @@ async function request(fields){
 
 // The selection stays in this dialog. Only Save reads local attachments
 // or asks the server to download Drive and Gmail parts.
-export function composer(dialog,getData,refresh){
+export function composer(dialog,getData,refresh,updateDesk){
   const el=selector=>dialog.querySelector(selector);
   let pending=false,dirty=false,files=[],options,inbox=[],remote=[],generation=0;
   function open(title,body){
     generation++;
     dialog.dataset.composer='';
-    dialog.innerHTML=`<form class="draft"><div class="draft-head"><div><small>GMAIL · ${e(getData().inbox.email)}</small>
+    dialog.innerHTML=`<form class="draft"><div class="draft-head"><div><small>${options?.letter?document.body.hasAttribute('data-production')?'PRIVATE · DRAFTS':'STAGING · PRACTICE ONLY':'GMAIL · '+e(getData().inbox.email)}</small>
       <h2 id="title">${e(title)}</h2></div>${button('close','Close')}</div>${body}<p role="alert"></p></form>`;
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
@@ -43,7 +44,7 @@ export function composer(dialog,getData,refresh){
   window.addEventListener('pagehide',release);
   function reset(){
     if(!dialog.hasAttribute('data-composer'))return;
-    release();generation++;delete dialog.dataset.composer;
+    release();generation++;delete dialog.dataset.composer;delete dialog.dataset.letter;
     files=[];remote=[];inbox=[];options=null;dirty=pending=false;
     dialog.replaceChildren();
   }
@@ -56,7 +57,7 @@ export function composer(dialog,getData,refresh){
     if(pending)return;
     const current=generation;
     pending=true;warn('');
-    const controls=[...dialog.querySelectorAll('input,textarea,button')].filter(x=>!x.disabled);
+    const controls=[...dialog.querySelectorAll('input,textarea,button,select')].filter(x=>!x.disabled);
     controls.forEach(c=>c.disabled=true);
     try{await fn()}catch(err){if(generation===current)warn(err.message)}
     finally{pending=false;controls.forEach(c=>c.disabled=false);if(options?.target&&el('.draft-files'))drawFiles()}
@@ -82,8 +83,9 @@ export function composer(dialog,getData,refresh){
   function device(items){
     add([...items].map(file=>({source:'device',file,name:file.name,size:file.size})));
   }
-  function start({copy,reply,to,subject,material,target,text=''}={}){
-    options={copy,reply,target,request:crypto.randomUUID()};dirty=false;
+  function start({copy,reply,to,subject,material,target,text='',letter}={}){
+    options={copy,reply,target,letter,request:crypto.randomUUID()};dirty=false;
+    dialog.toggleAttribute('data-letter',!!letter);
     const editor=copy?.editor||target?.editor;
     if(editor)lease=setInterval(async()=>{
       if(document.hidden||pending)return;
@@ -93,24 +95,30 @@ export function composer(dialog,getData,refresh){
         warn(err.message||'Check your connection before saving.');
       }
     },60000);
-    files=copy?[...copy.files]:material?[deck(material)]:[];
+    files=letter?.files?[...letter.files]:copy?[...copy.files]:material?[deck(material)]:[];
     const locked=reply?'readonly':'';
-    const fields=target?`<div><strong>${e(target.subject)}</strong><p>To ${e(target.to)}</p>
+    const fields=letter?letterFields(letter,getData()):target?`<div><strong>${e(target.subject)}</strong><p>To ${e(target.to)}</p>
       ${target.files.length?`<p>Already attached · ${e(target.files.map(f=>f.name).join(', '))}</p>`:''}
       <small>New files will be added to the original draft. Finish any edits in Gmail first.</small></div>`:copy?`<p>${e(copy.title)} · A private plain-text copy with no recipients. The original stays in Gmail.</p>`:
       `<label>To<input type="email" required name="to" maxlength="254" placeholder="name@company.ca" value="${e(reply?.to||to)}" ${locked}></label>
        ${reply&&reply.sender!==reply.to?`<p>Reply address differs from sender ${e(reply.sender)}.</p>`:''}
        <label>Subject<input name="subject" required maxlength="240" value="${e(reply?.subject||subject)}" ${locked}></label>`;
-    open(target?'Add files to draft':copy?'Private draft':reply?'Reply to inquiry':'New draft',`${fields}
-      ${target?'':`<label>Message<textarea required name="text" rows="5" maxlength="60000" placeholder="Write a message…">${e(copy?.text??text)}</textarea></label>`}
+    open(letter?(letter.version?'Edit draft':letter.source?'Gmail copy':'New draft'):target?'Add files to draft':copy?'Private draft':reply?'Reply to inquiry':'New draft',`${fields}
+      ${target||letter?'':`<label>Message<textarea required name="text" rows="5" maxlength="60000" placeholder="Write a message…">${e(copy?.text??text)}</textarea></label>`}
       <div class="draft-drop"><div class="draft-head"><strong>Attachments</strong><small class="draft-size"></small></div>
         <div class="draft-files" aria-live="polite"></div>
         <div class="pills">${button('library','Library')+button('drive','Google Drive')+button('device','Choose files')}</div>
-        <input type="file" multiple hidden accept="${picker}"><small>Drop files or a Drive link here</small>
+        <input type="file" multiple hidden accept="${picker}"><small class="drop-hint">Drop files or a Drive link here</small>
         <div class="draft-picker" hidden></div>
       </div>
-      <footer><small>Review and send in Gmail</small><button type="submit" class="primary">${target?'Add to Gmail draft':copy?'Save private copy':'Save Gmail draft'}</button></footer>`);
+      ${letter?`<footer>${letter.version?button('removeLetter','Discard'):''}<button type="submit">Save draft</button>${button('inspect','Review','','primary')}</footer>`:
+        `<footer><small>Review and send in Gmail</small><button type="submit" class="primary">${target?'Add to Gmail draft':copy?'Save private copy':'Save Gmail draft'}</button></footer>`}`);
     drawFiles();
+    if(letter){
+      bindRecipient(dialog);
+      el('[data-cmd=signature]').disabled=letter.signature==='none';
+      el('[data-cmd=close]').focus({preventScroll:true});return
+    }
     el(target?'[data-cmd=library]':copy||reply||text?'textarea':to?'input[name=subject]':'input[name=to]').focus();
   }
   function showPicker(source){
@@ -158,6 +166,36 @@ export function composer(dialog,getData,refresh){
       <small>${e(r.sender)} · ${new Date(r.date).toLocaleDateString('en-CA')}</small></span>${button('reply','Reply',i)}</div>`).join('')||
       '<p>No matching inquiries. Try another search.</p>';
   }
+  async function saveLetter(values,review){
+    const d=options.letter;
+    if(!d.version||dirty){
+      const parts=[];
+      for(const {file,...item} of files)parts.push(file?{...item,data:await read(file)}:item);
+      const saved=await request({action:'mail.draftSave',id:d.id,version:d.version,source:d.source,
+        from:values.from,to:values.to.trim(),subject:values.subject.trim(),text:values.text,signature:values.signature,files:parts});
+      options.letter=saved;dirty=false;files=saved.files;
+      drawFiles();
+      await updateDesk(review?'':'Draft saved in the Hub');
+    }
+    const {id,version}=options.letter;
+    if(!review){
+      dialog.close();
+      return;
+    }
+    const result=await request({action:'mail.draftReview',id,version});
+    options.check=result;
+    open('Review email',reviewLetter(result));
+    previewCard(el('.letter-card'),result.letter.signature);
+    el('[data-cmd=revise]').focus({preventScroll:true});
+  }
+  async function confirmLetter(){
+    const {mode,expires,proof,letter:{id,version}}=options.check;
+    const result=await request({action:mode==='practice'?'mail.draftSimulate':'mail.draftDeliver',confirm:true,id,version,expires,proof});
+    open(result.simulated?'Practice complete':'Sent',result.simulated?
+      '<p>Nothing was sent. Your draft is saved in the Hub.</p>'+button('revise','Back to edit'):
+      '<p>Gmail accepted your email. Open Sent in Gmail to see the message.</p>');
+    if(!result.simulated)await updateDesk();
+  }
   async function save(values){
     const {copy,reply,target,request:id}=options;
     const state=generation;
@@ -179,6 +217,10 @@ export function composer(dialog,getData,refresh){
     if(el('.draft-inbox'))return run(searchInbox);
     if(!options)return;
     const values=Object.fromEntries(new FormData(event.target));
+    if(options.letter){
+      if(!options.check)run(()=>saveLetter(values,false));
+      return;
+    }
     run(()=>save(values));
   });
   dialog.addEventListener('keydown',event=>{
@@ -194,6 +236,16 @@ export function composer(dialog,getData,refresh){
     }else if(target.name)dirty=true;
   });
   dialog.addEventListener('change',({target})=>{
+    if(options?.letter&&target.name==='from'){
+      const sender=[...document.querySelectorAll('template[data-signature]')].find(t=>t.dataset.email===target.value);
+      el('[name=signature]').value=sender.dataset.signature;
+    }
+    if(options?.letter&&['signature','from'].includes(target.name)){
+      dirty=true;
+      const key=el('[name=signature]').value;
+      el('[data-cmd=signature]').disabled=key==='none';
+      if(!el('.letter-card').hidden)previewCard(el('.letter-card'),key);
+    }
     if(target.type==='file'&&dialog.hasAttribute('data-composer')){device(target.files);target.value=''}
   });
   dialog.addEventListener('click',event=>{
@@ -201,6 +253,31 @@ export function composer(dialog,getData,refresh){
     if(!b||pending)return;
     const {cmd,index}=b.dataset;
     if(cmd==='close'){if(canLeave())dialog.close();return}
+    if(cmd==='signature'){
+      const box=el('.letter-card');
+      if(box.hidden){previewCard(box,el('[name=signature]').value);box.scrollIntoView({block:'nearest'})}
+      else box.hidden=true;
+    }
+    if(cmd==='inspect'){
+      const form=el('form');
+      for(const field of [form.elements.to,form.elements.subject,form.elements.text]){
+        field.setCustomValidity(field.value.trim()?'':'Fill this in to review your email.');
+        const valid=field.reportValidity();
+        field.setCustomValidity('');
+        if(!valid)return;
+      }
+      const values=Object.fromEntries(new FormData(form));
+      return run(()=>saveLetter(values,true));
+    }
+    if(cmd==='revise')return start({letter:options.letter});
+    if(cmd==='deliver')return run(confirmLetter);
+    if(cmd==='removeLetter'&&confirm('Discard only this Hub copy? The original in Gmail stays unchanged.')){
+      return run(async()=>{
+        const {id,version}=options.letter;
+        await request({action:'mail.draftRemove',id,version,confirm:true});
+        dirty=false;dialog.close();await updateDesk('Hub draft discarded');
+      });
+    }
     if(cmd==='device')el('[type=file]').click();
     if(cmd==='library'||cmd==='drive')showPicker(cmd);
     if(cmd==='inbox')run(searchInbox);

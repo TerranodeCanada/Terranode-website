@@ -3,9 +3,9 @@ import {requireThat} from './rules.mjs';
 
 const visible=value=>typeof value==='string'&&!/[\u0000-\u001f\u007f]/.test(value);
 const encode=value=>Buffer.from(value).toString('base64');
-const part=value=>encode(value).match(/.{1,76}/g).join('\r\n');
+export const part=value=>encode(value).match(/.{1,76}/g).join('\r\n');
 const utf8=s=>'=?UTF-8?B?'+encode(s)+'?=';
-function subjectHeader(value){
+export function subjectHeader(value){
   requireThat(visible(value)&&value.trim()&&value.length<=240,400,'Check the subject.');
   const words=[];let word='';
   for(const c of value){
@@ -35,7 +35,7 @@ export function draftMime({to,subject,text,files=[],marker,id,reply}){
   return message(headers,body,files);
 }
 
-function message(headers,body,files,encoding='utf8'){
+export function message(headers,body,files,encoding='utf8'){
   if(files.length){
     const boundary='tn_'+randomUUID();
     headers.push('Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,...body);
