@@ -156,6 +156,33 @@ try{
   await $('.return:visible').first().click();
   await comparison();
   console.log('PASS',p.viewportSize().width,'Turnstone comparison restored at',y);
+  if(mobile){
+    // At 844px the second chapter starts at 3249.4px. Keep its link
+    // selected even when the browser lands at 3249px before image decode.
+    const cover='**/assets/stories/'+chapters[1].image.id+'-*.webp';
+    let release;
+    const wait=new Promise(resolve=>{release=resolve});
+    const defer=async route=>{await wait;await route.fallback()};
+    await p.route(cover,defer);
+    try{
+      await p.goto(new URL('projects?node='+projectPath(order[1]),base).href,{waitUntil:'domcontentloaded'});
+      await $('.nd-ready').waitFor({state:'attached'});
+      const links=await p.evaluate(async()=>{
+        const links=[];
+        for(let i=0;i<6;i++){
+          await new Promise(requestAnimationFrame);
+          links.push(document.querySelector('.nd-open').getAttribute('href'));
+        }
+        return links;
+      });
+      assert.deepEqual(links,Array(6).fill(projectPath(order[1])));
+    }finally{
+      release();
+      await p.unroute(cover,defer);
+    }
+    await active(1,'front');
+    console.log('PASS',width,'Jimmy John’s handoff while waiting for its cover');
+  }
   await p.close();
  }
  assert.deepEqual(errors,[]);

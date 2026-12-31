@@ -46,8 +46,11 @@ function feature(stage){
   const finish=N-.19;
   const stops=[0,.427,.69];
   const projected=i=>marks[Math.floor(i)]+weight[Math.floor(i)]*(i%1);
-  const at=distance=>{
-    const i=Math.min(N-1,marks.findLastIndex(v=>v<=Math.max(0,distance)));
+  const at=(distance,tolerance=0)=>{
+    // move() rounds to a CSS pixel. A rounded-down arrival must not
+    // reactivate the preceding project while the new cover decodes.
+    const reached=Math.max(0,distance)+tolerance;
+    const i=Math.min(N-1,marks.findLastIndex(v=>v<=reached));
     return Math.min(finish,i+clamp((distance-marks[i])/weight[i]));
   };
   let index=0, beat=-1, visible=[], position=0, target=0, manual=0, travel=0, height=0;
@@ -334,7 +337,7 @@ function feature(stage){
       const u=ease(0,override.duration,now-override.start);
       move(override.a+u*(override.b-override.a));
       if(u>=1)override=null;else schedule();
-    }else target=still?manual:at(scrollY/height);
+    }else target=still?manual:at(scrollY/height,.5/height);
     if(Math.abs(target-previousMove)>.003){forced=null;roll=null;previousMove=target}
     // Touch momentum, trackpads and the guided tour already supply an eased
     // position. A second clock here would keep moving after a stop or reversal.
