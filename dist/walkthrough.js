@@ -37,42 +37,54 @@ function pathThrough(keys) {
       1][j] - u * slopes[i][j])).slice(1)
   }
 }
-// A repeatable pair of filtered textures for limestone porosity, sediment
-// and the soft shadow of branches cast through the upper light well.
-async function grainMap() {
-  const N = 512,
-    buf = new Uint8Array(N * N * 4);
-  let seed = 13104
-  const rng = () => ((seed = Math.imul(16807, seed) >>> 0) / 4294967296)
+// Yield between the expensive GPU preparation steps, especially on the
+// main-thread WebGL path in embedded browsers.
+const breathe = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve=>setTimeout(resolve,0));
 
-  function layer(n) {
-    const a = Float32Array.from({
-        length: n * n
-      }, rng),
-      at = (x, y) => a[(y % n) * n + x % n]
-    return (x, y) => {
-      x = x * n / N;
-      y = y * n / N;
-      const i = x | 0,
-        j = y | 0,
-        u = fade(0, 1, x - i),
-        v = fade(0, 1, y - j)
-      return mix(mix(at(i, j), at(i + 1, j), u), mix(at(i, j + 1), at(i + 1, j + 1), u), v)
+// All seven octaves share the same integer sampling grid. Interpolate the
+// horizontal rows once, then reuse them across vertical samples. Float64
+// intermediates preserve the original noise field and the seeded pore map.
+async function grainMap() {
+  const N=512, buf=new Uint8Array(N*N*4);
+  let seed=13104;
+  const rng=()=>((seed=Math.imul(16807,seed)>>>0)/4294967296);
+  function layer(n,weight){
+    const data=new Float32Array(n*n), step=N/n;
+    for(let i=0;i<data.length;i++)data[i]=rng();
+    const blends=Float64Array.from({length:step},(_,k)=>fade(0,1,k/step));
+    let top=new Float64Array(N), bottom=new Float64Array(N);
+    function row(j,out){
+      for(let i=0;i<n;i++){
+        const a=data[j*n+i], b=data[j*n+(i+1)%n];
+        for(let u=0;u<step;u++)out[i*step+u]=mix(a,b,blends[u]);
+      }
     }
+    row(0,bottom);
+    return (y,sum,blue)=>{
+      if(y%step===0){
+        const swap=top; top=bottom; bottom=swap;
+        row((y/step+1)%n,bottom);
+      }
+      const v=blends[y%step];
+      for(let x=0;x<N;x++){
+        const f=mix(top[x],bottom[x],v);
+        sum[x]+=f*weight;
+        if(n===64)blue[x]=f;
+      }
+    };
   }
-  const fields = [4, 8, 16, 32, 64, 128, 256].map(layer)
-  const weights = [.34, .215, .152, .112, .078, .058, .045]
-  for (let y = 0; y < N; y++) {
-    // Keep input responsive on phones during texture generation.
-    if (y && y % 64 === 0) await new Promise(resolve => setTimeout(resolve, 0))
-    for (let x = 0; x < N; x++) {
-      let u = .0;
-      for (let k = 0; k < fields.length; k++) u += fields[k](x, y) * weights[k]
-      const j = 4 * (x + N * y)
-      buf[j] = u * 255;
-      buf[j + 1] = rng() * 255;
-      buf[j + 2] = fields[4](x, y) * 255;
-      buf[j + 3] = 255
+  const fields=[.34,.215,.152,.112,.078,.058,.045].map((w,i)=>layer(4<<i,w));
+  const sum=new Float64Array(N), blue=new Float64Array(N);
+  for(let y=0;y<N;y++){
+    if(y&&y%128===0)await breathe();
+    sum.fill(0);
+    for(const field of fields)field(y,sum,blue);
+    for(let x=0;x<N;x++){
+      const j=4*(x+N*y);
+      buf[j]=sum[x]*255;
+      buf[j+1]=rng()*255;
+      buf[j+2]=blue[x]*255;
+      buf[j+3]=255;
     }
   }
   const t = new THREE.DataTexture(buf, N, N);
@@ -174,6 +186,7 @@ export async function buildEntry(canvas, onLoss) {
   renderer.debug.onShaderError = () => {
     throw new Error("The entrance shader could not be compiled.")
   }
+  await breathe()
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(42, 1, .4, 5000)
   const pos = [],
@@ -560,7 +573,7 @@ export async function buildEntry(canvas, onLoss) {
     camera.updateMatrixWorld()
     uniform.P.value = p;
     uniform.timeLine.value = t;
-    uniform.vport.value.set(canvas.width, canvas.height)
+    uniform.vport.value.set(xPixels,yPixels)
   }
 
   // Project the same jambs as the visible opening so a visitor who stops
@@ -654,21 +667,27 @@ export async function buildEntry(canvas, onLoss) {
     scene.add(restaurant)
     w = h = 0
   }
-  let w = 0,
-    h = 0,
-    previous = -1
+  let w=0,h=0,xPixels=0,yPixels=0,previous=-1
+  const touch=matchMedia('(pointer:coarse)')
 
   function size(width, height) {
     const density = Math.min(devicePixelRatio, 2, Math.sqrt(2390000 / (width * height)))
     const x = Math.round(width * density), y = Math.round(height * density)
-    const resize = canvas.width !== x || canvas.height !== y
-    if (!resize && width === w && height === h) return
-    w = width
-    h = height
-    camera.aspect = w / h
+    if(width===w&&height===h&&x===xPixels&&y===yPixels)return
+    w=width; h=height; xPixels=x; yPixels=y
+    camera.aspect=w/h
     measureProjection()
-    if (resize) renderer.setSize(x, y, false)
-    previous = -1
+    // In-app toolbars can change the height every frame. Leave a margin
+    // above the viewport and crop it in CSS. Every visible pixel keeps the
+    // same density and shader coordinates without clearing the GPU surface.
+    const portrait=touch.matches&&height>width
+    const spare=portrait?Math.round(Math.min(156,height*.24)*density):0
+    const capacity=Math.max(y,Math.min(y+spare,Math.floor(2390000/x)))
+    if(canvas.width!==x||canvas.height<y||(!portrait&&canvas.height!==y)){
+      renderer.setSize(x,capacity,false)
+    }
+    renderer.setViewport(0,0,x,y)
+    previous=-1
   }
 
   function draw(t, p) {
@@ -678,7 +697,17 @@ export async function buildEntry(canvas, onLoss) {
     renderer.render(scene, camera)
 
   }
+  async function prepare() {
+    // Compile the actual entrance material before the first visible frame.
+    // On browsers with parallel compilation this does not stall the scroll.
+    await renderer.compileAsync(scene,camera);
+    for(const texture of [wordmark,photo,grain,uniform.leaves.value,uniform.shop.value]){
+      if(texture)renderer.initTexture(texture);
+      await breathe();
+    }
+  }
   return {
+    prepare,
     setRoom,
     placeTarget,
     size,
