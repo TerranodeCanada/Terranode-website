@@ -10,11 +10,20 @@ const mix=(a,b,n)=>a+(b-a)*n;
 const ramp=(n,a,b)=>ease((n-a)/(b-a));
 const precedingStop=(arr,t)=>arr.map((b,i)=>i===0||t<b[0]?null:b).filter(Boolean).at(-1)||arr[0];
 
-export function makeLift(canvas,flight=false,plate){
+// Standalone project pages build synchronously. The homepage can pause
+// at the same assembly boundaries when WebGL runs on the UI thread.
+export function makeLift(canvas,flight,plate){
+  const parts=buildLift(canvas,flight,plate);
+  let part=parts.next();
+  while(!part.done)part=parts.next();
+  return part.value;
+}
+export function* buildLift(canvas,flight=false,plate){
   const R=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:!plate,powerPreference:plate?'high-performance':'default'});
   R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-10,10,10,-10,.1,120);
   plate?.attach(R,scene);
+  yield;
   const group=()=>new T.Group();
   const house=group(),old=group(),entry=group(),porch=group(),roof=group(),rig=group(),stand=group(),supports=group(),finish=group(),rafters=group(),skin=group(),deck=group();
   const mat=(color,roughness=.76,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
@@ -100,6 +109,7 @@ export function makeLift(canvas,flight=false,plate){
       pane(entry,.227,1.893,.14,.973,2.114,true,charcoal);
     }
   }
+  yield;
   // Bay at the left and paired openings on the right, as seen from the garden.
   for(const y of [2.22,4.98])pane(house,3.699,y,-.073,1.66,1.35,false,snow,bright);
   box(house,snow,-3.945,3.51,.052,2.03,5.56,.326);
@@ -128,6 +138,7 @@ export function makeLift(canvas,flight=false,plate){
     box(porch,snow,0,h-.013,3.124+j*.285,5.653,.063,.339);
   }
   for(let j=-3;j<=3;j++)box(porch,cut,j*.762,.829,1.548,.009,.009,2.78);
+  yield;
   // Roof fits around the existing ridge. The air gap is visible below the new gable.
   const span=3.023,rise=1.225,angle=Math.atan2(rise,span),slope=Math.hypot(span,rise);
   for(const d of [-1,1]){
@@ -174,6 +185,7 @@ export function makeLift(canvas,flight=false,plate){
   for(const y of [4.141,4.3])box(rig,black,0,y,.118,.308,.053,.016,-.26);
   for(const d of [-1,1])rod(rig,cable,d*.068,9.415,0,.016,9.991);
   for(const g of [house,old,entry,porch,stand,supports,rafters,skin,finish,rig]){
+    yield;
     batch(T,g);g.children.forEach(o=>{o.castShadow=true;o.receiveShadow=true});
   }
   deck.add(house,old,entry,porch,supports);roof.add(rafters,skin,rig,finish);

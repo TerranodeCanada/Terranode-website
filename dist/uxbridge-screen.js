@@ -1,6 +1,6 @@
 // Local transport for the lower project spreads. The existing inspector owns
 // the renderer and the dialog. Scrolling this overlay cannot move the page.
-import {createPlayer} from './counter-player.js?v=6';
+import {createPlayer} from './counter-player.js?v=7';
 import {ease} from './counter-camera.js';
 
 export function screenTour(dialog,shot,info,motion,request,signal){
@@ -15,14 +15,21 @@ export function screenTour(dialog,shot,info,motion,request,signal){
   const player=createPlayer(screen,shot,view,signal,info,{stop,run,seek,skip:finish,update:request,replayHost:dialog});
   const replay=player.replay;
   const eligible=()=>!motion.matches&&innerHeight>=510;
+  const touch=matchMedia('(pointer:coarse)');
+  let track;
   function measure(){
     replay.hidden=!eligible();
     if(screen.hidden)return;
     if(!eligible())return finish();
-    distance=Math.round(screen.clientHeight*info.travel);
-    screen.style.setProperty('--travel',distance+'px');
-    player.size(screen.clientWidth,screen.clientHeight);
-    screen.scrollTop=Math.round(value*distance);
+    const w=screen.clientWidth,h=screen.clientHeight;
+    const toolbar=touch.matches&&track&&w===track.w&&h>w&&Math.abs(h-track.h)<=170;
+    if(!toolbar){
+      track={w,h};
+      distance=Math.round(h*info.travel);
+      screen.style.setProperty('--travel',distance+'px');
+      screen.scrollTop=Math.round(value*distance);
+    }
+    player.size(w,h);
     request();
   }
   function stop(){play=null;player.setPlay(false)}
@@ -51,6 +58,7 @@ export function screenTour(dialog,shot,info,motion,request,signal){
   function finish(){
     stop();
     screen.hidden=true;
+    track=null;
     dialog.classList.remove('watching');
     hidden.forEach(e=>e.inert=false);
     replay.inert=false;
@@ -94,7 +102,8 @@ export function screenTour(dialog,shot,info,motion,request,signal){
       }else if(!seeked){
         const target=Math.max(0,Math.min(1,screen.scrollTop/distance));
         const delta=target-value;
-        if(Math.abs(delta*distance)<.24)value=target;
+        // Touch scrolling already includes momentum and can reverse mid-frame.
+        if(touch.matches||Math.abs(delta*distance)<.24)value=target;
         else {value+=delta*(1-Math.exp(-step/56));request()}
       }
       seeked=false;

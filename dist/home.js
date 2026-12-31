@@ -1,4 +1,4 @@
-import {studies} from './counter-studies.js?v=5';
+import {studies} from './counter-studies.js?v=6';
 
 const $=(s,el=document)=>el.querySelector(s);
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -167,9 +167,9 @@ async function inspect(el){
   dialog.showModal();
   const shot=$('.hero .slide[data-counter="'+key+'"]');
   try{
-    const [{createCounter}]=await Promise.all([import('./counter-view.js?v=12'),load(shot)]);
+    const [{createCounter}]=await Promise.all([import('./counter-view.js?v=14'),load(shot)]);
     if(signal.aborted)return;
-    const film=(info.house||info.film==='uxbridge')&&!motion.matches&&!save&&innerHeight>=510;
+    const film=!!info.film&&!motion.matches&&!save&&innerHeight>=510;
     model=await createCounter(dialog,()=>1,motion,fallback,shot,request,info,signal,film,
       points=>screening?.place(points));
     if(!model||signal.aborted)return;
@@ -178,7 +178,7 @@ async function inspect(el){
     if(film){
       // The lower project can replay the same film without resetting the
       // selected cover, the reading position, or the visitor's history.
-      const [{screenTour}]=await Promise.all([import('./uxbridge-screen.js?v=3'),model.firstFrame]);
+      const [{screenTour}]=await Promise.all([import('./uxbridge-screen.js?v=4'),model.firstFrame]);
       if(!signal.aborted)screening=screenTour(dialog,shot,info,motion,request,signal);
     }
   }catch{fallback()}

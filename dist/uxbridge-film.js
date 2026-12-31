@@ -1,7 +1,7 @@
 // Pita Pit, Uxbridge. The aisle, section and inspection are different camera
 // poses around one room. No independent clip, clock or separate exit model.
 import * as T from './assets/vendor/three-170.js';
-import {buildRoom} from './uxbridge-model.js?v=3';
+import {buildRoom} from './uxbridge-model.js?v=4';
 import {ease,mix,shotAt,fit,project} from './counter-camera.js';
 import {lighting} from './uxbridge-light.js?v=1';
 
@@ -160,14 +160,15 @@ function assembly(room){
   };
 }
 
-export async function createAisle(canvas,image,onLoss,cinematic){
+export async function createAisle(canvas,image,onLoss,cinematic,setup){
   canvas.addEventListener('webglcontextlost',onLoss,{once:true});
-  const room=await buildRoom(canvas,{cinematic:true});
+  const room=await buildRoom(canvas,{cinematic:true,pause:setup.pause});
   const {scene,renderer}=room;
   renderer.setClearColor(0,0);
   const camera=new T.PerspectiveCamera(40,1,.047,200);
   const fx=lighting(room,cinematic?image:null);
   const pose=assembly(room),lens=optics(camera,fx.u);
+  if(setup.prime)await setup.prime(renderer,scene,camera);
   function draw(state){
     const {width,height,angle,layers,cut,stage,progress:t}=state;
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);

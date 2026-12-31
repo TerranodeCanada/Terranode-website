@@ -3,6 +3,10 @@ const $ = (selector,root=document) => root.querySelector(selector);
 const all = (selector,root=document) => Array.from(root.querySelectorAll(selector));
 const motion = matchMedia('(prefers-reduced-motion:no-preference)');
 const phone = matchMedia('(max-width:720px)');
+const touch = matchMedia('(pointer:coarse)');
+// In an embedded browser the address bar can resize the viewport on
+// every tick. Keep distances in the original units until a real reflow.
+const toolbar=(w,h,origin)=>touch.matches&&origin&&w===origin.w&&h>w&&Math.abs(h-origin.h)<=170;
 const bare = e=>!(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.button);
 const here = new URLSearchParams(location.search);
 const jump = (el,animate=true)=>el.scrollIntoView({behavior:animate && motion.matches?'smooth':'instant',block:'start'});
@@ -24,7 +28,15 @@ async function prepare(img){
 // Weights give the pendant assembly and the crane a little more travel.
 const clamp=x=>Math.min(1,Math.max(0,x));
 const ease=(a,b,v)=>{const x=clamp((v-a)/(b-a));return x*x*(3-2*x)};
-const write=(el,k,v)=>el.style.setProperty('--'+k,Number(v.toFixed(4)));
+const written=new WeakMap();
+function write(el,k,v){
+  let state=written.get(el);
+  if(!state)written.set(el,state={});
+  const value=Math.round(v*10000);
+  if(state[k]===value)return;
+  state[k]=value;
+  el.style.setProperty('--'+k,value/10000);
+}
 function feature(stage){
   const root=stage.closest('#nodes'), slides=all('.pf-story',stage), N=slides.length;
   const tiles=all('.nd-track .nd-item',root), sectors=all('.nd-sectors button',root);
@@ -59,19 +71,38 @@ function feature(stage){
   const small=matchMedia('(max-width:800px),(max-aspect-ratio:4/5)');
   const sparse=navigator.connection?.saveData;
   const prepared=new WeakSet(), pending=new WeakSet(), fit=new WeakSet();
+  const failed=new WeakSet(), revealed=new WeakMap();
+  // Do not skip the fade if a swipe beats the network. Only late layers
+  // have an arrival clock. A reversal always wins over that clock.
+  function reveal(pic,amount){
+    if(!prepared.has(pic))return 0;
+    const since=revealed.get(pic);
+    if(!since||!amount)return amount;
+    const elapsed=performance.now()-since;
+    if(elapsed>=170){revealed.delete(pic);return amount}
+    schedule();
+    return Math.min(amount,ease(0,170,elapsed));
+  }
   const wrap=i=>(i%N+N)%N;
   const path=i=>$('h2 a',slides[i]).getAttribute('href');
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(update)};
   function load(i,k,urgent=false){
     const pic=pics[i]?.[k];
-    if(!pic||prepared.has(pic))return;
-    if(urgent)pic.fetchPriority='high';
+    if(!pic||prepared.has(pic)||failed.has(pic))return;
+    if(urgent&&pic.fetchPriority!=='high')pic.fetchPriority='high';
     if(pending.has(pic))return;
     pending.add(pic);
     if(!urgent)pic.fetchPriority='low';
     prepare(pic).then(ok=>{
-      if(ok)prepared.add(pic);
-      else if(urgent)live.textContent='Photograph unavailable. The project is still available below.';
+      pending.delete(pic);
+      if(ok){
+        prepared.add(pic);
+        const t=position-i;
+        if(!still&&t<1&&((k===1&&t>.128)||(k===2&&t>.498)))revealed.set(pic,performance.now());
+      }else if(pic.complete){
+        failed.add(pic);
+        if(urgent)live.textContent='Photograph unavailable. The project is still available below.';
+      }
       schedule();
     });
   }
@@ -152,7 +183,7 @@ function feature(stage){
       sketch.hidden=false;
       sketch.dataset.model=model;
     }
-    sketch.inert=alpha<.3;
+    if(sketch.inert!==(alpha<.3))sketch.inert=alpha<.3;
     write(sketch,'model',alpha);
     const phase=clamp((t-.166)/.425);
     const lift=still?0:model==='gable'?1-ease(.1,.79,phase):ease(.01,.32,phase)*(1-ease(.435,.86,phase));
@@ -185,7 +216,7 @@ function feature(stage){
     }
     if(!liftRequested&&prepared.has(pics[i][1])){
       liftRequested=true;
-      import('./home-chapters.js?v=2').then(({crane})=>{
+      import('./home-chapters.js?v=3').then(({crane})=>{
         film=document.createElement('div');film.className='nd-lift';
         frames[i][1].append(film);
         lift=crane(film,rig.signal,pics[i][1]);schedule();
@@ -222,8 +253,8 @@ function feature(stage){
   // site's stone surface between projects, never through a split frame.
   function compose(i,t,cover,copy){
     const slide=slides[i], pic=pics[i];
-    const construction=prepared.has(pic[1])?ease(.128,.24,t):0;
-    const detail=prepared.has(pic[2])?ease(.498,.604,t):0;
+    const construction=reveal(pic[1],ease(.128,.24,t));
+    const detail=reveal(pic[2],ease(.498,.604,t));
     if(construction&&detail<1)register(i);
     const [front,site,finish]=frames[i];
     const light=construction*(1-detail);
@@ -253,9 +284,11 @@ function feature(stage){
     if(t>.025||!sparse)load(base,1,t>.09);
     if(t>.26||(!sparse&&t>.09))load(base,2,t>.44);
     if(end&&(t>.5||!sparse))load(upcoming,0,t>.63);
-    if(end&&!sparse&&t>.69)load(upcoming,1);
-    if(base>0&&t<.18&&!sparse)load(base-1,2);
-    if(base!==0&&!prepared.has(pics[base][0])&&visible.length)return;
+    if(end&&!sparse&&t>.49)load(upcoming,1);
+    if(base>0&&t<.32&&!sparse)load(base-1,2);
+    // Retain the outgoing room on a very fast flick. A missing cover must
+    // never strand the remaining 23 stories on the previous title.
+    if(base!==0&&!prepared.has(pics[base][0])&&!failed.has(pics[base][0])&&visible.length)return;
 
     const progress=end?clamp((t-.756)/.244):0;
     const edge=progress&&!prepared.has(pics[upcoming][0])?Math.min(.5,progress):progress;
@@ -278,7 +311,7 @@ function feature(stage){
     write(ring,'clock',progressInRoom);
     write(tiles[i],'clock',progressInRoom);
     if(slides[i].dataset.model==='hex'&&phase>.01)prepareLondon();
-    studyAt(i,phase,prepared.has(pics[i][1])?ease(.18,.263,phase)*(1-ease(.474,.56,phase)):0);
+    studyAt(i,phase,reveal(pics[i][1],ease(.18,.263,phase)*(1-ease(.474,.56,phase))));
   }
   const elapsedAt=p=>projected(p)*5100;
   function pause(){
@@ -312,13 +345,22 @@ function feature(stage){
     if(delta===1&&index===N-1){$('.pf-browse',stage).click();return}
     seek(index+delta);
   }
+  let viewport;
   function measure(){
     if(document.body.classList.contains('overlay'))return;
     const before=height, prior=travel, offset=scrollY-prior;
-    height=stage.offsetHeight;
+    const w=stage.offsetWidth,h=stage.offsetHeight;
+    if(!toolbar(w,h,viewport)){
+      viewport={w,h};
+      if(touch.matches)sketch.style.setProperty('--nd-screen',h+'px');
+    }
+    // The stage follows the visible window, the scroll track does not.
+    // Small changes would otherwise multiply by 24 rooms, forcing the
+    // browser to cancel its own touch momentum to correct scrollY.
+    height=viewport.h;
     still=!motion.matches;
     travel=still?0:yAt(finish);
-    root.style.height=(height+travel)+'px';
+    root.style.height=(h+travel)+'px';
     for(const sheet of sheets)fit.delete(sheet);
     if(before&&prior!==travel){
       if(offset>5)window.scrollTo({top:travel+offset,behavior:'instant'});
@@ -615,8 +657,15 @@ function galleryMotion(grid,cards,bar){
       watch.observe(card);
     }
   }
+  let viewport,barHeight;
   function reframe(){
-    grid.style.setProperty('--tools-height',bar.offsetHeight+'px');
+    const w=grid.clientWidth,h=innerHeight,tools=bar.offsetHeight;
+    if(!w)return;
+    if(toolbar(w,h,viewport)&&tools===barHeight)return;
+    if(!toolbar(w,h,viewport))viewport={w,h};
+    barHeight=tools;
+    grid.style.setProperty('--tools-height',tools+'px');
+    if(touch.matches)grid.style.setProperty('--pf-screen',viewport.h+'px');
     for(const card of near)if(active.has(card))mount(card);
   }
   const resize=new ResizeObserver(reframe);

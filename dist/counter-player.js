@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { homes,crane,photographs } from './home-chapters.js?v=2';
+import { homes,crane,photographs } from './home-chapters.js?v=3';
 /* Controls sit outside WebGL so that keyboard, touch and screen reader
    users can seek or bypass the same reversible camera movement. */
 export function createPlayer(stage,shot,view,signal,info,transport){
@@ -167,13 +167,14 @@ export function createPlayer(stage,shot,view,signal,info,transport){
 
   return {
     setPlay,
+    warm:street?.warm,
     replay,
     place(anchors){
-      pins.hidden=!anchors;
+      if(pins.hidden!==!anchors)pins.hidden=!anchors;
       if(!anchors)return;
       anchors.forEach(([x,y],i)=>{
-        markers[i].style.left=100*x+'%';
-        markers[i].style.top=100*y+'%';
+        // Projected pins move without reflowing the control overlay.
+        markers[i].style.translate=(format.width*x)+'px '+(format.height*y)+'px';
       });
     },
     size(width,height){
@@ -200,10 +201,12 @@ export function createPlayer(stage,shot,view,signal,info,transport){
       const focus=ease(0,1,strength);
       panel.style.setProperty('--focus',focus);
       const visible=house?ease(.447,.484,t)*(1-ease(.586,.616,t)):aisle?ease(.435,.479,t)*(1-ease(.596,.633,t)):lightShow?ease(.466,.498,t)*(1-ease(.614,.65,t)):ease(.424,.467,t)*(1-ease(.592,.628,t));
-      pins.inert=visible<.3||!!viewingPhoto;
+      const hidePins=visible<.3||!!viewingPhoto;
+      if(pins.inert!==hidePins)pins.inert=hidePins;
       pins.style.opacity=visible;
       const fade=ease(.066,.108,t)*(1-ease(.794,.852,t));
-      panel.inert=t<.076||t>.83;
+      const hidePanel=t<.076||t>.83;
+      if(panel.inert!==hidePanel)panel.inert=hidePanel;
       // Alai's opening photograph sits directly behind the hero. Fade the
       // controls separately so the photo stays native until the crane cut.
       if(street)panel.style.setProperty('--crane-ui',ease(.066,.108,t));
@@ -233,10 +236,12 @@ export function createPlayer(stage,shot,view,signal,info,transport){
         title.style.transform='translateY('+(1-intro-out)*15+'px)';
       });
       const pct=Math.min(1,Math.max(0,(t-.11)/.684));
-      range.value=Math.round(pct*1000);
+      const stepAt=Math.round(pct*1000);
+      if(range.valueAsNumber!==stepAt)range.value=stepAt;
       range.style.setProperty('--at',pct*100+'%');
       const caption=chapters[t<clocks[0][1]?0:t<clocks[1][1]?1:2].slice(1).join(' ');
-      range.setAttribute('aria-valuetext',caption+', '+Math.round(pct*100)+'%');
+      const valueText=caption+', '+Math.round(pct*100)+'%';
+      if(range.getAttribute('aria-valuetext')!==valueText)range.setAttribute('aria-valuetext',valueText);
       return {...format,orbit:delta,strength:focus,inspect,beam,pulse,ripple};
     }
   };

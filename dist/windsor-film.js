@@ -137,7 +137,7 @@ const lighting=`
 
 // Keep the material maps, lights and shadows of the working model. Behind
 // the moving cut, temporarily replace the finish with dark drafting ink.
-function traceMaterials(parts,uniforms){
+function* traceMaterials(parts,uniforms){
   const materials=new Set(), edges=[];
   const lines=new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -195,7 +195,10 @@ function traceMaterials(parts,uniforms){
         };
       }
       if(m.transparent && m.isMeshBasicMaterial)continue;
-      if(!geometry.has(mesh.geometry))geometry.set(mesh.geometry,new T.EdgesGeometry(mesh.geometry,34));
+      if(!geometry.has(mesh.geometry)){
+        yield;
+        geometry.set(mesh.geometry,new T.EdgesGeometry(mesh.geometry,34));
+      }
       const outline=new T.LineSegments(geometry.get(mesh.geometry),lines);
       outline.renderOrder=2;
       mesh.add(outline);
@@ -337,7 +340,7 @@ function lens(camera,stage,t,uniforms){
   p[9]=mix(-2*cy,p[9],arrive);
 }
 
-export function createFilm(scene,parts,image,renderer){
+export function createFilm(scene,parts,image,renderer,setup){
   const photo=new T.Texture(image);
   photo.flipY=false;
   photo.needsUpdate=true;
@@ -351,7 +354,7 @@ export function createFilm(scene,parts,image,renderer){
   const cover=plate(scene,uniforms,photograph,10);
   const sky=backdrop(scene,uniforms);
   const lights=motes(scene,uniforms);
-  const strokes=traceMaterials(parts,uniforms);
+  let strokes;
   const {work,soffit,frame,skin,floor,walls}=parts;
   const sign=projectSign(skin,uniforms);
   let lifted=false, outlines;
@@ -365,6 +368,16 @@ export function createFilm(scene,parts,image,renderer){
     walls.position.z=-.661*bloom(.356,.501,.537,.662);
   }
   return {
+    async prepare(){
+      // A single set of outlines serves the camera and inspection views.
+      const partsToTrace=traceMaterials(parts,uniforms);
+      if(setup)strokes=await setup.assemble(partsToTrace);
+      else{
+        let step=partsToTrace.next();
+        while(!step.done)step=partsToTrace.next();
+        strokes=step.value;
+      }
+    },
     // The marker positions are real points on moving parts, projected
     // with the very same matrices used to draw this frame.
     details(camera,stage,t){

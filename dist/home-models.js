@@ -90,7 +90,7 @@ function dolly(camera,story,light,kind){
   };
 }
 
-export async function createHome(canvas,image,onLoss,kind,cinematic){
+export async function createHome(canvas,image,onLoss,kind,cinematic,setup){
   let room,gl,scene,story,fx;
   canvas.addEventListener('webglcontextlost',onLoss,{once:true});
   const plate={surface,take:r=>r,attach(renderer,world){
@@ -117,13 +117,16 @@ export async function createHome(canvas,image,onLoss,kind,cinematic){
   }
   try{
     if(kind==='royal'){
-      const [{kitchen},{stone}]=await Promise.all([import('./royal-rouge-model.js?v=3'),import('./home-stone.js?v=1')]);
-      // The long axis photo shows all four corners of this particular slab.
-      // Keep the generated mineral pattern available for an offline study.
-      const stoneMap=fetch(new URL('assets/rooms/stone-2400.webp',import.meta.url))
+      // Fetch the slab and the lossless render of its procedural backing
+      // in parallel with the geometry. The original generator is the fallback.
+      const bitmap=file=>fetch(new URL('assets/rooms/'+file+'.webp',import.meta.url))
         .then(r=>r.ok?r.blob():Promise.reject()).then(b=>createImageBitmap(b)).catch(()=>null);
-      room=kitchen(T,canvas,plate);
-      const image=await stoneMap;
+      const [{buildKitchen},{stone},veins,image]=await Promise.all([
+        import('./royal-rouge-model.js?v=4'),import('./home-stone.js?v=1'),
+        bitmap('royal-veins'),bitmap('stone-2400')
+      ]);
+      try{room=await setup.assemble(buildKitchen(T,canvas,{...plate,veins}))}finally{veins?.close()}
+      if(setup.pause)await setup.pause();
       if(image){
         room.source=new T.Texture(image);
         room.source.flipY=false;
@@ -132,17 +135,19 @@ export async function createHome(canvas,image,onLoss,kind,cinematic){
       }
       story=stone(room);
     }else if(kind==='alai'){
-      const [{makeLift},{lift}]=await Promise.all([import('./alai-lift.js?v=3'),import('./home-gable.js?v=1')]);
-      room=makeLift(canvas,false,plate);
+      const [{buildLift},{lift}]=await Promise.all([import('./alai-lift.js?v=4'),import('./home-gable.js?v=1')]);
+      room=await setup.assemble(buildLift(canvas,false,plate));
       story=lift(room);
     }else{
-      const [{createHouse},{garden}]=await Promise.all([import('./bluegrass-house.js?v=3'),import('./home-garden.js?v=1')]);
-      room=createHouse(canvas,{plate});
+      const [{buildHouse},{garden}]=await Promise.all([import('./bluegrass-house.js?v=4'),import('./home-garden.js?v=1')]);
+      room=await setup.assemble(buildHouse(canvas,{plate}));
       story=garden(room);
     }
+    if(setup.pause)await setup.pause();
     fx=daylight(room,kind,cinematic?image:null);
   }catch(e){dispose();throw e}
   const camera=new T.PerspectiveCamera(45,1,.034,650);
+  if(setup.prime)await setup.prime(gl,scene,camera);
   const shoot=dolly(camera,story,fx,kind);
   let previous;
   const draw=state=>{

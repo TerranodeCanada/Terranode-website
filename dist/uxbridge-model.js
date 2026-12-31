@@ -52,6 +52,7 @@ export async function buildRoom(canvas, plate) {
   const glaze = finish({roughness:.21,metalness:.13});
   const glazing = finish({transparent:true,opacity:.24,depthWrite:false,roughness:.18,side:T.DoubleSide});
   const lit = new T.MeshBasicMaterial();
+  if(plate?.pause)await plate.pause();
   const concrete = finish({map:texture(512,(c,n)=>{
     c.fillStyle='#d6c8b6';
     c.fillRect(0,0,n,n);
@@ -60,6 +61,7 @@ export async function buildRoom(canvas, plate) {
       c.fillRect(random()*n,random()*n,random()*2.5,random()*2.5);
     }
   })});
+  if(plate?.pause)await plate.pause();
   const wood = finish({map:texture(512,(c,n)=>{
     c.fillStyle='#fff3de';
     c.fillRect(0,0,n,n);
@@ -150,6 +152,7 @@ export async function buildRoom(canvas, plate) {
   const sillZ=3.49;
   box(base,0x3c362f,0,-.546,0,8.8,.08,8.4);
   box(base,0x796047,0,-.433,0,8.8,.15,8.4,concrete);
+  if(plate?.pause)await plate.pause();
   // One set of openings also defines the concrete repair, including the
   // short return at the service partition that continues beyond the cutaway.
   const trenches=[
@@ -290,6 +293,7 @@ export async function buildRoom(canvas, plate) {
   }
   for(const run of dividerRuns)partition(...run);
 
+  if(plate?.pause)await plate.pause();
   // Cabinet elevations and the work aisle, looking from the till to the cooking hood.
   function millwork(x,z,width,length,height,front,surface=enamel) {
     box(cabinets,edge,x,.075,z,width-.08,.14,length-.06);
@@ -348,6 +352,7 @@ export async function buildRoom(canvas, plate) {
   box(display,0xdadcd6,4.207,1.077,-2.5,.1,2.15,.89);
   box(display,black,4.143,1.533,-2.5,.04,.436,.295);
   box(display,0xc9d6d3,4.115,1.533,-2.5,.02,.353,.211);
+  if(plate?.pause)await plate.pause();
   // The dining side follows the glass. Keep an uninterrupted path beside the booths.
   function pedestal(x,z,w=.69,d=.68) {
     shade(dining,x,z,.9,.93);
@@ -469,6 +474,7 @@ export async function buildRoom(canvas, plate) {
   decal(screens,menu,0,0,.048,4.285,.618);
   for(let i=-1.5;i<=1.5;i++)box(screens,edge,i*1.076,0,.055,.022,.648,.019);
   for(const x of [-1.71,1.71])tube(screens,edge,x,.441,0,.047,.24);
+  if(plate?.pause)await plate.pause();
   for(const {parent,shape,mat,instances} of parts.values()) {
     const mesh=new T.InstancedMesh(shape,mat,instances.length);
     instances.forEach(([matrix,color],i)=>{

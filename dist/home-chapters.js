@@ -107,13 +107,15 @@ export function crane(panel,signal,shot){
   signal.addEventListener('abort',()=>{
     if(video.hasAttribute('src')){video.removeAttribute('src');video.load()}
   },{once:true});
-  return function draw(t,format,ease){
-    if(!loaded&&t>.002&&t<.353){
-      loaded=true;
-      first.src='assets/stories/alai-depart.webp';
-      last.src='assets/stories/alai-arrive.webp';
-      start();
-    }
+  function warm(){
+    if(loaded||signal.aborted)return;
+    loaded=true;
+    first.src='assets/stories/alai-depart.webp';
+    last.src='assets/stories/alai-arrive.webp';
+    start();
+  }
+  function draw(t,format,ease){
+    if(t>.002&&t<.353)warm();
     opening.hidden=t>.12;
     box.hidden=t<.078||t>.36;
     if(t>.44)return;
@@ -156,7 +158,9 @@ export function crane(panel,signal,shot){
     last.style.opacity=ready?ease(.263,.276,t):ease(.178,.226,t);
     lines.style.strokeDashoffset=1-ease(.233,.292,t);
     lines.style.opacity=ease(.216,.246,t)*(1-ease(.296,.356,t));
-  };
+  }
+  draw.warm=warm;
+  return draw;
 }
 
 // Each pause has one matching photograph, fetched on request. Keep the

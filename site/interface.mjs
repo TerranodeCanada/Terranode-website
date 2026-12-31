@@ -111,7 +111,7 @@ export function applyInterface(page) {
   if (page.includes('data-page="index"')) {
     page=page.replace(/<section id="(?:approach|selected|residential)"[\s\S]*?<\/section>/g,deferPhotos);
   }
-  const assets = page.includes('data-page="index"') ? {...versions,'becoming.css':28,'becoming.js':23,'home.js':8,'home.css':9} : page.includes('data-page="work"') ? {...versions, 'portfolio.js':6, 'collection.js':10} : versions;
+  const assets = page.includes('data-page="index"') ? {...versions,'becoming.css':28,'becoming.js':24,'home.js':9,'home.css':10} : page.includes('data-page="work"') ? {...versions, 'portfolio.js':6, 'collection.js':11, 'work.css':15} : versions;
   // Opt in before any blocking script or stylesheet. A named project photo
   // can still carry across the navigation using its existing transition.
   const transition='<style data-site-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>';
