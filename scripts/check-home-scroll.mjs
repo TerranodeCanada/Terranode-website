@@ -45,6 +45,39 @@ async function checkSlide(page,[key,name,city,poster,scene],still=false) {
   assert.equal(await page.locator('.kitchen').getAttribute('aria-pressed'),'false');
 }
 
+// The photo must enter on site, change while fully visible, then leave
+// finished. Reversing at the same scroll position must reproduce the view.
+async function checkComparisons(page){
+  for(const story of await page.locator('[data-home-story]:not([hidden])').all()){
+    const {start,travel}=await story.evaluate(el=>{
+      const frame=el.querySelector('.house-frame'),rect=el.getBoundingClientRect();
+      return {start:scrollY+rect.top-parseFloat(getComputedStyle(frame).top),
+        travel:rect.height-frame.getBoundingClientRect().height};
+    });
+    assert.ok(travel>0);
+    const range=story.getByRole('slider');
+    const samples=[];
+    for(const point of [-.52,0,.5,1,1.22,.5,0]){
+      await page.evaluate(y=>new Promise(resolve=>{
+        scrollTo({top:y,behavior:'instant'});
+        requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()));
+      }),start+point*travel);
+      await range.waitFor();
+      const value=Number(await range.inputValue());
+      if(point<=0)assert.equal(value,0);
+      else if(point>=1)assert.equal(value,100);
+      else assert.ok(value>40&&value<60);
+      if(point>=0&&point<=1){
+        const box=await story.locator('.house-pair').boundingBox();
+        const mast=await page.locator('.mast').boundingBox();
+        assert.ok(box.y>=mast.height-1&&box.y+box.height<=page.viewportSize().height+1);
+      }
+      samples.push(value);
+    }
+    assert.equal(samples[2],samples[5]);
+  }
+}
+
 async function checkCounterTours(viewport) {
   const page=await open(viewport);
   await page.locator('.study canvas').waitFor();
@@ -139,6 +172,7 @@ async function checkCounterTours(viewport) {
     await page.waitForFunction(()=>document.querySelector('.hero').style.getPropertyValue('--hero-copy')==='1');
     console.log(project[1]+', '+viewport.width+'px, guided tour '+(elapsed/1000).toFixed(2)+' s');
   }
+  await checkComparisons(page);
   // The second entry point must keep both the active cover and the reader's
   // position. Its timeline scrolls inside the dialog.
   const story=page.locator('[data-home-story="pita-pit-uxbridge"]');
@@ -181,6 +215,7 @@ async function checkCounterTours(viewport) {
   assert.equal(page.workers().length,1);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForSelector('.sequence:not(.moving)');
+  assert.equal(await page.locator('.house-story.tracked').count(),0);
   await page.locator('[data-home-step][aria-pressed=true]').press('ArrowLeft');
   await checkSlide(page,projects.at(-2));
   await page.locator('.model-link').click();

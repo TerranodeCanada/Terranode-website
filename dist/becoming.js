@@ -241,6 +241,7 @@ import { studies } from './counter-studies.js?v=5';
   // Blend actual page displacements, so wheel units, OS settings and touch
   // all use the browser's scroll distance. Each step finishes on its own
   // clock, even if a second notch arrives before the first has settled.
+  const direct = matchMedia('(pointer:coarse)');
   const steps = [];
   const following = sequence.nextElementSibling;
   let target = 0, position = 0, offset = 0;
@@ -269,23 +270,22 @@ import { studies } from './counter-studies.js?v=5';
       return;
     }
     const next = y/distance;
+    // Touch has native momentum. Keep the camera under the finger and
+    // cancel any unfinished wheel steps immediately on a direction change.
+    if (direct.matches || (next-target)*(target-position)<0) {
+      resetFollow(clamp(next));
+      return;
+    }
     if (next !== target) {
-      // On reversal discard outstanding travel and start at the visible pose.
-      if ((next-target)*(target-position) < 0) {
-        steps.length = 0;
-        target = position;
-      }
       const delta = next-target;
       const pixels = Math.abs(delta)*distance;
-      // A 144 ms step with 31% ramps blends notches about 100 ms apart.
-      // For continuous input, taper down to a short, consistent window.
+      // Isolated wheel notches still need a short ramp across the sticky
+      // boundary. Tighten it within a few frames of continuous scrolling.
       const interval = time-lastInput;
-      continuous = clamp(continuous + (interval < 30 ? interval : -interval)/240);
-      // A coarse wheel can otherwise cross the register in one sharp move.
-      // Direct touch and trackpad input retain the short continuous response.
-      const coast=(info?.house||info?.film==='uxbridge') && next<.9?55*ease(19,99,pixels):0;
+      continuous = clamp(continuous + (interval < 38 ? interval : -interval)/74);
+      const coast=(info?.house||info?.film==='uxbridge') && next<.9?22*ease(19,99,pixels):0;
       const extra = 48*ease(3,54,pixels) + 16*ease(120,300,pixels)+coast;
-      const duration = 96 + extra*(1-continuous);
+      const duration = 34 + (48 + extra)*(1-continuous);
       const start = time-Math.min(1000/60,time-lastFrame);
       steps.push({delta, start, duration});
       lastInput = time;

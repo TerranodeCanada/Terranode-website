@@ -22,7 +22,7 @@ const projectMenu = `<div class="project-nav">$1<button type="button" class="pm-
 const versions = {
   'rooms.css':18, 'rooms.js':26, 'becoming.css':23, 'becoming.js':17,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':7, 'services.js':2, 'measurement.js':3, 'jabbar.css':5,
-  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':11,
+  'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':12,
   'boston.css':3, 'alai.css':4, 'founders-experience.css':8, 'about.css':10
 };
 
@@ -111,7 +111,7 @@ export function applyInterface(page) {
   if (page.includes('data-page="index"')) {
     page=page.replace(/<section id="(?:approach|selected|residential)"[\s\S]*?<\/section>/g,deferPhotos);
   }
-  const assets = page.includes('data-page="index"') ? {...versions,'becoming.css':27,'becoming.js':21,'home.js':6,'home.css':7} : page.includes('data-page="work"') ? {...versions, 'portfolio.js':5, 'collection.js':6} : versions;
+  const assets = page.includes('data-page="index"') ? {...versions,'becoming.css':27,'becoming.js':22,'home.js':7,'home.css':8} : page.includes('data-page="work"') ? {...versions, 'portfolio.js':5, 'collection.js':7} : versions;
   // Opt in before any blocking script or stylesheet. A named project photo
   // can still carry across the navigation using its existing transition.
   const transition='<style data-site-transition>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>';
