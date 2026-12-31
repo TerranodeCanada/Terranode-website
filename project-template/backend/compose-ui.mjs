@@ -75,7 +75,7 @@ export function composer(dialog,getData,refresh){
   function device(items){
     add([...items].map(file=>({source:'device',file,name:file.name,size:file.size})));
   }
-  function start({copy,reply,to,subject,material,target}={}){
+  function start({copy,reply,to,subject,material,target,text=''}={}){
     options={copy,reply,target,request:crypto.randomUUID()};dirty=false;
     files=copy?[...copy.files]:material?[deck(material)]:[];
     const locked=reply?'readonly':'';
@@ -86,7 +86,7 @@ export function composer(dialog,getData,refresh){
        ${reply&&reply.sender!==reply.to?`<p>Reply address differs from sender ${e(reply.sender)}.</p>`:''}
        <label>Subject<input name="subject" required maxlength="240" value="${e(reply?.subject||subject)}" ${locked}></label>`;
     open(target?'Add files to draft':copy?'Private draft':reply?'Reply to inquiry':'New draft',`${fields}
-      ${target?'':`<label>Message<textarea required name="text" rows="5" maxlength="60000" placeholder="Write a message…">${e(copy?.text)}</textarea></label>`}
+      ${target?'':`<label>Message<textarea required name="text" rows="5" maxlength="60000" placeholder="Write a message…">${e(copy?.text??text)}</textarea></label>`}
       <div class="draft-drop"><div class="draft-head"><strong>Attachments</strong><small class="draft-size"></small></div>
         <div class="draft-files" aria-live="polite"></div>
         <div class="pills">${button('library','Library')+button('drive','Google Drive')+button('device','Choose files')}</div>
@@ -95,7 +95,7 @@ export function composer(dialog,getData,refresh){
       </div>
       <footer><small>Review and send in Gmail</small><button type="submit" class="primary">${target?'Add to Gmail draft':copy?'Save private copy':'Save Gmail draft'}</button></footer>`);
     drawFiles();
-    el(target?'[data-cmd=library]':copy||reply?'textarea':to?'input[name=subject]':'input[name=to]').focus();
+    el(target?'[data-cmd=library]':copy||reply||text?'textarea':to?'input[name=subject]':'input[name=to]').focus();
   }
   function showPicker(source){
     const panel=el('.draft-picker');

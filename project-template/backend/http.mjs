@@ -376,17 +376,14 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(businessCallback||mailCallback)return principal;
           if(outreach){
             if(get)return;
-            if(body.action==='read'){
-              const data=await readCRM(tx,principal,production,!!drive?.autoMasters,decks);
-              return {...data,inbox:await inbox?.status(tx,principal)};
-            }
+            if(body.action==='read')return readCRM(tx,principal,production,!!drive?.autoMasters,decks,inbox);
             requireThat(!body.poll&&typeof body.action==='string',400);
             if(body.action==='mail.cache'){
               requireThat(upload&&production&&principal.email===ownerEmail&&principal.audience==='owner',403);
               return cacheDeck(tx,principal,body);
             }
             if(body.action.startsWith('mail.')){requireThat(inbox,403);return principal}
-            const changed=await changeCRM(tx,principal,body,{production,autoMasters:!!drive?.autoMasters});
+            const changed=await changeCRM(tx,principal,body,{production,autoMasters:!!drive?.autoMasters,inbox});
             ownerChanged=!!changed.hub;
             return changed;
           }

@@ -4,7 +4,15 @@ export const relationships=['New','Introduction scheduled','Relationship establi
 export const pipeline=['Project discussion','Discovery','Site visit','Drawings or scope','Preconstruction','Estimating','Proposal','Negotiation','Awarded','Lost','Paused'];
 export const roles=['Architect','Designer','Agent','Owner','Operator','Investor','Other'];
 export const headers=['Client ↗ Gmail','Stage','PDF','Subject ↗ Gmail','Email opening  /  Next step','Contact','Address or channel','Primary deck','Sector','Priority','Review notes','Location','Construction detail','What caught our eye','Contact source','Project source','Original list','Our work','Researched','Before sending','Last contact','Follow-up due','Relationship notes','First sent','First reply','Intro booked','Project discussed','Conversation'];
-export const day=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Toronto'});
+export const torontoDate=value=>new Date(value).toLocaleDateString('sv-SE',{timeZone:'America/Toronto'});
+export const day=()=>torontoDate(Date.now());
+export const threadKey=r=>r.gmail?.link||r.conversationId;
+export const openDeal=d=>!['Awarded','Lost','Paused'].includes(d.stage);
+export const needsDeck=r=>r.gmail?['Architect','Designer'].includes(r.role)&&['pdf5','pdf6','pdf7'].includes(r.gmail.pdf):
+  !!r.draft&&r.recommended!==r.draft.pdf&&!r.override&&!r.sent;
+export function missingDetails(job){
+  return [!job.scope?.trim()&&'scope',!job.address?.trim()&&'site address',!job.timeline?.trim()&&'timing',job.cents==null&&'budget'].filter(Boolean);
+}
 export function reminder(start,n=7){
   const d=new Date(start+'T12:00:00Z');
   while(n>0){
@@ -36,10 +44,10 @@ export function trackEvent(r,kind,dayOf,days){
   }else if(kind==='Reply'){
     r.reply??=dayOf;r.due='';r.action='Review reply';
   }else if(kind==='Sent'){
-    if(!r.sent&&!r.suppression&&!r.reply)r.due=reminder(dayOf,days);
+    if(!r.sent&&!r.suppression&&!r.reply&&r.stage!=='Hold')r.due=reminder(dayOf,days);
     r.sent??=dayOf;
     if(!r.suppression&&r.stage!=='Hold')r.stage='Sent by user';
-  }else if(kind==='Auto-reply'||kind==='Unclear')r.action='Review '+kind.toLowerCase();
+  }else if(kind==='Auto-reply'||kind==='Unclear'){r.due='';r.action='Review '+kind.toLowerCase()}
   else throw Error('Unsupported mail event');
   r.last=dayOf;
 }

@@ -1,8 +1,9 @@
 import {randomUUID as uuid} from 'node:crypto';
 import {contactCards} from './outreach-cards.mjs';
+import {prepareFocus} from './outreach-focus.mjs';
 import {one,rows,loadWorkspace,audit} from './database.mjs';
 import {actor,requireThat,hash,forbidden,stale} from './rules.mjs';
-import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLink} from './outreach-model.mjs';
+import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLink,threadKey} from './outreach-model.mjs';
 import {materials,bindings} from './outreach-catalog.mjs';
 import {ownerChange} from './operations.mjs';
 import {itemKey,productionItemKey} from './drive-plan.mjs';
@@ -78,13 +79,16 @@ export async function logEvent(tx,who,action,resource,details={},request=uuid(),
     [request,digest,who,action,resource,revision,JSON.stringify(details)]);
   return revision;
 }
-const inquiries=tx=>rows(tx,`SELECT id,profile,email,fields,created_at FROM website_requests
-  WHERE project IS NULL AND kind='enquiry' ORDER BY created_at DESC`);
+const inquiries=tx=>rows(tx,`SELECT r.id,r.profile,r.email,r.fields,r.created_at,e.body->>'status' AS status,
+  m.author,m.id AS latest,m.created_at AS updated
+  FROM website_requests r LEFT JOIN entries e ON e.id=r.entry
+  LEFT JOIN LATERAL (SELECT id,author,created_at FROM website_messages WHERE request=r.id ORDER BY created_at DESC,id DESC LIMIT 1) m ON true
+  WHERE r.project IS NULL AND r.kind='enquiry' ORDER BY coalesce(m.created_at,r.created_at) DESC,r.id`);
 const profiles=tx=>rows(tx,`SELECT id,body->>'name' AS name,body->>'email' AS email FROM contacts
   WHERE body->>'kind'='client' ORDER BY position`);
 const requireOwner=p=>requireThat(p?.audience==='owner'&&p.email===ownerEmail,403,forbidden);
 const suppressed=async(tx,email)=>!!email&&(await one(tx,'SELECT reason FROM bd_suppressions WHERE address_key=$1',[key(email)]))?.reason;
-export async function readCRM(tx,p,production=false,sheets=!production,deckFiles=[]){
+export async function readCRM(tx,p,production=false,sheets=!production,deckFiles=[],inbox){
   requireOwner(p);
   const state=await one(tx,'SELECT * FROM bd_state WHERE id=1 FOR SHARE');
   const prepared=production||!!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1');
@@ -102,13 +106,19 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
   const cached=new Map((await rows(tx,'SELECT key,digest FROM bd_decks')).map(r=>[r.key,r.digest]));
   const resources=state.sync?.resources||[];
   const resource=i=>typeof resources[i]==='string'&&hash(resources[i])===bindings[i]?resources[i]:'';
-  return {prepared,sheets,revision:state.revision,days:state.reminder_days,leads:leads.map(({id,body,created_at})=>({...body,id,created_at,
-      suppression:stops.get(key(body.email||''))||body.suppression,version:body.draft&&fingerprint(body.draft)})),
-    inquiries:(await inquiries(tx)).map(({id,profile,fields,email})=>({id,profile,email,name:fields.company||fields.name})),
+  const held=new Set(leads.filter(r=>r.body.email&&r.body.stage==='Hold').map(r=>key(r.body.email)));
+  const restriction=email=>stops.get(key(email||''))||(email&&held.has(key(email))?'On hold':'');
+  const history=await rows(tx,`SELECT DISTINCT ON(resource) resource,details FROM bd_activity WHERE action='focus' ORDER BY resource,revision DESC`);
+  const data={prepared,sheets,revision:state.revision,days:state.reminder_days,inbox:await inbox?.status(tx,p),
+    leads:leads.map(({id,body,created_at})=>({...body,id,created_at,
+      suppression:stops.get(key(body.email||''))||body.suppression||(body.stage!=='Hold'&&restriction(body.email)||undefined),version:body.draft&&fingerprint(body.draft)})),
+    inquiries:(await inquiries(tx)).map(({fields,...r})=>({...r,name:fields.company||fields.name,person:fields.name,
+      location:fields.location,space:fields.space,timing:fields.timing,idea:fields.idea,preference:fields.reply,budget:fields.budget,restricted:restriction(r.email)})),
     deals,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
     sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
     library:materials.map((m,i)=>({...m,file:deckFiles[i]||resource(i),cached:cached.get(m.key)===m.digest,revision:state.sync?.versions?.[i]}))};
+  return prepareFocus(data,history);
 }
 const storeLead=async(tx,r,source='manual:'+uuid())=>{
   const id=uuid();
@@ -129,7 +139,7 @@ const cleanDeal=(input,production)=>{
     timeline:text(input.timeline),next:text(input.next),discovery:date(input.discovery),role:choice(input.role,roles),
     cents:amount?Math.round(Number(amount)*100):null,stage:choice(input.stage,pipeline)};
 };
-const decisions=['approve','convert','client','project','link','linkClient','award','partner','suppress','referral','create','inquiry','practice'];
+const decisions=['approve','convert','client','project','link','linkClient','award','partner','suppress','referral','create','inquiry','practice','associate','detach'];
 // A live draft stays in Gmail. Store only the tracker details and a link to the
 // verified conversation. Both inserts share one transaction and roll back together.
 export async function registerOutreachDraft(tx,p,link,name,input){
@@ -153,7 +163,7 @@ export async function registerOutreachDraft(tx,p,link,name,input){
   await logEvent(tx,actor(p),'Linked Gmail draft',id);
 }
 
-export async function changeCRM(tx,p,input,{production=false,autoMasters=true}={}){
+export async function changeCRM(tx,p,input,{production=false,autoMasters=true,inbox}={}){
   requireOwner(p);
   const {action,request,id}=input;
   if(production)requireThat(input.tracker!=='yes'&&
@@ -181,7 +191,35 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true}={
   }
   requireThat(input.revision===state.revision,409,staleMessage);
   let resource=id,details={},hub=false;
-  if(action==='practice'){
+  if(action==='focus'){
+    const {focus}=await readCRM(tx,p,production,autoMasters,[],inbox);
+    const task=focus.items.find(t=>t.id===id);
+    requireThat(task&&task.version===input.version,409,'This item has changed. Refresh to review it again.');
+    const choiceMade=choice(input.choice,['done','later','reopen']);
+    check(choiceMade==='reopen'?task.bucket==='Done'||task.until>focus.today:
+      task.bucket!=='Done'&&(choiceMade!=='later'||task.bucket!=='Later'));
+    details={choice:choiceMade,version:task.version,kind:task.kind,relationship:task.lead,deal:task.deal,
+      until:choiceMade==='later'?focus.next:''};
+  }else if(action==='associate'||action==='detach'){
+    // A manual link only joins two already-private records. Never replace a
+    // verified tracker link, infer a match or grant any new mailbox access.
+    const person=text(input.relationship,64,true);
+    const row=await one(tx,'SELECT body FROM bd_relationships WHERE id=$1',[person]);
+    const thread=await one(tx,'SELECT id FROM business_threads WHERE id=$1',[text(id,64,true)]);
+    requireThat(row&&thread&&thread.id===id,404);
+    const r=row.body;
+    if(action==='associate'){
+      check(!threadKey(r)&&!r.draft&&!r.suppression&&r.stage!=='Hold'&&!await suppressed(tx,r.email),'Choose an available relationship.');
+      const used=await one(tx,`SELECT 1 FROM bd_relationships WHERE body->'gmail'->>'link'=$1 OR body->>'conversationId'=$1`,[id]);
+      requireThat(!used,409,'Already linked. Refresh the list.');
+      r.conversationId=id;
+    }else{
+      check(!r.gmail&&r.conversationId===id,'Only a manual connection can be removed.');
+      delete r.conversationId;
+    }
+    await writeRecord(tx,person,r);
+    resource=person;details.thread=id;
+  }else if(action==='practice'){
     check(!await one(tx,'SELECT 1 FROM staging_handover WHERE id=1'),'Rehearsal has been closed.');
     const old=await one(tx,"SELECT id FROM bd_relationships WHERE source_key='practice:0'");
     if(old)return {id:old.id,replay:true};

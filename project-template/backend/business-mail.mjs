@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {one,audit} from './database.mjs';
-import {actor,ownerFresh,requireThat,Problem} from './rules.mjs';
+import {actor,ownerFresh,requireThat,Problem,hash} from './rules.mjs';
 import {mailAuthorization} from './mail-authorization.mjs';
 import {registerOutreachDraft} from './outreach.mjs';
 import {mailLink} from './outreach-model.mjs';
@@ -23,20 +23,27 @@ function fileParts(payload){
 }
 
 export function summarize(thread){
-  let sent=0,reply=0,held='';
+  let sent=0,sends=0,reply=0,held='',latest='',draft='';
   const ordered=[...(thread.messages||[])].sort((a,b)=>Number(a.internalDate)-Number(b.internalDate));
   for(const m of ordered){
     const labels=m.labelIds||[],at=Number(m.internalDate);
-    if(!Number.isSafeInteger(at)||!at||labels.some(l=>['DRAFT','SPAM','TRASH'].includes(l)))continue;
-    if(labels.includes('SENT')){sent=at;continue}
+    if(!Number.isSafeInteger(at)||at<=0||at>8640000000000000||labels.some(l=>['SPAM','TRASH'].includes(l)))continue;
+    const identity=(m.id||'')+':'+at;
+    if(labels.includes('DRAFT')){draft=identity;continue}
+    if(labels.includes('SENT')){sent=at;sends++;latest=identity;continue}
     if(!sent||at<=sent)continue;
     const from=header(m,'from').toLowerCase();
-    if(!from||['info','dp','ms'].some(u=>from.includes(u+'@terranode.ca')))continue;
+    if(['info','dp','ms'].some(u=>address(from)===u+'@terranode.ca'))continue;
+    latest=identity;
+    if(!address(from)){held='Check sender';continue}
     if(/mailer-daemon|postmaster|no-?reply/.test(from)||/bulk|list|junk/i.test(header(m,'precedence'))||
       !/^(no)?$/i.test(header(m,'auto-submitted'))){held='Automated response';continue}
-    reply=at;
+    reply=at;held='';
   }
-  return {reply:reply?new Date(reply):null,held:reply>sent?'':held,event:reply>sent?'Reply received':sent?'Awaiting reply':'Draft only'};
+  if(!sent&&!draft)held='Check conversation';
+  return {reply:reply?new Date(reply):null,sent:sent?new Date(sent):null,held,
+    remind:sends===1&&!reply&&!held,signal:hash(latest||draft),
+    event:reply>sent?'Reply received':sent?'Awaiting reply':'Draft only'};
 }
 
 // There is no delivery or deletion operation. Private text edits stay separate
@@ -163,7 +170,7 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
   const query=(...args)=>db.transaction(tx=>tx.query(...args));
   async function status(tx,p){
     const s=await grant.status(tx,p);
-    const rows=(await tx.query('SELECT id,title,thread,checked,reply_at,held,issue,last_event,original IS NOT NULL AS editable,draft IS NOT NULL AS copy,busy IS NOT NULL AS blocked FROM business_threads ORDER BY reply_at DESC NULLS LAST,title')).rows;
+    const rows=(await tx.query('SELECT id,title,thread,checked,reply_at,sent_at,can_remind,signal,held,issue,last_event,original IS NOT NULL AS editable,draft IS NOT NULL AS copy,busy IS NOT NULL AS blocked FROM business_threads ORDER BY reply_at DESC NULLS LAST,title')).rows;
     const recent=production?(await tx.query('SELECT id,thread,subject,created_at FROM bd_compositions WHERE NOT busy ORDER BY created_at DESC LIMIT 8')).rows:[];
     return {...s,recent:recent.map(r=>({id:r.id,subject:r.subject,link:mailLink(r.thread),at:r.created_at})),replies:rows.filter(r=>r.last_event==='Reply received').length,rows:rows.map(({thread,...r})=>({...r,link:'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(s.email)+'#all/'+thread}))};
   }
@@ -171,8 +178,8 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     const keys=[row.id,row.lease];
     try{
       const r=await client.inspect(row);
-      await query("UPDATE business_threads SET checked=now(),issue=NULL,failures=0,lease=NULL,reply_at=COALESCE($3,reply_at),held=$4,last_event=$5,next_check=now()+interval '5 minutes' WHERE id=$1 AND lease=$2",
-        [...keys,r.reply,r.held,r.event]);
+      await query("UPDATE business_threads SET checked=now(),issue=NULL,failures=0,lease=NULL,reply_at=COALESCE($3,reply_at),held=$4,last_event=$5,sent_at=$6,can_remind=$7,signal=$8,next_check=now()+interval '5 minutes' WHERE id=$1 AND lease=$2",
+        [...keys,r.reply,r.held,r.event,r.sent,r.remind,r.signal]);
     }catch{
       await query("UPDATE business_threads SET issue='Check Gmail link',lease=NULL,failures=LEAST(6,failures+1),next_check=now()+interval '2 minutes' * (1<<failures) WHERE id=$1 AND lease=$2",keys);
     }
@@ -246,8 +253,8 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
       return db.transaction(async tx=>{
         requireThat((await grant.sender(tx))?.version===account.version,409,'Gmail connection changed. Try again.');
         const id=randomUUID();
-        const saved=await one(tx,"INSERT INTO business_threads(id,title,thread,original,subject,checked,reply_at,held,last_event,next_check) VALUES($1,$2,$3,$4,'',now(),$5,$6,$7,now()+interval '5 minutes') ON CONFLICT DO NOTHING RETURNING id",
-          [id,title,thread,original,result.reply,result.held,result.event]);
+        const saved=await one(tx,"INSERT INTO business_threads(id,title,thread,original,subject,checked,reply_at,held,last_event,sent_at,can_remind,signal,next_check) VALUES($1,$2,$3,$4,'',now(),$5,$6,$7,$8,$9,$10,now()+interval '5 minutes') ON CONFLICT DO NOTHING RETURNING id",
+          [id,title,thread,original,result.reply,result.held,result.event,result.sent,result.remind,result.signal]);
         requireThat(saved,409,'This conversation or draft is already linked.');
         if(b.outreach)await registerOutreachDraft(tx,p,id,title,b.outreach);
         await audit(tx,actor(p),'business.link',id,0);

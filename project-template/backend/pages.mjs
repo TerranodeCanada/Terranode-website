@@ -56,6 +56,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
   }
   const outreach=entries.outreach&&`${head}<title>Business Development · Terranode</title><style>${base}${navStyle}${entries.outreachStyle}${continuity}</style></head>
     <body data-audience="outreach" ${production?'data-production':''}>${bar(teamNav())}
+    <!-- ${licenses} -->${read('icons.svg')}
     <main id="bd"><p role="status">Opening Business Development…</p></main><dialog aria-labelledby="title"></dialog>
     <div id="feedback" role="status"></div><script src="/admin/outreach.js"></script></body></html>`;
   const websitePages={outreach,assets,website:websitePage(),websiteAdmin:websitePage(true)};
