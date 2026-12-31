@@ -29,7 +29,7 @@ const film={
    ['@line','A104 · Overhead','Lift the <em>red corner.</em>','The menu faces the door. Around the bend, narrow strips of light run above the ingredient wells. Lift the red panels to see the frame.',2,'lift'],
    ['@prep','A102 · Production','The other <em>side of the glass.</em>','Bread comes out of the oven behind the crew. A half turn brings it to the row of pans in front of them.',2],
    ['prepclip','December · Site film','A half turn <em>to the line.</em>','Look along the worktop from the crew’s side. Now the oven is at your back and the customers are within arm’s reach.',2],
-   ['pickup','December · Handoff','Follow the <em>last light.</em>','On the guest side, the quartz counter runs all the way to a small red panel. That’s the end of the line.',2],
+   ['seating','December · Dining room','A seat <em>by the window.</em>','From pickup, turn toward the windows. A row of pendant lights marks the tables along the glass.',2],
    ['queue','Opening · Windsor','The first <em>queue.</em>','You can barely see the till now. Look over the first customers’ heads and the red corner is still there.',3],
    ['@front','A200 + A220 · Street elevation','The next <em>red line.</em>','Step back through the doors. The red you followed around the counter now runs the full width of the glass, folded into the awning.',3],
    ['storefront','Division Road · After dark','From across <em>the street.</em>','The lights are on. Beneath the awning, a red and black arch frames the door where tomorrow’s queue will start.',3]
@@ -40,13 +40,13 @@ const film={
    ['order','Order','A530','11′ 6″ order counter','front'],
    ['line','Fascia','A104 · A300','The red return','light'],
    ['prep','Prep','A102','Ovens and make line','prep'],
-   ['pickup','Pickup','A300','The pickup shelves','pickup'],
-   ['dining','Seating','A102','Dining at the glass','queue'],
+   ['pickup','Pickup','A300','The pickup shelves','wide'],
+   ['dining','Seating','A102','Dining at the glass','seating'],
    ['kitchen','Back rooms','A101 · A102','Cold storage and wash-up','store'],
    ['front','Entry','A200 · A220','Division Road','storefront']
   ],
   notes:'The order counter follows A530. The layout and finishes follow A101–A104. A200, A220, A300 and the site films inform the elevations. Cut heights, fittings and concealed work are illustrative.',
-  picks:['wide','empty','walk','during','light','prepclip','queue','storefront']
+  picks:['wide','empty','walk','during','seating','prepclip','queue','storefront']
  },
  pp:{
   name:'Pita Pit',city:'Uxbridge',location:'2 Brock Street West',next:'jj',

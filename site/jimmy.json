@@ -653,43 +653,27 @@
       }
     },
     {
-      "id": "jj-pickup",
-      "view": "pickup",
-      "chapter": "After · December 2025",
-      "alt": "A long glass screen separates the customer counter from the sandwich preparation line beneath the red bulkhead.",
+      "id": "jj-seating",
+      "view": "seating",
+      "chapter": "After · Dining room",
+      "alt": "Pendant lights hang above a row of booths and tables beside the front windows at Jimmy John’s in Windsor.",
       "caption": "Windsor, Ontario",
       "state": "cleared",
       "desktop": [
         50,
-        50
+        46
       ],
       "mobile": [
-        50,
+        48,
         50
       ],
-      "originalWidth": 5712,
-      "originalHeight": 3213,
-      "date": "2025-12-05",
+      "originalWidth": 1200,
+      "originalHeight": 1600,
       "variants": [
         {
-          "file": "assets/stories/jj-pickup-480.webp",
-          "width": 480,
-          "height": 270
-        },
-        {
-          "file": "assets/stories/jj-pickup-860.webp",
-          "width": 860,
-          "height": 484
-        },
-        {
-          "file": "assets/stories/jj-pickup-1280.webp",
-          "width": 1280,
-          "height": 720
-        },
-        {
-          "file": "assets/stories/jj-pickup-2080.webp",
-          "width": 2080,
-          "height": 1170
+          "file": "assets/jimmy-johns-2-1200.jpg",
+          "width": 1200,
+          "height": 1600
         }
       ]
     },
