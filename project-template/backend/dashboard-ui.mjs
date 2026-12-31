@@ -14,7 +14,7 @@ export function dashboardHeader(data,view,live,sync){
     .toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric',timeZone:'America/Toronto'});
   const heading=view==='Overview'?'Terranode <em>today</em>':hubs[view]||view;
   const more=!hubs[view];
-  const add=view==='Relationships'?'new':view==='Opportunities'?'choose':'addMenu';
+  const add=view==='Opportunities'?'choose':'addMenu';
   return `<header class="dash-head">
     <div><small>${live?'':'Staging · '}${view==='Overview'?e(date):'Business Development'}</small>
       <h1>${heading}</h1></div>
@@ -64,7 +64,10 @@ export function projectList(projects,key){
     link('All projects in Operating Hub ↗',hub)];
 }
 
-export function menu(data,add,outreach){
+export function menu(data,add,outreach,contact){
+  if(add&&contact)return ['Create',row('Opportunity',contact.name,'','create',contact.id)+
+    row('Referral',contact.name,'','referral',contact.id)+row('Contact','Add someone new','','new','')+
+    row('Project','Open the new project form','/admin#new-project')];
   if(add)return ['Create',row('Contact','Add an outreach relationship','','new','')+
     row('Opportunity','Start a conversation about a job','','choose','')+
     row('Project','Open the new project form','/admin#new-project')];

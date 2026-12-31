@@ -34,9 +34,16 @@ export function composer(dialog,getData,refresh){
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
   }
+  let lease;
+  function release(){
+    clearInterval(lease);
+    const editor=options?.copy?.editor||options?.target?.editor;
+    if(editor)request({action:'mail.release',editor}).catch(()=>{ /* expires automatically */ });
+  }
+  window.addEventListener('pagehide',release);
   function reset(){
     if(!dialog.hasAttribute('data-composer'))return;
-    generation++;delete dialog.dataset.composer;
+    release();generation++;delete dialog.dataset.composer;
     files=[];remote=[];inbox=[];options=null;dirty=pending=false;
     dialog.replaceChildren();
   }
@@ -77,6 +84,15 @@ export function composer(dialog,getData,refresh){
   }
   function start({copy,reply,to,subject,material,target,text=''}={}){
     options={copy,reply,target,request:crypto.randomUUID()};dirty=false;
+    const editor=copy?.editor||target?.editor;
+    if(editor)lease=setInterval(async()=>{
+      if(document.hidden||pending)return;
+      try{await request({action:'mail.renew',editor,poll:true})}
+      catch(err){
+        if(editor!==(options?.copy?.editor||options?.target?.editor))return;
+        warn(err.message||'Check your connection before saving.');
+      }
+    },60000);
     files=copy?[...copy.files]:material?[deck(material)]:[];
     const locked=reply?'readonly':'';
     const fields=target?`<div><strong>${e(target.subject)}</strong><p>To ${e(target.to)}</p>
@@ -150,9 +166,9 @@ export function composer(dialog,getData,refresh){
     const parts=[];
     for(const {file,...item} of files)parts.push(file?{...item,data:await read(file)}:item);
     if(generation!==state)return;
-    const result=await request({...payload,text:values.text,files:parts});
+    const result=await request({...payload,editor:copy?.editor||target?.editor,text:values.text,files:parts});
     if(generation!==state)return;
-    dirty=false;files=[];options=null;
+    release();dirty=false;files=[];options=null;
     open('Saved in Gmail',`<p>${copy?'Your private copy has no recipients. The original is unchanged.':target?'Your files were added to the original draft.':'Your draft is ready for review.'} Nothing was sent.</p>
       <div class="pills">${gmail(result.link||'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(getData().inbox.email)+'#drafts','Open in Gmail')}</div>`);
     await refresh();

@@ -52,8 +52,12 @@ export function inquiries(request){
 const uuid=value=>typeof value==='string'&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value);
 export async function checkContact(tx,recipient){
   const key=hash('outreach:'+recipient.toLowerCase());
-  requireThat(!await one(tx,"SELECT 1 FROM bd_suppressions WHERE address_key=$1 UNION ALL SELECT 1 FROM bd_relationships WHERE lower(body->>'email')=lower($2) AND body->>'stage'='Hold'",[key,recipient]),
-    409,'Contact paused. Review this relationship before preparing a message.');
+  requireThat(!await one(tx,`SELECT 1 FROM bd_suppressions WHERE address_key=$1
+    UNION ALL SELECT 1 FROM bd_relationships WHERE lower(body->>'email')=lower($2)
+      AND (body->>'stage'='Hold' OR coalesce(body->>'suppression','')<>'' OR body->>'preference'='Phone')
+    UNION ALL SELECT 1 FROM website_requests WHERE project IS NULL AND kind='enquiry'
+      AND lower(email)=lower($2) AND fields->>'reply'='Phone'`,[key,recipient]),
+    409,'Contact paused. Review the hold or phone preference before preparing a message.');
 }
 export async function compose(db,p,account,client,form){
   const id=form.request;

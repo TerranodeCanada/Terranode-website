@@ -342,10 +342,17 @@ body:has(.hub) #toast{top:8px;bottom:auto;pointer-events:none;border:1px solid #
 .hub-folder[hidden]{display:none}
 
 .hub-nav nav:has(.hub-business){gap:clamp(10px,2vw,32px)}
-.hub .hub-business{display:inline-flex;align-items:center;gap:.25em;text-decoration:none;white-space:nowrap}
-@media(max-width:1250px){.hub .hub-business b{display:none}}
+.hub .hub-business{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
 @media(max-width:1040px){
   .hub-nav:has(.hub-business){max-width:100%;min-width:0}
   .hub-nav nav:has(.hub-business){overflow-x:auto;min-width:0;scrollbar-width:thin}
   .hub-nav nav:has(.hub-business) .hub-tab{flex:none;white-space:nowrap}
+}
+@media(max-width:620px){
+  .hub-nav nav:has(.hub-business){gap:5px;justify-content:space-between}
+  .hub-nav nav:has(.hub-business) .hub-tab{font-size:clamp(13px,3.38vw,14px)}
+}
+@media(max-width:374px){
+  .hub .hub-nav nav:has(.hub-business){display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  .hub-nav nav:has(.hub-business) .hub-tab{justify-content:center;min-height:44px}
 }

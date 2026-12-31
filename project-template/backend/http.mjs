@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {deckIds,cacheDeck} from './outreach-files.mjs';
 import {businessMail} from './business-mail.mjs';
 import {contactCards} from './outreach-cards.mjs';
-import {readCRM,changeCRM} from './outreach.mjs';
+import {readCRM,changeCRM,contactHistory} from './outreach.mjs';
 import {productionFeatures} from './release.mjs';
 import {stageOrigin} from './drive-workspace.mjs';
 import {createServer} from 'node:http';
@@ -376,8 +376,9 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(businessCallback||mailCallback)return principal;
           if(outreach){
             if(get)return;
+            if(body.action==='history')return contactHistory(tx,principal,body.id,body.before);
             if(body.action==='read')return readCRM(tx,principal,production,!!drive?.autoMasters,decks,inbox);
-            requireThat(!body.poll&&typeof body.action==='string',400);
+            requireThat((!body.poll||body.action==='mail.renew')&&typeof body.action==='string',400);
             if(body.action==='mail.cache'){
               requireThat(upload&&production&&principal.email===ownerEmail&&principal.audience==='owner',403);
               return cacheDeck(tx,principal,body);
@@ -474,7 +475,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       }
       // Enqueue only committed edits. No Drive outage can roll back a Hub save.
       if(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes','/api/decision'].includes(path))drive?.schedule();
-      if(outreach&&post&&body.action!=='read')drive?.schedule();
+      if(outreach&&post&&!['read','history','saveView','removeView','log','plan','clearPlan'].includes(body.action))drive?.schedule();
       if(ownerChanged){
         decisionRevision++;
         for(const check of pending)if(check.person===ownerWatch)check.finish();

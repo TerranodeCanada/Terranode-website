@@ -1,3 +1,4 @@
+import {reserveEditor,editorSession,repairLink,matchRecipient,checkLinkedContact} from './mail-contacts.mjs';
 import {randomUUID} from 'node:crypto';
 import {one,audit} from './database.mjs';
 import {actor,ownerFresh,requireThat,Problem,hash} from './rules.mjs';
@@ -70,6 +71,18 @@ export function mailbox(grant,version,fetcher=fetch,production=false,resources={
     requireThat(t.id===row.thread,409);
     return summarize(t);
   }
+  async function replacement(thread,contact){
+    const t=await request('threads/'+thread+fields+'&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=Subject');
+    requireThat(t.id===thread,409);
+    const subject=matchRecipient(t,contact.email),result=summarize(t);
+    requireThat(!result.held&&(!contact.subject||contact.subject===subject),409,'Check the original subject and conversation in Gmail.');
+    if(result.event==='Draft only'&&(contact.original||contact.subject)){
+      const drafts=t.messages.filter(m=>m.labelIds?.includes('DRAFT'));
+      requireThat(drafts.length===1&&contact.original,409,'Check the original draft ID in the tracker.');
+      await verifyOriginal(contact.original,thread,{message:drafts[0].id});
+    }
+    return {result,subject};
+  }
   async function read(row){
     const id=row.draft||row.original;
     requireThat(validDraft(id)&&!row.busy,409,'Copy on hold. Check Gmail first.');
@@ -108,7 +121,7 @@ export function mailbox(grant,version,fetcher=fetch,production=false,resources={
     const files=await attachments(form.files??[],{...resources,existing});
     const subject=(production?'[TN COPY] ':'[TN STAGING] ')+row.title.slice(0,30);
     const raw=draftMime({subject,text:form.text,files,marker,id:row.id});
-    if(files.length)requireThat((await open(row)).version===form.version,409,'Draft changed. Reopen before saving.');
+    requireThat((await open(row)).version===form.version,409,'Draft changed. Reopen before saving.');
     // Hold after ambiguous writes. Never retry a create or replace automatically.
     await reserve();
     const result=await request(row.draft?'drafts/'+encodeURIComponent(row.draft):'drafts',{raw});
@@ -161,7 +174,7 @@ export function mailbox(grant,version,fetcher=fetch,production=false,resources={
       return result.message.id;
     });
   }
-  return {inspect,open,save,verifyOriginal,compose:create,target,attach,...inquiries(request)};
+  return {inspect,replacement,open,save,verifyOriginal,compose:create,target,attach,...inquiries(request)};
 }
 
 export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,origin,env,'business'),fetcher){
@@ -207,6 +220,8 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     if(b.action==='mail.connect'){ownerFresh(p);return grant.begin(key)}
     if(b.action==='mail.disconnect'){await db.transaction(tx=>grant.disconnect(tx,p));return {}}
     if(b.action==='mail.check')return grant.check(p);
+    if(['mail.release','mail.renew'].includes(b.action))return db.transaction(tx=>editorSession(tx,b.action,b.editor));
+    const repairing=['mail.previewRepair','mail.repair'].includes(b.action);
     const link=b.action==='mail.link';
     if(b.action==='mail.files'){
       requireThat(files.drive,412,'Connect Google Drive in the Operating Hub first.');
@@ -214,10 +229,11 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     }
     const adding=production&&['mail.target','mail.attach'].includes(b.action);
     const composing=production&&['mail.inbox','mail.compose'].includes(b.action);
-    requireThat(adding||composing||link||(['mail.open','mail.save'].includes(b.action)&&typeof b.id==='string'),400);
+    requireThat(repairing||adding||composing||link||(['mail.open','mail.save'].includes(b.action)&&typeof b.id==='string'),400);
     const account=await db.transaction(grant.sender);
     requireThat(account&&account.subject===p.subject,412,'Connect Gmail first.');
     const client=mailbox(grant,account.version,fetcher,production,{...files,db});
+    if(repairing)return repairLink(db,p,b,async tx=>(await grant.sender(tx))?.version===account.version,client);
     if(adding){
       requireThat(typeof b.id==='string'&&b.id.length<=64,400);
       const recent=b.recent===true;
@@ -225,11 +241,20 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
         'SELECT original,thread,busy FROM business_threads WHERE id=$1';
       const row=await db.transaction(tx=>one(tx,source,[b.id]));
       requireThat(row,404);
-      if(b.action==='mail.target')return client.target(row);
+      if(b.action==='mail.target'){
+        const form=await client.target(row);
+        await db.transaction(async tx=>{
+          if(!recent)await checkLinkedContact(tx,b.id);
+          await checkContact(tx,form.to);
+        });
+        return reserveEditor(db,row,form);
+      }
       return client.attach(row,b,update=>db.transaction(async tx=>{
         const locked=await one(tx,source+' FOR UPDATE',[b.id]);
         requireThat(locked&&!locked.busy&&locked.original===row.original&&locked.thread===row.thread&&
           await one(tx,'SELECT 1 FROM business_grant WHERE version=$1',[account.version]),409,'Check the current Gmail link.');
+        await editorSession(tx,b.action,b.editor,row.thread);
+        if(!recent)await checkLinkedContact(tx,b.id);
         await checkContact(tx,b.to);
         const version=await update();
         if(recent)await tx.query('UPDATE bd_compositions SET version=$2 WHERE id::text=$1',[b.id,version]);
@@ -263,12 +288,18 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     }
     const row=await db.transaction(tx=>one(tx,'SELECT * FROM business_threads WHERE id=$1',[b.id]));
     requireThat(row,404);
-    if(b.action==='mail.open')return client.open(row);
-    const lock=randomUUID();
-    const saved=await client.save(row,b,async()=>{
-      const claim=await query('UPDATE business_threads SET busy=$2 WHERE id=$1 AND busy IS NULL AND version IS NOT DISTINCT FROM $3 AND EXISTS(SELECT 1 FROM business_grant WHERE version=$4) RETURNING id',[row.id,lock,row.version,account.version]);
-      requireThat(claim.rows.length===1,409,'A newer save is in progress.');
+    await db.transaction(async tx=>{
+      await checkLinkedContact(tx,b.id);
+      if(b.action==='mail.save')await editorSession(tx,b.action,b.editor,row.thread);
     });
+    if(b.action==='mail.open')return reserveEditor(db,row,await client.open(row));
+    const lock=randomUUID();
+    const saved=await client.save(row,b,()=>db.transaction(async tx=>{
+      await editorSession(tx,b.action,b.editor,row.thread);
+      await checkLinkedContact(tx,b.id);
+      const claim=await tx.query('UPDATE business_threads SET busy=$2 WHERE id=$1 AND busy IS NULL AND version IS NOT DISTINCT FROM $3 AND thread=$5 AND EXISTS(SELECT 1 FROM business_grant WHERE version=$4) RETURNING id',[row.id,lock,row.version,account.version,row.thread]);
+      requireThat(claim.rows.length===1,409,'A newer save is in progress.');
+    }));
     await query('UPDATE business_threads SET draft=$2,version=$3,busy=NULL WHERE id=$1 AND busy=$4',[row.id,saved.draft,saved.version,lock]);
     return {ok:true};
   }

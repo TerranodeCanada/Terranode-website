@@ -3,7 +3,8 @@ import {contactCards} from './outreach-cards.mjs';
 import {prepareFocus} from './outreach-focus.mjs';
 import {one,rows,loadWorkspace,audit} from './database.mjs';
 import {actor,requireThat,hash,forbidden,stale} from './rules.mjs';
-import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLink,threadKey} from './outreach-model.mjs';
+import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLink,threadKey,
+  contactFilters,contactMethods,contactBlocked,linkProblem,allowedSteps,inquiryMatches} from './outreach-model.mjs';
 import {materials,bindings} from './outreach-catalog.mjs';
 import {ownerChange} from './operations.mjs';
 import {itemKey,productionItemKey} from './drive-plan.mjs';
@@ -31,6 +32,12 @@ const date=value=>{
   check(!d||/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d,'Choose a valid date.');
   return d;
 };
+function contactFields(input,record={}){
+  const phone=text(input.phone??record.phone,38);
+  const preference=choice(input.preference||record.preference||'No preference',contactMethods);
+  check(!phone||/^\+?[\d\s().-]+$/.test(phone)&&phone.replace(/\D/g,'').length>=7,'Check the phone number.');
+  return {phone,preference};
+}
 const key=value=>hash('outreach:'+value.toLowerCase().trim());
 const signature='Team Terranode\nBespoke Construction\ninfo@terranode.ca  ·  https://terranode.ca/\nDipesh Patel  ·  dp@terranode.ca  ·  437 376 6623\nManjil Sathavara  ·  ms@terranode.ca  ·  647 408 4601\n606-205 Sherway Gardens Rd, Etobicoke, ON M9C 0A5\n\nTo opt out, reply “unsubscribe.”';
 const selectedPDF=id=>materials.find(m=>m.key===id);
@@ -80,7 +87,8 @@ export async function logEvent(tx,who,action,resource,details={},request=uuid(),
   return revision;
 }
 const inquiries=tx=>rows(tx,`SELECT r.id,r.profile,r.email,r.fields,r.created_at,e.body->>'status' AS status,
-  m.author,m.id AS latest,m.created_at AS updated
+  m.author,m.id AS latest,m.created_at AS updated,
+  (SELECT id FROM website_messages WHERE request=r.id AND author='visitor' ORDER BY created_at DESC,id DESC LIMIT 1) AS inbound
   FROM website_requests r LEFT JOIN entries e ON e.id=r.entry
   LEFT JOIN LATERAL (SELECT id,author,created_at FROM website_messages WHERE request=r.id ORDER BY created_at DESC,id DESC LIMIT 1) m ON true
   WHERE r.project IS NULL AND r.kind='enquiry' ORDER BY coalesce(m.created_at,r.created_at) DESC,r.id`);
@@ -88,6 +96,14 @@ const profiles=tx=>rows(tx,`SELECT id,body->>'name' AS name,body->>'email' AS em
   WHERE body->>'kind'='client' ORDER BY position`);
 const requireOwner=p=>requireThat(p?.audience==='owner'&&p.email===ownerEmail,403,forbidden);
 const suppressed=async(tx,email)=>!!email&&(await one(tx,'SELECT reason FROM bd_suppressions WHERE address_key=$1',[key(email)]))?.reason;
+export async function contactHistory(tx,p,id,before){
+  requireOwner(p);
+  check(typeof id==='string'&&id.length<=80&&(!before||Number.isSafeInteger(before)));
+  requireThat(await one(tx,'SELECT 1 FROM bd_relationships WHERE id=$1',[id]),404);
+  return rows(tx,`SELECT action,resource,revision,details,recorded_at FROM bd_activity
+    WHERE (resource=$1 OR details->>'relationship'=$1) AND revision<$2
+    ORDER BY revision DESC LIMIT 40`,[id,before||2147483647]);
+}
 // Derive the same open-project figures as the Operating Hub. Keep invoice
 // snapshots, cost lines, payment details and vendor profiles out of the CRM.
 export function dashboardProject({tasks,invoices,vendors,pending,...project},today){
@@ -130,14 +146,18 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
   const cached=new Map((await rows(tx,'SELECT key,digest FROM bd_decks')).map(r=>[r.key,r.digest]));
   const resources=state.sync?.resources||[];
   const resource=i=>typeof resources[i]==='string'&&hash(resources[i])===bindings[i]?resources[i]:'';
-  const held=new Set(leads.filter(r=>r.body.email&&r.body.stage==='Hold').map(r=>key(r.body.email)));
+  const requests=await inquiries(tx);
+  const phoneOnly=new Set([...requests.filter(q=>q.fields.reply==='Phone').map(q=>q.email),
+    ...leads.filter(r=>r.body.preference==='Phone').map(r=>r.body.email)].filter(Boolean).map(key));
+  const preference=(email,method)=>email&&phoneOnly.has(key(email))?'Phone':method;
+  const held=new Set(leads.filter(r=>r.body.email&&contactBlocked(r.body)).map(r=>key(r.body.email)));
   const restriction=email=>stops.get(key(email||''))||(email&&held.has(key(email))?'On hold':'');
   const history=await rows(tx,`SELECT DISTINCT ON(resource) resource,details FROM bd_activity WHERE action='focus' ORDER BY resource,revision DESC`);
-  const data={prepared,sheets,revision:state.revision,days:state.reminder_days,inbox:await inbox?.status(tx,p),
-    leads:leads.map(({id,body,created_at})=>({...body,id,created_at,
+  const data={prepared,sheets,revision:state.revision,views:state.saved_views,days:state.reminder_days,inbox:await inbox?.status(tx,p),
+    leads:leads.map(({id,body,created_at})=>({...body,id,created_at,preference:preference(body.email,body.preference),
       suppression:stops.get(key(body.email||''))||body.suppression||(body.stage!=='Hold'&&restriction(body.email)||undefined),version:body.draft&&fingerprint(body.draft)})),
-    inquiries:(await inquiries(tx)).map(({fields,...r})=>({...r,name:fields.company||fields.name,person:fields.name,
-      location:fields.location,space:fields.space,timing:fields.timing,idea:fields.idea,preference:fields.reply,budget:fields.budget,restricted:restriction(r.email)})),
+    inquiries:requests.map(({fields,...r})=>({...r,name:fields.company||fields.name,person:fields.name,
+      location:fields.location,space:fields.space,timing:fields.timing,idea:fields.idea,phone:fields.phone,preference:preference(r.email,fields.reply),budget:fields.budget,restricted:restriction(r.email)})),
     deals,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
     sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
@@ -163,7 +183,7 @@ const cleanDeal=(input,production)=>{
     timeline:text(input.timeline),next:text(input.next),discovery:date(input.discovery),role:choice(input.role,roles),
     cents:amount?Math.round(Number(amount)*100):null,stage:choice(input.stage,pipeline)};
 };
-const decisions=['approve','convert','client','project','link','linkClient','award','partner','suppress','referral','create','inquiry','practice','associate','detach'];
+const decisions=['approve','convert','client','project','link','linkClient','award','partner','suppress','referral','create','inquiry','practice','associate','detach','removeView','clearPlan'];
 // A live draft stays in Gmail. Store only the tracker details and a link to the
 // verified conversation. Both inserts share one transaction and roll back together.
 export async function registerOutreachDraft(tx,p,link,name,input){
@@ -215,7 +235,22 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
   }
   requireThat(input.revision===state.revision,409,staleMessage);
   let resource=id,details={},hub=false;
-  if(action==='focus'){
+  if(action==='saveView'||action==='removeView'){
+    const views=state.saved_views;
+    if(action==='saveView'){
+      const name=text(input.name,45,true),search=text(input.search,120),filter=choice(input.filter||'',['',...contactFilters]);
+      check(search||filter,'Choose a filter or search first.');
+      check(views.length<16&&!views.some(v=>v.name.toLowerCase()===name.toLowerCase()||v.filter===filter&&v.search===search),
+        'Choose a different name or remove an existing saved view.');
+      resource=uuid();
+      views.push({id:resource,name,search,filter});
+    }else{
+      const index=views.findIndex(v=>v.id===id);
+      requireThat(index>=0,404);
+      views.splice(index,1);
+    }
+    await tx.query('UPDATE bd_state SET saved_views=$1 WHERE id=1',[JSON.stringify(views)]);
+  }else if(action==='focus'){
     const {focus}=await readCRM(tx,p,production,autoMasters,[],inbox);
     const task=focus.items.find(t=>t.id===id);
     requireThat(task?.version&&task.version===input.version,409,'This item has changed. Refresh to review it again.');
@@ -255,7 +290,7 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
     check(Number.isInteger(input.days)&&input.days>=1&&input.days<=30);
     await tx.query('UPDATE bd_state SET reminder_days=$1 WHERE id=1',[input.days]);resource='settings';
   }else if(action==='new'){
-    const r={...initial(),origin:production?'Manual':'Practice',name:text(input.name,120,true),person:text(input.person),role:choice(input.role,roles),
+    const r={...initial(),...contactFields(input),origin:production?'Manual':'Practice',name:text(input.name,120,true),person:text(input.person),role:choice(input.role,roles),
       email:email(input.email,production),sector:text(input.sector),location:text(input.location),notes:text(input.notes,1200)};
     if(r.email)check(!await suppressed(tx,r.email),'This address is restricted.');
     check(!(await one(tx,"SELECT id FROM bd_relationships WHERE lower(body->>'name')=lower($1) AND lower(body->>'email')=$2",[r.name,r.email])),'This relationship has a possible match. Search before creating another.');
@@ -272,9 +307,24 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
     const q=(await inquiries(tx)).find(a=>a.id===id);
     requireThat(q,404);
     const f=q.fields;
-    resource=await storeLead(tx,{...initial(),origin:'Website inquiry',inquiry:q.id,name:f.company||f.name,person:f.name,
-      email:q.email,client:q.profile,role:'Owner',location:f.location||'',sector:f.space||'',notes:f.idea||'',
-      timeline:f.timing||'',action:'Review the inquiry',status:'New'},source);
+    const known=await one(tx,"SELECT id FROM bd_relationships WHERE body->>'inquiry'=$1",[q.id]);
+    if(known)return {id:known.id,replay:true};
+    const choices=(await rows(tx,'SELECT id,body FROM bd_relationships')).filter(r=>inquiryMatches(r.body,q));
+    if(input.relationship){
+      const match=choices.find(r=>r.id===input.relationship);
+      requireThat(match,409,'Select a matching contact again.');
+      const r=match.body;
+      r.inquiry=q.id;r.client=q.profile;
+      r.phone||=f.phone||'';
+      if(f.reply==='Phone'||!r.preference||r.preference==='No preference')r.preference=f.reply||'No preference';
+      resource=match.id;await writeRecord(tx,resource,r);
+    }else{
+      check(!choices.length||input.separate==='yes','Choose the matching contact or confirm a separate record.');
+      resource=await storeLead(tx,{...initial(),origin:'Website inquiry',inquiry:q.id,name:f.company||f.name,person:f.name,
+        email:q.email,client:q.profile,phone:f.phone||'',preference:f.reply||'No preference',role:'Owner',location:f.location||'',sector:f.space||'',notes:f.idea||'',
+        timeline:f.timing||'',action:'Review the inquiry',status:'New'},source);
+    }
+    details.inquiry=q.id;
   }else if(dealAction){
     const d=deal.body;
     if(action==='editDeal'){
@@ -321,8 +371,29 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
     const r=row.body;
     const stop=await suppressed(tx,r.email);
     if(stop)r.suppression=stop;
-    check(['referral','create','convert','partner','person','profile','suppress','clear','edit','verify','approve','hold','revise','simulate'].includes(action));
-    if(['referral','create'].includes(action)){
+    check(['referral','create','convert','partner','person','profile','suppress','clear','edit','verify','approve','hold','revise','simulate','log','plan','clearPlan'].includes(action));
+    if(action==='log'||action==='plan'){
+      const current=await readCRM(tx,p,production,autoMasters,[],inbox);
+      const contact=current.leads.find(l=>l.id===id);
+      const t=current.inbox?.rows.find(t=>t.id===threadKey(contact));
+      if(action==='log'){
+        const activity=choice(input.activity,['Note','Call','Meeting','Email']);
+        check(activity==='Note'||!contactBlocked(contact)&&allowedSteps(contact).includes(activity),'Review the contact preference or hold first.');
+        details={activity,note:text(input.note,1200,true)};
+      }
+      if(action==='plan'||input.date||input.time||input.title){
+        check(!contactBlocked(contact)&&!linkProblem(contact,t),'Resolve the hold or broken link before scheduling.');
+        requireThat(contact.pulse===input.pulse,409,'A new response arrived. Review the contact first.');
+        const kind=choice(input.kind,allowedSteps(contact)),due=date(input.date),time=text(input.time,5);
+        check(due&&due>=day()&&(!time||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)),'Choose today or later and a valid Toronto time.');
+        const plan={kind,date:due,time,title:text(input.title,160)||kind};
+        r.plan={...plan,id:request,pulse:contact.pulse};r.due='';
+        details.plan=plan;
+      }
+    }else if(action==='clearPlan'){
+      check(!!r.plan);
+      delete r.plan;
+    }else if(['referral','create'].includes(action)){
       const d=cleanDeal(input,production);
       check(!['Awarded','Lost'].includes(d.stage),'Start with an active opportunity.');
       d.referral=action==='referral';
@@ -347,11 +418,19 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
       check(address!==r.email&&!r.people.some(a=>a.email===address)&&!await suppressed(tx,address),'Check the contact and restrictions.');
       r.people.push({id:uuid(),name:text(input.person,100,true),role:choice(input.role,roles),email:address});
     }else if(action==='profile'){
+      Object.assign(r,contactFields(input,r));
+      if(r.inquiry){
+        const q=(await inquiries(tx)).find(q=>q.id===r.inquiry);
+        check(q?.fields.reply!=='Phone'||r.preference==='Phone','This inquiry requests phone contact.');
+      }
       const status=choice(input.status,relationships);
       check(status!=='Partner'||r.status==='Partner','Use Establish partnership to confirm.');
       r.status=status;r.owner=text(input.owner,100,true);r.priority=choice(input.priority,['Normal','High']);
-      r.notes=text(input.notes,1500);r.action=text(input.next);r.due=date(input.due);
-      check(!r.due||!r.suppression&&!r.reply&&r.stage!=='Hold','This contact cannot receive a follow-up.');
+      r.notes=text(input.notes,1500);r.action=text(input.next);
+      if(input.due!==undefined){
+        r.due=date(input.due);
+        check(!r.due||!r.suppression&&!r.reply&&r.stage!=='Hold'&&!r.plan&&r.preference!=='Phone','This contact cannot receive a follow-up.');
+      }
       r.meeting=date(input.meeting);
     }else if(action==='suppress'){
       check(r.email);

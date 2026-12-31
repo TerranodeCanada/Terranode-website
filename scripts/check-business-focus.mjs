@@ -39,7 +39,7 @@ try{
   const staging=await pages(false,true,true,true,'Staging');
   assert.doesNotMatch(built.admin,/data-dashboard/);
   assert.match(staging.admin,/data-dashboard/);
-  for(const [width,height,colorScheme,preview] of [[1440,920,'light'],[1366,768,'light',true],[1280,800,'dark'],[768,900,'light'],[390,844,'dark',true],[320,760,'light'],[414,870,'light',true]]){
+  for(const [width,height,colorScheme,preview] of [[1440,920,'light'],[1366,768,'light',true],[1280,800,'dark'],[768,900,'light'],[390,844,'dark',true],[320,760,'light',true],[414,870,'light',true]]){
     const site=preview?staging:built;
     const page=await browser.newPage({viewport:{width,height},colorScheme,serviceWorkers:'block'});
     page.setDefaultTimeout(4500);
@@ -156,7 +156,7 @@ try{
     await press('group','Review');
     await press('nav','Relationships');
     await page.locator('.record').first().click();
-    await capture('contacts');
+    await capture('focus-contact');
     await press('nav','Opportunities');
     await capture('pipeline');
     await press('nav','Library');
@@ -178,7 +178,13 @@ try{
       await page.locator('dialog[open] form').waitFor();
       await page.keyboard.press('Escape');
       quiet=true;
-      await page.locator('.hub-business').click();
+      assert.equal((await page.locator('nav[aria-label="Operating Hub"] > *').first().textContent()).trim(),'Dashboard');
+      const dash=page.locator('.hub-business');
+      const box=await dash.boundingBox();
+      assert.ok(box.width>40&&box.height>=44&&box.x>=0&&box.x+box.width<=width,'first tab visible');
+      assert.ok(await page.locator('nav[aria-label="Operating Hub"]').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'all six tabs fit at '+width);
+      await capture('hub-first');
+      await dash.click();
       await page.locator('.dash-figures').waitFor();
       await page.getByText('Site walk',{exact:true}).waitFor();
       await capture('quiet');

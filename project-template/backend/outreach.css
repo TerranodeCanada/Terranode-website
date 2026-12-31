@@ -407,3 +407,47 @@ dialog:has(#universal) #matches{max-height:calc(82dvh - 162px);overflow:auto}
   .focus-empty:has(.coming-up){padding-block:18px}
   .focus-empty h2{font-size:27px}
 }
+
+/* Contact detail and activity history use the dashboard's day/night palette. */
+.contact-card,.contact-log,.view-item{overflow-wrap:anywhere}
+#bd .contact-card :is(button,.pills a),.view-item button,.contact-card summary{min-height:44px}
+.contact-card .hero{font-size:clamp(30px,2.6vw,41px);text-wrap:balance;margin:8px 0}
+.contact-card>p,.contact-log p{margin:4px 0}
+.contact-address,.next-step,.contact-log li>div,.view-item{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap}
+.contact-address{font-size:15px;margin:6px 0 16px}
+#bd .contact-address a{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+.next-step{background:var(--work-tint);padding:14px 16px;justify-content:space-between;border-radius:9px}
+.next-step>div:first-child{flex:1 1 190px;display:grid;gap:4px}
+#bd .next-step small:first-child{font-weight:650;color:var(--work-accent)}
+.next-step .pills{margin:0;gap:7px}
+.contact-heading{margin-top:16px}
+.contact-heading h3{margin:0}
+.contact-log{list-style:none;margin:4px 0 12px;padding:0 0 0 6px}
+.contact-log li{border-left:1px solid var(--rule);padding:4px 0 14px 19px;position:relative}
+.contact-log li:last-child{border-color:transparent}
+.contact-log li:before{content:"";position:absolute;top:11px;left:-4px;background:var(--work-accent,var(--pine));width:7px;height:7px;border-radius:50%}
+.contact-log li>div,.view-item{justify-content:space-between}
+.contact-log p{font-size:15px;white-space:pre-line}
+#bd .contact-card>.between .tag{white-space:normal}
+#bd .tools:has([data-do=views])>*{min-height:44px}
+[data-audience=outreach] dialog .fields details summary{padding-block:10px;min-height:44px;cursor:pointer}
+[data-audience=outreach] dialog .fields details .fields{margin-top:8px}
+.view-item{padding:10px 0;border-bottom:1px solid var(--rule)}
+.view-item button:first-child{flex:1;min-width:0;text-align:left}
+.contact-card summary{cursor:pointer;padding-block:12px}
+@media(min-width:891px){#bd .desk:has(.contact-card){height:max(380px,calc(100dvh - clamp(290px,calc(260px + 3vw),316px)))}}
+@media(max-width:890px){
+ #bd .contact-card .pills>*{flex:1 1 auto;justify-content:center}
+ .next-step{gap:14px;padding:12px}
+ .next-step .pills{width:100%}
+ .contact-log li>div{gap:3px 10px}
+ .contact-log li small{font-size:12px}
+}
+@media(max-width:520px){
+ .contact-card .between .tag{flex:1;max-width:fit-content}
+ .contact-card .between button{flex-shrink:0}
+ .contact-card .next-step .pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .contact-card .next-step .pills>:last-child:nth-child(odd){grid-column:1/-1}
+ .contact-address{gap:2px 12px}
+ .contact-card .hero{text-wrap:pretty}
+}

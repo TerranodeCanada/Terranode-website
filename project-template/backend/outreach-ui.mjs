@@ -1,10 +1,12 @@
+import {contactCard,historyRows,planLabel,savedViews,canPlan} from './contact-ui.mjs';
 import {e} from '../escape.mjs';
 import {composer,syncLibrary} from './compose-ui.mjs';
 import {post,signOut} from './request.mjs';
 import {dashboardHeader,overviewCards,menu as workspaceMenu,projectList,showPanel,showSearch} from './dashboard-ui.mjs';
 import {jump,link,openDoc,openSheet,fmt,stamp} from './outreach-elements.mjs';
 import {workbench,workList,firstReply,taskNames,shortDate,reviewControls,draftBatch,draftCheck} from './focus-ui.mjs';
-import {pipeline,relationships,roles,day,blocked,totals,matchClients,needsDeck,openDeal,missingDetails,threadKey} from './outreach-model.mjs';
+import {pipeline,relationships,roles,day,blocked,totals,matchClients,needsDeck,openDeal,missingDetails,threadKey,
+  contactFilters,contactMethods,contactBlocked,phoneOnly,linkProblem,allowedSteps,inquiryMatches} from './outreach-model.mjs';
 
 const $=s=>document.querySelector(s),root=$('#bd'),modal=$('dialog'),path='/admin/outreach';
 const live=document.body.hasAttribute('data-production');
@@ -26,7 +28,8 @@ const dealById=id=>data.deals.find(d=>d.id===id);
 const material=id=>data.library.find(m=>m.key===id);
 const leadName=id=>find(id)?.name||dealById(id)?.name||'Workspace';
 const recordURL=(k,id)=>path+'?'+k+'='+encodeURIComponent(id);
-const overdue=r=>!!r.due&&!r.suppression&&!r.reply&&r.due<day();
+const pending=r=>!!r.due&&!contactBlocked(r)&&!r.paused&&(!r.reply||!!r.plan);
+const overdue=r=>pending(r)&&r.due<day();
 const hasDraft=r=>r?.gmail||(!data.prepared&&r?.draft);
 const gmailRow=r=>threadKey(r)&&data.inbox?.rows.find(t=>t.id===threadKey(r));
 const reviewStage=r=>{
@@ -47,13 +50,16 @@ const segments={
   'Awaiting review':r=>reviewStage(r)==='Draft for review','Reviewed':r=>reviewStage(r)==='Reviewed','Check PDF':needsCheck,'Holds':r=>r.stage==='Hold'||r.suppression,
   'Unverified':r=>!r.verified,'Replies':r=>r.reply||gmailRow(r)?.last_event==='Reply received','Overdue':overdue,'Partners':r=>r.status==='Partner',
   'Introductions':r=>r.meeting||r.status==='Introduction scheduled','Prospects':r=>r.stage==='Prospect',
-  'Approved':r=>r.stage==='Approved by user','Sent':r=>r.sent,'Follow-ups':r=>r.due&&!r.suppression&&!r.reply,
+  'Approved':r=>r.stage==='Approved by user','Sent':r=>r.sent,'Follow-ups':pending,
+  'Call first':phoneOnly,'Check links':r=>linkProblem(r,gmailRow(r)),
   'Active':openDeal,'Awarded':r=>r.stage==='Awarded','Estimating':r=>r.stage==='Estimating',
   'Ready':r=>r.stage==='Awarded'&&!r.project,'Converted':r=>!!r.project
 };
 function matches(r){
-  return (!filter||!segments[filter]||segments[filter](r))&&[r.name,r.person,r.email,r.role,r.location,r.buyer,r.address,r.sector,
-    r.owner,r.draft?.subject,r.gmail?.subject,r.gmail?.opening,...(r.people||[]).flatMap(p=>[p.name,p.email])].join(' ').toLowerCase().includes(search.trim().toLowerCase());
+  if(filter&&segments[filter]&&!segments[filter](r))return false;
+  const terms=[r.name,r.person,r.email,r.phone,r.role,r.location,r.buyer,r.address,r.sector,
+    r.owner,r.draft?.subject,r.gmail?.subject,r.gmail?.opening,...(r.people||[]).flatMap(p=>[p.name,p.email])].join(' ').toLowerCase();
+  return search.trim().toLowerCase().split(/\s+/).every(word=>terms.includes(word));
 }
 function list(){
   const items=(view==='Opportunities'?data.deals:data.leads).filter(r=>(view!=='Outreach'||hasDraft(r))&&matches(r)&&
@@ -90,6 +96,10 @@ function restore(){
   search=saved?.search||'';filter=saved?.filter||'';
   if(lead&&!find(lead)||deal&&!dealById(deal)){lead=deal='';view='Overview';flash('Record unavailable.')}
   draw();
+  if(saved?.position){
+    if($('.queue'))$('.queue').scrollTop=saved.position.list;
+    window.scrollTo(0,saved.position.top);
+  }
 }
 function tile(title,number,target,sub='',value=''){
   return `<button class="tile" data-do="tile" data-id="${e(target+'|'+title)}"><small>${e(title)} ↗</small><strong>${e(value||number)}</strong><small>${e(sub)}</small></button>`;
@@ -171,9 +181,10 @@ function connections(){
 }
 const listName=()=>view==='Relationships'?'contacts':view==='Outreach'?'drafts':'opportunities';
 function toolbar(){
-  const types=view==='Opportunities'?['Active','Estimating','Awarded','Ready','Converted']:view==='Outreach'?['Awaiting review','Reviewed','Check PDF','Holds',...(data.prepared?[]:['Approved','Sent'])]:['Partners','Prospects','Holds','Unverified','Replies','Overdue','Follow-ups','Approved','Sent','Introductions'];
-  return `<div class="tools"><input type="search" placeholder="Search ${listName()}…" aria-label="Search ${listName()}" value="${e(search)}">
+  const types=view==='Opportunities'?['Active','Estimating','Awarded','Ready','Converted']:view==='Outreach'?['Awaiting review','Reviewed','Check PDF','Holds',...(data.prepared?[]:['Approved','Sent'])]:contactFilters;
+  return `<div class="tools"><input type="search" maxlength="120" placeholder="Search ${listName()}…" aria-label="Search ${listName()}" value="${e(search)}">
     <select aria-label="Filter" id="filter"><option value="">All ${listName()}</option>${options(types,filter)}</select>
+    ${view==='Relationships'?jump('Saved views','views'):''}
     ${view==='Opportunities'?jump(mode==='List'?'By stage':'List','mode'):''}</div>`;
 }
 function recordRow(r,index=0){
@@ -181,7 +192,7 @@ function recordRow(r,index=0){
   const current=(job?deal:lead);
   const selected=current?current===r.id:!index&&!(job&&mode==='Pipeline');
   const tag=job?r.stage:r.suppression||(view==='Relationships'&&r.status!=='New'?r.status:reviewStage(r));
-  const end=job?fmt(r.cents):needsCheck(r)?'Check PDF':view==='Outreach'?material((r.gmail||r.draft)?.pdf)?.kind:r.location;
+  const end=job?fmt(r.cents):view==='Relationships'&&pending(r)?shortDate(r.due):needsCheck(r)?'Check PDF':view==='Outreach'?material((r.gmail||r.draft)?.pdf)?.kind:r.location;
   return `<button class="record" aria-current="${selected}" data-do="${job?'deal':'lead'}" data-id="${r.id}">
     <strong>${e(r.name)}</strong>${sub?'<small>'+e(sub)+'</small>':''}
     <span class="meta">${badge(tag,tag==='Hold'||!!r.suppression)}${end?'<small>'+e(end)+'</small>':''}</span></button>`;
@@ -195,29 +206,16 @@ function recordArea(){
       ${current?(job?opportunity(current):view==='Outreach'?review(current):relationship(current)):blank('Select a record to get started.')}</article></div>`;
 }
 function relationship(r){
-  const jobs=data.deals.filter(d=>d.relationship===r.id);
-  const thread=gmailRow(r);
-  const replied=thread?.last_event==='Reply received';
-  const reviewable=hasDraft(r)&&!r.suppression&&r.stage==='Draft for review'&&(!r.gmail||thread?.last_event==='Draft only');
-  const flags=[r.suppression?badge(r.suppression,true):'',r.priority==='High'?badge('High priority',true):''].join('');
-  return `<div class="between">${badge(r.status)}${flags}</div>
-    <h2 class="hero">${e(r.name)}</h2><p>${e([distinct(r.name,r.person),r.role,r.location].filter(Boolean).join(' · '))}</p>
-    ${r.email?'<p>'+e(r.email)+'</p>':''}<div class="pills">${replied?link('Read reply in Gmail',thread.link,true):reviewable?jump('Review draft','review',r.id,'primary'):''}
-    ${jump('Create opportunity','create',r.id,reviewable||replied?'':'primary')+jump('Edit & follow up','profile',r.id)}
-    ${canCompose()&&!hasDraft(r)&&r.email&&!r.suppression&&r.stage!=='Hold'?jump('Draft email','contactDraft',r.id):''}
-    ${jump('Record referral','referral',r.id)}
-    ${r.client?link('Client profile','/admin?open=client.'+r.client):jump('Convert to client','convert',r.id)}
-    ${hasDraft(r)&&!reviewable?jump('Correspondence','review',r.id):''}${r.inquiry?link('Original inquiry','/admin/enquiries?request='+r.inquiry):''}</div>
-    <div class="mini">${label('Next step',thread?.last_event==='Reply received'?'Review conversation':r.action)+label('Owner',r.owner)+(r.due?label('Follow-up',r.due):'')+(r.meeting?label('Meeting',r.meeting):'')}</div>
-    ${thread?`<p>${replied?'':link('Gmail',thread.link,true)+' · '}${e(reviewStage(r))}${thread.sent_at?' · Sent '+stamp(thread.sent_at):''}${thread.reply_at?' · Replied '+stamp(thread.reply_at):''}</p>`:''}
-    ${r.conversationId?jump('Unlink conversation','detach',r.conversationId):''}
-    ${r.conversation?`<blockquote>${e(r.conversation)}<small>${live?'Reply':'Practice reply'} · ${e(r.person)}</small></blockquote>`:''}
-    <p class="prose">${e(r.notes)}</p><h3>Opportunities & referrals</h3>
-    ${jobs.map(d=>jump(d.name+' · '+d.buyer+' · '+d.stage,'opportunity',d.id,'plain-row')).join('')||blank('No opportunities recorded yet.')}
-    <details><summary>Contacts, source & partnership</summary><p>${e([r.origin,r.sector,r.stage,r.basis||'Contact basis unverified'].filter(Boolean).join(' · '))}</p>
-    ${r.people.map(p=>`<p>${e([p.name,p.role,p.email].join(' · '))}</p>`).join('')}
-    <div class="pills">${jump('Add contact','person',r.id)}${r.status!=='Partner'?jump('Establish partnership','partner',r.id):''}${r.suppression?badge(r.suppression,true):r.email?jump('Do not contact','suppress',r.id):''}</div></details>
-    ${timeline(r.id)}`;
+  return contactCard(data,r,gmailRow(r),names,!!hasDraft(r),canCompose());
+}
+async function historyPanel(id,before){
+  const r=find(id);
+  busy=true;
+  try{
+    const rows=await post(path,{action:'history',id,before});
+    showPanel(modal,r.name,`<p>Activity · Toronto time</p>${historyRows(data,r,gmailRow(r),names,rows,undefined,!before)}
+      ${rows.length===40?jump('Older activity','older',id+'|'+rows.at(-1).revision):blank('Beginning of contact history.') }`);
+  }catch(err){flash(err.message)}finally{busy=false}
 }
 function fileCard(m){
   if(!m)return '';
@@ -239,7 +237,7 @@ function teamSignature(d){
 function gmailReview(r){
   const d=r.gmail,m=material(d.pdf),thread=gmailRow(r);
   const action=data.focus?.items.find(a=>a.thread===d.link&&['reply','deck','draft','follow'].includes(a.kind));
-  const hold=r.suppression||r.stage==='Hold'&&'On hold';
+  const hold=r.suppression||r.stage==='Hold'&&'On hold'||phoneOnly(r)&&'Phone only';
   const status=hold||reviewStage(r);
   const source=openSheet(d.sheet)+'#gid=200614060&range=A'+d.row+':T'+d.row;
   return `<div class="between"><strong>${e(r.name)}</strong>${badge(status,!!hold||!!thread?.issue)}
@@ -247,7 +245,7 @@ function gmailReview(r){
     <h2 class="subject">${e(d.subject)}</h2><p>To ${e(r.email)}</p>
     ${hold?'<p>Contact paused. Review the tracker notes first.</p>':''}
     ${d.opening?'<blockquote>'+e(d.opening)+'</blockquote>':''}
-    <div class="pills">${thread?link('Open in Gmail',thread.link,true):''}${canCompose()&&!hold&&thread?.editable&&thread.last_event==='Draft only'?jump('Add files','mail.target',thread.id):''}
+    <div class="pills">${thread?link('Open in Gmail',thread.link,true):''}${canCompose()&&!hold&&!linkProblem(r,thread)&&thread?.editable&&thread.last_event==='Draft only'?jump('Add files','mail.target',thread.id):''}
       ${link('Tracker row '+d.row,source,true)}${jump('Relationship','open',r.id)}</div>
     <h3>Attachment at import</h3>${needsCheck(r)?badge('Check PDF audience',true)+draftCheck(data,r):fileCard(m)}
     <small>Open Gmail for the current message and attachment.</small>
@@ -270,7 +268,7 @@ function review(r){
     <details><summary>Research, comments & version</summary><p>${e(r.observation)} · ${e(r.evidence)}</p>
     <p>${e(r.comment||r.notes)}</p><p>${e(r.basis||'Contact basis unverified')} · Version ${e(r.version.slice(0,12))}</p>
     ${(r.history||[]).map(h=>`<details><summary>${e(h.draft.subject)} · ${stamp(h.at)}</summary><p class="prose">${e(h.draft.body)}</p></details>`).join('')}</details>
-    <div class="pills">${jump('Follow-up','profile',r.id)}${!r.suppression?jump('Simulate mail event','simulate',r.id):''}</div>`;
+    <div class="pills">${(canPlan(r,gmailRow(r))?jump('Plan follow-up','plan',r.id):jump('Open contact','open',r.id))}${!r.suppression?jump('Simulate mail event','simulate',r.id):''}</div>`;
 }
 function opportunity(d){
   const r=find(d.relationship),client=data.clients.find(c=>c.id===d.client),job=data.projects.find(j=>j.id===d.project);
@@ -295,7 +293,7 @@ function opportunity(d){
     ${d.notes?`<details><summary>Internal notes</summary><p class="prose">${e(d.notes)}</p></details>`:''}
     ${timeline(d.id)}`;
 }
-const names={'mail.link':'Link conversation',associate:'Link relationship',detach:'Unlink conversation',practice:'Start practice',new:'New contact',profile:'Edit & follow up',person:'Add contact',create:'Create opportunity',
+const names={log:'Log activity',plan:'Plan follow-up',clearPlan:'Cancel reminder',saveView:'Save view',removeView:'Remove saved view',repair:'Repair Gmail link',repairLink:'Gmail link repaired','mail.link':'Link conversation',associate:'Link relationship',detach:'Unlink conversation',practice:'Start practice',new:'New contact',profile:'Edit contact',person:'Add contact',create:'Create opportunity',
   editDeal:'Edit opportunity',referral:'Record referral',partner:'Establish partnership',suppress:'Do not contact',
   review:'Review',verify:'Verify contact',hold:'Hold',edit:'Edit draft',revise:'Request revisions',approve:'Approve version',
   project:'Create project',award:'Confirm award',link:'Link existing project',client:'Convert to client',linkClient:'Link existing client',
@@ -309,9 +307,9 @@ function timeline(id){
   }).join('')||blank('No activity yet.')}</details>`;
 }
 function tasks(){
-  const due=data.leads.filter(r=>r.due&&!r.reply&&!r.suppression).sort((a,b)=>a.due.localeCompare(b.due));
+  const due=data.leads.filter(pending).sort((a,b)=>a.due.localeCompare(b.due));
   return group('Follow-ups',`<div class="between"><p>One reminder after ${data.days} business days, excluding weekends. No automatic email.</p>${jump('Change timing','days')}</div>
-    ${due.map(r=>`<div class="between rule"><div>${badge(r.due,overdue(r))} <strong>${e(r.name)}</strong><p>${e(r.manualDue?r.action:'Check the linked Gmail thread')} · ${e(r.owner)}</p></div><div class="pills">${jump('Open','open',r.id)+jump('Reschedule','profile',r.id)+jump('Complete','done','follow:'+r.id)}</div></div>`).join('')||blank('No pending reminders.')}
+    ${due.map(r=>`<div class="between rule"><div>${badge(r.due,overdue(r))} <strong>${e(r.name)}</strong><p>${e(r.plan?planLabel(r.plan,r.due):r.manualDue?r.action:'Check the linked Gmail thread')} · ${e(r.owner)}</p></div><div class="pills">${jump('Open','open',r.id)+jump('Reschedule','plan',r.id)+jump('Complete','done',(r.plan?'plan:':'follow:')+r.id)}</div></div>`).join('')||blank('No pending reminders.')}
     <h3>Discovery & meetings</h3>${data.deals.filter(d=>d.discovery).map(d=>jump(d.discovery+' · '+d.name,'opportunity',d.id,'plain-row')).join('')}
     ${data.leads.filter(r=>r.meeting).map(r=>jump(r.meeting+' · '+r.name,'open',r.id,'plain-row')).join('')}`);
 }
@@ -351,12 +349,16 @@ function gmail(){
 }
 function mailRows(){
   const contacts=new Map(data.leads.filter(threadKey).map(r=>[threadKey(r),r]));
+  const editable=t=>{
+    const r=contacts.get(t.id);
+    return !t.held&&!t.issue&&!t.blocked&&(!r||!contactBlocked(r)&&!phoneOnly(r));
+  };
   return data.inbox.rows.filter(r=>r.title.toLowerCase().includes(search.toLowerCase())).map(r=>
     '<div class="between mail-row"><div><strong>'+link(r.title,r.link,true)+'</strong><small>'+e(r.reply_at?'Reply · '+stamp(r.reply_at):r.checked?'Checked · '+stamp(r.checked):'Pending first check')+'</small></div><div class="pills">'+
     badge(r.issue||r.held||r.last_event||'Linked',!!(r.issue||r.held))+
     (contacts.has(r.id)?jump('Relationship','open',contacts.get(r.id).id):jump('Link relationship','associate',r.id))+
-    (canCompose()&&!r.blocked&&r.editable&&r.last_event==='Draft only'?jump('Add files','mail.target',r.id):'')+
-    (r.blocked?badge('Save on hold',true):data.inbox.connected&&(r.copy||r.editable)?jump(r.copy?'Edit copy':'Private copy','mail.open',r.id):'')+'</div></div>'
+    (canCompose()&&editable(r)&&r.editable&&r.last_event==='Draft only'?jump('Add files','mail.target',r.id):'')+
+    (r.blocked?badge('Save on hold',true):data.inbox.connected&&editable(r)&&(r.copy||r.editable)?jump(r.copy?'Edit copy':'Private copy','mail.open',r.id):'')+'</div></div>'
   ).join('')||blank('No linked conversations found.');
 }
 async function mailAction(action,id){
@@ -417,7 +419,7 @@ function draw(){
   const active=root.querySelector('.queue [aria-current=true]')||root.querySelector('.queue .record');
   if(active){active.parentElement.scrollTop=Math.max(0,active.offsetTop-active.parentElement.offsetTop-85)}
   alignList();
-  document.title=view==='Overview'?'Terranode today · Team dashboard':view+' · Business Development | Terranode';
+  document.title=view==='Overview'?'Terranode today · Team dashboard':(view==='Relationships'?'Contacts':view)+' · Business Development | Terranode';
 }
 function options(choices,value){
   return choices.map(item=>{
@@ -442,6 +444,14 @@ function dealFields(r,d,referral){
     memo('scope','Scope',d?.scope??(pre?'Renovate the ground floor and preserve the original oak stair.':r.inquiry&&!referral?r.notes:''))+
     memo('notes','Internal notes',d?.notes);
 }
+const contactDetails=r=>input('phone','Phone',r.phone,'tel')+menu('preference','Contact preference',contactMethods,r.preference);
+function followFields(r,optional=false){
+  const plan=optional?{}:r.plan||{};
+  const kinds=allowedSteps(r);
+  return menu('kind','Next step',kinds,plan.kind||(!r.phone&&!phoneOnly(r)&&r.email?'Email':kinds[0]))+
+    input('title','What needs to happen?',plan.title===plan.kind?'':plan.title)+
+    input('date','Date',optional?'':r.due>=day()?r.due:day(),'date',!optional)+input('time','Time in Toronto (optional)',plan.time,'time');
+}
 function form(action,id){
   const deal=dealById(id),r=find(id)||find(deal?.relationship)||{},d=r.draft;
   const buyers=data.clients.map(c=>[c.id,c.name+' · '+(c.email||c.id.slice(0,8))]);
@@ -449,6 +459,19 @@ function form(action,id){
   const existing=match.length?`<p class="notice wide">Possible existing client · ${e(match.map(c=>c.name).join(', '))}. Confirm the correct profile.</p>`:'';
   const intro=message=>`<p class="wide">${e(message)}</p>`;
   switch(action){
+    case 'log':{
+      const held=contactBlocked(r);
+      const kinds=held?['Note']:['Note',...allowedSteps(r).filter(a=>a!=='Task')];
+      return intro([r.name,!held&&r.phone,r.preference==='Phone'&&'Phone only'].filter(Boolean).join(' · '))+
+        menu('activity','Activity',kinds,r.phone||phoneOnly(r)?'Call':'Note')+memo('note','What happened?','',true)+
+        (canPlan(r,gmailRow(r))?`<details class="wide"><summary>${r.due?'Reschedule follow-up':'Add a follow-up'}</summary><div class="fields">${followFields(r,true)}</div></details>`:'');
+    }
+    case 'plan':return intro(r.name+' · Private reminder only. Nothing will be sent.')+followFields(r);
+    case 'clearPlan':return intro('Cancel the reminder for '+r.name+'? Your history will be kept.');
+    case 'saveView':return intro([search,filter].filter(Boolean).join(' · '))+input('name','Team view name','','text',true);
+    case 'removeView':return intro('Remove “'+data.views.find(v=>v.id===id).name+'” for the team? Contacts stay unchanged.');
+    case 'repair':return intro('Check a replacement for '+r.name+' using the same recipient. The current link stays in place until you confirm.')+
+      input('thread','Gmail conversation link or thread ID','','text',true)+(r.gmail?input('original','Replacement draft ID (if changed)'):'');
     case 'associate':{
       const t=data.inbox.rows.find(x=>x.id===id);
       const available=data.leads.filter(x=>!threadKey(x)&&!x.draft&&!x.suppression&&x.stage!=='Hold');
@@ -468,10 +491,10 @@ function form(action,id){
     case 'practice':return intro('Add five fictional relationships and a private practice tracker. Your source tracker and Gmail stay unchanged.');
     case 'days':return input('days','Business days (1–30)',data.days,'number',true);
     case 'person':return input('person','Name','','text',true)+menu('role','Role',roles)+input('email',live?'Email':'Practice email','','email',true);
-    case 'new':return input('name','Organization or individual','','text',true)+input('person','Contact name')+menu('role','Role',roles)+input('email',live?'Email':'Practice email','','email')+input('location','Location',live?'':'Toronto')+input('sector','Sector')+memo('notes','Research notes')+
+    case 'new':return input('name','Organization or individual','','text',true)+input('person','Contact name')+menu('role','Role',roles)+input('email',live?'Email':'Practice email','','email')+contactDetails({})+input('location','Location',live?'':'Toronto')+input('sector','Sector')+memo('notes','Research notes')+
       (data.sheet?menu('tracker','Save to',[['no','Hub only'],['yes','Hub and private practice tracker']])+intro('Use fictional details and an @example.com address for the practice tracker. Nothing is sent.'):'');
-    case 'profile':return menu('status','Relationship',relationships.filter(v=>v!=='Partner'||r.status===v),r.status)+menu('priority','Priority',['Normal','High'],r.priority)+input('owner','Assigned to',r.owner,'text',true)+input('next','Next action',r.action)+input('meeting','Meeting date',r.meeting,'date')+
-      (r.reply||r.suppression||r.stage==='Hold'||gmailRow(r)?.held||gmailRow(r)?.issue?intro('Outreach follow-ups stopped. You can still record a meeting.'):input('due','Follow-up due',r.manualDue??r.due,'date'))+memo('notes','Relationship notes',r.notes);
+    case 'profile':return contactDetails(r)+menu('status','Relationship',relationships.filter(v=>v!=='Partner'||r.status===v),r.status)+menu('priority','Priority',['Normal','High'],r.priority)+input('owner','Assigned to',r.owner,'text',true)+input('next','Next action',r.action)+input('meeting','Meeting date',r.meeting,'date')+
+      memo('notes','Relationship notes',r.notes);
     case 'suppress':return intro('Stop contact and reminders for this address across matching records. This restriction survives future edits.');
     case 'partner':return intro('Record '+r.name+' as a partner. Their referrals will have separate paying clients.');
     case 'clear':return intro('Complete the reminder for '+r.name+'.');
@@ -480,7 +503,12 @@ function form(action,id){
     case 'hold':case 'revise':return memo('reason','Internal reason','',true);
     case 'edit':return input('subject','Subject',d.subject,'text',true)+menu('pdf','PDF',data.library.map(m=>[m.key,m.audience+' · '+m.kind]),d.pdf)+memo('body','Message',d.body,true)+input('reason','Audience override reason',r.override)+intro('The team signature stays intact. Saving creates a new practice version and clears prior approval.');
     case 'simulate':return intro('Test the workflow locally in this record. No Gmail action will occur.')+menu('event','Practice event',['Reply','Bounce','Auto-reply','Unclear','Opt-out','Sent']);
-    case 'inquiry':return intro('Link this inquiry and its existing client profile. The source inquiry will stay unchanged.');
+    case 'inquiry':{
+      const q=data.inquiries.find(q=>q.id===id),matches=data.leads.filter(x=>inquiryMatches(x,q));
+      return intro(q.name+' · '+(q.email||q.phone||'Website inquiry'))+(matches.length?
+        menu('relationship','Matching contacts',[['','Choose a contact'],...matches.map(x=>[x.id,x.name+' · '+(x.email||x.person)]),['separate','Create a separate contact']]):
+        intro('Add a contact linked to the original inquiry and client profile.'));
+    }
     case 'referral':case 'create':case 'editDeal':return intro((action==='referral'?'Referring partner · ':'Relationship · ')+r.name+' · No client or project is created yet.')+dealFields(r,deal,action==='referral'||deal?.referral);
     case 'convert':return existing+menu('client','Client',[['','Create new profile for '+r.name],...buyers]);
     case 'client':return existing+intro('Create the client profile for '+deal.buyer+' only. No invitation or sharing.');
@@ -493,9 +521,11 @@ function form(action,id){
 let command;
 function ask(action,id){
   command={action,id,revision:data.revision,request:crypto.randomUUID(),confirm:true,version:find(id)?.version};
+  if(action==='saveView')Object.assign(command,{search,filter});
+  if(['plan','log'].includes(action))command.pulse=find(id).pulse;
   modal.innerHTML=`<form><small>${live?'BUSINESS DEVELOPMENT':'STAGING'} · PRIVATE</small><h2 id="title">${e(names[action]||'Choose a relationship')}</h2>
     <div class="fields">${form(action,id)}</div><p role="alert"></p>
-    <footer>${jump('Cancel','cancel')}<button type="submit" class="primary">${action==='choose'?'Continue':action==='edit'?'Save practice draft':['profile','editDeal','days','new','person'].includes(action)?'Save changes':'Confirm'}</button></footer></form>`;
+    <footer>${jump('Cancel','cancel')}<button type="submit" class="primary">${action==='repair'?'Check link':action==='log'?'Save activity':action==='plan'?'Save follow-up':action==='saveView'?'Save view':action==='choose'?'Continue':action==='edit'?'Save practice draft':['profile','editDeal','days','new','person'].includes(action)?'Save changes':'Confirm'}</button></footer></form>`;
   modal.showModal();
 }
 function filtered(){
@@ -558,7 +588,7 @@ async function decide(button,choice,id,revert=false){
     }
     draw();
     const canUndo=choice!=='reopen'&&['Today','Review'].includes(task.bucket)&&current.revision===saved.revision;
-    flash(choice==='done'?'Marked reviewed':choice==='later'?'Back on '+shortDate(saved.until||current.focus.next):'Back in your queue',
+    flash(choice==='done'?(task.kind==='plan'?'Follow-up completed':'Marked reviewed'):choice==='later'?'Back on '+shortDate(saved.until||current.focus.next):'Back in your queue',
       canUndo?{id,version,revision:current.revision}:null);
   }catch(err){
     button.disabled=false;
@@ -567,11 +597,25 @@ async function decide(button,choice,id,revert=false){
 }
 function actionClick(button){
   const {do:action,id}=button.dataset;
-  if(button.closest('.dash-panel'))modal.close();
+  if(button.closest?.('.dash-panel'))modal.close();
   if(!modal.open)$('#feedback').textContent='';
+  if(action==='history')return historyPanel(id);
+  if(action==='older'){
+    const [key,cursor]=id.split('|');
+    return historyPanel(key,Number(cursor));
+  }
+  if(action==='views')return showPanel(modal,'Saved views',savedViews(data.views||[],search,filter));
+  if(action==='useView'){
+    recent=false;
+    return go('Relationships',data.views?.find(v=>v.id===id));
+  }
   if(action==='undo')return decide(button,'reopen',id,true);
   if(action==='universal')return showSearch(modal,data);
-  if(action==='more'||action==='addMenu')return showPanel(modal,...workspaceMenu(data,action==='addMenu',showOutreach()));
+  if(action==='more'||action==='addMenu'){
+    if(action==='addMenu'&&view==='Relationships'&&!lead)return ask('new','');
+    const contact=view==='Relationships'&&find(lead);
+    return showPanel(modal,...workspaceMenu(data,action==='addMenu',showOutreach(),contact));
+  }
   if(action==='logout')return signOut('owner').catch(()=>flash('Sign-out failed. Please try again.'));
   if(action==='metric'){
     if(id==='pipeline'){recent=false;return go('Opportunities',{filter:'Active'})}
@@ -641,7 +685,7 @@ function actionClick(button){
   if(action==='next')return nextRecord(id);
   if(action==='lead'||action==='deal'){
     const fromList=!lead&&!deal&&matchMedia('(max-width:890px)').matches;
-    if(fromList)history.replaceState({view,search,filter,recent,mode},'',path+'#'+encodeURIComponent(view));
+    if(fromList)history.replaceState({view,search,filter,recent,mode,position:{list:$('.queue')?.scrollTop,top:window.scrollY}},'',path+'#'+encodeURIComponent(view));
     return go(view,{[action]:id,filter,search,fromList});
   }
   if(action==='back')return history.state?.fromList||history.state?.fromDesk?history.back():go(view,{search,filter});
@@ -667,11 +711,24 @@ modal.addEventListener('submit',async ev=>{
   ev.preventDefault();if(busy)return;
   const values=Object.fromEntries(new FormData(ev.target)),{action,id}=command;
   if(action==='choose'){modal.close();return ask('create',values.record)}
+  if(action==='log'&&ev.target.querySelector('details:not([open])')){
+    for(const key of ['date','kind','title','time'])delete values[key];
+  }
+  if(action==='inquiry'&&values.relationship==='separate'){values.separate='yes';delete values.relationship}
   if(action==='days')values.days=Number(values.days);
   if(action==='convert'&&!values.client)values.client='';
   const save=modal.querySelector('[type=submit]');save.disabled=true;busy=true;
   const alert=modal.querySelector('[role=alert]');alert.textContent='Saving…';
   try{
+    if(action==='repair'){
+      alert.textContent='Checking Gmail…';
+      const preview=await post(path,{...command,...values,action:'mail.previewRepair',confirm:false});
+      command={...command,...values,action:'mail.repair',proof:preview.proof};
+      modal.querySelector('.fields').innerHTML=`<p class="wide">${e(find(id).email)} · ${e(preview.event)}</p><strong class="wide">${e(preview.subject||'No subject')}</strong><p class="wide">Only the Hub link will change. Gmail stays untouched.</p>`;
+      save.textContent='Confirm replacement';
+      alert.textContent='';
+      return;
+    }
     const result=await post(path,{...command,...values});
     const next=await post(path,{action:'read'});data=next;
     modal.close();
@@ -721,7 +778,13 @@ async function refresh(poll){
       const request=query.get('inquiry');
       if(request&&data.inquiries.some(i=>i.id===request))actionClick({dataset:{do:'fromInquiry',id:request}});
     }else if(!poll||changed){
+      const position={page:scrollY,queue:$('.queue')?.scrollTop,detail:$('.desk article')?.scrollTop};
       draw();
+      if(view==='Relationships'){
+        if($('.queue'))$('.queue').scrollTop=position.queue||0;
+        if($('.desk article'))$('.desk article').scrollTop=position.detail||0;
+        window.scrollTo(0,position.page);
+      }
     }else if(data.sync&&!data.pending&&!data.problem){
       for(const s of root.querySelectorAll('#sync,#connection-sync'))s.textContent=syncLabel();
     }

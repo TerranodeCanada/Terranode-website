@@ -5,7 +5,7 @@ import {missingDetails} from './outreach-model.mjs';
 
 export const taskNames={reply:'New reply',message:'Inquiry reply',inquiry:'Website inquiry',linked:'Project inquiry',
   schedule:'Scheduled work',invoice:'Client invoice',vendor:'Vendor payment',chat:'Project message',
-  handoff:'Awarded',discovery:'Discovery',meeting:'Meeting',follow:'Follow-up',check:'Check conversation',
+  handoff:'Awarded',discovery:'Discovery',meeting:'Meeting',plan:'Follow-up',follow:'Follow-up',check:'Check conversation',
   qualify:'Project details',opportunity:'Next step',deck:'Check PDF',draft:'Draft review',research:'Research'};
 const groups=['Today','Review','Later','Done'];
 const join=parts=>parts.filter(Boolean).join(' · ');
@@ -41,7 +41,7 @@ function context(data){
     const r=leads.get(task.lead),d=jobs.get(task.deal),q=sources.get(task.inquiry),t=mail.get(task.thread);
     const title=d?.name||r?.name||q?.name||t?.title||'Conversation';
     const who=d?join([d.buyer,d.stage,fmt(d.cents)]):join([r?.person||q?.person,r?.role,r?.location||q?.location].filter(v=>v!==title));
-    const terms=[title,who,taskNames[task.kind],r?.email,r?.name,q?.email,q?.space,d?.address,r?.sector,r?.owner,
+    const terms=[title,who,taskNames[task.kind],r?.plan?.title,r?.phone,r?.email,r?.name,q?.email,q?.space,d?.address,r?.sector,r?.owner,
       d?.owner,r?.gmail?.subject,...(r?.people||[]).map(p=>p.name)].join(' ').toLowerCase();
     return {task,r,d,q,t,title,who,terms};
   });
@@ -72,16 +72,18 @@ function guidance(data,{task,r,q,t,d,p},canCompose){
     case 'inquiry':case 'linked':{
       const phone=q.preference==='Phone';
       const reason=q.restricted?'Contact is on hold. Check the original inquiry before taking any action.':
-        phone?'They requested a phone call. Open the inquiry for their contact details.':
+        phone?join(['They requested a phone call.',q.phone]):
         join([q.space,q.timing,q.budget])||'Read the brief and agree on a next step.';
-      const main=q.restricted||phone?visit('Open inquiry',inquiry):
+      const main=q.restricted?visit('Open inquiry',inquiry):phone?visit('Open inquiry',inquiry)+
+        (r?jump('Log call','log',r.id):jump('Link inquiry','fromInquiry',q.id)):
         r?primary('Create opportunity','create',r.id):primary('Link inquiry','fromInquiry',q.id);
       return [phone?'Plan the call':r?'Review the project brief':'Review the inquiry',reason,main+
         (q.email&&!q.restricted&&!phone?jump(canCompose?'Prepare reply':'Preview reply','prepare',q.id):'')];
     }
+    case 'plan':return [r.plan.title,join([r.plan.kind,r.plan.time&&r.plan.time+' ET',r.preference!=='Email'&&r.phone]),lead+jump('Log activity','log',r.id)+jump('Reschedule','plan',r.id)];
     case 'follow':return ['Check in once',r.manualDue?r.action||'Review the scheduled next step.':
-      'No reply recorded after '+data.days+' business days. Check the thread before following up.',(openMail||lead)+jump('Reschedule','profile',r.id)];
-    case 'check':return ['Check Gmail first',t?.issue||t?.held||(t?.blocked?'A draft change needs checking.':'Confirm the linked conversation before proceeding.'),openMail||lead];
+      'No reply recorded after '+data.days+' business days. Check the thread before following up.',(openMail||lead)+jump('Reschedule','plan',r.id)];
+    case 'check':return ['Check Gmail first',t?.issue||t?.held||(t?.blocked?'A draft change needs checking.':'Confirm the linked conversation before proceeding.'),lead||openMail];
     case 'draft':return ['Review the introduction','Check the recipient, permission to contact and attachment in the original draft.',review];
     case 'deck':return ['Check the attachment','The recorded PDF and audience may not match. Verify the current attachment before using this draft.',review];
     case 'research':return ['Check the fit',r.action||'Record a relevant project and an appropriate way to reach this contact.',lead+jump('Add notes','profile',r.id)];
@@ -118,7 +120,7 @@ function brief(data,row,canCompose,batch){
   if(t&&!r)related.push(jump('Link relationship','associate',t.id));
   if(r){
     if(d||q||t||draft)related.push(jump(d?(d.referral?'Referred by ':'Source · ')+r.name:'Relationship','open',r.id));
-    if(!d&&!q&&a.kind==='reply')related.push(jump('Record referral','referral',r.id),jump('Create opportunity','create',r.id));
+    if(!d&&!q&&a.kind==='reply')related.push(jump('Plan follow-up','plan',r.id),jump('Record referral','referral',r.id),jump('Create opportunity','create',r.id));
     if(r.client&&!d)related.push(link('Client profile','/admin?open=client.'+encodeURIComponent(r.client)));
     if(!d)for(const x of data.deals.filter(x=>x.relationship===r.id))related.push(jump(x.name+' · '+x.stage,'opportunity',x.id));
     if(draft&&r.gmail){
@@ -130,7 +132,7 @@ function brief(data,row,canCompose,batch){
   if(d?.proposalJob)related.push(link('Proposal project','/admin?open=project.'+encodeURIComponent(d.proposalJob)));
   if(d?.client)related.push(link('Paying client','/admin?open=client.'+encodeURIComponent(d.client)));
   return `<article class="brief" tabindex="-1" aria-label="Next action">
-    <div class="between brief-meta">${jump('← List','focusBack','','return')}<span>${e(join([taskNames[a.kind],when]))}</span>
+    <div class="between brief-meta">${jump('← List','focusBack','','return')}<span>${e(join([taskNames[a.kind],when,a.time&&a.time+' ET']))}</span>
       <button data-do="skip" data-id="${e(a.id)}">${batch?'Skip':'Next'} ${icon('ArrowRight',15)}</button></div>
     <h2 class="hero">${e(title)}</h2>${who?'<p>'+e(who)+'</p>':''}
     ${draft?`<div class="brief-draft"><small>To ${e(r.email||r.draft?.to?.join(', ')||'Check recipient')}</small>
@@ -151,7 +153,7 @@ export function reviewControls(focus,a,owner){
       <small>${e(done?'Reviewed in the Hub':later?'Returns '+shortDate(a.until):owner||'Team Terranode')}</small>
       ${done||later?jump(done?'Reopen':'Bring back','reopen',a.id):''}
       ${a.bucket!=='Later'&&!done?`<button data-do="later" data-id="${e(a.id)}">${icon('Clock3',16)} Snooze to ${shortDate(focus.next)}</button>`:''}
-      ${done?'':`<button data-do="done" data-id="${e(a.id)}">${icon('Check',17)} Mark reviewed</button>`}
+      ${done?'':`<button data-do="done" data-id="${e(a.id)}">${icon('Check',17)} ${a.kind==='plan'?'Complete':'Mark reviewed'}</button>`}
     </div>`;
 }
 
@@ -178,9 +180,9 @@ export function workList(data,state,canCompose){
   const list=rows.map(({title,task:a})=>{
     const date=a.until||a.due;
     const due=date&&date<data.focus.today&&a.bucket==='Today'?'Overdue':date?shortDate(date):'';
-    const glyph=({schedule:'CalendarDays',invoice:'ReceiptText',vendor:'Truck',reply:'ArrowDownRight',inquiry:'UserRound',message:'ArrowDownRight',linked:'UserRound',follow:'Clock3',draft:'FileText',deck:'FileCheck2',check:'Info',meeting:'CalendarDays',discovery:'CalendarDays',research:'Search'})[a.kind]||'FolderKanban';
+    const glyph=({schedule:'CalendarDays',invoice:'ReceiptText',vendor:'Truck',reply:'ArrowDownRight',inquiry:'UserRound',message:'ArrowDownRight',linked:'UserRound',plan:'Clock3',follow:'Clock3',draft:'FileText',deck:'FileCheck2',check:'Info',meeting:'CalendarDays',discovery:'CalendarDays',research:'Search'})[a.kind]||'FolderKanban';
     return `<button data-do="pick" data-id="${e(a.id)}" aria-current="${a===current.task}">
-      <span class="glyph">${icon(glyph,19)}</span><span><strong>${e(title)}</strong><small>${e(join([taskNames[a.kind],due]))}</small></span>${icon('ChevronRight',15)}</button>`;
+      <span class="glyph">${icon(glyph,19)}</span><span><strong>${e(title)}</strong><small>${e(join([taskNames[a.kind],due,a.time&&a.time+' ET']))}</small></span>${icon('ChevronRight',15)}</button>`;
   }).join('');
   return `<div class="focus-grid ${state.detail?'show-brief':''}"><div class="work-list" aria-label="Work list">${list}</div>${brief(data,current,canCompose,batch)}</div>`;
 }

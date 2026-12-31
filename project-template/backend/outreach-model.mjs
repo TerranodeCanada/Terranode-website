@@ -3,6 +3,19 @@ export const stages=['Prospect','Researched','Draft for review','Approved by use
 export const relationships=['New','Introduction scheduled','Relationship established','Partner','Future opportunity','No current requirement','Unresponsive'];
 export const pipeline=['Project discussion','Discovery','Site visit','Drawings or scope','Preconstruction','Estimating','Proposal','Negotiation','Awarded','Lost','Paused'];
 export const roles=['Architect','Designer','Agent','Owner','Operator','Investor','Other'];
+export const contactFilters=['Follow-ups','Replies','Call first','Check links','Holds','Partners','Prospects','Unverified','Overdue','Approved','Sent','Introductions'];
+export const contactMethods=['No preference','Phone','Email'];
+export const nextSteps=['Call','Email','Meeting','Task'];
+export const contactBlocked=r=>!!r.suppression||r.stage==='Hold';
+export const linkProblem=(r,t)=>!!threadKey(r)&&(!t||!!(t.issue||t.held||t.blocked)||!t.last_event);
+export const phoneOnly=r=>r.preference==='Phone';
+export function allowedSteps(r){
+  return nextSteps.filter(k=>k==='Task'||k==='Meeting'||(k==='Call'?r.preference!=='Email':!phoneOnly(r)&&r.email));
+}
+export function inquiryMatches(r,q){
+  return !r.inquiry&&(!r.client||r.client===q.profile)&&
+    (r.email&&q.email?r.email.trim().toLowerCase()===q.email.trim().toLowerCase():!!r.client&&r.client===q.profile);
+}
 export const headers=['Client ↗ Gmail','Stage','PDF','Subject ↗ Gmail','Email opening  /  Next step','Contact','Address or channel','Primary deck','Sector','Priority','Review notes','Location','Construction detail','What caught our eye','Contact source','Project source','Original list','Our work','Researched','Before sending','Last contact','Follow-up due','Relationship notes','First sent','First reply','Intro booked','Project discussed','Conversation'];
 export const torontoDate=value=>new Date(value).toLocaleDateString('sv-SE',{timeZone:'America/Toronto'});
 export const day=()=>torontoDate(Date.now());

@@ -1,5 +1,5 @@
 import {hash} from './rules.mjs';
-import {day,reminder,torontoDate,needsDeck,missingDetails,openDeal,threadKey} from './outreach-model.mjs';
+import {day,reminder,torontoDate,needsDeck,missingDetails,openDeal,threadKey,contactBlocked,linkProblem,phoneOnly,allowedSteps} from './outreach-model.mjs';
 
 // Build the owner's working list from one CRM read. Only the review decisions
 // are stored. Nothing here writes a profile, changes a stage or contacts Gmail.
@@ -8,6 +8,7 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
   const threads=new Map(inbox?.rows.map(t=>[t.id,t]));
   const linked=new Map(leads.filter(threadKey).map(r=>[threadKey(r),r]));
   const sources=new Map(leads.filter(r=>r.inquiry).map(r=>[r.inquiry,r]));
+  const briefs=new Map(inquiries.map(q=>[q.id,q]));
   const withJobs=new Set(deals.map(d=>d.relationship));
   const decisions=new Map(history.map(a=>[a.resource,a.details]));
   const items=[];
@@ -51,16 +52,36 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
   for(const r of leads){
     const t=threads.get(threadKey(r));
     const ref={lead:r.id,thread:t?.id};
-    const held=r.suppression||r.stage==='Hold';
+    const held=contactBlocked(r);
+    const q=briefs.get(r.inquiry);
+    if(q?.preference==='Phone')r.preference='Phone';
+    if(q?.phone&&!r.phone)r.phone=q.phone;
+    const broken=linkProblem(r,t);
+    // An explicit callback set after a reply is new work. A later inbound
+    // message pauses it. Poll timestamps never invalidate a commitment.
+    r.pulse=hash(JSON.stringify([r.reply||'',t?.reply_at||'',t?.last_event==='Reply received'?t.signal:'',
+      q?.inbound||(q?.author==='visitor'?q.latest:'')]));
     // These are display projections only. Never persist dates from a previous
     // Gmail event as manually scheduled tasks.
     if(t?.sent_at)r.sent=torontoDate(t.sent_at);
     if(t?.reply_at)r.reply=torontoDate(t.reply_at);
     r.manualDue=r.due||'';
     r.due='';
+    if(r.plan){
+      const plan=r.plan;
+      const pause=held?'Contact on hold':broken?'Check Gmail link':plan.pulse!==r.pulse?'New reply':
+        !allowedSteps(r).includes(plan.kind)?'Contact preference changed':t&&!connected?'Check Gmail access':'';
+      if(pause)r.paused=pause;
+      else{
+        const task=add('plan:'+r.id,'plan',2,ref,[plan.id,plan.kind,plan.time,plan.title],plan.date);
+        task.time=plan.time;
+        if(task.bucket!=='Done')r.due=task.until>today?task.until:plan.date;
+        else r.completed=true;
+      }
+    }
     if(held)continue;
     if(r.meeting)add('meeting:'+r.id,'meeting',2,ref,[r.owner,r.action],r.meeting);
-    if(threadKey(r)&&(!t||t.issue||t.held||t.blocked||!t.last_event)){
+    if(broken){
       add('mail:'+r.id,'check',4,ref,[t?.signal,t?.issue,t?.held,t?.blocked]);
       continue;
     }
@@ -68,9 +89,10 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
       add('reply:'+r.id,'reply',0,ref,[t?.signal,t?.reply_at,r.reply]);
       continue;
     }
+    if(r.plan&&!r.completed||r.meeting||phoneOnly(r)||q?.author==='visitor')continue;
     // An offline mailbox is not evidence that nobody has replied.
     const waiting=t?.last_event==='Awaiting reply'&&t.can_remind&&r.sent;
-    const date=!r.reply&&(!t||connected&&(!r.sent||waiting))&&
+    const date=!r.plan&&!r.reply&&(!t||connected&&(!r.sent||waiting))&&
       (r.manualDue||(waiting?reminder(r.sent,data.days):''));
     if(date){
       const task=add('follow:'+r.id,'follow',3,ref,[r.action,t?.signal,r.sent],date);
@@ -105,7 +127,8 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
       kind==='discovery'?d.discovery:'',kind!=='discovery'&&!(pricing&&missing.length));
   }
   items.sort((a,b)=>a.bucket.localeCompare(b.bucket)||(a.bucket==='Later'?
-    (a.until||a.due).localeCompare(b.until||b.due):a.rank-b.rank||a.due.localeCompare(b.due)));
+    (a.until||a.due).localeCompare(b.until||b.due):a.rank-b.rank||a.due.localeCompare(b.due))||
+    (a.time||'24:00').localeCompare(b.time||'24:00'));
   data.focus={today,next,items};
   return data;
 }
