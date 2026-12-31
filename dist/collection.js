@@ -31,13 +31,12 @@ function feature(stage){
   const atlas=$('.nd-atlas',root), launch=$('.nd-map',root), panel=$('.nd-tiles',atlas);
   const live=$('#pf-announcement',stage), label=$('.nd-count span',root);
   const play=$('.nd-play',stage), open=$('.nd-open',stage), sketch=$('.nd-sketch',stage);
-  const steps=all('[data-beat]',stage), splice=$('.nd-splice',stage);
+  const steps=all('[data-beat]',stage);
   const next=$('[data-turn="1"]',stage), coming=$('.nd-coming strong',next);
   const frames=slides.map(el=>all('.nd-pictures>div',el));
   const pics=frames.map(row=>row.map(f=>$('img',f)));
-  const panes=slides.map(s=>$('.nd-pictures',s));
   const sheets=slides.map(s=>$('.nd-registered',s));
-  const weight=slides.map(s=>({hex:3.65,gable:3.2,return:2.82}[s.dataset.model]||2.48));
+  const weight=slides.map(s=>({hex:3.85,gable:3.6,return:3.25}[s.dataset.model]||3));
   const marks=[0];
   for(const w of weight)marks.push(marks.at(-1)+w);
   root.dataset.track=JSON.stringify(marks);
@@ -49,7 +48,7 @@ function feature(stage){
     return Math.min(finish,i+clamp((distance-marks[i])/weight[i]));
   };
   let index=0, beat=-1, visible=[], position=0, target=0, manual=0, travel=0, height=0;
-  let frame, last=0, playing=false, started, override, previousMove=0;
+  let frame, playing=false, started, override, previousMove=0;
   let study=-1,engine,fixture,fixtureLoading=false,roll,opening=false,forced,still=false;
   const small=matchMedia('(max-width:800px),(max-aspect-ratio:4/5)');
   const sparse=navigator.connection?.saveData;
@@ -204,73 +203,59 @@ function feature(stage){
       $('p span',bridge).textContent=join||'';
       $('p em',bridge).textContent=end||'';
     }
-    const fade=ease(.06,.31,edge)*(1-ease(.69,.94,edge));
+    const fade=ease(.16,.30,edge)*(1-ease(.70,.84,edge));
     write(stage,'join',fade);
     write(bridge,'across',edge);
-    splice.style.opacity=String(Math.sin(edge*Math.PI)*.79);
-    splice.style.transform='translateX('+(1-edge)*100+'vw)';
+    const controls=1-ease(0,.18,edge)+ease(.82,1,edge);
+    write(stage,'keys',controls);
+    stage.classList.toggle('nd-between',controls<.5);
   }
-  function dissolve(panel,k,forward){
-    if(k<=0||k>=1){panel.style.maskImage='none';return}
-    const x=-18+k*136;
-    panel.style.maskImage=`linear-gradient(${forward?92:268}deg,#000 ${x-16}%,transparent ${x+16}%)`;
-  }
-  function compose(i,t,entry,exit){
+  // A single caption follows the dominant photograph. Pass through the
+  // site's stone surface between projects, never through a split frame.
+  function compose(i,t,cover,copy){
     const slide=slides[i], pic=pics[i];
-    const start=ease(.085,.23,t), close=ease(.50,.645,t);
-    const construction=prepared.has(pic[1])?start:0;
-    const detail=prepared.has(pic[2])?close:0;
-    const light=construction*(1-detail);
-    if(t>.04&&t<.64)register(i);
-    const first=1-ease(.092,.165,t), third=ease(.571,.64,t);
-    write(slide,'first',first);
-    write(slide,'second',ease(.155,.224,t)*(1-ease(.51,.58,t)));
-    write(slide,'third',third);
-    write(slide,'room',ease(-.08,.29,t));
-    write(slide,'build',construction?1:0);
-    dissolve(frames[i][1],construction,false);
-    write(slide,'part',detail?1:0);
-    dissolve(frames[i][2],detail,true);
-    write(slide,'light',light);
-    write(slide,'back',ease(.5,.87,t));
-    write(slide,'trace',ease(.16,.34,t));
-    write(slide,'edge',1-entry+exit);
-    write(slide,'drift',(1-entry)*2.8-exit*2.75);
-    write(slide,'in',ease(.84,1,entry)*(1-ease(0,.16,exit)));
-    write(slide,'shade',entry*(1-exit));
-    // Move the edge of the next photograph across the last detail. Both
-    // images remain full-size, even when the visitor reverses mid-transition.
-    const cut=(1-entry)*110-5;
-    panes[i].style.maskImage=entry>=1?'none':`linear-gradient(90deg,transparent ${cut-4}%,black ${cut+4}%)`;
+    const construction=prepared.has(pic[1])?ease(.128,.24,t):0;
+    const detail=prepared.has(pic[2])?ease(.498,.604,t):0;
+    if(construction&&detail<1)register(i);
+    write(slide,'note',1-.28*Math.sin(Math.PI*(construction+detail)));
+    write(slide,'room',ease(-.06,.28,t));
+    write(slide,'build',construction);
+    write(slide,'part',detail);
+    write(slide,'light',construction*(1-detail));
+    write(slide,'back',ease(.50,.79,t));
+    write(slide,'trace',ease(.19,.36,t));
+    write(slide,'in',copy);
+    write(slide,'shade',cover);
+    return detail>=.5?2:construction>=.5?1:0;
   }
   function paint(p){
-    const base=Math.floor(p), t=p-base, end=base+1<N;
-    const u=clamp((t-.748)/.252);
-    const trail=end?.32*ease(0,.42,u)+.36*ease(.18,.82,u)+.32*ease(.58,1,u):0, upcoming=base+1;
+    const base=Math.floor(p), t=p-base, upcoming=base+1, end=upcoming<N;
     load(base,0,true);
-    if(t>.028||!sparse)load(base,1,t>.09);
-    if(t>.28||(!sparse&&t>.05))load(base,2,t>.49);
-    if(end&&(t>.56||!sparse))load(upcoming,0,t>.67);
-    if(base>0&&t<.16&&!sparse)load(base-1,2);
-    const edge=trail&&prepared.has(pics[upcoming][0])?trail:0;
+    if(t>.025||!sparse)load(base,1,t>.09);
+    if(t>.26||(!sparse&&t>.09))load(base,2,t>.44);
+    if(end&&(t>.5||!sparse))load(upcoming,0,t>.63);
+    if(end&&!sparse&&t>.69)load(upcoming,1);
+    if(base>0&&t<.18&&!sparse)load(base-1,2);
     if(base!==0&&!prepared.has(pics[base][0])&&visible.length)return;
+
+    const progress=end?clamp((t-.756)/.244):0;
+    const edge=progress&&!prepared.has(pics[upcoming][0])?Math.min(.5,progress):progress;
     const shown=edge?[base,upcoming]:[base];
-    const i=edge>=.5?upcoming:base;
-    const phase=i===base?t:0;
-    const k=phase<.16?0:phase<.57?1:2;
-    for(const n of visible)if(!shown.includes(n)){
-      slides[n].classList.remove('nd-mix');panes[n].style.maskImage='none';
-    }
+    for(const n of visible)if(!shown.includes(n))slides[n].classList.remove('nd-mix');
     visible=shown;
-    activate(i,k);
+    const outgoing=compose(base,t,1-ease(0,.39,edge),1-ease(0,.16,edge));
+    if(edge)compose(upcoming,0,ease(.61,1,edge),ease(.84,1,edge));
+    // Keep Next pointing to the project named on the title card until
+    // its controls return. A tap during the title must not skip a project.
+    const i=edge>.82?upcoming:base;
+    const phase=i===base?t:0;
+    activate(i,i===base?outgoing:0);
     for(const n of shown)slides[n].classList.toggle('nd-mix',n!==i);
-    compose(base,t,1,edge);
     syncLift(base,t);
-    if(edge)compose(upcoming,0,edge,0);
     join(base,edge);
-    write(stage,'clock',i===base?Math.min(1,t/.89):0);
+    write(stage,'clock',i===base?Math.min(1,t/.956):0);
     if(slides[i].dataset.model==='hex'&&phase>.01)prepareLondon();
-    studyAt(i,phase,ease(.156,.26,phase)*(1-ease(.478,.59,phase)));
+    studyAt(i,phase,prepared.has(pics[i][1])?ease(.18,.263,phase)*(1-ease(.474,.56,phase)):0);
   }
   const elapsedAt=p=>projected(p)*5100;
   function pause(){
@@ -321,7 +306,6 @@ function feature(stage){
   function update(now){
     frame=0;
     if(!height||document.body.classList.contains('overlay'))return;
-    const dt=Math.min(80,now-last||16);last=now;
     if(playing){
       const p=at((now-started)/5100);
       if(p>=finish){move(finish);pause()}
@@ -332,11 +316,9 @@ function feature(stage){
       if(u>=1)override=null;else schedule();
     }else target=still?manual:at(scrollY/height);
     if(Math.abs(target-previousMove)>.003){forced=null;roll=null;previousMove=target}
-    const dx=target-position;
-    // The native scrollbar is authoritative. Ease short trackpad steps only,
-    // and honour jumps to a distant project without flashing intermediate rooms.
-    if(still||playing||override||Math.abs(dx)>.59||Math.abs(dx)<.0003)position=target;
-    else{position+=dx*(1-Math.exp(-dt/68));schedule()}
+    // Touch momentum, trackpads and the guided tour already supply an eased
+    // position. A second clock here would keep moving after a stop or reversal.
+    position=target;
     root.classList.toggle('nd-past',scrollY>travel+height*.12);
     if(scrollY>travel+height*1.2&&beat!==-1)return;
     paint(position);

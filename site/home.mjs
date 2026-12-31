@@ -56,6 +56,7 @@ export function homeChapter(list,residential,image,escape,featured){
     const sizes='(max-width: 760px) 100vw, 57vw';
     const number=String(plate).padStart(2,'0');
     return `<article class="house-story" id="home-${p.slug}" data-home-story="${p.slug}"${p.slug===featured?' hidden':''} aria-labelledby="story-${plate}" style="--from:${from};--to:${crop}">
+        <div class="house-frame">
         <figure class="house-pair">
           <a class="house-photo" href="${path}" aria-label="View ${name} project">
             ${image(after,{sizes,framed:true,draggable:false,classes:'photo house-after'})}
@@ -76,6 +77,7 @@ export function homeChapter(list,residential,image,escape,featured){
             <span>${cubeIcon}Explore in 3D</span>
           </a>
           <a class="house-open" href="${path}">View project ${arrows}</a>
+        </div>
         </div>
       </article>`;
   }).join('\n');

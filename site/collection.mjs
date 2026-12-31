@@ -293,7 +293,6 @@ export function opening(pairs,count,{image,escape,projectUrl}){
        </div>
       </article>`;
     }).join('\n')}
-    <div class="nd-splice" aria-hidden="true"></div>
     <div class="nd-bridge" aria-hidden="true"><div><small></small><span>${folioIcon('arrow')}</span><small></small></div><p><span></span> <em></em></p></div>
     <button type="button" class="nd-sketch" aria-label="Assemble or separate the illustrated layers" hidden>
       <canvas class="nd-drawing" width="560" height="380" aria-hidden="true"></canvas>

@@ -50,10 +50,17 @@ try{
       await p.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('.nd-bridge')).opacity)>.94);
       assert.ok((await $('.nd-bridge p').textContent()).trim().length);
       assert.equal(await $('.nd-mix').count(),1);
+      // During the intertitle there must be no competing project images,
+      // captions or invisible links catching a tap.
+      assert.ok(await $('.pf-feature').evaluate(stage=>{
+        const hidden=el=>Number(getComputedStyle(el).opacity)===0;
+        return [...stage.querySelectorAll('.pf-story:is(.nd-mix,.is-current) :is(.nd-pictures,.nd-copy)')].every(hidden)
+          &&getComputedStyle(stage.querySelector('.nd-open')).pointerEvents==='none';
+      }));
     }
   }
   console.log('PASS',width,order.length,'projects, all scenes, story links and transitions');
-  await go(23,.801);
+  await go(23,.801);await active(23,'detail');
   await $('[data-turn="1"]').click();
   await p.waitForFunction(()=>document.querySelector('#work').getBoundingClientRect().top<150);
   await $('.card[data-key=mr-puffs-london] .study-link').click();
@@ -85,6 +92,12 @@ try{
   assert.equal(await $('[data-project-direction=next]').getAttribute('href'),'jimmy-johns');
   await $('.case-tour').click();await active(1,'front');
   await $('.nd-map').click();await $('.nd-tiles .nd-item').last().click();await active(23,'front');
+  await go(0,.912);
+  await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.nd-bridge')).opacity)>.94);
+  assert.equal(await $('.pf-story.is-current').getAttribute('data-cover'),order[0]);
+  await $('[data-turn="1"]').click();
+  await active(1,'front');
+  await p.waitForFunction(y=>scrollY===y,Math.round(H*track[1]));
   console.log('PASS',width,'reverse scrolling, play/pause, London pendants, map, return and handoff');
   await p.close();
  }

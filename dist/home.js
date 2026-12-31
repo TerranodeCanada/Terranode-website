@@ -18,40 +18,62 @@ function load(photo){
   return photo.decode();
 }
 
-// A spread follows the scroll until the visitor chooses a point in the build.
-// Keep the native range, its labels, and the cut between the photos together.
-const active=new Set(), comparisons=new WeakMap();
+// Only the distance the frame actually sticks counts. Approaching the
+// photograph from either direction always shows the complete starting view.
+const active=new Set(), comparisons=new Map();
 let frame=0;
 function paint(){
   frame=0;
-  const height=innerHeight;
-  const positions=Array.from(active,el=>[el,$('.house-pair',el).getBoundingClientRect()]);
-  for(const [el,rect] of positions){
-    const p=clamp((height-rect.top)/Math.min(height*.57,rect.height*.91));
-    const reveal=motion.matches?1:clamp((p-.12)/.81);
-    if(!el.dataset.phase&&el.classList.contains('has-build'))comparisons.get(el)?.(reveal*reveal*(3-2*reveal));
-    const depth=motion.matches?0:clamp((height-rect.top)/(height+rect.height));
-    el.style.setProperty('--story-depth',depth);
+  const positions=Array.from(active,el=>{
+    const item=comparisons.get(el);
+    const track=el.getBoundingClientRect(),picture=item.frame.getBoundingClientRect();
+    const distance=track.height-picture.height;
+    const progress=distance>0?clamp((picture.top-track.top)/distance):1;
+    return {el,item,picture,progress};
+  });
+  for(const {el,item,picture,progress} of positions){
+    if(!el.classList.contains('tracked'))continue;
+    if(el.dataset.phase && (picture.bottom<=0||picture.top>=innerHeight))delete el.dataset.phase;
+    if(el.dataset.phase||!item.ready)continue;
+    const t=clamp((progress-.055)/.85);
+    item.show(t*t*(3-2*t));
   }
 }
 function queue(){if(!frame)frame=requestAnimationFrame(paint)}
 function compare(el){
   const control=$('.house-compare',el),before=$('.house-before',el);
-  if(!before||!control||comparisons.has(el))return;
+  if(!before||!control)return;
   const range=$('input',control),[site,finished]=control.querySelectorAll('button');
   const after=$('.house-after',el);
-  let loaded,previous;
+  let loaded,previous,failed=false;
   function prepare(){
-    return loaded??=load(before).then(()=>{
-      el.classList.add('has-build');
+    if(loaded)return;
+    loaded=true;
+    // On a slow connection, hold the on-site view until the second photo
+    // has decoded. A missing photo falls back to its surviving partner.
+    const sitePhoto=load(before).then(()=>el.classList.add('has-build'));
+    after.loading='eager';
+    Promise.allSettled([sitePhoto,after.decode()]).then(([left,right])=>{
+      if(left.status==='rejected'||right.status==='rejected'){
+        failed=true;
+        el.classList.remove('tracked');
+        control.hidden=true;
+        show(left.status==='rejected'?1:0);
+        return;
+      }
+      item.ready=true;
+      control.hidden=false;
       queue();
-    },()=>{control.hidden=true});
+    });
   }
   function show(value){
-    const percent=Math.round(value*100);
-    if(previous===percent)return;
-    previous=percent;
-    el.style.setProperty('--reveal',percent/100);
+    const position=Math.round(value*10000)/10000;
+    if(previous===position)return;
+    const percent=Math.round(position*100);
+    el.style.setProperty('--reveal',position);
+    const changed=Math.round(previous*100)!==percent;
+    previous=position;
+    if(!changed)return;
     range.value=percent;
     range.setAttribute('aria-valuetext',percent===0?'On site':percent===100?'Finished':percent+'% of the finished view');
     before.setAttribute('aria-hidden',String(percent===100));
@@ -62,28 +84,44 @@ function compare(el){
     el.dataset.phase=phase;
     show(value);
   }
-  comparisons.set(el,show);
-  if(!save&&!motion.matches)prepare();
-  control.hidden=false;
-  show(1);
+  function configure(){
+    if(failed)return;
+    const auto=!save&&!motion.matches&&CSS.supports('height:1svh');
+    el.classList.toggle('tracked',auto);
+    if(!el.dataset.phase)show(auto?0:1);
+    if(auto&&active.has(el))prepare();
+    if(!auto)control.hidden=false;
+    queue();
+  }
+  const item={frame:$('.house-frame',el),show,prepare,configure,ready:false};
+  comparisons.set(el,item);
+  configure();
   site.onclick=()=>choose(0,'site');
   finished.onclick=()=>choose(1,'finish');
   range.oninput=()=>choose(range.valueAsNumber/100,'manual');
   range.onpointerdown=range.onkeydown=prepare;
 }
+stories.forEach(compare);
+function approach(el){
+  active.add(el);
+  if(el.classList.contains('tracked'))comparisons.get(el).prepare();
+  queue();
+}
 if('IntersectionObserver' in window){
   const watch=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
-      if(isIntersecting){active.add(target);compare(target)}
-      else active.delete(target);
+      if(isIntersecting)approach(target);
+      else{
+        active.delete(target);
+        if(target.classList.contains('tracked'))delete target.dataset.phase;
+      }
     }
-    queue();
-  },{rootMargin:'440px 0px'});
-  stories.forEach(el=>watch.observe(el));
-}else stories.forEach(compare);
+  },{rootMargin:'1100px 0px'});
+  for(const el of comparisons.keys())watch.observe(el);
+}else for(const el of comparisons.keys())approach(el);
 addEventListener('scroll',queue,{passive:true});
 addEventListener('resize',queue);
-motion.addEventListener('change',queue);
+motion.addEventListener('change',()=>comparisons.forEach(item=>item.configure()));
 
 // A lower spread opens its own inspector in place. Keep the cover choice,
 // orientation and scroll position intact when the visitor returns to the page.
