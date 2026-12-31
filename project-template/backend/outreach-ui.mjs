@@ -448,9 +448,9 @@ const contactDetails=r=>input('phone','Phone',r.phone,'tel')+menu('preference','
 function followFields(r,optional=false){
   const plan=optional?{}:r.plan||{};
   const kinds=allowedSteps(r);
-  return menu('kind','Next step',kinds,plan.kind||(!r.phone&&!phoneOnly(r)&&r.email?'Email':kinds[0]))+
+  return '<div class="wide fields plan-fields">'+menu('kind','Next step',kinds,plan.kind||(!r.phone&&!phoneOnly(r)&&r.email?'Email':kinds[0]))+
     input('title','What needs to happen?',plan.title===plan.kind?'':plan.title)+
-    input('date','Date',optional?'':r.due>=day()?r.due:day(),'date',!optional)+input('time','Time in Toronto (optional)',plan.time,'time');
+    input('date','Date',optional?'':r.due>=day()?r.due:day(),'date',!optional)+input('time','Time (ET, optional)',plan.time,'time')+'</div>';
 }
 function form(action,id){
   const deal=dealById(id),r=find(id)||find(deal?.relationship)||{},d=r.draft;
@@ -464,7 +464,7 @@ function form(action,id){
       const kinds=held?['Note']:['Note',...allowedSteps(r).filter(a=>a!=='Task')];
       return intro([r.name,!held&&r.phone,r.preference==='Phone'&&'Phone only'].filter(Boolean).join(' · '))+
         menu('activity','Activity',kinds,r.phone||phoneOnly(r)?'Call':'Note')+memo('note','What happened?','',true)+
-        (canPlan(r,gmailRow(r))?`<details class="wide"><summary>${r.due?'Reschedule follow-up':'Add a follow-up'}</summary><div class="fields">${followFields(r,true)}</div></details>`:'');
+        (canPlan(r,gmailRow(r))?`<details class="wide"><summary>${r.due?'Reschedule follow-up':'Add a follow-up'}</summary>${followFields(r,true)}</details>`:'');
     }
     case 'plan':return intro(r.name+' · Private reminder only. Nothing will be sent.')+followFields(r);
     case 'clearPlan':return intro('Cancel the reminder for '+r.name+'? Your history will be kept.');
@@ -523,7 +523,7 @@ function ask(action,id){
   command={action,id,revision:data.revision,request:crypto.randomUUID(),confirm:true,version:find(id)?.version};
   if(action==='saveView')Object.assign(command,{search,filter});
   if(['plan','log'].includes(action))command.pulse=find(id).pulse;
-  modal.innerHTML=`<form><small>${live?'BUSINESS DEVELOPMENT':'STAGING'} · PRIVATE</small><h2 id="title">${e(names[action]||'Choose a relationship')}</h2>
+  modal.innerHTML=`<form class="${['plan','log'].includes(action)?'contact-form':''}"><small>${live?'BUSINESS DEVELOPMENT':'STAGING'} · PRIVATE</small><h2 id="title">${e(names[action]||'Choose a relationship')}</h2>
     <div class="fields">${form(action,id)}</div><p role="alert"></p>
     <footer>${jump('Cancel','cancel')}<button type="submit" class="primary">${action==='repair'?'Check link':action==='log'?'Save activity':action==='plan'?'Save follow-up':action==='saveView'?'Save view':action==='choose'?'Continue':action==='edit'?'Save practice draft':['profile','editDeal','days','new','person'].includes(action)?'Save changes':'Confirm'}</button></footer></form>`;
   modal.showModal();

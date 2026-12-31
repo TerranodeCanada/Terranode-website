@@ -102,12 +102,21 @@ try{
       await page.locator('dialog [name=date]').fill(day());
       await page.locator('dialog [name=time]').fill('14:30');
       await capture('call');
+      assert.ok(await page.locator('dialog').evaluate(el=>{
+        const rect=el.getBoundingClientRect(),save=el.querySelector('[type=submit]').getBoundingClientRect();
+        return save.bottom<=rect.bottom+1&&save.top>=rect.top;
+      }),'Save is fully visible at '+width);
       await submit();
       await page.locator('.next-step').getByText(/Confirm site access/).waitFor();
       await capture('contacts');
       await press('history');
       await page.locator('dialog').getByText(/Spoke with Robin/).first().waitFor();
       await page.keyboard.press('Escape');
+      await press('plan');
+      assert.equal(await page.locator('dialog [name=time]').inputValue(),'14:30');
+      await page.locator('dialog [name=time]').fill('16:00');
+      await submit();
+      await page.locator('.next-step').getByText(/16:00 ET/).waitFor();
       await press('done');
       await page.getByText('Follow-up completed',{exact:true}).first().waitFor();
       await page.goBack();
