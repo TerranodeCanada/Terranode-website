@@ -11,19 +11,21 @@ import {day} from '../project-template/backend/outreach-model.mjs';
 import {pages} from '../project-template/backend/pages.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
-const site=await pages(false,true,true,true,'Staging');
+const staging=await pages(false,true,true,true,'Staging');
+const release=await pages(false,true,true,true,'Production',false,{business:true,mail:true,sheets:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
 const owner=localAuth.local({audience:'owner'},{});
 const url='https://terranode.test/admin/outreach#Opportunities';
-async function walkthrough(db,page,width){
+async function walkthrough(db,page,width,production){
+  const site=production?release:staging;
   await migrate(db);await seed(db);
-  const read=()=>db.transaction(tx=>readCRM(tx,owner));
-  const change=body=>db.transaction(tx=>changeCRM(tx,owner,body));
+  const read=()=>db.transaction(tx=>readCRM(tx,owner,production,true));
+  const change=body=>db.transaction(tx=>changeCRM(tx,owner,body,{production}));
   async function prepare(action,id,values={}){
     return change({request:randomUUID(),revision:(await read()).revision,confirm:true,action,id,...values});
   }
-  const studio=(await prepare('practice')).id;
-  for(let i=1;i<=5;i++)await prepare('new','',{name:'Sample Studio '+i,email:'studio'+i+'@example.com',role:'Designer'});
+  const studio=production?(await prepare('new','',{name:'Cedar Line Studio',role:'Designer'})).id:(await prepare('practice')).id;
+  for(let i=1;i<=8;i++)await prepare('new','',{name:'Sample Studio '+i,role:'Designer'});
   const project=(await read()).projects[1];
   await db.query(`INSERT INTO accounts(id,person,profile,kind,email,state,until_day,issuer,subject)
     VALUES('client','p',$1,'client','demo@example.com','active','','fixture','client')`,[project.client]);
@@ -148,8 +150,9 @@ try{
     const db=new PGlite();
     const page=await browser.newPage({viewport:{width,height},colorScheme,serviceWorkers:'block'});
     try{
-      await walkthrough(db,page,width);
-      console.log('PASS',width,colorScheme,'referral, stage, payer, quote, handoff, report, search and Back');
+      const production=[1366,390,320].includes(width);
+      await walkthrough(db,page,width,production);
+      console.log('PASS',width,colorScheme,production?'production mode':'staging mode','referral, stage, payer, quote, handoff, report, search and Back');
     }finally{await page.close();await db.close()}
   }
 }finally{await browser.close()}

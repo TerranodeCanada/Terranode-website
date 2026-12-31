@@ -244,7 +244,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
             role||path==='/portal/login'?['portal']:['owner','portal'];
           for(const audience of audiences){
             const target=await resume(audience,role);
-            if(target)return redirect(target==='/admin'&&business&&portals&&!production?dashboardPath:target);
+            if(target)return redirect(target==='/admin'&&business&&portals?dashboardPath:target);
           }
         }
         if(portals){

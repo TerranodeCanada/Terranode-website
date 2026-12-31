@@ -11,7 +11,8 @@ import {businessMail} from '../project-template/backend/business-mail.mjs';
 import {signatureImages,identities} from '../project-template/backend/letter.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
-const site=await pages(false,true,true,true,'Staging');
+const staging=await pages(false,true,true,true,'Staging');
+const production=await pages(false,true,true,true,'Production',false,{business:true,mail:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
 const db=new PGlite();
 const owner=localAuth.local({audience:'owner'},{});
@@ -22,13 +23,27 @@ const mockDraft={id:'r-123abc',message:{id:'abc0123456789def',threadId:'abc01234
     {name:'From',value:identities[2].email},{name:'To',value:'studio@example.com'}],body:{data:Buffer.from('Hello studio').toString('base64url')}}}};
 const drive={search:async()=>[{source:'drive',name:'Drawings.pdf',id:'demo-unit-file',size:11,version:'1'}],
   download:async item=>({name:item.name,bytes:Buffer.from('%PDF-1.4\nDemo')})};
-const mail=businessMail(db,null,'https://terranode.test',env,grant,async(url,opts)=>{
+const mockMail=mode=>businessMail(db,null,'https://terranode.test',{...env,OPERATIONS_MODE:mode},grant,async(url,opts)=>{
   assert.equal(opts.method,'GET');
   return {ok:true,json:async()=>url.includes('/drafts?')?{drafts:[{id:mockDraft.id}]}:mockDraft};
 });
 try{
   await migrate(db);await seed(db);
   for(const [width,height,colorScheme] of [[1366,768,'light'],[390,844,'dark'],[320,720,'light'],[768,1024,'light'],[1280,800,'dark']]){
+    const liveMode=width===390||width===1366;
+    const site=liveMode?production:staging;
+    const mail=mockMail(liveMode?'admin-production':'admin-staging');
+    const emptyView=liveMode?'[data-do=letterGmail].primary':'[data-do=letterSample]';
+    const review=async()=>{
+      await command('inspect');
+      if(liveMode){
+        await page.getByText('Live delivery is turned off.',{exact:true}).waitFor();
+        assert.equal(await page.locator('[data-cmd=deliver]').count(),0);
+      }else{
+        await wait('[data-cmd=deliver]');
+        assert.equal(await page.locator('[data-cmd=deliver]').innerText(),'Simulate send');
+      }
+    };
     const page=await browser.newPage({viewport:{width,height},colorScheme,serviceWorkers:'block'});
     page.setDefaultTimeout(4600);
     const errors=[];
@@ -69,7 +84,7 @@ try{
     const wait=selector=>page.locator(selector).first().waitFor();
     await page.goto('https://terranode.test/admin/outreach');
     await page.locator('nav [data-id="Drafts"]').click();
-    await wait('[data-do=letterSample]');
+    await wait(emptyView);
     await check('drafts');
     await action('letterNew');
     await wait('dialog [name=from]');
@@ -107,9 +122,7 @@ try{
     await page.locator('dialog input[type=file]').setInputFiles({name:'Site plan.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\nSample')});
     await wait('.draft-files div:nth-child(2)');
     await check('attachments');
-    await command('inspect');
-    await wait('[data-cmd=deliver]');
-    assert.equal(await page.locator('[data-cmd=deliver]').innerText(),'Simulate send');
+    await review();
     await check('review');
     await command('revise');
     assert.equal(await field('signature').inputValue(),identities[1].key);
@@ -121,11 +134,14 @@ try{
     await wait('dialog [name=subject]');
     assert.match(await field('subject').inputValue(),/updated/);
     assert.equal(await page.locator('.draft-files [data-cmd=remove]').count(),2);
-    await command('inspect');await command('deliver');
-    await page.getByText('Practice complete',{exact:true}).waitFor();
+    await review();
+    if(!liveMode){
+      await command('deliver');
+      await page.getByText('Practice complete',{exact:true}).waitFor();
+    }
     await command('revise');
     page.once('dialog',d=>d.accept());await command('removeLetter');
-    await wait('[data-do=letterSample]');
+    await wait(emptyView);
     await action('letterGmail');await action('letterImport');
     await wait('dialog [name=from]');
     assert.equal(await field('from').inputValue(),identities[2].email);
@@ -133,6 +149,6 @@ try{
     await command('close');
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log(width+'px '+colorScheme+' · drafts, senders, signatures, Drive, device, save, review, practice, discard and Gmail copy passed');
+    console.log(width+'px '+colorScheme+(liveMode?' · production review only':' · staging')+' · sender, signature, attachments, draft and Gmail copy passed');
   }
 }finally{await browser.close();await db.close()}

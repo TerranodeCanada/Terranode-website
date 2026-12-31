@@ -37,9 +37,9 @@ const seed={hubCounts:{project:2,client:2,vendor:2,form:0},revision:1,prepared:t
   inbox:{rows,connected:true,renewed:when,saved:true,email:'test@example.com',configured:true,replies:1}};
 try{
   const staging=await pages(false,true,true,true,'Staging');
-  assert.doesNotMatch(built.admin,/data-dashboard/);
+  assert.match(built.admin,/data-dashboard/);
   assert.match(staging.admin,/data-dashboard/);
-  for(const [width,height,colorScheme,preview] of [[1440,920,'light'],[1366,768,'light',true],[1280,800,'dark'],[768,900,'light'],[390,844,'dark',true],[320,760,'light',true],[414,870,'light',true]]){
+  for(const [width,height,colorScheme,preview] of [[1440,920,'light'],[1366,768,'light',true],[1280,800,'dark'],[768,900,'light'],[390,844,'dark'],[320,760,'light',true],[414,870,'light',true]]){
     const site=preview?staging:built;
     const page=await browser.newPage({viewport:{width,height},colorScheme,serviceWorkers:'block'});
     page.setDefaultTimeout(4500);
@@ -78,7 +78,7 @@ try{
     };
     const press=(action,id)=>page.locator(`[data-do="${action}"]${id?'[data-id="'+id+'"]':''}`).first().click();
     const pick=async id=>{await press('pick',id);await page.locator('.brief:visible').waitFor()};
-    await page.goto('https://terranode.test/admin'+(preview?'':'/outreach'));
+    await page.goto('https://terranode.test/admin');
     await page.locator('.work-list button').first().waitFor();
     await page.locator('body[data-theme="'+colorScheme+'"]').waitFor();
     await capture('today');
@@ -184,7 +184,7 @@ try{
     await capture('pipeline');
     await press('nav','Library');
     await capture('library');
-    if(preview){
+    {
       await press('nav','Overview');
       await pick('schedule:'+project.id);
       assert.equal(await page.locator('.brief [data-do=done],.brief [data-do=later]').count(),0);
@@ -246,7 +246,7 @@ try{
       await checkTabs(0);
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS',width,colorScheme,'dashboard, search, 125 fictional drafts, skip, undo, inquiry, Back, pipeline',preview?'and Team routes':'');
+    console.log('PASS',width,colorScheme,'dashboard, search, 125 fictional drafts, skip, undo, inquiry, Back, pipeline',preview?'and staging Team routes':'in production mode');
     await page.close();
   }
 }finally{await browser.close()}

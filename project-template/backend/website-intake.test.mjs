@@ -309,6 +309,10 @@ test('production release isolates new services from signed-out visitors and ordi
   const {target,visit,cookie}=await privateService(false);
   try{
     const path='/admin/outreach',read={action:'read'};
+    for(const entry of ['/login','/login?role=team','/portal/login?role=team'])
+      assert.equal((await visit(entry,undefined,cookie)).location,path);
+    for(const entry of ['/login?role=client','/portal/login?role=vendor','/login?next=/admin/drive','/login?security=passkey'])
+      assert.equal((await visit(entry,undefined,cookie)).status,200);
     assert.equal((await visit(path)).location,'/login?role=team&next=%2Fadmin%2Foutreach');
     assert.equal((await visit(path,read)).status,401);
     assert.equal((await visit(path,read,cookie,'https://terranode.ca')).status,403);
@@ -332,6 +336,7 @@ test('production release isolates new services from signed-out visitors and ordi
 test('controlled production blocks outside enquiries and keeps Drive owner-only',async()=>{
   const {target,visit,cookie}=await privateService(true);
   try{
+    assert.equal((await visit('/login?role=team',undefined,cookie)).location,'/admin');
     assert.equal((await visit('/admin/outreach',{action:'read'},cookie)).status,404);
     const before=(await one(db,"SELECT last_seen FROM sessions WHERE digest=$1",[hash('fictional-owner')])).last_seen;
     for(const site of ['https://terranode.ca','https://www.terranode.ca']){

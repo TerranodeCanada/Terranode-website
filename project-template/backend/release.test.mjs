@@ -26,7 +26,15 @@ test('production page controls reflect only server-selected capabilities',async(
   assert.match(on.admin,/<body [^>]*data-masters[^>]*data-outreach/);
   assert.doesNotMatch(on.portal,/<body [^>]*data-outreach/);
   assert.doesNotMatch(on.drive,/>[^<]*(?:Start practice|Staging workspace|Rehearsal)/i);
-  assert.deepEqual(off.google,on.google);
+  assert.match(on.admin,/<body [^>]*data-dashboard/);
+  assert.doesNotMatch(off.admin,/data-dashboard/);
+  assert.doesNotMatch(on.portal+on.invite+on.website,/data-dashboard/);
+  assert.match(on.google['/login'],/<body [^>]*data-dashboard/);
+  assert.doesNotMatch(off.google['/login'],/data-dashboard/);
+  // Only the Team navigation marker differs. No owner data, scripts or links
+  // to the private workspace are added to a visitor's sign-in page.
+  const sharedLogin=on.google['/login'].replace('data-dashboard','');
+  assert.deepEqual(off.google,{...on.google,'/login':sharedLogin});
 });
 test('one live workbook destination and only the currently linked profile shortcuts',()=>{
   const p={id:'job',code:'TN',clientId:'client',vendors:[{id:'vendor'},{id:'missing'}]};

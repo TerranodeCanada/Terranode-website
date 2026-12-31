@@ -9,7 +9,9 @@ import {browserAssets} from './assets.mjs';
 export async function pages(local,adminOnly=false,googleOwner=false,portals=false,phase='Staging',controlled=false,features={}){
   if(portals&&(local||!adminOnly||!googleOwner))throw Error('Invalid staging pages.');
   const production=phase==='Production',environment=production?'production':'staging';
-  const dashboard=portals&&phase==='Staging'?'data-dashboard':'';
+  // Use the same server-selected capability for Team entry and its destination.
+  const business=production?portals&&features.business:local||portals;
+  const dashboard=portals&&business?'data-dashboard':'';
   const {entries,assets,stylesheet,appearance,image}=await browserAssets({
     appearance:'backend/login-theme.mjs',brand:'brand.css',base:'base.css',admin:'app.mjs',
     // The editor includes its previews. Members only receive documents and their own controls.
@@ -19,7 +21,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
     ownerStyle:'backend/owner-login.css',accessStyle:'backend/portal-login.css',privacyStyle:'backend/privacy.css',
     inquiryStyle:'backend/website.css',outreachStyle:'backend/outreach.css',
     login:adminOnly?'backend/owner-login.mjs':'backend/login.mjs',
-    ...((production?portals&&features.business:local||portals)?{outreach:'backend/outreach-ui.mjs'}:{}),
+    ...(business?{outreach:'backend/outreach-ui.mjs'}:{}),
     website:'backend/website-entry.mjs',websiteAdmin:'backend/website-admin.mjs',
     ...(!adminOnly||portals?{portal:'backend/portal.mjs'}:{}),
     ...(local||portals?{proposal:'backend/quote-reader.mjs'}:{}),
@@ -78,7 +80,7 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
     const shared=portals&&step==='google';
     const member=shared||step==='invite';
     return `${step==='locked'?plainHead:head}<title>Node login · Terranode</title><style>${entries.ownerStyle}${nodeStyle}${member?entries.accessStyle:''}${portals?navStyle:dial}</style></head>
-      <body class="node-login" data-theme="dark" ${production?'data-production':''} ${dashboard} data-step="${step}">
+      <body class="node-login" data-theme="dark" ${production?'data-production':''} ${shared?dashboard:''} data-step="${step}">
       <header class="node-top">
         <a class="node-brand" href="https://terranode.ca/" aria-label="Terranode home" title="Back to Terranode.ca">
           <img class="day" src="${logo}" alt="Terranode">
