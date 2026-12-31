@@ -3,10 +3,11 @@ import {hubPath} from './team-routes.mjs';
 import {icon} from '../ui.mjs';
 import {jump,link,openSheet,openDoc,fmt,stamp} from './outreach-elements.mjs';
 import {missingDetails} from './outreach-model.mjs';
+import {approved} from './pipeline-model.mjs';
 
 export const taskNames={reply:'New reply',message:'Inquiry reply',inquiry:'Website inquiry',linked:'Project inquiry',
   schedule:'Scheduled work',invoice:'Client invoice',vendor:'Vendor payment',chat:'Project message',
-  handoff:'Awarded',discovery:'Discovery',meeting:'Meeting',plan:'Follow-up',follow:'Follow-up',check:'Check conversation',
+  decision:'Quote accepted',commitment:'Opportunity review',handoff:'Awarded',discovery:'Discovery',meeting:'Meeting',plan:'Follow-up',follow:'Follow-up',check:'Check conversation',
   qualify:'Project details',opportunity:'Next step',deck:'Check PDF',draft:'Draft review',research:'Research'};
 const groups=['Today','Review','Later','Done'];
 const join=parts=>parts.filter(Boolean).join(' · ');
@@ -41,9 +42,11 @@ function context(data){
     }
     const r=leads.get(task.lead),d=jobs.get(task.deal),q=sources.get(task.inquiry),t=mail.get(task.thread);
     const title=d?.name||r?.name||q?.name||t?.title||'Conversation';
-    const who=d?join([d.buyer,d.stage,fmt(d.cents)]):join([r?.person||q?.person,r?.role,r?.location||q?.location].filter(v=>v!==title));
+    const accepted=d&&approved(d);
+    const value=accepted?.total!=null?fmt(accepted.total)+' approved incl. HST':d?.cents!=null?fmt(d.cents)+' budget':'';
+    const who=d?join([d.buyer,d.stage,value]):join([r?.person||q?.person,r?.role,r?.location||q?.location].filter(v=>v!==title));
     const terms=[title,who,taskNames[task.kind],r?.plan?.title,r?.phone,r?.email,r?.name,q?.email,q?.space,d?.address,r?.sector,r?.owner,
-      d?.owner,r?.gmail?.subject,...(r?.people||[]).map(p=>p.name)].join(' ').toLowerCase();
+      d?.owner,d?.next,accepted?.ref,r?.gmail?.subject,...(r?.people||[]).map(p=>p.name)].join(' ').toLowerCase();
     return {task,r,d,q,t,title,who,terms};
   });
 }
@@ -89,6 +92,8 @@ function guidance(data,{task,r,q,t,d,p},canCompose){
     case 'deck':return ['Check the attachment','The recorded PDF and audience may not match. Verify the current attachment before using this draft.',review];
     case 'research':return ['Check the fit',r.action||'Record a relevant project and an appropriate way to reach this contact.',lead+jump('Add notes','profile',r.id)];
     case 'meeting':return ['Prepare for the meeting',r.action||'Confirm the agenda and next step.',lead+jump('Edit meeting','profile',r.id)];
+    case 'decision':return ['Review the accepted quote','The client has approved an option. Check the amount and confirm the award.',job];
+    case 'commitment':return [d.next||'Review the next decision',join([d.stage,d.owner,d.nextDate?shortDate(d.nextDate):'Next date needed']),job];
     case 'handoff':return ['Set up the project',d.client?'Check the awarded work and link the correct project.':'Confirm the paying client before creating a project.',job];
     case 'opportunity':return [d.next||'Plan the next step','Scope, site, timeline and budget are recorded.',job+edit];
     default:return [task.kind==='discovery'?'Prepare for discovery':'Before pricing',

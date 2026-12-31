@@ -7,7 +7,7 @@ import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLin
   contactFilters,contactMethods,contactBlocked,linkProblem,allowedSteps,inquiryMatches} from './outreach-model.mjs';
 import {materials,bindings} from './outreach-catalog.mjs';
 import {ownerChange} from './operations.mjs';
-import {itemKey,productionItemKey} from './drive-plan.mjs';
+import {pipelineData} from './pipeline-data.mjs';
 import {projectSummary,saveProject} from '../hub-data.mjs';
 import {ownerEmail} from '../access-data.mjs';
 
@@ -130,7 +130,8 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
   const today=day();
   const projects=(await rows(tx,`SELECT id,client_id AS client,body->>'name' AS name,body->>'code' AS code,
     body->>'phase' AS phase,body->'tasks' AS tasks,body->'invoices' AS invoices,body->'vendors' AS vendors,
-    EXISTS(SELECT 1 FROM quotes q WHERE q.project=p.id AND q.status='Pending') AS pending
+    body->>'site' AS site,body->>'folder' AS folder,
+    body->'sourceQuote'->>'ref' AS prior,body->'sourceQuote'->>'sheet' AS workbook
     FROM projects p WHERE coalesce(body->>'archivedOn','')='' ORDER BY position`)).map(p=>dashboardProject(p,today));
   // Use existing threads only. Listing priorities must not create a chat,
   // mark a conversation read, or copy its message text into a CRM record.
@@ -140,12 +141,7 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
       ORDER BY created_at DESC,id DESC LIMIT 1) m ON true
     WHERE m.author='visitor' AND coalesce(p.body->>'archivedOn','')=''
     ORDER BY m.created_at DESC,r.id`);
-  const deals=[];
-  for(const {body,...d} of await rows(tx,`SELECT o.*,m.project IS NOT NULL AS enrolled,m.file_id AS book,m.problem AS issue FROM bd_opportunities o
-    LEFT JOIN drive_masters m ON m.project=o.project ORDER BY o.created_at DESC`)){
-    const folder=d.project&&await one(tx,'SELECT file_id FROM drive_items WHERE item_key=$1 AND fingerprint IS NOT NULL',[(production?productionItemKey:itemKey)('project',d.project)]);
-    deals.push({...body,...d,folder:folder?.file_id,...(!sheets?{enrolled:false,book:null,issue:null}:{})});
-  }
+  const {deals,milestones}=await pipelineData(tx,projects,today,production,sheets);
   const cached=new Map((await rows(tx,'SELECT key,digest FROM bd_decks')).map(r=>[r.key,r.digest]));
   const resources=state.sync?.resources||[];
   const resource=i=>typeof resources[i]==='string'&&hash(resources[i])===bindings[i]?resources[i]:'';
@@ -162,7 +158,7 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
     inquiries:requests.map(({fields,...r})=>({...r,name:fields.company||fields.name,person:fields.name,
       location:fields.location,space:fields.space,timing:fields.timing,idea:fields.idea,phone:fields.phone,preference:preference(r.email,fields.reply),budget:fields.budget,restricted:restriction(r.email)})),
     hubCounts:{project:projects.length,client:directory.length,vendor:state.vendor_count,form:state.form_count},
-    deals,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
+    deals,milestones,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
     sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
     library:materials.map((m,i)=>({...m,file:deckFiles[i]||resource(i),cached:cached.get(m.key)===m.digest,revision:state.sync?.versions?.[i]}))};
@@ -184,10 +180,10 @@ const cleanDeal=(input,production)=>{
   check(!amount||/^\d{1,9}(\.\d{1,2})?$/.test(amount),'Enter a positive CAD budget or leave it blank.');
   return {name:text(input.name,120,true),buyer:text(input.buyer,120,true),email:email(input.email,production),address:text(input.address,160),
     unit:text(input.unit,24),scope:text(input.scope,1200),owner:text(input.owner,100,true),notes:text(input.notes,1200),
-    timeline:text(input.timeline),next:text(input.next),discovery:date(input.discovery),role:choice(input.role,roles),
+    timeline:text(input.timeline),next:text(input.next),nextDate:date(input.nextDate),discovery:date(input.discovery),role:choice(input.role,roles),
     cents:amount?Math.round(Number(amount)*100):null,stage:choice(input.stage,pipeline)};
 };
-const decisions=['approve','convert','client','project','link','linkClient','award','partner','suppress','referral','create','inquiry','practice','associate','detach','removeView','clearPlan'];
+const decisions=['trackQuote','detachQuote','moveStage','approve','convert','client','project','link','linkClient','award','partner','suppress','referral','create','inquiry','practice','associate','detach','removeView','clearPlan'];
 // A live draft stays in Gmail. Store only the tracker details and a link to the
 // verified conversation. Both inserts share one transaction and roll back together.
 export async function registerOutreachDraft(tx,p,link,name,input){
@@ -225,7 +221,7 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
     return {id:previous.resource,replay:true};
   }
   if(decisions.includes(action))check(input.confirm===true,'Confirm this decision.');
-  const dealAction=['editDeal','award','client','linkClient','project','link'].includes(action);
+  const dealAction=['editDeal','moveStage','trackQuote','detachQuote','award','client','linkClient','project','link'].includes(action);
   const deal=dealAction&&await one(tx,'SELECT * FROM bd_opportunities WHERE id=$1',[id]);
   if(dealAction)requireThat(deal,404);
   // Either entry point sees a completed conversion, even after an interrupted response.
@@ -331,19 +327,42 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
     details.inquiry=q.id;
   }else if(dealAction){
     const d=deal.body;
-    if(action==='editDeal'){
+    const prior=d.stage;
+    if(action==='trackQuote'||action==='link'){
+      check(deal.client&&!deal.project&&(!d.proposalJob||d.proposalJob===input.project),'Review the paying client and project link.');
+      const used=await one(tx,`SELECT 1 FROM bd_opportunities WHERE id<>$1 AND
+        (project=$2 OR body->>'proposalJob'=$2)`,[id,input.project]);
+      check(!used,'Another opportunity is already linked to this project.');
+    }
+    if(action==='trackQuote'){
+      check(!['Lost','Awarded'].includes(prior)&&!d.proposalJob,'Check this opportunity’s stage and quote link.');
+      check(await one(tx,`SELECT 1 FROM projects WHERE id=$1 AND client_id=$2
+        AND coalesce(body->>'archivedOn','')='' FOR SHARE`,[input.project,deal.client]),'Choose a current project for the paying client.');
+      details.proposalJob=d.proposalJob=input.project;
+    }else if(action==='detachQuote'){
+      check(d.proposalJob&&!deal.project,'This project is already linked or unavailable.');
+      details.proposalJob=d.proposalJob;
+      delete d.proposalJob;
+    }else if(action==='moveStage'){
+      check(!deal.project&&prior!=='Awarded','This job is already awarded.');
+      d.stage=choice(input.stage,pipeline.filter(s=>s!=='Awarded'));
+      d.next=text(input.next);d.nextDate=date(input.nextDate);
+    }else if(action==='editDeal'){
       const next=cleanDeal(deal.client?{...input,email:''}:input,production);
-      check(next.stage!=='Awarded'||d.stage==='Awarded','Confirm the award separately.');
+      check((next.stage==='Awarded')===(prior==='Awarded'),'Confirm the award separately.');
       check(!deal.project||next.stage==='Awarded','This opportunity already has a project.');
       if(deal.client){next.buyer=d.buyer;next.email=d.email}
       Object.assign(d,next);
     }else if(action==='award'){
-      check(!deal.project&&d.stage!=='Lost');d.stage='Awarded';d.awarded=day();
+      check(!deal.project&&!['Lost','Awarded'].includes(prior),'Check the stage before confirming an award.');
       if(d.proposalJob){
-        check(await one(tx,"SELECT 1 FROM projects WHERE id=$1 AND client_id=$2 AND NOT (body ? 'archivedOn')",[d.proposalJob,deal.client]),'Check the existing project first.');
-        deal.project=d.proposalJob;
-        if(autoMasters)await tx.query('INSERT INTO drive_masters(project) VALUES($1) ON CONFLICT DO NOTHING',[deal.project]);
+        const current=await one(tx,`SELECT p.id,q.ref FROM projects p
+          LEFT JOIN quotes q ON q.project=p.id AND q.status='Accepted'
+          WHERE p.id=$1 AND p.client_id=$2 AND coalesce(p.body->>'archivedOn','')='' FOR SHARE OF p`,[d.proposalJob,deal.client]);
+        requireThat(current&&(current.ref||'')===(input.acceptedRef||''),409,staleMessage);
+        if(current.ref)details.quote=current.ref;
       }
+      d.stage='Awarded';d.awarded=day();
     }else{
       const w=await loadWorkspace(tx,true);
       if(action==='client'||action==='linkClient'){
@@ -357,8 +376,18 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
         if(action==='link'){
           const job=w.projects.find(j=>j.id===input.project&&j.clientId===deal.client&&!j.archivedOn);
           check(job,'Choose an active project belonging to this client.');deal.project=job.id;
+          // The working book starts at the confirmed handoff. Keep an existing
+          // workbook and its edits intact, including on retries.
+          if(autoMasters)await tx.query(`INSERT INTO drive_masters(project) SELECT $1::text
+            WHERE NOT EXISTS (SELECT 1 FROM drive_rehearsal WHERE project=$1)
+            ON CONFLICT DO NOTHING`,[job.id]);
+          delete d.proposalJob;
         }else{
+          check(!d.proposalJob,'Use the project that holds this quote.');
           check(d.address,'Enter a project address before creating the project.');
+          check(!w.projects.some(j=>j.clientId===deal.client&&!j.archivedOn&&
+            j.name.trim().toLowerCase()===d.name.toLowerCase()&&j.site.trim().toLowerCase()===[d.address,d.unit].filter(Boolean).join(' · ').toLowerCase()),
+            'This client already has that project. Review the existing project first.');
           const code='BD-'+id.substring(0,8).toUpperCase();
           const saved=saveProject(w.projects,w.contacts,{clientId:deal.client,name:d.name,code,site:[d.address,d.unit].filter(Boolean).join(' · ')});
           check(!saved.error,saved.error);deal.project=saved.item.id;hub=true;
@@ -366,6 +395,10 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
         details.project=deal.project;
       }
       if(hub)await ownerChange(tx,p,'draft',w,autoMasters);
+    }
+    if(d.stage!==prior){
+      d.stageSince=day();
+      details.previous=prior;details.stage=d.stage;
     }
     await tx.query('UPDATE bd_opportunities SET body=$1,client=$2,project=$3 WHERE id=$4',[JSON.stringify(d),deal.client,deal.project,id]);
     details.relationship=deal.relationship;
@@ -401,9 +434,16 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
       const d=cleanDeal(input,production);
       check(!['Awarded','Lost'].includes(d.stage),'Start with an active opportunity.');
       d.referral=action==='referral';
+      d.stageSince=day();details.stage=d.stage;
+      d.source=d.referral?'Referral':r.inquiry?'Website':r.origin||'Direct';
       d.thread=r.draft?.threadId||null;
       if(d.referral)check(!r.email||d.email!==r.email.toLowerCase(),'Enter the referred client separately from the partner.');
       const client=d.referral?null:r.client||null;
+      if(client){
+        const payer=await one(tx,"SELECT body FROM contacts WHERE id=$1 AND body->>'kind'='client' FOR SHARE",[client]);
+        requireThat(payer,409,staleMessage);
+        d.buyer=payer.body.name;d.email=payer.body.email||'';
+      }
       resource=uuid();
       await tx.query('INSERT INTO bd_opportunities(id,relationship,body,client) VALUES($1,$2,$3,$4)',
         [resource,id,JSON.stringify(d),client]);

@@ -1,4 +1,5 @@
 import {e} from '../escape.mjs';
+import {approved} from './pipeline-model.mjs';
 import {hubPath} from './team-routes.mjs';
 import {icon} from '../ui.mjs';
 import {jump,link,openDoc,openSheet,fmt} from './outreach-elements.mjs';
@@ -102,7 +103,7 @@ export function results(data,term){
     const draft=r.gmail||(!data.prepared&&r.draft);
     if(draft)match(r.name,join(['Correspondence',draft.subject]),terms,'','review',r.id);
   }
-  for(const d of data.deals)match(d.name,join(['Pipeline',d.buyer,d.stage]),[d.address],'','opportunity',d.id);
+  for(const d of data.deals)match(d.name,join(['Pipeline',d.buyer,d.stage,approved(d)&&'Quote accepted']),[d.address,d.owner,d.next,...(d.offers||[]).map(q=>q.ref)],'','opportunity',d.id);
   for(const c of data.clients||[])match(c.name,'Client profile',[c.email],'/admin?open=client.'+encodeURIComponent(c.id));
   for(const m of data.library)match(m.audience+' · '+m.kind,join(['Library',m.name]),[m.key],m.file?openDoc(m.file):'','nav','Library');
   return found.map(v=>row(v.title,v.detail,v.href,v.action,v.id)).join('')||'<p>No matches. Try a name, project code or email.</p>';

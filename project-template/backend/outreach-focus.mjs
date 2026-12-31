@@ -1,3 +1,4 @@
+import {nextDay,approved,needsReview} from './pipeline-model.mjs';
 import {hash} from './rules.mjs';
 import {day,reminder,torontoDate,needsDeck,missingDetails,openDeal,threadKey,contactBlocked,linkProblem,phoneOnly,allowedSteps} from './outreach-model.mjs';
 
@@ -117,9 +118,17 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
   }
   for(const d of deals){
     const refs={lead:d.relationship,deal:d.id};
-    const facts=[d.stage,d.client,d.buyer,d.scope,d.address,d.timeline,d.cents,d.next,d.discovery,d.owner];
+    const facts=[d.stage,d.client,d.buyer,d.scope,d.address,d.timeline,d.cents,d.next,d.discovery,d.owner,d.nextDate,d.stageSince,d.proposalJob,d.offers];
     if(d.stage==='Awarded'&&!d.project)add('deal:'+d.id,'handoff',2,refs,facts);
     if(!openDeal(d))continue;
+    if(approved(d)){
+      add('deal:'+d.id,'decision',2,refs,facts);
+      continue;
+    }
+    if(d.nextDate||needsReview(d,today)&&!nextDay(d)){
+      add('deal:'+d.id,'commitment',3,refs,facts,nextDay(d));
+      continue;
+    }
     const missing=missingDetails(d);
     const pricing=['Estimating','Proposal','Negotiation'].includes(d.stage);
     const kind=d.discovery&&d.stage==='Discovery'?'discovery':missing.length?'qualify':'opportunity';

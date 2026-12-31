@@ -1,5 +1,6 @@
 import {e} from '../escape.mjs';
-import {jump,link,stamp} from './outreach-elements.mjs';
+import {referralTotals} from './pipeline-model.mjs';
+import {jump,link,stamp,fmt} from './outreach-elements.mjs';
 import {contactBlocked,linkProblem,phoneOnly} from './outreach-model.mjs';
 import {shortDate,taskNames} from './focus-ui.mjs';
 
@@ -14,7 +15,7 @@ function eventPoint(a,names,jobs){
   const title=a.action==='focus'?join([({done:d.kind==='plan'?'Completed':'Reviewed',later:'Deferred',reopen:'Reopened'})[d.choice],taskNames[d.kind]]):
     d.activity||titles[a.action]||names[a.action]||a.action;
   const job=['create','referral'].includes(a.action)&&jobs.find(x=>x.id===a.resource);
-  return point(a.recorded_at,title,join([job?.name,job?.buyer,d.note,d.event,d.plan&&planLabel(d.plan)]));
+  return point(a.recorded_at,title,join([job?.name,job?.buyer,d.stage,d.note,d.event,d.plan&&planLabel(d.plan)]));
 }
 export function historyRows(data,r,t,names,events,limit,sources=true){
   const q=data.inquiries.find(q=>q.id===r.inquiry);
@@ -37,6 +38,7 @@ export function historyRows(data,r,t,names,events,limit,sources=true){
 export function contactCard(data,r,t,names,hasDraft,compose){
   const id=r.id,held=contactBlocked(r),broken=linkProblem(r,t),phone=phoneOnly(r);
   const jobs=data.deals.filter(d=>d.relationship===id);
+  const referrals=referralTotals(jobs);
   const reply=t?.last_event==='Reply received';
   const draft=hasDraft&&!held&&!phone&&!broken&&r.stage==='Draft for review'&&(!r.gmail||t?.last_event==='Draft only');
   const call=r.phone&&!held&&r.preference!=='Email';
@@ -61,8 +63,10 @@ export function contactCard(data,r,t,names,hasDraft,compose){
     <div class="between contact-heading"><h3>History</h3>${jump('Full history','history',id)}</div>
     ${r.conversation?'<blockquote>'+e(r.conversation)+'</blockquote>':''}
     ${historyRows(data,r,t,names,undefined,4)}
+    ${referrals.count?`<div class="referral-summary"><strong>${referrals.count} referred · ${referrals.won} awarded</strong>
+      ${referrals.known?`<small>${fmt(referrals.total)} approved incl. HST · ${referrals.known} of ${referrals.won} awards priced</small>`:''}</div>`:''}
     <details><summary>Opportunities & referrals${jobs.length?' · '+jobs.length:''}</summary>
-      ${jobs.map(d=>jump(join([d.name,d.buyer,d.stage]),'opportunity',d.id,'plain-row')).join('')}
+      ${jobs.map(d=>jump(join([d.name,d.referral&&'Referred',d.buyer,d.stage]),'opportunity',d.id,'plain-row')).join('')}
       <div class="pills">${jump('Create opportunity','create',id)+jump('Record referral','referral',id)}
       ${r.client?link('Client profile','/admin?open=client.'+r.client):jump('Convert to client','convert',id)}</div></details>
     <details><summary>Notes, links & preferences</summary>
