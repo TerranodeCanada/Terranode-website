@@ -107,7 +107,24 @@ try{
     await page.locator('.mail-panel').waitFor();
     await capture('matched');
     assert.equal(await page.locator('.mail-days button').count(),7);
+    const chart=page.locator('.week-chart');
+    const colours=await chart.evaluate(el=>({
+      title:getComputedStyle(el.querySelector('h2')).color,
+      key:[...el.querySelectorAll('.week-key span')].map(n=>getComputedStyle(n,'::before').backgroundColor),
+      bars:[...el.querySelector('.mail-bars').children].map(n=>getComputedStyle(n).backgroundColor)
+    }));
+    assert.ok(await chart.locator('.mail-days button > span:last-child').evaluateAll(labels=>labels.every(label=>
+      label.offsetHeight<=18&&label.offsetWidth<=label.parentElement.clientWidth+1)), 'Day label overflow at '+width);
+    assert.deepEqual(colours.key,colours.bars);
+    assert.notEqual(colours.key[0],colours.key[1]);
+    if(colorScheme==='light'){
+      assert.equal(colours.title,colours.key[1]);
+      assert.equal(colours.title,'rgb(38, 53, 47)');
+    }else assert.equal(colours.title,'rgb(255, 249, 237)');
     await press('mailDay','2026-12-10');
+    const selected=chart.locator('button[aria-pressed=true]');
+    if(colorScheme==='light')assert.equal(await selected.evaluate(b=>getComputedStyle(b).color),colours.title);
+    await capture('email-day');
     assert.equal(await page.locator('.exchange').count(),1);
     await page.getByRole('button',{name:'Clear day'}).click();
     assert.equal(await page.locator('.exchange').count(),3);
