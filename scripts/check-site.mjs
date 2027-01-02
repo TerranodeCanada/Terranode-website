@@ -57,8 +57,8 @@ if (manifest) assert.equal(manifest.static.directory, 'dist');
 const projectPages = catalogSeed.map(projectFile);
 const prettyFiles=new Set(['projects.html',...projectPages]);
 assert.equal(prettyFiles.size,1+catalogSeed.length,'Distinct project addresses');
-// The About QR opens the nested contact page at its extensionless address.
-prettyFiles.add('contacts/team.html');
+// The About page opens each nested contact card at its extensionless address.
+for (const name of ['team', 'dipesh', 'manjil']) prettyFiles.add('contacts/'+name+'.html');
 const publicPath=file=>file==='index.html'?'':prettyFiles.has(file)?file.slice(0,-5):file;
 assert.equal(files.length, 17+projectPages.length, 'Shared site pages and current construction projects');
 for (const html of Object.values(pages)) assert.ok(!/chatgpt|openai|siwc/i.test(html), 'Pages have no ChatGPT runtime requirement');
@@ -1010,27 +1010,44 @@ for (const page of indexedPages) {
 }
 console.log(`PASS: ${indexedPages.length} canonical public page graphs, archive selectors and service routing.`);
 
+const aboutContacts=readFileSync(resolve(dist,'about.html'),'utf8');
+const strataLogo=readFileSync(resolve(dist,'favicon-192.png'));
+// Identify each embedded portrait independently so swaps between directors fail the test.
+const portraitHashes = {
+  dipesh: '10c11b4e64a072cb5c758cacfcf2dfc934a671df93d71e15ff3d57bf49060eff',
+  manjil: '6fc39f0dc64dd87a1788929cac67ce6c403fc95ad208e0a829db1b92d2aa1b99'
+};
 for (const [person, name, email] of [['dipesh','Dipesh Patel','dp'],['manjil','Manjil Sathavara','ms'],['team','Team Terranode','info']]) {
-  const card = readFileSync(resolve(dist, 'contacts', person+'.vcf'), 'utf8').split('\r\n');
+  const card = readFileSync(resolve(dist, 'contacts', person+'.vcf'), 'utf8').replace(/\r\n /g,'').split('\r\n');
   assert.ok(card.includes('FN:'+name) && card.includes('EMAIL;TYPE=INTERNET:'+email+'@terranode.ca'));
   assert.ok(card.includes('item1.URL:https://www.instagram.com/terranodecanada/') && card.includes('item1.X-ABLabel:Instagram'));
   assert.ok(card.includes('item2.URL:https://wa.me/16478476633') && card.includes('item2.X-ABLabel:WhatsApp'));
-  for(const field of ['PHOTO','LOGO']) assert.ok(card.some(line=>line.startsWith(field+';ENCODING=b;TYPE=PNG:')));
-  if(person==='team') for(const [name,code] of [['Dipesh Patel','dp'],['Manjil Sathavara','ms']]){
-    assert.ok(card.some(line=>line.endsWith('X-ABRELATEDNAMES:'+name)));
-    assert.ok(card.some(line=>line.endsWith('EMAIL;TYPE=INTERNET:'+code+'@terranode.ca')));
-  }
   assert.deepEqual(card.filter(line=>line.startsWith('TEL')), ['TEL;TYPE=WORK:+16478476633']);
-  assert.ok(readFileSync(resolve(dist,'about.html'),'utf8').includes(`href="contacts/${person}.vcf"`));
+  const fileBytes = (field,format) => {
+    const prefix = field+';ENCODING=b;TYPE='+format+':';
+    const entries = card.filter(line=>line.startsWith(prefix));
+    assert.equal(entries.length,1,person+' '+field);
+    return Buffer.from(entries[0].slice(prefix.length),'base64');
+  };
+  assert.deepEqual(fileBytes('LOGO','PNG'),strataLogo);
+  assert.ok(aboutContacts.includes(`href="contacts/${person}"`));
+  if (person === 'team') {
+    assert.ok(aboutContacts.includes('href="contacts/team.vcf"'));
+    assert.deepEqual(fileBytes('PHOTO','PNG'),strataLogo);
+    for(const [director,code] of [['Dipesh Patel','dp'],['Manjil Sathavara','ms']]){
+      assert.ok(card.some(line=>line.endsWith('X-ABRELATEDNAMES:'+director)));
+      assert.ok(card.some(line=>line.endsWith('EMAIL;TYPE=INTERNET:'+code+'@terranode.ca')));
+    }
+  } else {
+    const page=readFileSync(resolve(dist,'contacts',person+'.html'),'utf8');
+    const portrait=`assets/people/${person}-1920.webp`;
+    assert.ok(aboutContacts.includes(`src="${portrait}"`) && page.includes(`src="../${portrait}"`));
+    assert.ok(page.includes(`href="mailto:${email}@terranode.ca"`));
+    assert.ok(page.includes(`href="${person}.vcf?`) && page.includes('href="directors.css"'));
+    assert.ok(card.includes('item3.URL:https://terranode.ca/contacts/'+person));
+    assert.equal(createHash('sha256').update(fileBytes('PHOTO','JPEG')).digest('hex'),portraitHashes[person]);
+    assert.ok(existsSync(resolve(dist,'contacts',person+'.png')));
+  }
 }
-
-const aboutContacts=readFileSync(resolve(dist,'about.html'),'utf8');
 for(const address of ['dp','ms']) assert.ok(aboutContacts.includes('mailto:'+address+'@terranode.ca'));
 assert.ok(aboutContacts.includes('href="https://wa.me/16478476633"'));
-for(const name of ['dipesh','manjil','team']){
-  const raw=readFileSync(resolve(dist,'contacts',name+'.vcf'),'ascii').replace(/\r\n /g,'');
-  for(const field of ['PHOTO','LOGO']){
-    const logo=raw.split(field+';ENCODING=b;TYPE=PNG:')[1].split('\r\n')[0];
-    assert.deepEqual(Buffer.from(logo,'base64'),readFileSync(resolve(dist,'favicon-192.png')));
-  }
-}
