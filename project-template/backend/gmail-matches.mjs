@@ -3,7 +3,7 @@
 import {rows} from './database.mjs';
 import {hash,requireThat} from './rules.mjs';
 import {mailLink,threadKey,torontoDate} from './outreach-model.mjs';
-import {classifyMail,idOK,matchable,metadata,team} from './interactions.mjs';
+import {classifyMail,idOK,matchable,metadata,searchFields,team} from './interactions.mjs';
 
 const windowMs=30*86400000,interval=180000,limit=5000;
 const clean=value=>String(value||'').trim().toLowerCase();
@@ -62,7 +62,7 @@ async function matchingIds(get,directory,since){
   while(batches.length){
     const batch=batches.pop();
     const q='after:'+Math.floor(since/1000)+' -in:drafts -in:spam -in:trash {'+batch.join(' ')+'}';
-    const params=new URLSearchParams({q,maxResults:'500',fields:'messages(id),nextPageToken'});
+    const params=new URLSearchParams({q,maxResults:'500',fields:searchFields});
     const seen=new Set();
     for(;;){
       let page;
@@ -172,7 +172,10 @@ export function automaticMail(db,grant){
       attempt=now+Math.min(900000,30000*2**(failures-1));
       const status=Number.isInteger(error.gmailStatus)?'Gmail '+error.gmailStatus:
         Number.isInteger(error.status)?'Hub '+error.status:'internal';
-      console.warn('Automatic Gmail matching deferred.',phase,status);
+      // Keep diagnostics independent of the search terms and response content.
+      const frame=error.stack?.match(/(?:gmail-matches|business-mail|mail-authorization)\.mjs:\d+:\d+/)?.[0]||'';
+      const type=error instanceof SyntaxError?'JSON':error instanceof TypeError?'type':'';
+      console.warn('Automatic Gmail matching deferred.',phase,status,type,frame);
     }
   }
   async function apply(tx,p,data){
