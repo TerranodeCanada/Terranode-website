@@ -1045,6 +1045,10 @@ for (const [person, name, email] of [['dipesh','Dipesh Patel','dp'],['manjil','M
       assert.ok(card.some(line=>line.endsWith('EMAIL;TYPE=INTERNET:'+code+'@terranode.ca')));
     }
   } else {
+    // Check the scanned page as well as the contact saved by the phone.
+    const otherDirector = person === 'dipesh' ? /manjil|sathavara|ms@terranode\.ca/i : /dipesh|patel|dp@terranode\.ca/i;
+    assert.doesNotMatch(page, otherDirector, person+' card shows the other director');
+    assert.ok(page.includes('href="team"'), person+' team contact link');
     // Apple Contacts displays these fields independently of FN and EMAIL.
     assert.deepEqual(card.filter(line=>line.includes('.X-ABRELATEDNAMES:')), ['item4.X-ABRELATEDNAMES:'+name]);
     assert.ok(card.includes('item4.X-ABLabel:Director'));
