@@ -5,6 +5,10 @@ export const pipeline=['Project discussion','Discovery','Site visit','Drawings o
 export const roles=['Architect','Designer','Agent','Owner','Operator','Investor','Other'];
 export const contactFilters=['Follow-ups','Replies','Call first','Check links','Holds','Partners','Prospects','Unverified','Overdue','Approved','Sent','Introductions'];
 export const contactMethods=['No preference','Phone','Email'];
+export const contactDownloads=Object.freeze({
+  dp:'https://terranode.ca/contacts/dipesh.vcf',
+  ms:'https://terranode.ca/contacts/manjil.vcf'
+});
 export const nextSteps=['Call','Email','Meeting','Task'];
 export const contactBlocked=r=>!!r.suppression||r.stage==='Hold';
 export const linkProblem=(r,t)=>!!threadKey(r)&&(!t||!!(t.issue||t.held||t.blocked)||!t.last_event);

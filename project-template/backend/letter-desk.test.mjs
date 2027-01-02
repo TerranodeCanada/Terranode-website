@@ -29,7 +29,10 @@ test('Signatures have embedded artwork and never interpret message text as HTML'
     assert.ok(message.startsWith('From: "'+i.name+'" <'+i.email+'>'));
     const encoded=message.split('Content-Type: text/html;')[1].split('\r\n\r\n')[1].split('\r\n--')[0];
     const html=unpack(encoded);
-    assert.match(html,/href="tel:\+1\d{10}"/);
+    const contacts=i.key==='info'?['dp','ms']:[i.key];
+    assert.deepEqual([...html.matchAll(/href="tel:([^"]+)"/g)].map(m=>m[1]),contacts.map(()=>'+16478476633'));
+    assert.deepEqual([...html.matchAll(/href="https:\/\/terranode\.ca\/contacts\/(\w+)\.vcf"[^>]*><img src="cid:(\w+)\./g)]
+      .map(([,file,key])=>[file,key]),contacts.map(key=>[key==='dp'?'dipesh':'manjil',key]));
     assert.doesNotMatch(html,/\{\{/);
     assert.match(html,/Design &amp; &lt;planning&gt;/);
     assert.doesNotMatch(html,/\/admin\/outreach\/|<script/i);

@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {outreachSignature} from './outreach.mjs';
 import {ownerEmail} from '../access-data.mjs';
 import {contactCards} from './outreach-cards.mjs';
+import {contactDownloads} from './outreach-model.mjs';
 import {part,subjectHeader,message,mailboxAddress} from './draft-mime.mjs';
 import {requireThat} from './rules.mjs';
 import {e} from '../escape.mjs';
@@ -29,8 +30,8 @@ const site='https://terranode.ca/',social='https://www.instagram.com/terranodeca
 const ink='#26352f',quiet='#54655b';
 const img=(id,size,label,height=size)=>`<img src="/admin/outreach/${id}.png" width="${size}" height="${height}" alt="${e(label)}" style="border:0">`;
 const link=(href,label)=>`<a href="${e(href)}" style="text-decoration:none;color:${ink}">${label}</a>`;
-const qr=user=>img(user.key,130,'Save '+user.name+' contact')+
-  `<div style="font:13px/18px Arial,sans-serif;color:${quiet};padding-top:4px">Scan to save</div>`;
+const qr=user=>link(contactDownloads[user.key],img(user.key,130,'Save '+user.name+' contact'))+
+  `<div style="font:13px/18px Arial,sans-serif;color:${quiet};padding-top:4px">Scan or tap to save</div>`;
 const details=user=>(user.phone?link('tel:'+user.phone.replaceAll(' ',''),e(user.phone))+'<br>':'')+
   link('mailto:'+user.email,e(user.email));
 function cardHTML(user){

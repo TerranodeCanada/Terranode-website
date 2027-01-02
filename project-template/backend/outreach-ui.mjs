@@ -11,7 +11,7 @@ import {dashboardHeader,overviewCards,menu as workspaceMenu,projectList,showPane
 import {jump,link,openDoc,openSheet,fmt,stamp} from './outreach-elements.mjs';
 import {workbench,workList,firstReply,taskNames,shortDate,reviewControls,draftBatch,draftCheck} from './focus-ui.mjs';
 import {pipeline,relationships,roles,day,blocked,totals,matchClients,needsDeck,openDeal,threadKey,
-  contactFilters,contactMethods,contactBlocked,phoneOnly,linkProblem,allowedSteps,inquiryMatches} from './outreach-model.mjs';
+  contactFilters,contactMethods,contactDownloads,contactBlocked,phoneOnly,linkProblem,allowedSteps,inquiryMatches} from './outreach-model.mjs';
 
 const $=s=>document.querySelector(s),root=$('#bd'),modal=$('dialog'),team=$('#team-nav');
 const live=document.body.hasAttribute('data-production');
@@ -246,7 +246,7 @@ function teamSignature(d){
   const lines=d.signature.split('\n');
   const contacts=[['dp',lines[3]],['ms',lines[4]]].map(([id,line])=>{
     const [name,address,number]=line.split('  ·  ');
-    return `<div><img width="130" height="130" loading="lazy" src="/admin/outreach/${id}.png" alt="Contact card for ${e(name)}">
+    return `<div><a href="${contactDownloads[id]}"><img width="130" height="130" loading="lazy" src="/admin/outreach/${id}.png" alt="Save ${e(name)} contact"></a>
       <strong>${e(name)}</strong>${link(address,'mailto:'+address)}${link(number,'tel:+1'+number.replace(/\D/g,''))}</div>`;
   }).join('');
   return `<details class="sig"><summary>Team signature</summary>
