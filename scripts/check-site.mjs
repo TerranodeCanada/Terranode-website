@@ -1012,6 +1012,10 @@ console.log(`PASS: ${indexedPages.length} canonical public page graphs, archive 
 
 const aboutContacts=readFileSync(resolve(dist,'about.html'),'utf8');
 const strataLogo=readFileSync(resolve(dist,'favicon-192.png'));
+const contactStyle=readFileSync(resolve(dist,'contacts/directors.css'),'utf8');
+for (const asset of ['limestone-sandstone.webp','sediment.svg']) {
+  assert.ok(contactStyle.includes('../assets/'+asset) && existsSync(resolve(dist,'assets',asset)));
+}
 // Identify each embedded portrait independently so swaps between directors fail the test.
 const portraitHashes = {
   dipesh: '10c11b4e64a072cb5c758cacfcf2dfc934a671df93d71e15ff3d57bf49060eff',
@@ -1031,6 +1035,8 @@ for (const [person, name, email] of [['dipesh','Dipesh Patel','dp'],['manjil','M
   };
   assert.deepEqual(fileBytes('LOGO','PNG'),strataLogo);
   assert.ok(aboutContacts.includes(`href="contacts/${person}"`));
+  const page=readFileSync(resolve(dist,'contacts',person+'.html'),'utf8');
+  assert.ok(page.includes('href="directors.css?v='), person+' contact card stylesheet');
   if (person === 'team') {
     assert.ok(aboutContacts.includes('href="contacts/team.vcf"'));
     assert.deepEqual(fileBytes('PHOTO','PNG'),strataLogo);
@@ -1039,11 +1045,15 @@ for (const [person, name, email] of [['dipesh','Dipesh Patel','dp'],['manjil','M
       assert.ok(card.some(line=>line.endsWith('EMAIL;TYPE=INTERNET:'+code+'@terranode.ca')));
     }
   } else {
-    const page=readFileSync(resolve(dist,'contacts',person+'.html'),'utf8');
+    // Apple Contacts displays these fields independently of FN and EMAIL.
+    assert.deepEqual(card.filter(line=>line.includes('.X-ABRELATEDNAMES:')), ['item4.X-ABRELATEDNAMES:'+name]);
+    assert.ok(card.includes('item4.X-ABLabel:Director'));
+    assert.deepEqual(card.filter(line=>line.startsWith('NOTE:')), ['NOTE:'+email+'@terranode.ca']);
+    assert.deepEqual(card.filter(line=>line.includes('EMAIL;')), ['EMAIL;TYPE=INTERNET:'+email+'@terranode.ca']);
     const portrait=`assets/people/${person}-1920.webp`;
     assert.ok(aboutContacts.includes(`src="${portrait}"`) && page.includes(`src="../${portrait}"`));
     assert.ok(page.includes(`href="mailto:${email}@terranode.ca"`));
-    assert.ok(page.includes(`href="${person}.vcf?`) && page.includes('href="directors.css"'));
+    assert.ok(page.includes(`href="${person}.vcf?v=`));
     assert.ok(card.includes('item3.URL:https://terranode.ca/contacts/'+person));
     assert.equal(createHash('sha256').update(fileBytes('PHOTO','JPEG')).digest('hex'),portraitHashes[person]);
     assert.ok(existsSync(resolve(dist,'contacts',person+'.png')));

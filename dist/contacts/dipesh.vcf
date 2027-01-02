@@ -1,7 +1,7 @@
 BEGIN:VCARD
 VERSION:3.0
 UID:urn:uuid:98602074-2c79-4a4a-919a-09071c5c4e6a
-REV:20270102T171239Z
+REV:20270102T172729Z
 N:Patel;Dipesh;;;
 FN:Dipesh Patel
 ORG:Terranode Inc.
@@ -15,10 +15,9 @@ item2.URL:https://wa.me/16478476633
 item2.X-ABLabel:WhatsApp
 item3.URL:https://terranode.ca/contacts/dipesh
 item3.X-ABLabel:Dipesh Patel · Terranode
-item4.X-ABRELATEDNAMES:Manjil Sathavara
+item4.X-ABRELATEDNAMES:Dipesh Patel
 item4.X-ABLabel:Director
-NOTE:Team Terranode — info@terranode.ca\nManjil Sathavara — ms@terranod
- e.ca
+NOTE:dp@terranode.ca
 PHOTO;ENCODING=b;TYPE=JPEG:/9j/2wBDAAMDAwMDAwMEBAMFBQQFBQcGBgYGBwoHCAcIBwoP
  CgsKCgsKDw4QDQwNEA4YExERExgcGBYYHCIeHiIrKSs4OEv/2wBDAQMDAwMDAwMEBAMFBQQFBQ
  cGBgYGBwoHCAcIBwoPCgsKCgsKDw4QDQwNEA4YExERExgcGBYYHCIeHiIrKSs4OEv/wgARCAHg
