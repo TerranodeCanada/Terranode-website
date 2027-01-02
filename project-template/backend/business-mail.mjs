@@ -57,6 +57,17 @@ function gmailReader(grant,version,fetcher=fetch){
       err.gmailStatus=r.status;
       throw err;
     }
+    if(path.startsWith('messages?')){
+      // With a field mask a successful zero-match page can have no payload.
+      // This applies only to searches, never to individual message reads.
+      if(r.status===204)return {};
+      const text=typeof r.text==='function'?await r.text():undefined;
+      const page=text===undefined?await r.json():text.trim()?JSON.parse(text):null;
+      if(page==null)return {};
+      requireThat(typeof page==='object'&&!Array.isArray(page)&&
+        (page.messages==null||Array.isArray(page.messages)),502);
+      return page;
+    }
     return r.json();
   }
 }

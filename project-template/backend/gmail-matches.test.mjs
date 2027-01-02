@@ -194,3 +194,31 @@ test('large address lists split into bounded searches and a disappearing email c
   assert.equal(reads,2);
   assert.deepEqual(focusRows(data).map(a=>a.lane),['reply']);
 }));
+
+test('a successful empty search page cannot hide other clients and broken JSON never publishes a partial result',()=>withDB(async db=>{
+  for(let i=0;i<26;i++){
+    const id='zero-'+i;
+    await db.query("INSERT INTO bd_relationships(id,source_key,body) VALUES($1,$1,$2)",[id,JSON.stringify({id,email:id+'@empty.test'})]);
+  }
+  const simulate=async(bad)=>{
+    const pages=[new Response(null,{status:204}),new Response(''),new Response('null'),
+      new Response('{}'),new Response(bad?'{broken':'{"resultSizeEstimate":0}')];
+    const mail=businessMail(db,null,null,null,gmail,async(url,options)=>{
+      assert.equal(options.method,'GET');
+      const u=new URL(url);
+      if(u.pathname.endsWith('/messages')){
+        assert.match(u.searchParams.get('fields'),/resultSizeEstimate/);
+        return pages.shift()||Response.json({messages:[{id:uid(9)}]});
+      }
+      return Response.json(msg(9,9,client,team));
+    });
+    await mail.tick();
+    return db.transaction(tx=>readCRM(tx,owner,true,false,[],mail));
+  };
+  const data=await simulate(false);
+  assert.equal(data.inbox.matching.state,'ready');
+  assert.deepEqual(focusRows(data).map(a=>a.lane),['reply']);
+  const broken=await simulate(true);
+  assert.equal(broken.inbox.matching.state,'paused');
+  assert.equal(focusRows(broken).length,0);
+}));

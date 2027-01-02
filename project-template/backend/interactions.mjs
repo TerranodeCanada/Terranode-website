@@ -54,6 +54,8 @@ export async function profileEvents(tx,p,input){
   return {entries};
 }
 
+// Ask for the count too so a zero-match page still has a scalar field.
+export const searchFields='messages(id),nextPageToken,resultSizeEstimate';
 export const metadata='?format=metadata&fields=id,threadId,internalDate,labelIds,payload(headers)'+
   ['From','To','Cc','Subject','Auto-Submitted','Precedence','List-Id','In-Reply-To'].map(name=>'&metadataHeaders='+name).join('');
 const participants=value=>(value.match(/(?:"[^"]*"|[^",])+/g)||[]).map(part=>normalize(address(part))).filter(Boolean);
@@ -90,7 +92,7 @@ export async function messagePage(request,email,token){
   requireThat(matchable(email),400);
   const q=`{from:"${email}" to:"${email}" cc:"${email}"} -in:drafts -in:spam -in:trash`+
     ' -subject:"Your Node login code" -subject:"Your verification code" -subject:"Your viewing code"';
-  const params=new URLSearchParams({q,maxResults:String(pageSize),fields:'messages(id),nextPageToken'});
+  const params=new URLSearchParams({q,maxResults:String(pageSize),fields:searchFields});
   if(token)params.set('pageToken',token);
   const page=await request('messages?'+params);
   const ids=[...new Set((page.messages||[]).map(r=>r.id).filter(idOK))].slice(0,pageSize);

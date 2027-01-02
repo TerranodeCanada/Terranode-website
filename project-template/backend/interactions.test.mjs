@@ -31,7 +31,7 @@ test('profile history requests only headers and omits drafts, unrelated senders 
     if(url.pathname==='/messages'){
       const q=url.searchParams.get('q');
       for(const tag of ['from','to','cc'])assert.ok(q.includes(tag+':"'+recipient+'"'));
-      assert.equal(url.searchParams.get('fields'),'messages(id),nextPageToken');
+      assert.equal(url.searchParams.get('fields'),'messages(id),nextPageToken,resultSizeEstimate');
       assert.ok(q.includes('-in:drafts'));
       return {messages:values,nextPageToken:'abc'};
     }
