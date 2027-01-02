@@ -20,7 +20,7 @@ async function withDb(run){
   try{await migrate(db);await seed(db);await run(db)}finally{await db.close()}
 }
 test('profile history requests only headers and omits drafts, unrelated senders and robots',async()=>{
-  const values=[msg(1),msg(2,'SENT',{To:'"Chen, Alex" <'+recipient+'>'}),msg(3,'DRAFT'),msg(4,'SPAM'),msg(5,'TRASH'),
+  const values=[msg(1,'INBOX',{'Message-ID':'<one@mx.test>'}),msg(2,'SENT',{To:'"Chen, Alex" <'+recipient+'>'}),msg(3,'DRAFT'),msg(4,'SPAM'),msg(5,'TRASH'),
     msg(6,'SENT',{To:'x'+recipient}),msg(7,'INBOX',{From:team}),msg(8,'INBOX',{'Auto-Submitted':'auto-replied'}),
     msg(9,'INBOX',{From:'elsewhere@example.org'}),msg(10,'SENT',{To:'z@example.com',Cc:recipient}),
     msg(11,'INBOX',{Subject:'Your verification code'}),msg(12,'INBOX',{Precedence:'bulk'})];
@@ -40,6 +40,7 @@ test('profile history requests only headers and omits drafts, unrelated senders 
     return values.find(m=>m.id===path.split('?')[0].split('/').pop());
   },recipient);
   assert.equal(calls,13);
+  assert.deepEqual(got.entries.map(m=>m.readerId),[undefined,undefined,'<one@mx.test>']);
   assert.deepEqual(got.entries.map(m=>m.direction),['out','out','in']);
   assert.doesNotMatch(JSON.stringify(got),/private|@example|@terranode|verification code/);
   assert.equal(got.next,'abc');

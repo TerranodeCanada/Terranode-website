@@ -1,5 +1,6 @@
 import {e} from '../escape.mjs';
 import {icon} from '../ui.mjs';
+import {mailAttrs,mailIcon} from './mail-reader.mjs';
 import {threadKey} from './outreach-model.mjs';
 
 const clock=value=>new Date(value).toLocaleTimeString('en-CA',{timeZone:'America/Toronto',hour:'numeric',minute:'2-digit'});
@@ -30,7 +31,7 @@ export function mailPanel(data,selected){
   const linked=new Map(data.leads.filter(threadKey).map(r=>[threadKey(r),r.id]));
   const rows=new Map(data.inbox.rows.map(t=>[t.id,t]));
   const hits=chosen?chosen.latest:week.flatMap(d=>d.latest||[]).sort((a,b)=>b.at-a.at).slice(0,3);
-  const shortList=hits.map(({thread,sent,at})=>{
+  const shortList=hits.map(({thread,sent,at,readerId,subject})=>{
     const t=rows.get(thread);
     if(!t)return '';
     const lead=t.lead||linked.get(thread),key=t.client?'client:'+t.client:lead?'contact:'+lead:'';
@@ -39,7 +40,7 @@ export function mailPanel(data,selected){
       <button data-do="interact" data-id="${e(key)}" aria-label="Interactions with ${e(t.title)}">
         ${icon(sent?'ArrowUpRight':'ArrowDownRight',17)}<strong>${e(t.title)}</strong>
         <small>${sent?'Sent':'Received'} · ${chosen||day===today?clock(at):label(day)}</small></button>
-      <a href="${e(t.link)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${e(t.title)} in Gmail">Gmail ${icon('ArrowUpRight',14)}</a>
+      <a ${mailAttrs({link:t.link,readerId,topic:subject})} aria-label="Open email for ${e(t.title)}">Email ${mailIcon({readerId})}</a>
     </div>`;
   }).join('');
   const freshness=state==='ready'?'Checked '+clock(checked)+' ET':state==='paused'?'Sync delayed':'Checking Gmail…';

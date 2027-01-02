@@ -1,3 +1,4 @@
+import {mailAttrs,mailIcon} from './mail-reader.mjs';
 import {mailPanel} from './mail-panel.mjs';
 import {e} from '../escape.mjs';
 import {hubPath} from './team-routes.mjs';
@@ -59,7 +60,7 @@ function context(data,group){
   });
 }
 const primary=(text,doWhat,id)=>jump(text,doWhat,id,'primary');
-const visit=(title,url,away=false)=>`<a class="primary" href="${e(url)}"${away?' target="_blank" rel="noopener noreferrer"':''}>${e(title)} ${icon(away?'ArrowUpRight':'ArrowRight',16)}</a>`;
+const visit=(title,url,mail)=>`<a class="primary" ${mail?mailAttrs(mail):`href="${e(url)}"`}>${e(title)} ${mail?mailIcon(mail,16):icon('ArrowRight',16)}</a>`;
 
 function callLink(phone){
   const number=(phone||'').replace(/[\s().-]/g,'');
@@ -68,7 +69,7 @@ function callLink(phone){
 
 function guidance(data,{task,r,q,t,d,p,held,profile,url,channel}){
   const history=profile?jump('Interactions','interact',profile):'';
-  const source=url?visit(channel==='Gmail'?'Open in Gmail':channel==='Chat'?'Open chat':'Open inquiry',url,channel==='Gmail'):'';
+  const source=url?visit(channel==='Gmail'?'Open email':channel==='Chat'?'Open chat':'Open inquiry',url,channel==='Gmail'&&t):'';
   if(task.kind==='recent'){
     const actions=r&&!held?jump('Log activity','log',r.id)+(!linkProblem(r,t)?jump(r.due?'Reschedule':'Plan follow-up','plan',r.id):''):'';
     return [held?'Contact on hold':task.channel,task.dayOnly?shortDate(torontoDate(task.at)):stamp(task.at)+' ET',source+history+actions];
@@ -92,7 +93,7 @@ function guidance(data,{task,r,q,t,d,p,held,profile,url,channel}){
   const edit=d&&jump('Edit details','editDeal',d.id);
   const missing=d&&readable(missingDetails(d));
   switch(task.kind){
-    case 'reply':return ['Review their reply',r?.preference==='Phone'||t?.phone?'Phone only. Review the message before calling.':t?'They wrote last in this thread. Reply in Gmail or mark it handled here.':'Confirm the next step with this contact.',(openMail||lead)+(source?history:'')];
+    case 'reply':return ['Review their reply',r?.preference==='Phone'||t?.phone?'Phone only. Review the message before calling.':t?'They wrote last in this thread. Review the message or mark it handled here.':'Confirm the next step with this contact.',(openMail||lead)+(source?history:'')];
     case 'message':return ['Review their message','Open the original thread to see the latest question and reply in context.',visit('Open inquiry',inquiry)+history];
     case 'inquiry':case 'linked':{
       const phone=q.preference==='Phone';
@@ -190,7 +191,7 @@ function actionRow(row,current,today){
   const lastLabel=at?(reply||recent?time:'Last '+time):follow?'No contact logged':'';
   const right=reply?'':due;
   const quick=url&&(reply||recent||a.kind==='follow')&&!held?
-    `<a class="quick-source" href="${e(url)}" aria-label="Open ${channel} for ${e(title)}" ${channel==='Gmail'?'target="_blank" rel="noopener noreferrer"':''}>${channel}${icon(channel==='Gmail'?'ArrowUpRight':'ArrowRight',14)}</a>`:'';
+    `<a class="quick-source" ${channel==='Gmail'?mailAttrs(row.t):`href="${e(url)}"`} aria-label="Open ${channel==='Gmail'?'email':channel} for ${e(title)}">${channel==='Gmail'?'Email':channel}${channel==='Gmail'?mailIcon(row.t):icon('ArrowRight',14)}</a>`:'';
   return `<div class="action-row ${a.lane||''}">
     <button data-do="pick" data-id="${e(a.id)}" aria-current="${a===current.task}">
       <span class="glyph">${icon(iconName,18)}</span>

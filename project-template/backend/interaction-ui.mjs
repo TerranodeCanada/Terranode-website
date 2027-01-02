@@ -1,3 +1,4 @@
+import {mailAttrs,mailIcon} from './mail-reader.mjs';
 import {e} from '../escape.mjs';
 import {icon} from '../ui.mjs';
 import {jump,link,stamp} from './outreach-elements.mjs';
@@ -76,8 +77,8 @@ function eventRow(row){
   const glyph=row.direction?(incoming?'ArrowDownRight':'ArrowUpRight'):row.source==='Team'?'Pencil':'FileText';
   const line=`<span class="feed-arrow ${incoming?'received':''}">${icon(glyph,17)}</span>
     <span><small>${e(join([row.source,direction]))}</small><strong>${e(row.title)}</strong>${row.detail?`<span class="feed-detail">${e(row.detail)}</span>`:''}</span>
-    <time datetime="${e(row.at)}">${e(date(row.at,{timeStyle:'short'}))}</time>${row.href?icon(gmail?'ArrowUpRight':'ChevronRight',15):'<span></span>'}`;
-  return row.href?`<a class="feed-line" href="${e(row.href)}" ${gmail?'target="_blank" rel="noopener noreferrer" title="Open conversation in Gmail"':''}>${line}</a>`:
+    <time datetime="${e(row.at)}">${e(date(row.at,{timeStyle:'short'}))}</time>${row.href?gmail?mailIcon(row,15):icon('ChevronRight',15):'<span></span>'}`;
+  return row.href?`<a class="feed-line" ${gmail?mailAttrs({link:row.href,readerId:row.readerId,topic:row.title}):`href="${e(row.href)}"`}>${line}</a>`:
     `<div class="feed-line">${line}</div>`;
 }
 function summary(mail){

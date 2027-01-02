@@ -7,15 +7,16 @@ import {actor,ownerFresh,requireThat,Problem,hash} from './rules.mjs';
 import {mailAuthorization} from './mail-authorization.mjs';
 import {registerOutreachDraft} from './outreach.mjs';
 import {mailLink} from './outreach-model.mjs';
+import {messageId} from './mail-message.mjs';
 import {header,address} from './mail-headers.mjs';
 import {ownerEmail} from '../access-data.mjs';
 
 export const validThread=id=>typeof id==='string'&&/^[a-f0-9]{12,32}$/.test(id);
 export const validDraft=id=>typeof id==='string'&&/^(?:s:)?[\w-]{4,160}$/.test(id)&&id!=='send';
 const root='https://gmail.googleapis.com/gmail/v1/users/me/';
-const fields='?format=metadata&metadataHeaders=From&metadataHeaders=Auto-Submitted&metadataHeaders=Precedence&metadataHeaders=Subject&fields=id,messages(id,internalDate,labelIds,payload(headers))';
+const fields='?format=metadata&metadataHeaders=From&metadataHeaders=Message-ID&metadataHeaders=Auto-Submitted&metadataHeaders=Precedence&metadataHeaders=Subject&fields=id,messages(id,internalDate,labelIds,payload(headers))';
 export function summarize(thread,expected=''){
-  let sent=0,sends=0,reply=0,held='',latest='',draft='';
+  let sent=0,sends=0,reply=0,held='',latest='',draft='',readerId;
   const ordered=[...(thread.messages||[])].sort((a,b)=>Number(a.internalDate)-Number(b.internalDate));
   for(const m of ordered){
     const labels=m.labelIds||[],at=Number(m.internalDate);
@@ -24,11 +25,11 @@ export function summarize(thread,expected=''){
     if(labels.includes('DRAFT')){draft=identity;continue}
     const outbound=labels.includes('SENT');
     if(systemMessage(header(m,'subject').trim(),outbound))continue;
-    if(outbound){sent=at;sends++;latest=identity;held='';continue}
+    if(outbound){sent=at;sends++;latest=identity;readerId=messageId(m);held='';continue}
     if((!sent&&!expected)||at<=sent)continue;
     const from=header(m,'from').toLowerCase();
     if(['info','dp','ms'].some(u=>address(from)===u+'@terranode.ca'))continue;
-    latest=identity;
+    latest=identity;readerId=messageId(m);
     if(!address(from)){held='Check sender';continue}
     if(/mailer-daemon|postmaster|no-?reply/.test(from)||/bulk|list|junk/i.test(header(m,'precedence'))||
       !/^(no)?$/i.test(header(m,'auto-submitted'))){held='Automated response';continue}
@@ -37,7 +38,7 @@ export function summarize(thread,expected=''){
   }
   if(!sent&&!draft&&!reply&&!held)held='Check conversation';
   return {reply:reply?new Date(reply):null,sent:sent?new Date(sent):null,held,
-    remind:sends===1&&!reply&&!held,signal:hash(latest||draft),
+    readerId:held?undefined:readerId,remind:sends===1&&!reply&&!held,signal:hash(latest||draft),
     event:reply>sent?'Reply received':sent?'Awaiting reply':'Draft only'};
 }
 
@@ -114,12 +115,13 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     return {...s,replies:rows.filter(r=>!r.held&&!r.issue&&r.last_event==='Reply received').length,
       rows:rows.map(({thread,...r})=>({...r,link:mailLink(thread)}))};
   }
-  async function check(row,client){
+  async function check(row,client,version){
     const keys=[row.id,row.lease];
     try{
       const r=await client.inspect(row);
       await query("UPDATE business_threads SET checked=now(),issue=NULL,failures=0,lease=NULL,reply_at=COALESCE($3,reply_at),held=$4,last_event=$5,sent_at=$6,can_remind=$7,signal=$8,next_check=now()+CASE WHEN $5='Draft only' THEN interval '6 hours' ELSE interval '5 minutes' END WHERE id=$1 AND lease=$2",
         [...keys,r.reply,r.held,r.event,r.sent,r.remind,r.signal]);
+      matches.remember(row.id,version,r);
     }catch{
       await query("UPDATE business_threads SET issue='Check Gmail link',lease=NULL,failures=LEAST(6,failures+1),next_check=now()+interval '2 minutes' * (1<<failures) WHERE id=$1 AND lease=$2",keys);
     }
@@ -144,7 +146,7 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
             WHERE coalesce(body->'gmail'->>'link',body->>'conversationId')=due.id LIMIT 1) AS expected
           FROM due`,[randomUUID()])).rows;
       const client=mailbox(grant,account.version,fetcher);
-      for(let i=0;i<rows.length;i+=2)await Promise.all(rows.slice(i,i+2).map(r=>check(r,client)));
+      for(let i=0;i<rows.length;i+=2)await Promise.all(rows.slice(i,i+2).map(r=>check(r,client,account.version)));
       await matches.scan(account,gmailReader(grant,account.version,fetcher));
     }finally{working=false}
   }
@@ -182,6 +184,7 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
         requireThat(saved,409,'This conversation or draft is already linked.');
         if(b.outreach)await registerOutreachDraft(tx,p,id,title,b.outreach);
         await audit(tx,actor(p),'business.link',id,0);
+        matches.remember(id,account.version,result);
         return {id};
       });
     }

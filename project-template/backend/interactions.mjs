@@ -3,6 +3,7 @@ import {ownerEmail} from '../access-data.mjs';
 import {one,rows} from './database.mjs';
 import {hash,requireThat} from './rules.mjs';
 import {header,address,mailboxAddress} from './mail-headers.mjs';
+import {messageId} from './mail-message.mjs';
 import {mailLink} from './outreach-model.mjs';
 
 const normalize=s=>String(s||'').trim().toLowerCase();
@@ -57,7 +58,7 @@ export async function profileEvents(tx,p,input){
 // Ask for the count too so a zero-match page still has a scalar field.
 export const searchFields='messages(id),nextPageToken,resultSizeEstimate';
 export const metadata='?format=metadata&fields=id,threadId,internalDate,labelIds,payload(headers)'+
-  ['From','To','Cc','Subject','Auto-Submitted','Precedence','List-Id','In-Reply-To'].map(name=>'&metadataHeaders='+name).join('');
+  ['From','To','Cc','Subject','Auto-Submitted','Precedence','List-Id','In-Reply-To','Message-ID'].map(name=>'&metadataHeaders='+name).join('');
 const participants=value=>(value.match(/(?:"[^"]*"|[^",])+/g)||[]).map(part=>normalize(address(part))).filter(Boolean);
 export const matchable=email=>mailboxAddress(email)&&/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(email)&&!email.endsWith('@terranode.ca');
 // Ignore the Hub's own delivery notices. Keep actual replies on those
@@ -77,7 +78,7 @@ export function classifyMail(m){
   const subject=header(m,'subject').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
   if(systemMessage(subject,sent))return;
   const to=participants(header(m,'to')),cc=participants(header(m,'cc'));
-  return {sent,from,to,cc,ts,subject:subject.slice(0,160),
+  return {sent,from,to,cc,ts,readerId:messageId(m),subject:subject.slice(0,160),
     response:!!header(m,'in-reply-to')||/^(re|aw|sv)\s*:/i.test(subject)};
 }
 function mailEvent(m,email){
@@ -85,7 +86,7 @@ function mailEvent(m,email){
   if(!row||(row.sent?![...row.to,...row.cc].includes(email):row.from!==email))return;
   const {ts,subject,sent}=row;
   return {id:m.id,at:new Date(ts).toISOString(),source:'Gmail',direction:sent?'out':'in',
-    title:subject.slice(0,220)||'No subject',href:mailLink(m.threadId)};
+    title:subject.slice(0,220)||'No subject',href:mailLink(m.threadId),readerId:row.readerId};
 }
 
 export async function messagePage(request,email,token){
