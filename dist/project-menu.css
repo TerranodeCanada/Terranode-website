@@ -100,8 +100,16 @@
 #svc-links .pm-go{position:absolute;right:var(--pm-gap);bottom:var(--pm-gap)}
 #svc-links .pm-place{min-height:clamp(2.6rem,3.4vw,4.1rem);display:flex;align-items:center;padding-right:5rem}
 #svc-links .svc-journal .pm-title{font-style:italic}
-@media(min-width:941px){
-  :is(.project-nav,.svc){min-height:var(--top)}
+@media(width>75em){
+  /* All top-level links share the same line box, even inside a disclosure.
+     The wrapper still owns the full-height hover area down to the panel. */
+  #main-nav,#main-nav>:is(.project-nav,.svc){height:100%}
+  #main-nav:has(.tn-enquiries){
+    gap:clamp(1rem,5vw - 2.75rem,3.75rem);font-size:clamp(.9375rem,1.14vw,1.125rem)
+  }
+  #main-nav>a:not(.menu-ask),#main-nav>:is(.project-nav,.svc)>a{
+    display:flex;align-items:center;min-height:2.75rem;line-height:1.4
+  }
   .pm-panel{min-height:min(clamp(18rem,23vw,26rem),calc(100svh - var(--top) - 1.25rem))}
   .mast:has(.pm-open):before{content:"";position:absolute;inset:100% 0 auto;height:100dvh;background:#0d191459;pointer-events:none}
   .pm-panel:has(.pm-index[hidden]):before{content:'';grid-area:1/1;background:url(terranode-logo-reverse.svg) center/66% auto no-repeat,var(--inverse)}
@@ -110,7 +118,7 @@
   .pm-single .pm-city{font-size:clamp(.85rem,1.05vw,1.15rem)}
   #main-nav .pm-panel .pm-single .pm-item{padding-block:clamp(1rem,3.2svh,2rem)}
 }
-@media(min-width:941px) and (max-width:1200px){
+@media(width>75em) and (max-width:82em){
   .pm-panel{width:94vw;grid-template-columns:27% minmax(0,1fr);--pm-gap:1.22rem}
   .pm-name{font-size:clamp(2rem,3.3vw,2.7rem)}
   .pm-label{gap:.4rem;letter-spacing:.105em}
@@ -121,14 +129,14 @@
   #svc-links .pm-copy{gap:1rem}
   #svc-links .pm-city{font-size:.78rem}
 }
-@media(min-width:941px) and (max-height:700px){
+@media(width>75em) and (max-height:700px){
   .pm-head{padding-block:.35rem}
   .pm-index{padding-block:.85rem}
   #main-nav .pm-panel .pm-item{min-height:3.45rem;padding:.4rem 0}
   .pm-title{font-size:1.15rem}
   .pm-city{font-size:.73rem}
 }
-@media(max-width:940px){
+@media(max-width:75em){
   :is(.project-nav,.svc){display:grid;grid-template-columns:1fr auto}
   :is(.pm-toggle,.svc-toggle){display:flex;align-items:center;min-width:54px;width:auto;height:100%;margin:0;border-top:1px solid var(--line)}
   .pm-samples{display:flex;align-items:center;padding-left:.4rem}
@@ -171,7 +179,7 @@
   #main-nav #svc-links .pm-item{gap:.6rem}
   .pm-panel .pm-item[aria-current] .pm-title{text-decoration:underline;text-underline-offset:.2em}
 }
-@media(min-width:600px) and (max-width:940px){
+@media(min-width:600px) and (max-width:75em){
   #main-nav .pm-panel .pm-index .pm-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.75rem 1.35rem}
 }
 @media(max-width:365px){

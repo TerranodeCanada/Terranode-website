@@ -61,11 +61,11 @@ small{display:block;color:var(--quiet)}
 .solid,.ask,.menu-ask{display:inline-flex;align-items:center;justify-content:center;width:fit-content;min-height:3.25rem;padding:.95em 1.8em;color:var(--paper);background-color:var(--ink);font-size:var(--small);line-height:1.25;transition:background-color .25s,color .25s,border-color .25s;border:1px solid transparent}
 .solid:hover,.ask:hover,.menu-ask:hover{color:#fff;background:#90462e;border-color:#90462e}
 .mast{position:sticky;inset:0 0 auto;z-index:30;background:var(--finish);color:var(--ink);height:var(--top);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 16%,transparent)}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:2vw;margin-inline:var(--g);height:100%}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:2.5rem;margin-inline:var(--g);height:100%;border-bottom:1px solid transparent}
 .logo{display:block;width:clamp(10.5rem,14.2vw,18rem);margin-left:-.48vw;flex-shrink:0}
 /* The site signature in the header is composed separately. */
 #main-nav,.utilities,.tools,.filters,.view,.view button,.switch,.hero-base,.location a,.slide-nav,.counter,.split-title,.footline{display:flex;align-items:center}
-#main-nav{gap:clamp(.875rem,2.35vw,3.75rem);font-size:var(--small)}
+#main-nav{gap:clamp(1.5rem,4vw - 1.5rem,3.75rem);font-size:var(--small)}
 #main-nav a:not(.menu-ask){padding:.55em 0;position:relative;white-space:nowrap}
 #main-nav a:not(.menu-ask):after,.location a:after,.footmain a:not(.logo):after,.footline a:after,.system:after{content:"";position:absolute;bottom:.26em;left:0;width:100%;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
 #main-nav a[aria-current]:after,#main-nav a:hover:after,.location a:hover:after,.footmain a:hover:after,.footline a:hover:after,.system:hover:after{transform:scaleX(1)}
@@ -200,6 +200,9 @@ a[data-large] span{position:absolute;right:1.1rem;bottom:1.1rem;border-radius:50
 .viewer-base p{text-align:center;font-size:var(--small);max-width:80ch}
 .viewer button{flex-shrink:0}.close-viewer{position:absolute;right:1.4rem;top:1.5rem;background:#101612dd}
 html:has(dialog[open]),html:has(.mast.open){overflow:hidden}
+/* Keep the same layout width when the menu locks scrolling. Otherwise
+   WebKit can cross the navigation breakpoint and immediately close it. */
+html:has(.mast.open){scrollbar-gutter:stable}
 
 .service-intro{margin-block:5vw 4vw;grid-template-columns:1.3fr .8fr;gap:5vw}
 .service-intro nav a{font:400 var(--size)/1.35 Text,Arial,sans-serif;letter-spacing:0;padding:.75em 0}
@@ -286,10 +289,6 @@ input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:var(--ink);flex-shr
 .team .text-link{min-height:44px;margin-top:.75rem}
 .team .frame img{position:absolute;inset:0}
 @media(max-width:1100px){.team-copy{padding-inline:var(--g) 3vw}}
-@media(min-width:941px) and (max-width:1399px){
- #main-nav:has(.tn-enquiries){gap:1.25vw;font-size:clamp(14px,1.18vw,16px)}
- .bar:has(.tn-enquiries) .logo{--logo-width:18vw}
-}
 @media(max-width:940px){
  .team h1{font-size:clamp(4rem,10.4vw,6.1rem)}
  .team-access .solid{gap:.75em;padding-inline:.94em}
@@ -327,8 +326,6 @@ input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:var(--ink);flex-shr
 .nojs{display:none}
 html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .wall-switch,html:not(.js) .node-switch,html:not(.js) .tools,html:not(.js) .system{display:none}
 @media(max-width:1080px){
- .bar{margin-inline:3vw}.logo{width:9.8rem}#main-nav{gap:1.55vw}
- .utilities{gap:1vw}.ask{padding-inline:1rem}
  .hero{min-height:max(40rem,100svh)}
  .opener h1{font-size:8.3vw}
  .opener .label{letter-spacing:.1em}
@@ -339,25 +336,26 @@ html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .wall-switch,html:n
  .about-lead figure{height:55vw}
  .movie{padding:5vw 9vw}
 }
-@media(max-width:940px){
- :root{--top:4.85rem}
- .bar{margin-inline:var(--g)}
+/* Only the header changes mode here. The page content has its own breakpoints. */
+@media(max-width:75em){
+ .bar{gap:clamp(.625rem,3vw,1.5rem)}
 
  .js #main-nav{position:absolute;top:calc(var(--top) - 1px);left:0;right:0;display:none;padding:3.5vh var(--g) 3.5rem;max-height:calc(100dvh - var(--top) + 1px);height:100vh;overflow-y:auto;background:var(--finish);color:var(--ink);font:400 clamp(2.8rem,7.7vw,5rem)/1.03 var(--type);letter-spacing:-.035em}
  .js .open #main-nav{display:block}
  #main-nav a:not(.menu-ask){display:block;padding:.35em 0;border-top:1px solid var(--line)}
  #main-nav a:after{display:none}
  #main-nav a[aria-current]{color:var(--clay);font-style:italic}
- #main-nav a.staff{font:1rem/1.45 Text,Arial,sans-serif;letter-spacing:0;padding-block:1.2rem}
- #main-nav .menu-ask{display:inline-flex;margin-top:1rem;font-family:Text,Arial,sans-serif;letter-spacing:0;font-size:1rem}
+ #main-nav a:is(.staff,.tn-enquiries){font:1rem/1.45 Text,Arial,sans-serif;letter-spacing:0;padding-block:1.2rem}
  .js .menu{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:7px;margin-right:-.45rem}
  .menu span{height:1px;width:26px;background:currentColor;transition:transform .3s}
  .open .menu span:first-child{transform:translateY(4px) rotate(45deg)}
  .open .menu span:last-child{transform:translateY(-4px) rotate(-45deg)}
- .utilities{gap:1.8vw}
  html:not(.js) .mast{background:var(--finish);color:var(--ink);position:relative;height:auto}
  html:not(.js) .bar{display:block;padding-block:1rem}
  html:not(.js) #main-nav{flex-wrap:wrap;gap:1rem}
+}
+@media(max-width:940px){
+ :root{--top:4.85rem}
  .service-intro,.service-line,.about-lead{gap:4vw}
  .service-line .frame{aspect-ratio:.88}
  .people{grid-template-columns:1fr 1fr}
@@ -378,11 +376,9 @@ html:not(.js) .slide-nav,html:not(.js) .switch,html:not(.js) .wall-switch,html:n
  .narrative{gap:4vw}
  .further{gap:1.3rem}
 }
-@media(max-height:503px) and (min-aspect-ratio:6/5){
-
-}
 @media(max-width:700px){
  :root{--g:5.65vw;--gap:4.4rem;--top:4.5rem}
+ #main-nav .menu-ask{display:inline-flex;margin-top:1rem;font-family:Text,Arial,sans-serif;letter-spacing:0;font-size:1rem}
  .ask{display:none}.utilities{gap:.6rem}
  .hero{min-height:max(35rem,100svh);padding:calc(var(--top) + 3rem) var(--g) clamp(7.5rem,16.5svh,13rem);justify-content:flex-end}
  .hero .opener{margin-top:0}
@@ -546,7 +542,6 @@ html:not(.js) .svc-toggle{display:none}
 .service-context small{width:100%}
 .service-context button{text-decoration:underline;text-underline-offset:.25em;margin-left:auto;min-height:44px}
 @media(max-width:1100px){
-#main-nav{gap:1.32vw}
 .lead-service h1{font-size:5.2vw}
 }
 @media(max-width:940px){
@@ -565,7 +560,7 @@ html:not(.js) .svc-toggle{display:none}
 }
 @media(prefers-reduced-motion:reduce){.duo img,.notes-grid img{transition:none!important;transform:none!important}}
 #main-nav .svc:has([aria-current])>a:after{transform:scaleX(1)}
-@media(max-width:940px){#main-nav .svc:has([aria-current])>a{color:var(--clay);font-style:italic}}
+@media(max-width:75em){#main-nav .svc:has([aria-current])>a{color:var(--clay);font-style:italic}}
 
 [data-page=work] .card .view-link{display:inline-flex;align-items:center;gap:.45rem}
 @media(max-width:720px){

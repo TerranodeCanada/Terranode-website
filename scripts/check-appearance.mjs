@@ -216,13 +216,38 @@ try {
     assert.equal(await logo.locator('.tn-beam').evaluate(el=>getComputedStyle(el).opacity),'0');
     console.log('PASS wordmark pointer, fixed position, keyboard and reduced motion');
   });
-  for(const width of [320,390,391,760,768,940,941,1024,1161,1440]) await review({viewport:{width,height:820}},async page=>{
+  // A page-specific --top used to lift the Projects mast by eight pixels.
+  // Compare the real text, including links inside the two disclosure wrappers.
+  await review({viewport:{width:1440,height:900},reducedMotion:'no-preference'},async page=>{
+    let reference;
+    for(const path of ['','projects','about.html','services.html','mr-puffs','restaurant-construction.html']){
+      await page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});
+      await page.waitForSelector('.mast .logo.is-lit',{timeout:3500});
+      await page.evaluate(()=>document.fonts.ready);
+      const frame=await page.evaluate(()=>{
+        const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+        const links=document.querySelectorAll('#main-nav>a:not(.menu-ask),#main-nav>:is(.svc,.project-nav)>a');
+        const tops=[...links].map(link=>{
+          const range=document.createRange();
+          range.selectNodeContents(link);
+          return range.getBoundingClientRect().top;
+        });
+        return {height:rect('.mast').height,mark:rect('.mast .tn-sign').top,tops};
+      });
+      assert.equal(frame.tops.length,5);
+      assert(Math.max(...frame.tops)-Math.min(...frame.tops)<.1,path+' navigation alignment');
+      reference??=frame;
+      assert.deepEqual(frame,reference,path+' masthead moved across pages');
+    }
+    console.log('PASS shared header geometry and logo entrance');
+  });
+  for(const width of [320,390,391,760,768,940,941,1024,1161,1200,1201,1280,1440]) await review({viewport:{width,height:820}},async page=>{
     await go(page);
     await page.evaluate(()=>document.fonts.ready);
     assert(await page.locator('.mast .logo').evaluate(logo=>{
       const box=logo.getBoundingClientRect();
       const bar=logo.closest('.bar').getBoundingClientRect();
-      const next=document.querySelector(innerWidth>940?'#main-nav':'.mast .utilities').getBoundingClientRect();
+      const next=document.querySelector(innerWidth>1200?'#main-nav':'.mast .utilities').getBoundingClientRect();
       const tile=logo.querySelector('.node-switch').getBoundingClientRect();
       const caps=logo.querySelector('.tn-sign').getBoundingClientRect();
       const square=document.elementFromPoint(tile.left+tile.width/2,tile.top+tile.height/2);
@@ -247,7 +272,20 @@ try {
       });
       return label>=12 && label<body && title>body && title/body<7 && spaced;
     }),width+'px reading hierarchy and distinct project names');
-    if(width<=940)await page.locator('.menu').click();
+    assert.equal(await page.locator('.menu').isVisible(),width<=1200);
+    if(width<=1200)await page.locator('.menu').click();
+    else {
+      // The production portal may add a second link for a signed-in visitor.
+      const gap=()=>page.evaluate(()=>document.querySelector('#main-nav').getBoundingClientRect().left -
+        document.querySelector('.mast .logo').getBoundingClientRect().right);
+      assert(await gap()>=39.9,width+'px logo clearance');
+      await page.route('https://portal.terranode.ca/api/navigation',route=>route.fulfill({
+        json:{workspace:'team'},headers:{'Access-Control-Allow-Origin':base.origin,'Access-Control-Allow-Credentials':'true'}
+      }));
+      await page.evaluate(()=>import('/node-navigation.js').then(()=>true));
+      await page.waitForSelector('#main-nav .tn-enquiries');
+      assert(await gap()>=39.9,width+'px signed-in logo clearance');
+    }
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px header');
     await capture(page,`header-${width}`);
   });

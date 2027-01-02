@@ -16,7 +16,7 @@ body.portfolio{
 .portfolio:not(.overlay) .mast{box-shadow:0 1px 0 var(--seam)}
 .portfolio .pf-icon{display:block;flex:none;width:1.26em;height:1.26em;max-width:none}
 /* The mast and the bottom rail stay in the same place as each room passes. */
-body.portfolio{--top:clamp(4.65rem,5.7vw,6.65rem);--curve:cubic-bezier(.2,.73,.16,1);--white:#fffaf0;--honey:var(--terracotta)}
+body.portfolio{--curve:cubic-bezier(.2,.73,.16,1);--white:#fffaf0;--honey:var(--terracotta)}
 html:has(body.portfolio){scroll-padding-top:0}
 body.overlay .pf-opening{display:none}
 .pf-simple{margin:var(--g)}
@@ -192,7 +192,6 @@ html:has(.nd-atlas[open]){overflow:hidden}
   .nd-coming{min-width:6.1rem}
 }
 @media(max-width:800px),(max-aspect-ratio:4/5){
-  body.portfolio{--top:4rem}
   .pf-feature{--base:calc(var(--dock) + clamp(4.25rem,8.8svh,6.5rem));--margin:var(--g);--dock:clamp(4rem,9svh,6rem);--key:clamp(2.86rem,5.7svh,3.4rem);--section:clamp(.6rem,2.48vw,.78rem);height:max(34rem,100svh)}
   .pf-feature:after{background:linear-gradient(180deg,#04110edb,rgba(5,19,14,.42) 14%,transparent 26%),linear-gradient(0deg,#081711ed,#081711c4 20%,transparent 58%)}
   .nd-head{top:calc(var(--top) + .65rem)}
@@ -258,7 +257,6 @@ html:has(.nd-atlas[open]){overflow:hidden}
  .nd-sketch span{font-size:.655rem}
 }
 @media(max-height:560px) and (min-aspect-ratio:1/1){
- body.portfolio{--top:3.6rem}
  .pf-feature{height:max(22rem,100svh);--key:40px;--dock:54px;--base:68px;--margin:var(--g)}
  .nd-copy{bottom:calc(var(--base) + var(--key) + .72rem)}
  .nd-copy h2{font-size:11svh}.nd-copy h2.nd-long{font-size:9svh}

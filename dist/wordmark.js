@@ -23,6 +23,8 @@
     frame=0;
     if(reduced.matches||document.hidden){stop();return}
     if(sweep){
+      // The first visible frame owns the clock, even on a heavy project page.
+      if(sweep<0)sweep=now;
       const t=Math.min(1,Math.max(0,(now-sweep)/1100));
       pos=start+(end-start)*(t*t*(3-2*t));
       if(t===1){stop();return}
@@ -46,7 +48,7 @@
   }
   function pass(){
     if(reduced.matches||document.hidden)return;
-    sweep=performance.now();
+    sweep=-1;
     run();
   }
   function aim(event){
@@ -69,6 +71,23 @@
   sign.addEventListener('focusin',event=>{if(event.target.matches(':focus-visible')) pass()});
   sign.querySelector('.node-switch')?.addEventListener('click',pass);
   reduced.addEventListener('change',stop);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-  if (document.body.classList.contains('home')) pass();
+  // One welcome on each page entry. Let the outgoing page clear before the
+  // glint begins. A background tab waits for its first visible frame.
+  let pending=true;
+  function arrive(){
+    if(!pending || document.hidden)return;
+    pending=false;
+    if(!sign.classList.contains('is-lit'))pass();
+  }
+  function welcome(){
+    const transition=document.activeViewTransition;
+    if(transition)transition.finished.then(arrive,arrive);
+    else arrive();
+  }
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():welcome());
+  window.addEventListener('pagehide',stop);
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted){pending=true;welcome()}
+  });
+  requestAnimationFrame(welcome);
 })();

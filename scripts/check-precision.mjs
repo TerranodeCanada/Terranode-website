@@ -71,7 +71,7 @@ for (const name of names.length ? names : ['chrome']) {
         await go('');
         assert.equal(await get('.sound-key').getAttribute('aria-pressed'),'false');
         assert.equal(await get('.rail-switch').getAttribute('aria-pressed'),'false');
-        if(width<=940) {
+        if(await get('.menu').isVisible()) {
           await click('.menu');
           assert.equal(await get('.menu').getAttribute('aria-expanded'),'true');
           await page.keyboard.press('Escape');

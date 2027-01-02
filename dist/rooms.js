@@ -30,7 +30,7 @@
   }
   const root=document.documentElement;
   const prefers=matchMedia('(prefers-color-scheme:dark)');
-  const mobile=matchMedia('(max-width:940px)');
+  const mobile=matchMedia('(max-width:75em)');
   const themeKey='terranode.appearance';
   function savedTheme(fallback='system') {
     try {

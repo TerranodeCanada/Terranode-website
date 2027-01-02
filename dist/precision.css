@@ -149,12 +149,11 @@ details[open] > summary::after, .build-steps button[aria-pressed=true]::after { 
 .sound-key .tn-icon { width:1.28rem;height:1.28rem }
 .sound-key[aria-pressed=true] .i-muted, .sound-key[aria-pressed=false] .i-sound { display:none }
 @media (hover:hover) { .sound-key:hover { background:color-mix(in srgb,currentColor 12%,transparent) } }
-@media (max-width:1100px) { .mast .bar { gap:1vw } .mast .ask { padding-inline:.85em } }
-@media (max-width:940px) { .mast .utilities { gap:1.7vw } .sound-key { width:2.45rem;height:2.45rem } }
-@media (max-width:390px) {
-  .sound-key { width:2.12rem; height:2.12rem }
-  .mast .utilities { gap:1vw }
-  .mast .menu { width:2.38rem }
+@media (max-width:1100px) { .mast .ask { padding-inline:.85em } }
+@media (max-width:75em) {
+  .mast .utilities { gap:clamp(.25rem,6vw - 1.2rem,1.7vw) }
+  .mast .sound-key { width:clamp(2.125rem,13vw - 1rem,2.45rem);height:2.75rem }
+  .mast .menu { width:clamp(2.375rem,5vw + 1.15rem,2.5rem) }
 }
 :where(.mast,.hero,.invite,.study,.enquiry,.archive,.viewer) :focus-visible,
 body :where(a,button,input,textarea,select,summary,[tabindex="0"]):focus-visible {
