@@ -109,8 +109,12 @@ function guidance(data,{task,r,q,t,d,p,held,profile,url,channel}){
       return [r.plan.title,join([r.plan.kind,r.plan.time&&r.plan.time+' ET',!call&&r.preference!=='Email'&&r.phone]),
         (call||'')+primary('Log activity','log',r.id)+jump('Reschedule','plan',r.id)+jump('Contact','open',r.id)];
     }
-    case 'follow':return ['Check in once',r.manualDue?r.action||'Review the scheduled next step.':
-      'No reply recorded after '+data.days+' business days. Check the thread before following up.',(openMail||lead)+jump('Log activity','log',r.id)+jump('Reschedule','plan',r.id)];
+    case 'follow':{
+      const later=task.bucket==='Later',date=task.until>data.focus.today?task.until:task.due;
+      const reason=r.manualDue?r.action||'Review the scheduled next step.':
+        later?'Check back on '+shortDate(date)+' if they haven’t replied.':'No reply recorded. Check the thread before following up.';
+      return [later?'Upcoming follow-up':'Check in once',reason,(openMail||lead)+jump('Log activity','log',r.id)+jump('Reschedule','plan',r.id)];
+    }
     case 'check':return ['Check Gmail first',t?.issue||t?.held||(t?.blocked?'Check the connection.':'Confirm the linked conversation before proceeding.'),lead||openMail];
     case 'research':return ['Check the fit',r.action||'Record a relevant project and an appropriate way to reach this contact.',lead+jump('Add notes','profile',r.id)];
     case 'meeting':return ['Prepare for the meeting',r.action||'Confirm the agenda and next step.',lead+jump('Log activity','log',r.id)+jump('Edit meeting','profile',r.id)];
@@ -194,9 +198,25 @@ function actionRow(row,current,today){
     </button>${quick}</div>`;
 }
 
+function upcomingContact(data,state){
+  const {nextFollow,today,items}=data.focus;
+  if(!nextFollow||state.term||!['Today','Follow'].includes(state.group)||
+    items.some(a=>a.lane==='follow'||state.group==='Today'&&a.lane==='reply'))return '';
+  const row=context(data,'Later').find(v=>v.task.id===nextFollow);
+  if(!row)return '';
+  const {task,title,last}=row;
+  const when=shortDate(task.until>today?task.until:task.due);
+  const prior=last?'Last contact '+dateLabel(last.at,today,last.dayOnly):'';
+  return `<button class="next-contact" data-do="upcoming" data-id="${e(task.id)}">
+    ${icon('CalendarDays',18)}<span><strong>${e(title)}</strong>
+    <small>${e(join(['Next follow-up',prior]))}</small></span>
+    <span>${e(when)} ${icon('ArrowRight',14)}</span></button>`;
+}
+
 export function workList(data,state){
   const words=state.term.toLowerCase().trim().split(/\s+/);
   const rows=context(data,state.group).filter(v=>words.every(term=>v.terms.includes(term)));
+  const preview=upcomingContact(data,state);
   const selected=rows.find(v=>v.task.id===state.id);
   if(state.detail&&!selected)state.detail=false;
   if(!rows.length){
@@ -207,19 +227,19 @@ export function workList(data,state){
     const upcoming=next.map(p=>`<a href="/admin?open=project.${encodeURIComponent(p.id)}#schedule">
         <span><strong>${e(p.name)}</strong><small>${e(p.ops.task.name)}</small></span>
         <time>${shortDate(p.ops.task.end)}</time></a>`).join('');
-    return `<div class="focus-empty"><h2>${e(empty)}</h2>
+    return `<div class="focus-empty"><h2>${e(empty)}</h2>${preview}
       ${upcoming?'<div class="coming-up"><strong>Next deadlines</strong>'+upcoming+'</div>':''}
       ${state.term?jump('Clear search','group',state.group):other?jump(other==='Today'?'Due now':'Open '+labels[other].toLowerCase(),'group',other):
         link('Open projects',hubPath('project'))}</div>`;
   }
   const current=selected||rows[0];
   const list=rows.map(row=>actionRow(row,current,data.focus.today)).join('');
-  return `<div class="focus-grid ${state.detail?'show-brief':''}"><div class="work-list" aria-label="Work list">${list}</div>${brief(data,current)}</div>`;
+  return `<div class="focus-grid ${state.detail?'show-brief':''}"><div class="work-list" aria-label="Work list">${preview}${list}</div>${brief(data,current)}</div>`;
 }
 export function workbench(data,state){
   if(!data.focus)return '';
   const count=g=>tasks(data.focus,g).length;
-  if(!Object.hasOwn(labels,state.group))state.group=count('Today')?'Today':count('Recent')?'Recent':count('Review')?'Review':'Today';
+  if(!Object.hasOwn(labels,state.group))state.group=count('Today')||data.focus.nextFollow?'Today':count('Recent')?'Recent':count('Review')?'Review':'Today';
   const tab=g=>`<button data-do="group" data-id="${g}" aria-pressed="${state.group===g}">${labels[g]}${g==='Recent'?'':'<span>'+count(g)+'</span>'}</button>`;
   return `<section class="workbench" aria-label="Work priorities">
     <div class="work-tools">

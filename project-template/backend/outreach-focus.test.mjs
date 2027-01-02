@@ -23,6 +23,8 @@ test('a single Gmail reminder uses Toronto dates, weekends and the owner’s cho
   const item=data.focus.items[0];
   assert.equal(item.kind,'follow');
   assert.equal(item.due,'2026-12-14');
+  assert.equal(data.focus.nextFollow,item.id);
+  assert.ok(!item.lane);
   assert.equal(item.bucket,'Later');
   const due=build(checked,lead,{days:6}).focus.items[0];
   assert.equal(due.bucket,'Today');
