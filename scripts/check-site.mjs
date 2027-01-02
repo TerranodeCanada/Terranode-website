@@ -1010,6 +1010,12 @@ for (const [person, name, email] of [['dipesh','Dipesh Patel','dp'],['manjil','M
   const card = readFileSync(resolve(dist, 'contacts', person+'.vcf'), 'utf8').split('\r\n');
   assert.ok(card.includes('FN:'+name) && card.includes('EMAIL;TYPE=INTERNET:'+email+'@terranode.ca'));
   assert.ok(card.includes('item1.URL:https://www.instagram.com/terranodecanada/') && card.includes('item1.X-ABLabel:Instagram'));
+  assert.ok(card.includes('item2.URL:https://wa.me/16478476633') && card.includes('item2.X-ABLabel:WhatsApp'));
+  for(const field of ['PHOTO','LOGO']) assert.ok(card.some(line=>line.startsWith(field+';ENCODING=b;TYPE=PNG:')));
+  if(person==='team') for(const [name,code] of [['Dipesh Patel','dp'],['Manjil Sathavara','ms']]){
+    assert.ok(card.some(line=>line.endsWith('X-ABRELATEDNAMES:'+name)));
+    assert.ok(card.some(line=>line.endsWith('EMAIL;TYPE=INTERNET:'+code+'@terranode.ca')));
+  }
   assert.deepEqual(card.filter(line=>line.startsWith('TEL')), ['TEL;TYPE=WORK:+16478476633']);
   assert.ok(readFileSync(resolve(dist,'about.html'),'utf8').includes(`href="contacts/${person}.vcf"`));
 }
