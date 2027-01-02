@@ -178,11 +178,13 @@ for (const [file, html] of Object.entries(pages)) {
       continue;
     }
     if (url.startsWith('mailto:')) {
+      if (file==='about.html' && ['mailto:dp@terranode.ca','mailto:ms@terranode.ca'].includes(url)) continue;
       assert.equal(url, 'mailto:info@terranode.ca?subject=Terranode%20project%20enquiry', `${file}: correct enquiry email`);
       continue;
     }
     if (url.startsWith('https://')) {
       if (url === canonical) continue;
+      if (file === 'about.html' && url === 'https://wa.me/16478476633') continue;
       if (url.startsWith(portal+'/')) continue;
       if (file === 'team.html' && createHash('sha256').update(url).digest('hex') === '903cf9714cd73c8f256614af2bdb7f69edf4fa3702907295855be8aa9399e4cd') continue;
       if (url === 'https://www.instagram.com/terranodecanada/') continue;
@@ -1018,4 +1020,15 @@ for (const [person, name, email] of [['dipesh','Dipesh Patel','dp'],['manjil','M
   }
   assert.deepEqual(card.filter(line=>line.startsWith('TEL')), ['TEL;TYPE=WORK:+16478476633']);
   assert.ok(readFileSync(resolve(dist,'about.html'),'utf8').includes(`href="contacts/${person}.vcf"`));
+}
+
+const aboutContacts=readFileSync(resolve(dist,'about.html'),'utf8');
+for(const address of ['dp','ms']) assert.ok(aboutContacts.includes('mailto:'+address+'@terranode.ca'));
+assert.ok(aboutContacts.includes('href="https://wa.me/16478476633"'));
+for(const name of ['dipesh','manjil','team']){
+  const raw=readFileSync(resolve(dist,'contacts',name+'.vcf'),'ascii').replace(/\r\n /g,'');
+  for(const field of ['PHOTO','LOGO']){
+    const logo=raw.split(field+';ENCODING=b;TYPE=PNG:')[1].split('\r\n')[0];
+    assert.deepEqual(Buffer.from(logo,'base64'),readFileSync(resolve(dist,'favicon-192.png')));
+  }
 }
