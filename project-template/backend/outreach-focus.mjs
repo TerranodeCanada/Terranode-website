@@ -58,8 +58,30 @@ export function prepareFocus(data,history=[],today=day(),chats=[],logs=[]){
   const connected=inbox?.connected&&inbox.renewed&&!inbox.problem;
   const waitingClients=new Set(items.filter(a=>a.kind==='chat'&&a.bucket!=='Done')
     .map(a=>data.projects.find(p=>p.id===a.project)?.client).filter(Boolean));
+  // A message in one conversation never resolves another from the same person.
+  const byLead=new Map(leads.map(r=>[r.id,r]));
+  const replies=new Set(),latest=new Map(),received=new Map();
+  for(const t of threads.values()){
+    if(!t.auto||t.paused||t.restricted||!t.direct)continue;
+    const r=byLead.get(t.lead),person=t.lead||t.client;
+    if(!person||r&&contactBlocked(r))continue;
+    if(!latest.has(person)||t.at>latest.get(person).at)latest.set(person,t);
+    if(t.reply_at&&(!received.has(person)||t.reply_at>received.get(person)))received.set(person,t.reply_at);
+    if(t.last_event!=='Reply received')continue;
+    const task=add('thread:'+t.id,'reply',0,{thread:t.id,lead:t.lead,client:t.client},[t.signal,t.reply_at]);
+    if(task.bucket!=='Done')replies.add(person);
+    if(r&&(!r.replyState||task.bucket==='Today'))r.replyState=task.bucket;
+  }
+  for(const [id,t] of latest){
+    if(t.lead||replies.has(id)||!t.can_remind||t.phone||waitingClients.has(id))continue;
+    if(items.some(a=>a.inquiry&&a.bucket!=='Done'&&briefs.get(a.inquiry)?.profile===id))continue;
+    add('follow:'+t.id,'follow',3,{client:id,thread:t.id},[t.signal,t.sent_at],reminder(torontoDate(t.sent_at),data.days));
+  }
   for(const r of leads){
     const t=threads.get(threadKey(r));
+    const auto=latest.get(r.id);
+    const newer=auto&&Date.parse(auto.at)>Math.max(Date.parse(t?.reply_at)||0,Date.parse(t?.sent_at)||0);
+    if(newer)r.autoThread=auto.id;
     const ref={lead:r.id,thread:t?.id};
     const held=contactBlocked(r);
     const q=briefs.get(r.inquiry);
@@ -70,6 +92,8 @@ export function prepareFocus(data,history=[],today=day(),chats=[],logs=[]){
     // message pauses it. Poll timestamps never invalidate a commitment.
     r.pulse=hash(JSON.stringify([r.reply||'',t?.reply_at||'',t?.last_event==='Reply received'?t.signal:'',
       q?.inbound||(q?.author==='visitor'?q.latest:'')]));
+    r.basePulse=r.pulse;
+    if(received.has(r.id))r.pulse=hash(r.pulse+received.get(r.id));
     // These are display projections only. Never persist dates from a previous
     // Gmail event as manually scheduled tasks.
     if(t?.sent_at)r.sent=torontoDate(t.sent_at);
@@ -78,7 +102,9 @@ export function prepareFocus(data,history=[],today=day(),chats=[],logs=[]){
     r.due='';
     if(r.plan){
       const plan=r.plan;
-      const pause=held?'Contact on hold':broken?'Check Gmail link':plan.pulse!==r.pulse?'New reply':
+      // An older message leaving the rolling window is not a new reply.
+      const changed=plan.basePulse?plan.basePulse!==r.basePulse||Date.parse(received.get(r.id))>plan.plannedAt:plan.pulse!==r.pulse;
+      const pause=held?'Contact on hold':broken?'Check Gmail link':changed?'New reply':
         !allowedSteps(r).includes(plan.kind)?'Contact preference changed':t&&!connected?'Check Gmail access':'';
       if(pause)r.paused=pause;
       else{
@@ -96,10 +122,18 @@ export function prepareFocus(data,history=[],today=day(),chats=[],logs=[]){
     }
     if(t?.last_event==='Reply received'||!t&&r.reply){
       const request=add('reply:'+r.id,'reply',0,ref,[t?.signal,t?.reply_at,r.reply]);
-      r.replyState=t&&!connected?'Offline':request.bucket;
+      if(r.replyState!=='Today')r.replyState=t&&!connected?'Offline':request.bucket;
+      if(!newer||request.bucket!=='Done')continue;
+    }
+    if(newer&&auto.sent_at)r.sent=torontoDate(auto.sent_at);
+    if(r.plan&&!r.completed||r.meeting||phoneOnly(r)||q?.author==='visitor'||waitingClients.has(r.client)||replies.has(r.id))continue;
+    if(newer&&!r.manualDue){
+      if(!r.plan&&auto.can_remind&&connected){
+        const task=add('follow:'+r.id,'follow',3,{lead:r.id,thread:auto.id},[auto.signal,auto.sent_at],reminder(r.sent,data.days));
+        if(task.bucket!=='Done')r.due=task.until>today?task.until:task.due;
+      }
       continue;
     }
-    if(r.plan&&!r.completed||r.meeting||phoneOnly(r)||q?.author==='visitor'||waitingClients.has(r.client))continue;
     // An offline mailbox is not evidence that nobody has replied.
     const waiting=t?.last_event==='Awaiting reply'&&t.can_remind&&r.sent;
     const date=!r.plan&&!r.reply&&(!t||connected&&(!r.sent||waiting))&&
@@ -116,7 +150,7 @@ export function prepareFocus(data,history=[],today=day(),chats=[],logs=[]){
 
   // Conversations linked independently are not attributed by name or domain.
   for(const t of threads.values()){
-    if(linked.has(t.id))continue;
+    if(t.auto||linked.has(t.id))continue;
     const check=t.held||t.issue;
     if(check||t.last_event==='Reply received')
       add('thread:'+t.id,check?'check':'reply',check?4:0,{thread:t.id},[t.signal,t.reply_at,t.issue,t.held]);

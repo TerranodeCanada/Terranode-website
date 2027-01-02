@@ -34,15 +34,15 @@ const overdue=r=>pending(r)&&r.due<day();
 const gmailRow=r=>threadKey(r)&&data.inbox?.rows.find(t=>t.id===threadKey(r));
 const reviewStage=r=>{
   if(r.suppression||r.stage==='Hold')return r.suppression||r.stage;
-  if(!threadKey(r))return r.stage;
-  const thread=gmailRow(r);
+  if(!threadKey(r)&&!r.autoThread)return r.stage;
+  const thread=r.autoThread?data.inbox.rows.find(t=>t.id===r.autoThread):gmailRow(r);
   if(!thread)return 'Check Gmail link';
   return thread.issue||thread.held||({'Draft only':'No exchange','Awaiting reply':'Waiting on contact',
     'Reply received':r.replyState==='Today'?'Needs reply':r.replyState==='Done'?'Handled':r.replyState==='Later'?'Snoozed':'Reply received'}[thread.last_event]||thread.last_event);
 };
 const segments={
   'Holds':r=>r.stage==='Hold'||r.suppression,
-  'Unverified':r=>!r.verified,'Replies':r=>r.reply||(!linkProblem(r,gmailRow(r))&&gmailRow(r)?.last_event==='Reply received'),'Overdue':overdue,'Partners':r=>r.status==='Partner',
+  'Unverified':r=>!r.verified,'Replies':r=>r.replyState||r.reply||(!linkProblem(r,gmailRow(r))&&gmailRow(r)?.last_event==='Reply received'),'Overdue':overdue,'Partners':r=>r.status==='Partner',
   'Introductions':r=>r.meeting||r.status==='Introduction scheduled','Prospects':r=>r.stage==='Prospect',
   'Approved':r=>r.stage==='Approved by user','Sent':r=>r.sent,'Follow-ups':pending,
   'Call first':phoneOnly,'Check links':r=>linkProblem(r,gmailRow(r)),
@@ -114,9 +114,9 @@ function tile(title,number,target,sub='',value=''){
 }
 function overview(){
   const mail=data.inbox;
-  const problem=mail?.configured&&(!mail.connected||mail.problem||!mail.renewed);
+  const problem=mail?.configured&&(!mail.connected||mail.problem||!mail.renewed||mail.matching?.state==='paused');
   return '<div class="day-view">'+overviewCards(data)+
-    (problem?'<div class="between notice"><span>Gmail reminders paused</span>'+jump('Check Gmail','nav','Gmail')+'</div>':'')+
+    (problem?'<div class="between notice"><span>Gmail check delayed · Review Gmail before following up</span>'+jump('Check Gmail','nav','Gmail')+'</div>':'')+
     workbench(data,desk)+
     '<div class="dash-foot">'+link('Inquiries','/admin/enquiries')+jump('Follow-ups','nav','Follow-ups')+
     jump('Interactions','nav','Interactions')+jump('Gmail','nav','Gmail')+jump('Reports','nav','Reports')+'</div></div>';
@@ -165,6 +165,7 @@ function gmailLabel(box){
   if(box?.problem)return 'Check Gmail connection';
   if(!box?.connected)return 'Gmail disconnected';
   if(!box.renewed)return 'Verification pending';
+  if(box.matching)return box.matching.state==='paused'?'Gmail check delayed':box.matching.state==='checking'?'Matching Gmail…':'Gmail · '+new Date(box.matching.checked).toLocaleTimeString('en-CA',{timeZone:'America/Toronto',hour:'numeric',minute:'2-digit'})+' ET';
   return box.rows.length?'Reply sync on':'Gmail connected';
 }
 function syncLabel(){
@@ -234,9 +235,11 @@ function timeline(id){
   }).join('')||blank('No activity yet.')}</details>`;
 }
 function tasks(){
+  const clients=(data.focus?.items||[]).filter(a=>a.kind==='follow'&&a.client&&!a.lead&&a.bucket!=='Done');
   const due=data.leads.filter(pending).sort((a,b)=>a.due.localeCompare(b.due));
   return group('Follow-ups',`<div class="between"><p>One reminder after ${data.days} business days, excluding weekends. No automatic email.</p>${jump('Change timing','days')}</div>
-    ${due.map(r=>`<div class="between rule"><div>${badge(r.due,overdue(r))} <strong>${e(r.name)}</strong><p>${e(r.plan?planLabel(r.plan,r.due):r.manualDue?r.action:'Check the linked Gmail thread')} · ${e(r.owner)}</p></div><div class="pills">${jump('Open','open',r.id)+jump('Reschedule','plan',r.id)+jump('Complete','done',(r.plan?'plan:':'follow:')+r.id)}</div></div>`).join('')||blank('No pending reminders.')}
+    ${clients.map(a=>`<div class="between rule"><div>${badge(a.until>data.focus.today?a.until:a.due)} <strong>${e(data.clients.find(c=>c.id===a.client)?.name)}</strong></div><div class="pills">${jump('Interactions','interact','client:'+a.client)+jump('Complete','done',a.id)}</div></div>`).join('')}
+    ${due.map(r=>`<div class="between rule"><div>${badge(r.due,overdue(r))} <strong>${e(r.name)}</strong><p>${e(r.plan?planLabel(r.plan,r.due):r.manualDue?r.action:'Check the linked Gmail thread')} · ${e(r.owner)}</p></div><div class="pills">${jump('Open','open',r.id)+jump('Reschedule','plan',r.id)+jump('Complete','done',(r.plan?'plan:':'follow:')+r.id)}</div></div>`).join('')||(!clients.length?blank('No pending reminders.'):'')}
     <h3>Opportunities & meetings</h3>${data.deals.filter(d=>openDeal(d)&&nextDay(d)).sort((a,b)=>nextDay(a).localeCompare(nextDay(b)))
       .map(d=>jump([nextDay(d),d.name,d.next,d.owner].filter(Boolean).join(' · '),'opportunity',d.id,'plain-row')).join('')}
     ${data.leads.filter(r=>r.meeting).map(r=>jump(r.meeting+' · '+r.name,'open',r.id,'plain-row')).join('')}`);
@@ -260,18 +263,19 @@ function gmail(){
     (box.saved?jump('Disconnect','mail.disconnect'):'');
   return group(box.saved?box.email:'Connect your mailbox',
     '<p id="gmail-check" role="status">'+e(detail)+'</p>'+
-    '<p>Read-only. Open Interactions for email history. Linked conversations are checked for replies.</p>'+
+    '<p>Read-only · Automatic matching checks the last 30 days for exact profile addresses. Open Interactions for older email.</p>'+
+    (box.matching?.checked?'<p>'+e(quantity(box.matching.profiles,'profile')+' matched · '+stamp(box.matching.checked)+' ET'+(box.matching.shared?' · Shared addresses skipped · '+box.matching.shared:''))+'</p>':'')+
     '<div class="pills">'+controls+'</div>')+
     group('Conversations · '+count,'<p>'+quantity(replies,'reply')+' to review</p>'+
-      '<div class="tools"><input type="search" aria-label="Find conversation" placeholder="Find a studio or contact" value="'+e(search)+'"></div><div id="results">'+mailRows()+'</div>');
+      '<div class="tools"><input type="search" aria-label="Find conversation" placeholder="Find a contact or subject" value="'+e(search)+'"></div><div id="results">'+mailRows()+'</div>');
 }
 function mailRows(){
   const contacts=new Map(data.leads.filter(threadKey).map(r=>[threadKey(r),r]));
-  return data.inbox.rows.filter(r=>(r.last_event!=='Draft only'||r.issue||r.held)&&r.title.toLowerCase().includes(search.toLowerCase())).map(r=>
-    '<div class="between mail-row"><div><strong>'+link(r.title,r.link,true)+'</strong><small>'+e(r.reply_at?'Reply · '+stamp(r.reply_at):r.checked?'Checked · '+stamp(r.checked):'Pending first check')+'</small></div><div class="pills">'+
+  return data.inbox.rows.filter(r=>(r.last_event!=='Draft only'||r.issue||r.held)&&[r.title,r.topic].join(' ').toLowerCase().includes(search.toLowerCase())).map(r=>
+    '<div class="between mail-row"><div><strong>'+link(r.title,r.link,true)+'</strong><small>'+e(r.last_event==='For information'?stamp(r.at):r.last_event==='Reply received'&&r.reply_at?'Received · '+stamp(r.reply_at):r.sent_at?'Sent · '+stamp(r.sent_at):r.checked?'Checked · '+stamp(r.checked):'Pending first check')+'</small></div><div class="pills">'+
     badge(r.issue||r.held||r.last_event||'Linked',!!(r.issue||r.held))+
-    (contacts.has(r.id)?jump('Interactions','interact','contact:'+contacts.get(r.id).id):jump('Link relationship','associate',r.id))+'</div></div>'
-  ).join('')||blank('No matching sent conversations.');
+    (r.auto?jump('Interactions','interact',r.client?'client:'+r.client:'contact:'+r.lead):contacts.has(r.id)?jump('Interactions','interact','contact:'+contacts.get(r.id).id):jump('Link relationship','associate',r.id))+'</div></div>'
+  ).join('')||blank('No matching conversations.');
 }
 async function mailAction(action,id){
   if(action==='mail.disconnect'&&!confirm('Disconnect Business Development? This stops reply checks. Your invitation connection stays active.'))return;
@@ -592,6 +596,14 @@ function actionClick(button){
     desk={...freshDesk(),group:id};draw();saveDesk();
     $('#bd [data-do="group"][aria-pressed=true]')?.focus({preventScroll:true});return;
   }
+  if(action==='mailDay'){
+    const previous=desk.mailDay;
+    desk.mailDay=desk.mailDay===id?'':id||'';
+    refreshList();
+    const buttons=[...root.querySelectorAll('[data-do=mailDay]')];
+    buttons.find(b=>b.dataset.id===(desk.mailDay||previous))?.focus({preventScroll:true});
+    return;
+  }
   if(action==='upcoming'){
     saveDesk();
     history.pushState({showingTask:true},'',path+'#Overview');
@@ -730,7 +742,7 @@ async function refresh(poll){
     if(busy||modal.open||seq!==fetching)return;
     const mailChanged=view==='Gmail'?JSON.stringify(result.inbox)!==JSON.stringify(data?.inbox):
       result.inbox?.rows?.some((r,i)=>r.last_event!==data?.inbox?.rows[i]?.last_event||r.issue!==data?.inbox?.rows[i]?.issue);
-    const changed=!data||view==='Interactions'&&(
+    const changed=!data||JSON.stringify(result.inbox?.matching)!==JSON.stringify(data?.inbox?.matching)||view==='Interactions'&&(
         JSON.stringify(data.clients)!==JSON.stringify(result.clients)||JSON.stringify(data.inquiries)!==JSON.stringify(result.inquiries)
       )||data.prepared!==result.prepared||result.inbox?.replies!==data.inbox?.replies||mailChanged||
       result.inbox?.connected!==data.inbox?.connected||result.inbox?.problem!==data.inbox?.problem||

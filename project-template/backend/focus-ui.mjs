@@ -1,3 +1,4 @@
+import {mailPanel} from './mail-panel.mjs';
 import {e} from '../escape.mjs';
 import {hubPath} from './team-routes.mjs';
 import {icon} from '../ui.mjs';
@@ -43,7 +44,7 @@ function context(data,group){
     const value=accepted?.total!=null?fmt(accepted.total)+' approved incl. HST':d?.cents!=null?fmt(d.cents)+' budget':'';
     const who=p?join([task.chat&&p.name!==title&&p.name,p.code,p.phase]):d?join([d.buyer,d.stage,value]):
       join([r?.person||q?.person,r?.role,r?.location||q?.location].filter(v=>v&&v.toLowerCase()!==title.toLowerCase()));
-    const held=!!(task.restricted||q?.restricted||r&&contactBlocked(r));
+    const held=!!(task.restricted||t?.restricted||q?.restricted||r&&contactBlocked(r));
     const profile=r?'contact:'+r.id:c?'client:'+c.id:'';
     // A referrer's activity belongs to that relationship, never to the paying customer.
     const last=operation?null:task.kind==='recent'?task:d?.referral?byClient.get(d.client):
@@ -51,7 +52,7 @@ function context(data,group){
     const source=task.chat||task.inquiry;
     const url=source?'/admin/enquiries?request='+encodeURIComponent(source):t?.link;
     const channel=task.chat?'Chat':task.inquiry?'Inquiry':t?'Gmail':'';
-    const terms=[title,who,taskNames[task.kind],last?.channel,r?.plan?.title,r?.phone,r?.email,r?.name,q?.email,q?.space,
+    const terms=[title,who,t?.topic,taskNames[task.kind],last?.channel,r?.plan?.title,r?.phone,r?.email,r?.name,q?.email,q?.space,
       c?.name,c?.email,p?.name,p?.ops?.task?.name,d?.address,r?.sector,r?.owner,d?.owner,d?.next,accepted?.ref,
       ...(r?.people||[]).map(p=>p.name)].join(' ').toLowerCase();
     return {task,r,d,q,t,p,c,title,who,terms,last,profile,held,url,channel};
@@ -91,7 +92,7 @@ function guidance(data,{task,r,q,t,d,p,held,profile,url,channel}){
   const edit=d&&jump('Edit details','editDeal',d.id);
   const missing=d&&readable(missingDetails(d));
   switch(task.kind){
-    case 'reply':return ['Review their reply',t?'They wrote last in this thread. Reply in Gmail or mark it handled here.':'Confirm the next step with this contact.',(openMail||lead)+(source?history:'')];
+    case 'reply':return ['Review their reply',r?.preference==='Phone'||t?.phone?'Phone only. Review the message before calling.':t?'They wrote last in this thread. Reply in Gmail or mark it handled here.':'Confirm the next step with this contact.',(openMail||lead)+(source?history:'')];
     case 'message':return ['Review their message','Open the original thread to see the latest question and reply in context.',visit('Open inquiry',inquiry)+history];
     case 'inquiry':case 'linked':{
       const phone=q.preference==='Phone';
@@ -111,9 +112,9 @@ function guidance(data,{task,r,q,t,d,p,held,profile,url,channel}){
     }
     case 'follow':{
       const later=task.bucket==='Later',date=task.until>data.focus.today?task.until:task.due;
-      const reason=r.manualDue?r.action||'Review the scheduled next step.':
+      const reason=r?.manualDue?r.action||'Review the scheduled next step.':
         later?'Check back on '+shortDate(date)+' if they haven’t replied.':'No reply recorded. Check the thread before following up.';
-      return [later?'Upcoming follow-up':'Check in once',reason,(openMail||lead)+jump('Log activity','log',r.id)+jump('Reschedule','plan',r.id)];
+      return [later?'Upcoming follow-up':'Check in once',reason,(openMail||lead)+(r?jump('Log activity','log',r.id)+jump('Reschedule','plan',r.id):history)];
     }
     case 'check':return ['Check Gmail first',t?.issue||t?.held||(t?.blocked?'Check the connection.':'Confirm the linked conversation before proceeding.'),lead||openMail];
     case 'research':return ['Check the fit',r.action||'Record a relevant project and an appropriate way to reach this contact.',lead+jump('Add notes','profile',r.id)];
@@ -132,9 +133,9 @@ function brief(data,row){
   const [heading,reason,controls]=guidance(data,row);
   const date=a.until>data.focus.today?a.until:a.due;
   const when=date?shortDate(date):a.updated?stamp(a.updated):q?stamp(q.updated||q.created_at):t?.reply_at?stamp(t.reply_at):'';
-  const note=d?.scope||q?.idea||r?.conversation||r?.notes;
+  const note=t?.topic||d?.scope||q?.idea||r?.conversation||r?.notes;
   const related=[];
-  if(t&&!r&&a.kind!=='recent')related.push(jump('Link relationship','associate',t.id));
+  if(t&&!r&&!t.auto&&a.kind!=='recent')related.push(jump('Link relationship','associate',t.id));
   if(r){
     if((d||q||t)&&a.kind!=='plan'&&a.kind!=='check')related.push(jump(d?(d.referral?'Referred by ':'Source · ')+r.name:'Relationship','open',r.id));
     if(!held&&!a.offline&&!d&&a.lane==='reply'&&(a.kind!=='linked'||q?.preference!=='Phone'))related.push(jump('Log activity','log',r.id),jump('Plan follow-up','plan',r.id));
@@ -146,7 +147,7 @@ function brief(data,row){
   if(d?.proposalJob)related.push(link('Proposal project','/admin?open=project.'+encodeURIComponent(d.proposalJob)));
   if(d?.client)related.push(link('Paying client','/admin?open=client.'+encodeURIComponent(d.client)));
   return `<article class="brief" tabindex="-1" aria-label="Next action">
-    <div class="between brief-meta">${jump('← List','focusBack','','return')}<span>${e(join([taskNames[a.kind]||(a.kind==='recent'?'Recent contact':''),a.kind!=='recent'&&when,a.time&&a.time+' ET']))}</span>
+    <div class="between brief-meta">${jump('← List','focusBack','','return')}${data.inbox?.matching?jump('← Today','group','Today','desk-today'):''}<span>${e(join([taskNames[a.kind]||(a.kind==='recent'?'Recent contact':''),a.kind!=='recent'&&when,a.time&&a.time+' ET']))}</span>
       <button data-do="skip" data-id="${e(a.id)}">Next ${icon('ArrowRight',15)}</button></div>
     <h2 class="hero">${e(title)}</h2>${who?'<p>'+e(who)+'</p>':''}
     ${a.kind!=='recent'&&last&&(!a.updated||Date.parse(a.updated)!==Date.parse(last.at))?
@@ -182,7 +183,7 @@ function actionRow(row,current,today){
       message:'ArrowDownRight',chat:'ArrowDownRight',linked:'UserRound',plan:'Clock3',follow:'Clock3',check:'Info',
       meeting:'CalendarDays',discovery:'CalendarDays',research:'Search'})[a.kind]||'FolderKanban';
   const status=held?'Contact on hold':a.offline?'Check Gmail':recent?a.channel:reply?
-    (row.q?.preference==='Phone'?'Call requested':channel?'Needs reply':'Review reply'):
+    (row.q?.preference==='Phone'||row.t?.phone||r?.preference==='Phone'?'Call requested':channel?'Needs reply':'Review reply'):
     a.kind==='plan'?r.plan.title:taskNames[a.kind];
   const person=a.chat?row.p?.name:row.d?.buyer||r?.person||row.q?.person;
   const detail=(reply||follow||recent)&&person&&person.trim().toLowerCase()!==title.trim().toLowerCase()?person:'';
@@ -193,7 +194,7 @@ function actionRow(row,current,today){
   return `<div class="action-row ${a.lane||''}">
     <button data-do="pick" data-id="${e(a.id)}" aria-current="${a===current.task}">
       <span class="glyph">${icon(iconName,18)}</span>
-      <span><strong>${e(title)}${detail?'<span class="row-person"> · '+e(detail)+'</span>':''}</strong><small>${e(join([status,a.time&&a.time+' ET',lastLabel]))}</small></span>
+      <span><strong>${e(title)}${detail?'<span class="row-person"> · '+e(detail)+'</span>':''}</strong><small>${e(join([status,a.time&&a.time+' ET',lastLabel]))}</small>${row.t?.topic&&(reply||follow)?'<span class="mail-topic">'+e(row.t.topic)+'</span>':''}</span>
       ${right?' <span class="due-label">'+e(right)+'</span>':!quick?icon('ChevronRight',14):''}
     </button>${quick}</div>`;
 }
@@ -219,6 +220,7 @@ export function workList(data,state){
   const preview=upcomingContact(data,state);
   const selected=rows.find(v=>v.task.id===state.id);
   if(state.detail&&!selected)state.detail=false;
+  const panel=data.inbox?.matching&&state.group==='Today'&&!state.detail&&!state.term?mailPanel(data,state.mailDay):'';
   if(!rows.length){
     const empty=state.term?'No matches in this list.':({Today:'You’re caught up for today.',Reply:'No replies waiting.',Follow:'No follow-ups due.',Recent:'No contact recorded yet.',Review:'Nothing waiting for review.',Later:'No upcoming reminders.',Done:'Reviewed items will appear here.'})[state.group];
     const other=groups.find(g=>g!==state.group&&tasks(data.focus,g).length);
@@ -227,19 +229,20 @@ export function workList(data,state){
     const upcoming=next.map(p=>`<a href="/admin?open=project.${encodeURIComponent(p.id)}#schedule">
         <span><strong>${e(p.name)}</strong><small>${e(p.ops.task.name)}</small></span>
         <time>${shortDate(p.ops.task.end)}</time></a>`).join('');
-    return `<div class="focus-empty"><h2>${e(empty)}</h2>${preview}
+    const emptyList=`<div class="focus-empty"><h2>${e(empty)}</h2>${preview}
       ${upcoming?'<div class="coming-up"><strong>Next deadlines</strong>'+upcoming+'</div>':''}
       ${state.term?jump('Clear search','group',state.group):other?jump(other==='Today'?'Due now':'Open '+labels[other].toLowerCase(),'group',other):
         link('Open projects',hubPath('project'))}</div>`;
+    return panel?`<div class="focus-grid">${emptyList}${panel}</div>`:emptyList;
   }
   const current=selected||rows[0];
-  const list=rows.map(row=>actionRow(row,current,data.focus.today)).join('');
-  return `<div class="focus-grid ${state.detail?'show-brief':''}"><div class="work-list" aria-label="Work list">${preview}${list}</div>${brief(data,current)}</div>`;
+  const list=rows.map(row=>actionRow(row,panel?{}:current,data.focus.today)).join('');
+  return `<div class="focus-grid ${state.detail?'show-brief':''}"><div class="work-list" aria-label="Work list">${preview}${list}</div>${panel||brief(data,current)}</div>`;
 }
 export function workbench(data,state){
   if(!data.focus)return '';
   const count=g=>tasks(data.focus,g).length;
-  if(!Object.hasOwn(labels,state.group))state.group=count('Today')||data.focus.nextFollow?'Today':count('Recent')?'Recent':count('Review')?'Review':'Today';
+  if(!Object.hasOwn(labels,state.group))state.group=data.inbox?.matching||count('Today')||data.focus.nextFollow?'Today':count('Recent')?'Recent':count('Review')?'Review':'Today';
   const tab=g=>`<button data-do="group" data-id="${g}" aria-pressed="${state.group===g}">${labels[g]}${g==='Recent'?'':'<span>'+count(g)+'</span>'}</button>`;
   return `<section class="workbench" aria-label="Work priorities">
     <div class="work-tools">

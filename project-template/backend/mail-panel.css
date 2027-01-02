@@ -1,0 +1,59 @@
+.mail-panel{min-width:0;container-type:inline-size;background:var(--paper)}
+.mail-topic{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;font-size:13px;color:var(--quiet);margin-top:2px}
+.week-chart{background:var(--dark-stone);color:#fff9ed;padding:8px clamp(14px,4cqi,28px) 9px}
+.week-title,.week-key,.mail-days,#bd .mail-panel .exchange{display:flex;align-items:center}
+.week-title{justify-content:space-between;gap:6px}
+#bd .week-title h2{margin:0;color:inherit;font:400 clamp(25px,5cqi,34px)/1.1 Desk,Georgia,serif;letter-spacing:-.03em}
+#bd .mail-panel button,#bd .mail-panel a{background:transparent;color:inherit;border:0;padding:0;gap:4px;font-size:13px;min-height:44px}
+#bd .week-chart button{color:#f8f3e8}
+#bd .week-title button{color:#dfebdc;font-weight:400;font-size:12px}
+.week-key{gap:16px;color:#e2ece2;font-size:12px}
+.week-key b{text-transform:uppercase;letter-spacing:.1em;font-size:10px}
+.week-key span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:#efbd92}
+.week-key span:last-child:before{background:#acd1bc}
+.mail-days{gap:5px;margin-top:5px}
+#bd .mail-days button{flex:1;display:grid;grid-template-rows:17px 40px 18px;gap:3px;justify-items:center;align-items:end;min-width:0;font-size:12px;padding:3px 0;transition:background .16s ease}
+#bd .mail-days button[disabled]{opacity:1;color:#c2d1c8;cursor:default}
+#bd .mail-days button[aria-pressed=true],#bd .mail-days button:enabled:hover{background:#ffffff20;color:#fff}
+#bd .mail-days button[aria-pressed=true]{box-shadow:inset 0 -2px #efbd92}
+.mail-bars{width:clamp(13px,5cqi,32px);height:100%;background:#ffffff0d;border-radius:3px;box-shadow:inset 0 -2px #ffffff60;
+  display:flex;flex-direction:column-reverse;overflow:hidden}
+.mail-bars i{background:#efbd92}
+.mail-bars i+i{background:#acd1bc}
+.latest-mail{padding:0 clamp(14px,4cqi,28px) 6px}
+#bd .latest-mail h3{margin:0;font-size:14px;font-weight:700}
+#bd .latest-mail .between button,#bd .latest-mail a{color:var(--work-accent);font-weight:700;display:inline-flex;align-items:center;text-decoration:none}
+#bd .latest-mail :is(button,a):hover,#bd .week-title button:hover{text-decoration:underline}
+#bd .mail-panel :is(button,a):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+#bd .mail-panel .exchange{border-top:1px solid var(--rule);gap:14px;justify-content:space-between}
+#bd .exchange button{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;text-align:left}
+.exchange button strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+.exchange button small{font-size:12px;color:var(--quiet);font-weight:400}
+.exchange .icon{color:var(--work-accent)}
+#bd .latest-mail p{font-size:14px;color:var(--quiet);margin:8px 0 12px}
+@container(max-width:420px){
+  .week-key{gap:9px}
+  #bd .week-title button{font-size:11px}
+  #bd .exchange button{grid-template-columns:auto minmax(0,1fr);row-gap:2px;padding:6px 0}
+  .exchange button small{grid-column:2}
+}
+@media(max-width:760px){
+  #bd .brief-meta .desk-today{display:none}
+  #bd .focus-grid:has(.mail-panel) .work-list{max-height:36svh;border-bottom:1px solid var(--rule)}
+  #bd .mail-days button{grid-template-rows:15px 28px 16px}
+  #bd .week-title button{min-height:38px}
+  .week-chart{padding-block:3px 7px}
+  .mail-days{margin-top:0}
+}
+#bd .dash-figures span.metric-short{display:none}
+@media(max-width:760px){
+  #bd .day-view:has(.mail-panel) .dash-figures{order:-2;grid-template-columns:1fr .86fr 1.42fr 1fr;margin:0}
+  #bd .day-view:has(.mail-panel) .dash-figures button{display:grid;min-width:0;padding:8px 2px;gap:2px;border-block:0;text-align:center;justify-items:center}
+  #bd .day-view:has(.mail-panel) .dash-figures button+button{border-left:1px solid var(--rule)}
+  #bd .day-view:has(.mail-panel) .dash-figures button :is(small,span:not(.metric-short)){display:none}
+  #bd .day-view:has(.mail-panel) .dash-figures span.metric-short{display:block;font-size:clamp(11px,3vw,13px)}
+  #bd .day-view:has(.mail-panel) .dash-figures strong{font-size:clamp(15px,4.5vw,21px);letter-spacing:-.035em;overflow-wrap:anywhere}
+  #bd .day-view:has(.mail-panel) .dash-figures button:has(.attention) strong{color:var(--work-accent)}
+  #bd .workbench:has(.mail-panel) .work-list{max-height:clamp(186px,calc(100svh - 610px),310px)}
+}
+@media(prefers-reduced-motion:reduce){#bd .mail-days button{transition:none}}

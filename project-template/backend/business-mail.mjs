@@ -1,3 +1,4 @@
+import {automaticMail} from './gmail-matches.mjs';
 import {repairLink,matchRecipient} from './mail-contacts.mjs';
 import {interactionReader,messagePage,systemMessage} from './interactions.mjs';
 import {randomUUID} from 'node:crypto';
@@ -42,8 +43,8 @@ export function summarize(thread,expected=''){
 
 // The Business Development mailbox only reads metadata. Invitations and
 // transactional notifications use their own grant and service.
-export function mailbox(grant,version,fetcher=fetch){
-  async function request(path,force=false){
+function gmailReader(grant,version,fetcher=fetch){
+  return async function request(path,force=false){
     const entry=await grant.access(version,force);
     const options={method:'GET',redirect:'error',signal:AbortSignal.timeout(12000),
       headers:{Authorization:'Bearer '+entry.token}};
@@ -53,6 +54,10 @@ export function mailbox(grant,version,fetcher=fetch){
     requireThat(r.ok,502,r.status===404?'Link unavailable in Gmail.':'Gmail unavailable. Check the connection.');
     return r.json();
   }
+}
+
+export function mailbox(grant,version,fetcher=fetch){
+  const request=gmailReader(grant,version,fetcher);
   async function inspect(row){
     requireThat(validThread(row.thread),400);
     const t=await request('threads/'+row.thread+fields);
@@ -83,6 +88,7 @@ export function mailbox(grant,version,fetcher=fetch){
 
 export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,origin,env,'business'),fetcher){
   const production=env?.OPERATIONS_MODE==='admin-production';
+  const matches=automaticMail(db,grant);
   const readInteractions=interactionReader(db,grant);
   let timer,working=false;
   const query=(...args)=>db.transaction(tx=>tx.query(...args));
@@ -107,7 +113,7 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
     working=true;
     try{
       const account=await db.transaction(grant.sender);
-      if(!account)return;
+      if(!account)return matches.clear();
       // Verify a saved grant once after restart, even before the first
       // conversation is linked. This only renews and checks Google identity.
       if(verifyAccess){
@@ -123,13 +129,14 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
           FROM due`,[randomUUID()])).rows;
       const client=mailbox(grant,account.version,fetcher);
       for(let i=0;i<rows.length;i+=2)await Promise.all(rows.slice(i,i+2).map(r=>check(r,client)));
+      await matches.scan(account,gmailReader(grant,account.version,fetcher));
     }finally{working=false}
   }
   const run=verify=>tick(verify).catch(()=>console.warn('Business Development sync deferred.'));
   async function handle(p,key,b){
     requireThat(p?.audience==='owner'&&p.email===ownerEmail,403);
     if(b.action==='mail.connect'){ownerFresh(p);return grant.begin(key)}
-    if(b.action==='mail.disconnect'){await db.transaction(tx=>grant.disconnect(tx,p));return {}}
+    if(b.action==='mail.disconnect'){await db.transaction(tx=>grant.disconnect(tx,p));matches.clear();return {}}
     if(b.action==='mail.check')return grant.check(p);
     const repairing=['mail.previewRepair','mail.repair'].includes(b.action);
     const link=b.action==='mail.link';
@@ -163,6 +170,6 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
       });
     }
   }
-  return {handle,status,tick,finish:async(...a)=>{await grant.finish(...a);run()},
+  return {handle,status,tick,match:matches.apply,finish:async(...a)=>{await grant.finish(...a);run()},
     start(){run(true);timer=setInterval(run,25000);timer.unref()},close(){clearInterval(timer)}};
 }
