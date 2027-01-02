@@ -37,31 +37,42 @@ async function savedDirectory(tx){
   return mailDirectory(clients,contacts).directory;
 }
 
-function filters(directory,after){
+// Bound both the number of search operators and the encoded query length.
+// A small directory in staging can fit one query, a large contact list cannot.
+function filters(directory){
   const batches=[];
-  let part=[];
-  function flush(){
-    if(part.length)batches.push('after:'+after+' -in:drafts -in:spam -in:trash {'+part.join(' ')+'}');
-    part=[];
-  }
+  let batch=[];
   for(const email of [...directory.keys()].sort()){
     const filter=`from:"${email}" to:"${email}" cc:"${email}"`;
-    if(encodeURIComponent([...part,filter].join(' ')).length>1450)flush();
-    part.push(filter);
+    if(batch.length&&(batch.length>=5||encodeURIComponent([...batch,filter].join(' ')).length>720)){
+      batches.push(batch);
+      batch=[];
+    }
+    batch.push(filter);
   }
-  flush();
+  if(batch.length)batches.push(batch);
   return batches;
 }
 
-// Reconcile the whole time window using cheap ID-only pages. Only unseen
-// messages need a metadata GET. Dropping an ID also handles trash and spam.
+// Reconcile cheap ID-only pages. An invalid or oversized multi-address
+// search can be split safely. Never widen it to a mailbox-wide query.
 async function matchingIds(get,directory,since){
   const ids=new Set();
-  for(const q of filters(directory,Math.floor(since/1000))){
+  const batches=filters(directory);
+  while(batches.length){
+    const batch=batches.pop();
+    const q='after:'+Math.floor(since/1000)+' -in:drafts -in:spam -in:trash {'+batch.join(' ')+'}';
     const params=new URLSearchParams({q,maxResults:'500',fields:'messages(id),nextPageToken'});
     const seen=new Set();
     for(;;){
-      const page=await get('messages?'+params);
+      let page;
+      try{page=await get('messages?'+params)}
+      catch(error){
+        if(batch.length<2||![400,414].includes(error.gmailStatus))throw error;
+        const pivot=Math.ceil(batch.length/2);
+        batches.push(batch.slice(0,pivot),batch.slice(pivot));
+        break;
+      }
       for(const m of page.messages||[])if(idOK(m.id))ids.add(m.id);
       requireThat(ids.size<=limit,503);
       if(!page.nextPageToken)break;
@@ -120,36 +131,48 @@ export function automaticMail(db,grant){
     if(account.version!==version){clear();version=account.version}
     if(now<attempt)return;
     attempt=now+interval;
+    let phase='directory';
     try{
       const directory=await db.transaction(savedDirectory);
       const nextScope=hash([...directory.values()].map(r=>r.key).sort().join(','));
       if(scope!==nextScope){cache.clear();scope=nextScope}
+      phase='search';
       const ids=await matchingIds(get,directory,now-windowMs);
       for(const id of cache.keys())if(!ids.has(id))cache.delete(id);
       const pending=[...ids].filter(id=>!cache.has(id));
       // Yield to manual thread checks during a large initial import. Never
       // publish a partial mailbox as a completed scan.
+      phase='headers';
       const batch=Math.min(90,pending.length);
       for(let i=0;i<batch;i+=3){
         if(version!==account.version)return;
         await Promise.all(pending.slice(i,i+3).map(async id=>{
-          const m=await get('messages/'+id+metadata);
+          let m;
+          try{m=await get('messages/'+id+metadata)}
+          catch(error){
+            // A message can disappear between the search and the header read.
+            if(error.gmailStatus===404)return;
+            throw error;
+          }
           requireThat(m.id===id,502);
           if(account.version===version)cache.set(id,matchMessage(m,directory));
         }));
       }
       if(pending.length>batch){attempt=now+20000;return}
+      phase='publish';
       const current=await db.transaction(grant.sender);
       if(version!==account.version||current?.version!==version||current.subject!==account.subject)return;
       const events=[...cache.values()].flat().filter(e=>e.ts>=now-windowMs&&e.ts<=now+60000);
       const threads=summarizeEvents(events);
       snapshot={events:events.filter(e=>e.ts>=now-7*86400000),threads,checked:now};
       failures=0;
-    }catch{
+    }catch(error){
       if(version!==account.version)return;
       failures=Math.min(failures+1,5);
       attempt=now+Math.min(900000,30000*2**(failures-1));
-      console.warn('Automatic Gmail matching deferred.');
+      const status=Number.isInteger(error.gmailStatus)?'Gmail '+error.gmailStatus:
+        Number.isInteger(error.status)?'Hub '+error.status:'internal';
+      console.warn('Automatic Gmail matching deferred.',phase,status);
     }
   }
   async function apply(tx,p,data){
