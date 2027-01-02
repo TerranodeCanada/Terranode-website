@@ -328,6 +328,5 @@
     document.addEventListener('focusin',outside);
     mast.addEventListener('navclose',()=>hide());
     compact.addEventListener('change',()=>hide());
-    window.addEventListener('pageshow',()=>hide());
   }
 })();

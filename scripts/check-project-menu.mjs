@@ -189,7 +189,33 @@ async function checkServices(width,height,offline=false) {
   assert.equal(await panel.locator('.pm-item[aria-current]').getAttribute('href'),'project-management.html');
   await page.close();
 }
+// A visitor can open a directory while the hero is still downloading.
+// Hold page images until after the tap, then let the real pageshow fire.
+async function earlyTap(){
+  const page=await open(390,844,'about.html');
+  let release;
+  const waiting=new Promise(resolve=>{release=resolve});
+  await page.route('**/*',async route=>{
+    if(route.request().resourceType()==='image')await waiting;
+    await route.fallback();
+  });
+  try{
+    await page.goto(new URL('projects',base).href,{waitUntil:'domcontentloaded'});
+    await page.locator('.menu').tap();
+    await page.locator('.pm-toggle').tap();
+    assert.equal(await page.evaluate(()=>document.readyState),'interactive');
+    release();
+    await page.waitForLoadState('load');
+    await page.evaluate(()=>new Promise(requestAnimationFrame));
+    assert.equal(await page.locator('.menu').getAttribute('aria-expanded'),'true','first tap must survive page load');
+    assert(await page.locator('#project-menu').isVisible(),'project menu closed on first load');
+    await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    assert(await page.locator('#project-menu').isHidden(),'restoring from history must dismiss the menu');
+    assert.equal(await page.locator('.menu').getAttribute('aria-expanded'),'false');
+  }finally{release();await page.close()}
+}
 try {
+  await earlyTap();
   await checkServices(1440,900);
   await checkServices(390,844);
   await checkServices(960,540,true);
