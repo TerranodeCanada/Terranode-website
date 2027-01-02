@@ -51,7 +51,12 @@ function gmailReader(grant,version,fetcher=fetch){
     let r;
     try{r=await fetcher(root+path,options)}catch{throw new Problem(503,'Gmail is unavailable. Try again shortly.')}
     if(r.status===401){grant.rejected(entry);if(!force)return request(path,true)}
-    requireThat(r.ok,502,r.status===404?'Link unavailable in Gmail.':'Gmail unavailable. Check the connection.');
+    if(!r.ok){
+      const err=new Problem(502,r.status===404?'Link unavailable in Gmail.':'Gmail unavailable. Check the connection.');
+      // Keep only the HTTP status for retry handling. Never log Gmail responses.
+      err.gmailStatus=r.status;
+      throw err;
+    }
     return r.json();
   }
 }

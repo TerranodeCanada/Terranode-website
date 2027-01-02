@@ -165,3 +165,32 @@ test('copies and bulk sends stay informational, incomplete scans pause and old g
   saved={...account,subject:'other'};
   assert.equal((await data()).inbox.matching,undefined);
 }));
+
+test('large address lists split into bounded searches and a disappearing email cannot block the others',()=>withDB(async db=>{
+  const clients=Array.from({length:145},(_,i)=>({id:'client-'+i,email:'office-'+i+'@building.example'}));
+  for(const c of clients)await db.query("INSERT INTO bd_relationships(id,source_key,body) VALUES($1,$1,$2)",[c.id,JSON.stringify(c)]);
+  const seen=new Set();
+  let splits=0,reads=0;
+  const ok=json=>({ok:true,json:async()=>json});
+  const mail=businessMail(db,null,null,null,gmail,async(url,options)=>{
+    assert.equal(options.method,'GET');
+    const u=new URL(url);
+    if(!u.pathname.endsWith('/messages')){
+      reads++;
+      return url.includes(uid(47))?{ok:false,status:404}:ok(msg(46,46,client,team));
+    }
+    const q=u.searchParams.get('q');
+    const found=[...q.matchAll(/from:"([^"]+)"/g)].map(m=>m[1]);
+    assert.ok(found.length>0&&found.length<=5&&q.length<800);
+    if(found.length>3){splits++;return {ok:false,status:400}}
+    for(const email of found)seen.add(email);
+    return ok({messages:[{id:uid(46)},{id:uid(47)}]});
+  });
+  await mail.tick();
+  const data=await db.transaction(tx=>readCRM(tx,owner,true,false,[],mail));
+  assert.equal(data.inbox.matching.state,'ready');
+  assert.ok(splits>=25);
+  assert.ok(clients.every(c=>seen.has(c.email)));
+  assert.equal(reads,2);
+  assert.deepEqual(focusRows(data).map(a=>a.lane),['reply']);
+}));
