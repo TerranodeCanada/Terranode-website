@@ -234,3 +234,18 @@ test('production accepts business records and blocks simulation, practice writes
   assert.equal(data.sheet,null);
   assert.equal(data.leads.find(l=>l.id===id).origin,'Manual');
 });
+
+test('outreach cards keep distinct identities and one company line',async()=>{
+  const {identities}=await import('./letter.mjs');
+  const {contactCards}=await import('./outreach-cards.mjs');
+  const [company,dipesh,manjil]=identities;
+  for(const [person,key,name] of [[dipesh,'dp','Dipesh Patel'],[manjil,'ms','Manjil Sathavara']]){
+    assert.equal(person.name,name);
+    assert.equal(person.email,key+'@terranode.ca');
+    assert.equal(person.phone,'+1 647 847 6633');
+    assert.ok(person.html.includes('href="tel:+16478476633"'));
+    assert.ok(company.html.includes('/admin/outreach/'+key+'.png'));
+  }
+  assert.equal(company.html.split('href="tel:+16478476633"').length,3);
+  assert.notDeepEqual(contactCards.get('dp'),contactCards.get('ms'));
+});

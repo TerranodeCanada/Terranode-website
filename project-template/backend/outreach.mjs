@@ -39,7 +39,7 @@ function contactFields(input,record={}){
   return {phone,preference};
 }
 const key=value=>hash('outreach:'+value.toLowerCase().trim());
-const signature='Team Terranode\nBespoke Construction\ninfo@terranode.ca  ·  https://terranode.ca/\nDipesh Patel  ·  dp@terranode.ca  ·  437 376 6623\nManjil Sathavara  ·  ms@terranode.ca  ·  647 408 4601\n606-205 Sherway Gardens Rd, Etobicoke, ON M9C 0A5\n\nTo opt out, reply “unsubscribe.”';
+const signature='Team Terranode\nBespoke Construction\ninfo@terranode.ca  ·  https://terranode.ca/\nDipesh Patel  ·  dp@terranode.ca  ·  647 847 6633\nManjil Sathavara  ·  ms@terranode.ca  ·  647 847 6633\n606-205 Sherway Gardens Rd, Etobicoke, ON M9C 0A5\n\nTo opt out, reply “unsubscribe.”';
 const selectedPDF=id=>materials.find(m=>m.key===id);
 const cardsDigest=hash(Buffer.concat([...contactCards.values()]));
 export function fingerprint(d){
