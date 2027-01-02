@@ -44,6 +44,10 @@ const signature = `<div class="maker">
     <button hidden class="stamp" ${toggle}></button>
   </div>`;
 
+const phone = '647-847-6633';
+const international = '+1' + phone.replaceAll('-', '');
+const phoneLink = style => `<a class="${style}" href="tel:${international}">${phone}</a>`;
+
 function callLink(href) {
   const source=new URL(href.replaceAll('&amp;','&'),'https://terranode.ca/');
   const url=new URL('https://portal.terranode.ca/connect');
@@ -65,7 +69,7 @@ function invitation(_, heading, href) {
     </div>
   </div>
   <img class="riverbank" loading="lazy" decoding="async" src="assets/field/bank.webp" srcset="assets/field/bank-small.webp 810w, assets/field/bank.webp 1700w" sizes="100vw" width="1700" height="567" alt="">
-  <div class="invitation-copy"><div class="label">Get in touch</div><h2 id="invitation-title">${heading}</h2></div>
+  <div class="invitation-copy"><div class="label">Get in touch</div><h2 id="invitation-title">${heading}</h2>${phoneLink('text-link direct-phone')}</div>
   <nav class="contact-console" aria-label="Contact and projects">
     <div class="key-bed">
       ${key(callback, 'bell', 'Request a call', ' title="Alexander Graham Bell’s box telephone"')}
@@ -85,7 +89,7 @@ function invitation(_, heading, href) {
     </div>
   </nav>
   ${signature}
-</section>`;
+</section>`.replace(/>\s*\n\s*</g, '><');
 }
 
 // Native lazy loading can fetch several screens on a fast network. Leave
@@ -102,6 +106,13 @@ function deferPhotos(block) {
 export function applyInterface(page) {
   if (!page.includes('<header class="mast">')) return page;
   const portal='https://portal.terranode.ca';
+  // Keep the immediate dial action separate from a scheduled callback.
+  page = page
+    .replace(/("email":"info@terranode\.ca")(?:,"telephone":"[^"]*")?/g, `$1,"telephone":"${international}"`)
+    .replace(/<div>(?:<a class="footer-phone"[^>]*>[^<]*<\/a>)?(?=<a href="mailto:info@terranode\.ca)/,
+      () => '<div>' + phoneLink('footer-phone'));
+  if (page.includes('<div class="contacts">')) page = page.replace(/(?:<a class="text-link direct-phone"[^>]*>[^<]*<\/a>\s*)?(?=<a class="text-link" href="mailto:info@terranode\.ca)/,
+      () => phoneLink('text-link direct-phone') + '\n      ');
   const destinations=`<a href="${portal}/connect?inbox=1">My enquiries</a><a href="${portal}/portal/login">Client &amp; vendor portal</a>`;
   page=page.replace(`<a href="${portal}/connect?inbox=1">Client &amp; vendor portal</a>`,destinations);
   if(!page.includes('href="'+portal+'/connect?inbox=1"'))

@@ -134,6 +134,8 @@ for (const [file, html] of Object.entries(pages)) {
   if (file === 'index.html' || file === 'start.html' || projectPages.includes(file)) {
     assert.ok(html.includes('mailto:info@terranode.ca?subject=Terranode%20project%20enquiry'), `${file}: company email route`);
   }
+  assert.ok(html.includes('<a class="footer-phone" href="tel:+16478476633">647-847-6633</a>'), `${file}: direct dial in footer`);
+  if (html.includes('"email":"info@terranode.ca"')) assert.ok(html.includes('"telephone":"+16478476633"'), `${file}: organization phone`);
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${file}: exactly one page heading`);
   assert.equal((html.match(/class="sound-key" hidden [^>]*aria-pressed="false"/g) || []).length, 1, `${file}: one opt-in sound key`);
   assert.doesNotMatch(html, /[↗↙↘↑↓←→↶↷‹›]/, `${file}: use the shared SVG controls`);
@@ -170,6 +172,10 @@ for (const [file, html] of Object.entries(pages)) {
   assert.equal(ids.length, new Set(ids).size, `${file}: unique IDs`);
   for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
     if (url === '#') continue;
+    if (url.startsWith('tel:')) {
+      assert.equal(url,'tel:+16478476633',`${file}: company phone`);
+      continue;
+    }
     if (url.startsWith('mailto:')) {
       assert.equal(url, 'mailto:info@terranode.ca?subject=Terranode%20project%20enquiry', `${file}: correct enquiry email`);
       continue;
@@ -998,3 +1004,10 @@ for (const page of indexedPages) {
  }
 }
 console.log(`PASS: ${indexedPages.length} canonical public page graphs, archive selectors and service routing.`);
+
+for (const [person, name, email] of [['dipesh','Dipesh Patel','dp'],['manjil','Manjil Sathavara','ms']]) {
+  const card = readFileSync(resolve(dist, 'contacts', person+'.vcf'), 'utf8').split('\r\n');
+  assert.ok(card.includes('FN:'+name) && card.includes('EMAIL;TYPE=INTERNET:'+email+'@terranode.ca'));
+  assert.deepEqual(card.filter(line=>line.startsWith('TEL')), ['TEL;TYPE=WORK:+16478476633']);
+  assert.ok(readFileSync(resolve(dist,'about.html'),'utf8').includes(`href="contacts/${person}.vcf"`));
+}
