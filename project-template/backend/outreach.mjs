@@ -135,12 +135,18 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
     FROM projects p WHERE coalesce(body->>'archivedOn','')='' ORDER BY position`)).map(p=>dashboardProject(p,today));
   // Use existing threads only. Listing priorities must not create a chat,
   // mark a conversation read, or copy its message text into a CRM record.
-  const chats=await rows(tx,`SELECT r.project,r.id,m.id AS latest,m.created_at AS updated
+  const chats=await rows(tx,`SELECT r.project,r.id,m.id AS latest,m.created_at AS updated,m.author
     FROM website_requests r JOIN projects p ON p.id=r.project AND p.client_id=r.profile
     JOIN LATERAL (SELECT id,author,created_at FROM website_messages WHERE request=r.id
       ORDER BY created_at DESC,id DESC LIMIT 1) m ON true
-    WHERE m.author='visitor' AND coalesce(p.body->>'archivedOn','')=''
+    WHERE coalesce(p.body->>'archivedOn','')=''
     ORDER BY m.created_at DESC,r.id`);
+  // The timeline is paged. The dashboard needs the latest real touch per
+  // relationship even after hundreds of unrelated events or internal notes.
+  const conversations=await rows(tx,`SELECT DISTINCT ON(resource) resource,recorded_at AS at,
+      details->>'activity' AS channel FROM bd_activity
+    WHERE action='log' AND details->>'activity' IN ('Call','Meeting','Email')
+    ORDER BY resource,recorded_at DESC,revision DESC`);
   const {deals,milestones}=await pipelineData(tx,projects,today,production,sheets);
   const resources=state.sync?.resources||[];
   const resource=i=>typeof resources[i]==='string'&&hash(resources[i])===bindings[i]?resources[i]:'';
@@ -161,7 +167,7 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
     sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),
     library:materials.map((m,i)=>({...m,file:deckFiles[i]||resource(i),revision:state.sync?.versions?.[i]}))};
-  return prepareFocus(data,history,today,chats);
+  return prepareFocus(data,history,today,chats,conversations);
 }
 const storeLead=async(tx,r,source='manual:'+uuid())=>{
   const id=uuid();
@@ -416,6 +422,13 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
         const activity=choice(input.activity,['Note','Call','Meeting','Email']);
         check(activity==='Note'||!contactBlocked(contact)&&allowedSteps(contact).includes(activity),'Review the contact preference or hold first.');
         details={activity,note:text(input.note,1200,true)};
+        if(input.finish==='on'){
+          // Save both or neither. A stale form must not dismiss a newer reply.
+          const task=current.focus.items.find(a=>a.id===input.finishTask?.id);
+          requireThat(task?.lane&&task.lead===id&&task.version&&task.version===input.finishTask.version&&
+            !contactBlocked(contact)&&contact.pulse===input.pulse,409,staleMessage);
+          await logEvent(tx,who,'focus',task.id,{choice:'done',version:task.version,kind:task.kind,relationship:id,until:''});
+        }
       }
       if(action==='plan'||input.date||input.time||input.title){
         check(!contactBlocked(contact)&&!linkProblem(contact,t),'Resolve the hold or broken link before scheduling.');

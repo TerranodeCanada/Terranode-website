@@ -136,12 +136,28 @@ footer{justify-content:end;margin-top:16px}
 #bd #task-search{width:100%;border-color:var(--rule);padding-left:38px;background-color:var(--wash);font-weight:400}
 #bd :is(#task-search,.work-list button,.brief,.work-tools button):focus-visible{outline:2px solid var(--work-accent);outline-offset:-3px}
 #bd .work-tools button[aria-pressed=true]:focus-visible{outline-color:currentColor}
-.focus-grid{display:grid;grid-template-columns:clamp(310px,32%,420px) minmax(0,1fr);min-height:406px}
+.focus-grid{display:grid;grid-template-columns:clamp(350px,42%,560px) minmax(0,1fr);min-height:406px}
 .work-list{position:relative;min-width:0;min-height:100%;height:0;overflow-y:auto;border-right:1px solid var(--rule);background:var(--wash);overscroll-behavior:contain}
 #bd .work-list button{border:none;border-bottom:1px solid var(--rule);background:var(--paper);border-radius:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;text-align:left;gap:13px;align-items:center;width:100%;padding:15px 18px}
 .work-list button>span:nth-child(2){min-width:0}
+.action-row{display:flex;align-items:center;background:var(--paper);border-bottom:1px solid var(--rule)}
+#bd .work-list .action-row button{min-width:0;flex:1;gap:10px;padding:12px 14px;border-bottom:0;background:transparent}
+#bd .work-list .action-row:hover{background:var(--row-hover)}
+#bd .action-row:has([aria-current=true]){background:var(--work-active)}
+#bd .work-list .action-row .due-label{font-size:12px;font-weight:650;white-space:nowrap;color:var(--work-accent)}
+#bd .action-row small{display:block;line-height:1.35}
+#bd .action-row .quick-source{display:inline-flex;min-height:44px;min-width:56px;align-items:center;justify-content:center;gap:3px;
+  padding:5px 8px;margin-right:5px;text-decoration:none;border-radius:5px;font-size:13px;font-weight:650;color:var(--ink)}
+#bd .action-row .quick-source:hover,#bd .action-row .quick-source:focus-visible{color:var(--work-accent);background:var(--work-tint)}
+#bd .action-row.reply small{color:var(--work-accent);font-weight:600}
+#bd .action-row.reply .glyph{background:var(--work-tint);color:var(--work-accent)}
+#bd .brief .last-exchange{font-size:13px;line-height:1.45;margin:6px 0 0;color:var(--quiet)}
+#bd .work-tools [role=group]+[role=group]{border-left:1px solid var(--rule);padding-left:9px}
+#bd .work-tools button{font-size:14px;white-space:nowrap}
+#bd .work-tools [role=group]+[role=group] button[aria-pressed=false]{font-weight:500;color:var(--quiet)}
 .work-list strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35;font-size:15px;letter-spacing:-.018em}
 .work-list small{font-size:13px;margin-top:3px}
+.work-list .row-person{font-size:.92em;color:var(--quiet);font-weight:450}
 .work-list .glyph{color:var(--work-accent);background:var(--work-tint);width:35px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%}
 .work-list button>.icon{color:var(--quiet)}
 #bd .work-list button:hover{background:var(--row-hover)}
@@ -182,7 +198,7 @@ dialog .prose{margin-top:16px}
 #bd .insights .tile strong{overflow-wrap:anywhere}
 #bd>nav[aria-label] button[aria-pressed=false]{border-bottom-color:transparent}
 #bd>nav[aria-label] button[aria-pressed=true]{border-bottom-color:var(--work-accent)}
-#bd .workbench:not(.session):has(.work-list button:only-child) [data-do=skip]{display:none}
+#bd .workbench:has(.work-list>.action-row:only-child) [data-do=skip]{display:none}
 #bd:has(.workbench)~#feedback{top:15px;bottom:auto;pointer-events:none}
 #bd .desk-link{margin-bottom:8px}
 #bd .brief-meta [data-do=skip]{margin-left:auto}
@@ -341,7 +357,7 @@ dialog :is(.dash-panel,#matches)>:is(a,button){width:100%;text-align:left;border
   #bd .dash-figures button{padding:10px 12px;gap:2px}
   .dash-figures small{font-size:12px}
   .dash-figures span{font-size:12px;gap:5px}
-  #bd .workbench:not(.session) .work-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  #bd .workbench:not(.session) .work-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
   #bd .work-tools [role=group]{grid-column:1/-1}
   #bd:has(.show-brief) .work-tools{display:flex}
   #bd .work-tools label{width:100%;max-width:none;margin:0}
@@ -350,7 +366,17 @@ dialog :is(.dash-panel,#matches)>:is(a,button){width:100%;text-align:left;border
   #bd .brief{padding:4px 14px 0}
   #bd .brief-foot small{width:100%}
   #bd:has(.show-brief) .dash-figures,#bd:has(.show-brief) .dash-foot{display:none}
-  #bd .work-list{max-height:calc(100svh - 375px);min-height:min(155px,36svh)}
+  .day-view{display:flex;flex-direction:column;gap:10px}
+  .day-view .workbench{order:-1}
+  .day-view .notice{order:-2}
+  #bd .work-list{max-height:max(275px,calc(100svh - 400px));min-height:0}
+  #bd .work-tools [role=group]+[role=group]{border:0;padding:0}
+  #bd .day-view:has(.show-brief) .work-tools{display:none}
+  #bd .day-view .action-row:has([aria-current=true]){background:var(--paper)}
+  #bd .work-list .action-row button{padding:12px 9px;gap:6px}
+  #bd .action-row .quick-source{margin-right:0}
+  #bd .day-view .work-tools button{font-size:13px}
+  #bd .action-row .glyph{width:30px}
   .dash-foot{gap:0 6px}
   #bd .dash-foot :is(button,a){font-size:12px}
   .dash-panel{padding:14px}
@@ -368,6 +394,25 @@ dialog :is(.dash-panel,#matches)>:is(a,button){width:100%;text-align:left;border
   #bd .brief-foot small{display:none}
 }
 
+@media(min-width:761px){
+  #bd .work-tools button{padding-inline:clamp(6px,1vw,15px)}
+  #bd .work-tools label{min-width:110px;width:auto;flex:1}
+  #bd .work-tools label input{min-width:0}
+}
+@media(min-width:761px) and (max-width:1030px){
+  #bd .work-tools{display:grid;grid-template-columns:auto 1fr;gap:4px}
+  #bd .work-tools label{grid-column:2;grid-row:1/3;width:95%}
+  #bd .work-tools [role=group]+[role=group]{border:0;padding:0}
+}
+@media(max-width:460px){
+  #bd .work-list .action-row button{grid-template-columns:minmax(0,1fr) auto}
+  #bd .action-row .glyph{display:none}
+  #bd .day-view .work-tools button{min-width:0;gap:4px}
+}
+@media(max-width:360px){
+  #bd .day-view .work-tools button{font-size:12px;gap:3px}
+  #bd .work-list .action-row .due-label{font-size:11px}
+}
 #bd .coming-up{margin:0 auto 16px;max-width:560px;text-align:left}
 #bd .coming-up>a{display:flex;align-items:center;justify-content:space-between;gap:8px;text-decoration:none;border-bottom:1px solid var(--rule);padding:9px 0}
 #bd .coming-up>a:hover{background:var(--row-hover)}
@@ -406,6 +451,8 @@ dialog:has(#universal) #matches{max-height:calc(82dvh - 162px);overflow:auto}
 .contact-form{display:flex;flex-direction:column;max-height:calc(92svh - 2px)}
 .contact-form>.fields{overflow-y:auto;overscroll-behavior:contain;padding:5px;margin:-5px}
 .contact-form .fields>p,.contact-form details{margin:0}
+.contact-form .fields .finish-action{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+.contact-form .finish-action input[type=checkbox]{width:19px;height:19px;min-height:0;margin:0;accent-color:var(--pine)}
 .contact-form [role=alert]:empty{display:none}
 .contact-form .plan-fields{align-items:end}
 @media(max-width:540px){

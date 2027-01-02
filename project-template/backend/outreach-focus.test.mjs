@@ -180,3 +180,38 @@ test('Team dashboard follows invoice payments, current projects and new chat wit
     assert.ok(!(await read()).focus.items.some(t=>['invoice','chat'].includes(t.kind)));
   }finally{await db.close()}
 });
+
+test('Today separates inbound conversations from due commitments and keeps the latest real contact',()=>{
+  const email='one@example.test';
+  const source=()=>({
+    clients:[{id:'c',name:'Studio',email}],
+    projects:[{id:'p',client:'c',name:'Project'}],
+    leads:[{...lead,email,client:'c'},{id:'other',name:'Studio',due:'2026-12-09'},{id:'stop',stage:'Hold',due:'2026-12-08'}],
+    inquiries:[{id:'q',status:'Converted',author:'visitor',latest:'m',updated:'2026-12-07T15:00:00Z'}],
+    inbox:{connected:true,renewed:checked.checked,rows:[{...checked,last_event:'Reply received',reply_at:'2026-12-10T14:00:00Z'}]},
+    deals:[]
+  });
+  const chat={id:'x',project:'p',latest:'last',updated:'2026-12-08T15:00:00Z',author:'visitor'};
+  const logs=[{resource:'other',channel:'Call',at:'2026-12-02T15:00:00Z'},{resource:'other',channel:'Note',at:'2026-12-11T14:00:00Z'}];
+  const {focus}=prepareFocus(source(),[],'2026-12-11',[chat],logs);
+  assert.deepEqual(focus.items.map(a=>[a.id,a.lane]),[['inquiry:q','reply'],['chat:x','reply'],['reply:r','reply'],['follow:other','follow']]);
+  assert.deepEqual(focus.recent.map(a=>[a.id,a.channel]),[['recent:client:c','Email received'],['recent:inquiry:q','Inquiry message'],['recent:contact:other','Call']]);
+  const changed=source();
+  changed.inbox.connected=false;
+  const {focus:after}=prepareFocus(changed,[],'2026-12-11',[{...chat,author:'owner',updated:'2026-12-11T13:00:00Z'}],logs);
+  assert.deepEqual(after.items.filter(a=>a.lane==='reply').map(a=>a.id),['inquiry:q']);
+  assert.equal(after.recent[0].channel,'Chat sent');
+});
+
+test('tracked conversations count the linked person, never a third party, draft or access notice',()=>{
+  const email='one@example.test';
+  const message=(from,at,subject='Project',labelIds=[])=>({id:String(at),internalDate:at,labelIds,payload:{headers:[{name:'From',value:from},{name:'Subject',value:subject}]}});
+  const notice=message('info@terranode.ca',1,'Terranode | An update from Terranode',['SENT']);
+  const draft=message('info@terranode.ca',8,'Project',['DRAFT']);
+  const reply=message(email,3);
+  assert.equal(summarize({messages:[notice,draft]},email).sent,null);
+  assert.equal(summarize({messages:[notice,message('cc@example.test',2)]},email).held,'Check sender');
+  assert.equal(summarize({messages:[notice,reply,draft]},email).event,'Reply received');
+  assert.equal(summarize({messages:[reply,message('dp@terranode.ca',4,'Re: Project',['SENT'])]},email).event,'Awaiting reply');
+  assert.equal(summarize({messages:[message(email,3,'Sign-in code')]},email).reply,null);
+});
