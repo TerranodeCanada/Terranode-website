@@ -11,7 +11,7 @@ const data={hubCounts:{project:2,client:4,vendor:2,form:1},revision:1,prepared:t
   clients:['Riverside Coffee','North House','Lakefront Design & Construction Partners Inc.','Harbour House'].map((name,i)=>({id:'c'+i,name,email:i===3?'':'studio'+i+'@example.com'})),
   projects:[{name:'Queen Street café',code:'TN-047',client:'c0',id:'job'}],events:[],deals:[],library:[],inquiries:[],
   inbox:{connected:true,configured:true,renewed:at,rows:[]}};
-const email=(n,title,direction)=>({id:'m'+n,source:'Gmail',direction,title,at:new Date(Date.parse(at)-n*39e5).toISOString(),href:'https://mail.google.com/mail/u/?authuser=info%40terranode.ca#all/abc123456789'});
+const email=(n,title,direction)=>({id:'m'+n,readerId:'<profile-'+n+'@mx.test>',source:'Gmail',direction,title,at:new Date(Date.parse(at)-n*39e5).toISOString(),href:'https://mail.google.com/mail/u/?authuser=info%40terranode.ca#all/abc123456789'});
 try{
   for(const [width,height,colorScheme] of [[1366,768,'light'],[390,844,'dark'],[320,690,'light'],[768,900,'dark'],[1440,900,'dark']]){
     const page=await browser.newPage({viewport:{width,height},colorScheme,serviceWorkers:'block'});
@@ -60,6 +60,11 @@ try{
     assert.equal(await page.locator('.feed-line').first().getAttribute('target'),'_blank');
     if(process.env.TN_SHOTS)await page.screenshot({path:join(process.env.TN_SHOTS,'interactions-'+width+'.png')});
     await press('feedFilter','Gmail');assert.equal(await page.locator('.feed-line').count(),2);
+    await page.locator('.feed-line').first().click();
+    const dialog=page.getByRole('dialog',{name:'Open email'});
+    assert.match(await dialog.locator('[data-app=apple]').getAttribute('href'),/^message:\/\/%3Cprofile-/);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
     await press('feedMore');await page.getByText('Earlier discussion').waitFor();
     await press('feedFilter','Hub');assert.equal(await page.locator('.feed-line').count(),2);
     assert.equal(calls.length,2);

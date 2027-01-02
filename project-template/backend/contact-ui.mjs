@@ -1,3 +1,4 @@
+import {mailLink} from './mail-reader.mjs';
 import {e} from '../escape.mjs';
 import {referralTotals} from './pipeline-model.mjs';
 import {jump,link,stamp,fmt} from './outreach-elements.mjs';
@@ -72,7 +73,7 @@ export function contactCard(data,r,t,names){
       ${r.notes?'<p class="prose">'+e(r.notes)+'</p>':''}<p>${e(join([r.origin,r.sector,r.stage,r.basis||'Contact basis unverified']))}</p>
       ${(r.people||[]).map(p=>'<p>'+e(join([p.name,p.role,p.email]))+'</p>').join('')}
       <div class="pills">${r.inquiry?link('Original inquiry','/admin/enquiries?request='+r.inquiry):''}
-      ${t?.link&&!broken&&t.sent_at?link('Gmail',t.link,true):''}
+      ${t?.link&&!broken&&t.sent_at?mailLink('Email',t):''}
       ${r.conversationId?jump('Unlink conversation','detach',r.conversationId):''}
       ${jump('Add contact','person',id)}${r.status!=='Partner'?jump('Establish partnership','partner',id):''}
       ${r.plan&&!r.completed?jump('Cancel reminder','clearPlan',id):''}

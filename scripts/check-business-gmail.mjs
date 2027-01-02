@@ -33,6 +33,13 @@ try{
       return route.fulfill(await result);
     });
     await page.goto('https://terranode.test/admin/outreach#Gmail');
+    const reader=page.getByLabel('Open email links in');
+    assert.equal(await reader.inputValue(),'');
+    await reader.selectOption('apple');
+    await page.reload();
+    assert.equal(await reader.inputValue(),'apple');
+    await reader.selectOption('');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('tn-mail-reader')),null);
     const button=page.locator('[data-do="mail.check"]'),status=page.locator('#gmail-check');
     let resolve;
     result=new Promise(done=>{resolve=done});

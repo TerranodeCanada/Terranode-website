@@ -2,6 +2,7 @@
 @import './pipeline.css';
 @import './interactions.css';
 @import './mail-panel.css';
+@import './mail-reader.css';
 body{background:var(--light-stone);min-height:100svh}
 [data-audience=outreach]>.tn-bar{min-height:var(--team-bar);padding-inline:max(var(--team-edge),calc((100% - var(--team-max))/2 + var(--team-edge)))}
 #team-nav{width:calc(min(100%,var(--team-max)) - 2 * var(--team-edge));margin:auto}

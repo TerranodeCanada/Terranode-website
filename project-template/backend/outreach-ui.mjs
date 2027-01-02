@@ -4,6 +4,7 @@ import {hubTabs} from './hub-tabs.mjs';
 import {dashboardPath as path,dashboardViews as nav,hubPath} from './team-routes.mjs';
 import {contactCard,historyRows,planLabel,savedViews,canPlan} from './contact-ui.mjs';
 import {e} from '../escape.mjs';
+import {installReader,mailSetting,mailLink} from './mail-reader.mjs';
 import {interactionWorkspace} from './interaction-ui.mjs';
 import {post,signOut} from './request.mjs';
 import {dashboardHeader,overviewCards,menu as workspaceMenu,projectList,showPanel,showSearch} from './dashboard-ui.mjs';
@@ -13,6 +14,7 @@ import {pipeline,relationships,roles,day,totals,matchClients,openDeal,threadKey,
   contactDownloads,contactFilters,contactMethods,contactBlocked,phoneOnly,linkProblem,allowedSteps,inquiryMatches} from './outreach-model.mjs';
 
 const $=s=>document.querySelector(s),root=$('#bd'),modal=$('dialog'),team=$('#team-nav');
+const reader=installReader();
 const live=document.body.hasAttribute('data-production');
 const distinct=(name,value)=>value&&value.trim().toLowerCase()!==name.trim().toLowerCase()?value:'';
 const quantity=(n,label)=>n+' '+(n===1?label:label.endsWith('y')?label.slice(0,-1)+'ies':label+'s');
@@ -269,14 +271,14 @@ function gmail(){
     '<p id="gmail-check" role="status">'+e(detail)+'</p>'+
     '<p>Read-only · Automatic matching checks the last 30 days for exact profile addresses. Open Interactions for older email.</p>'+
     (box.matching?.checked?'<p>'+e(quantity(box.matching.profiles,'profile')+' matched · '+stamp(box.matching.checked)+' ET'+(box.matching.shared?' · Shared addresses skipped · '+box.matching.shared:''))+'</p>':'')+
-    '<div class="pills">'+controls+'</div>')+
+    '<div class="pills">'+controls+'</div>'+mailSetting())+
     group('Conversations · '+count,'<p>'+quantity(replies,'reply')+' to review</p>'+
       '<div class="tools"><input type="search" aria-label="Find conversation" placeholder="Find a contact or subject" value="'+e(search)+'"></div><div id="results">'+mailRows()+'</div>');
 }
 function mailRows(){
   const contacts=new Map(data.leads.filter(threadKey).map(r=>[threadKey(r),r]));
   return data.inbox.rows.filter(r=>(r.last_event!=='Draft only'||r.issue||r.held)&&[r.title,r.topic].join(' ').toLowerCase().includes(search.toLowerCase())).map(r=>
-    '<div class="between mail-row"><div><strong>'+link(r.title,r.link,true)+'</strong><small>'+e(r.last_event==='For information'?stamp(r.at):r.last_event==='Reply received'&&r.reply_at?'Received · '+stamp(r.reply_at):r.sent_at?'Sent · '+stamp(r.sent_at):r.checked?'Checked · '+stamp(r.checked):'Pending first check')+'</small></div><div class="pills">'+
+    '<div class="between mail-row"><div><strong>'+mailLink(r.title,r)+'</strong><small>'+e(r.last_event==='For information'?stamp(r.at):r.last_event==='Reply received'&&r.reply_at?'Received · '+stamp(r.reply_at):r.sent_at?'Sent · '+stamp(r.sent_at):r.checked?'Checked · '+stamp(r.checked):'Pending first check')+'</small></div><div class="pills">'+
     badge(r.issue||r.held||r.last_event||'Linked',!!(r.issue||r.held))+
     (r.auto?jump('Interactions','interact',r.client?'client:'+r.client:'contact:'+r.lead):contacts.has(r.id)?jump('Interactions','interact','contact:'+contacts.get(r.id).id):jump('Link relationship','associate',r.id))+'</div></div>'
   ).join('')||blank('No matching conversations.');
@@ -406,7 +408,7 @@ function form(action,id){
       const available=data.leads.filter(x=>!threadKey(x)&&!x.suppression&&x.stage!=='Hold');
       return intro('Match “'+t.title+'” to one existing relationship. Verify the original conversation first. Only unlinked contacts are listed.')+
         menu('relationship','Relationship',[['','Choose a relationship'],...available.map(x=>[x.id,x.name+' · '+(x.email||x.person||x.id.slice(0,8))])])+
-        link('Check in Gmail',t.link,true);
+        mailLink('Check conversation',t);
     }
     case 'detach':{
       const record=data.leads.find(x=>x.conversationId===id);
@@ -731,6 +733,7 @@ root.addEventListener('input',ev=>{
   if(ev.target.id==='filter'){filter=ev.target.value;filtered()}
 });
 document.addEventListener('keydown',ev=>{
+  if(reader.open)return;
   if(data&&!modal.open&&!busy&&ev.key.toLowerCase()==='k'&&(ev.metaKey||ev.ctrlKey)){
     ev.preventDefault();return showSearch(modal,data);
   }
@@ -738,14 +741,14 @@ document.addEventListener('keydown',ev=>{
 });
 let fetching=0;
 async function refresh(poll){
-  if(busy||modal.open||document.hidden&&poll)return;
+  if(busy||modal.open||reader.open||document.hidden&&poll)return;
   const seq=++fetching;
   try{
     const result=await post(path,{action:'read',poll,known:poll?data?.revisionTag:undefined});
     if(result.unchanged)return;
-    if(busy||modal.open||seq!==fetching)return;
+    if(busy||modal.open||reader.open||seq!==fetching)return;
     const mailChanged=view==='Gmail'?JSON.stringify(result.inbox)!==JSON.stringify(data?.inbox):
-      result.inbox?.rows?.some((r,i)=>r.last_event!==data?.inbox?.rows[i]?.last_event||r.issue!==data?.inbox?.rows[i]?.issue);
+      result.inbox?.rows?.some((r,i)=>r.last_event!==data?.inbox?.rows[i]?.last_event||r.issue!==data?.inbox?.rows[i]?.issue||r.readerId!==data?.inbox?.rows[i]?.readerId);
     const changed=!data||JSON.stringify(result.inbox?.matching)!==JSON.stringify(data?.inbox?.matching)||view==='Interactions'&&(
         JSON.stringify(data.clients)!==JSON.stringify(result.clients)||JSON.stringify(data.inquiries)!==JSON.stringify(result.inquiries)
       )||data.prepared!==result.prepared||result.inbox?.replies!==data.inbox?.replies||mailChanged||

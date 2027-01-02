@@ -2,11 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {migrate,one} from './database.mjs';
+import {appleMessage,messageId} from './mail-message.mjs';
 import {businessMail,mailbox,summarize,validDraft} from './business-mail.mjs';
 import {localAuth} from './test-data.mjs';
 
 const row={id:'test-1',title:'Example',thread:'12345678abcdef',original:'r-123456'};
-const msg=(n,label,from)=>({internalDate:String(n),labelIds:[label],payload:{headers:[{name:'From',value:from}]}});
+const msg=(n,label,from)=>({internalDate:String(n),labelIds:[label],payload:{headers:[{name:'From',value:from},{name:'Message-Id',value:'<m'+n+'@mx.test>'}]}});
 const contact={id:row.thread,messages:[msg(5000,'INBOX','user@example.org'),msg(1999,'SENT'),msg(6999,'DRAFT')]};
 const grant={access:async()=>({token:'mock'}),sender:async()=>({version:'test'})};
 const response=v=>({ok:true,json:()=>v});
@@ -31,12 +32,27 @@ test('Business Gmail verifies a saved grant at startup without opening a thread 
     assert.deepEqual(calls,['v1']);
   }finally{await db.close()}
 });
+test('Mail links accept a single safe RFC ID and never treat arbitrary headers as URLs',()=>{
+  const id='<M+65.x=1@mail.test>';
+  assert.equal(appleMessage(id),'message://%3CM%2B65.x%3D1%40mail.test%3E');
+  for(const value of [null,1,'','not-a-header','mailto:s@example.org',id+'\r\nX: 1',
+    '<//user@example.org>','<x%2f@example.org>','<x@domain.test?bcc=x>','<a"@mx.test>','<'+('x'.repeat(512))+'@mx.test>']){
+    assert.equal(appleMessage(value),'');
+  }
+  const m=msg(1,'SENT');
+  assert.equal(messageId(m),'<m1@mx.test>');
+  m.payload.headers.push({name:'MESSAGE-ID',value:id});
+  assert.equal(messageId(m),undefined);
+  assert.equal(summarize(contact).readerId,'<m5000@mx.test>');
+  assert.equal(summarize({messages:[msg(100,'DRAFT')]}).readerId,undefined);
+});
 test('reply tracking excludes drafts, self, automated and unrelated incoming messages',()=>{
   assert.equal(summarize(contact).reply.getTime(),5000);
   const t={messages:[msg(100,'INBOX','early@example.org'),msg(200,'SENT'),msg(300,'INBOX','dp@terranode.ca'),
     msg(400,'INBOX','MAILER-DAEMON@example.org'),msg(500,'TRASH','person@example.org')]};
   assert.equal(summarize(t).reply,null);
   assert.equal(summarize(t).held,'Automated response');
+  assert.equal(summarize(t).readerId,undefined);
 });
 test('only linked thread metadata is polled, with no redirects or list calls',async()=>{
   const db=new PGlite();
@@ -47,12 +63,20 @@ test('only linked thread metadata is polled, with no redirects or list calls',as
     const api=businessMail(db,null,null,null,grant,async(url,opts)=>{
       n++;assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');
       assert.equal(new URL(url).pathname,'/gmail/v1/users/me/threads/'+row.thread);
+      assert.ok(new URL(url).searchParams.getAll('metadataHeaders').includes('Message-ID'));
       assert.equal(new URL(url).searchParams.get('format'),'metadata');return response(contact);
     });
     await api.tick();await api.tick();
     assert.equal(n,1);
     const record=await one(db,'SELECT * FROM business_threads');
     assert.equal(record.last_event,'Reply received');assert.equal(record.reply_at.getTime(),5000);
+    const tracked={...record},snapshot={clients:[],leads:[],inbox:{connected:true,renewed:true,rows:[tracked]}};
+    await api.match(db,{},snapshot);
+    assert.equal(tracked.readerId,'<m5000@mx.test>');
+    assert.doesNotMatch(JSON.stringify(record),/@mx.test/);
+    snapshot.inbox.rows=[{...record,signal:'changed'}];
+    await api.match(db,{},snapshot);
+    assert.equal(snapshot.inbox.rows[0].readerId,undefined);
     await assert.rejects(api.handle({audience:'portal'},'',{action:'mail.open'}),{status:403});
     await assert.rejects(api.handle(localAuth.local({audience:'owner'},{}),'',{action:'mail.send'}),{status:400});
   }finally{await db.close()}

@@ -97,7 +97,7 @@ function matchMessage(m,directory){
     // A copied recipient belongs in history, but a CC is not a request
     // to respond. A group send must not produce individual sales nudges.
     const actionable=sent?direct.length===1&&direct[0]===email:direct.length>0;
-    events.push({key:target.key,thread:m.threadId,id:m.id,sent,ts,subject,response,actionable});
+    events.push({key:target.key,thread:m.threadId,id:m.id,readerId:row.readerId,sent,ts,subject,response,actionable});
   }
   return events;
 }
@@ -112,7 +112,7 @@ function summarizeEvents(events){
     const date=new Date(e.ts).toISOString();
     // A copy belongs on the timeline but cannot settle a direct question.
     if(!e.actionable&&t.direct){t.can_remind=false;continue}
-    t.topic=e.subject;t.at=date;
+    t.topic=e.subject;t.at=date;t.readerId=e.readerId;
     if(e.sent){t.sent_at=date;t.sends++}
     else t.reply_at=date;
     t.last_event=!e.actionable?'For information':e.sent?'Awaiting reply':'Reply received';
@@ -126,9 +126,19 @@ function summarizeEvents(events){
 
 export function automaticMail(db,grant){
   let version='',scope='',cache=new Map(),snapshot,attempt=0,failures=0;
-  const clear=()=>{version='';cache=new Map();snapshot=undefined;attempt=failures=0};
+  // Manually tracked threads can predate the 30-day index. Reuse their
+  // existing metadata check, scoped to the grant and exact message signal.
+  const tracked=new Map();
+  function remember(id,version,{signal,readerId}){
+    if(readerId)tracked.set(id,{version,signal,readerId});
+    else tracked.delete(id);
+  }
+  function clear(next=''){
+    version=next;cache=new Map();snapshot=undefined;attempt=failures=0;
+    for(const [id,ref] of tracked)if(!next||ref.version!==next)tracked.delete(id);
+  }
   async function scan(account,get,now=Date.now()){
-    if(account.version!==version){clear();version=account.version}
+    if(account.version!==version)clear(account.version);
     if(now<attempt)return;
     attempt=now+interval;
     let phase='directory';
@@ -183,6 +193,10 @@ export function automaticMail(db,grant){
     if(!box?.connected||!box.renewed||box.problem||!grant.sender)return;
     const account=await grant.sender(tx);
     if(account?.subject!==p.subject||!account)return;
+    for(const row of box.rows){
+      const ref=tracked.get(row.id);
+      if(ref&&ref.version===account.version&&ref.signal===row.signal&&!row.issue&&!row.held)row.readerId=ref.readerId;
+    }
     if(account.version!==version||!snapshot){
       box.matching={state:failures?'paused':'checking'};
       return;
@@ -214,6 +228,7 @@ export function automaticMail(db,grant){
           const {id,link,...update}=item;
           Object.assign(manual,update);
         }
+        if(item.signal===manual.signal)manual.readerId=item.readerId;
         manual.topic=item.topic;
         continue;
       }
@@ -230,12 +245,12 @@ export function automaticMail(db,grant){
       if(!thread)continue;
       seen.add(event.id);
       const counts=days[event.day]??={in:0,out:0,latest:[]};
-      counts.latest.unshift({thread,at:event.ts,sent:event.sent});
+      counts.latest.unshift({thread,at:event.ts,sent:event.sent,readerId:event.readerId,subject:event.subject});
       counts.latest.length=Math.min(counts.latest.length,3);
       counts[event.sent?'out':'in']++;
     }
     box.matching={state:paused?'paused':'ready',checked:new Date(snapshot.checked).toISOString(),
       profiles:matched.size,shared:ambiguous.size,days};
   }
-  return {apply,scan,clear};
+  return {apply,scan,clear,remember};
 }

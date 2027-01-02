@@ -130,8 +130,8 @@ test('multiple threads stay independent, manual links win, and deleted mail or r
 
 test('copies and bulk sends stay informational, incomplete scans pause and old grants disappear',()=>withDB(async db=>{
   const messages=[
-    msg(1,1,client,'info@terranode.ca',now-900),
-    msg(2,1,team,'other@example.net',now-700,{Cc:client}),
+    msg(1,1,client,'info@terranode.ca',now-day,{'Message-ID':'<question@mx.test>'}),
+    msg(2,1,team,'other@example.net',now-700,{Cc:client,'Message-ID':'<cc@mx.test>',Subject:'Copy'}),
     msg(3,2,client,'other@example.net',now-500,{Cc:'dp@terranode.ca'}),
     msg(4,3,team,client+', another@example.org',now-300)
   ];
@@ -152,6 +152,10 @@ test('copies and bulk sends stay informational, incomplete scans pause and old g
   const first=await data();
   assert.equal(first.inbox.rows.filter(t=>t.last_event==='For information').length,2);
   assert.deepEqual(focusRows(first).map(t=>t.lane),['reply']);
+  const reply=first.inbox.rows.find(t=>t.last_event==='Reply received');
+  assert.equal(reply.readerId,'<question@mx.test>');
+  const events=Object.values(first.inbox.matching.days).flatMap(d=>d.latest).filter(e=>e.thread===reply.id);
+  assert.deepEqual(events.map(e=>[e.readerId,e.subject]),[['<question@mx.test>','Site meeting'],['<cc@mx.test>','Copy']]);
   assert.equal(Object.values(first.inbox.matching.days).reduce((n,d)=>n+d.in+d.out,0),4);
   await sync.scan(account,async()=>{throw Error('temporary')},now+200000);
   const paused=await data();

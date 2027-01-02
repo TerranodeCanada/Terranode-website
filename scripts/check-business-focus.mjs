@@ -54,7 +54,7 @@ try{
     [0,1,2,3,4,5,6].forEach(i=>{
       const at=Date.parse(when)-i*86400000;
       const date=new Date(at).toISOString().slice(0,10);
-      days[date]={in:[2,4,2,0,1,0,0][i],out:[3,2,1,2,0,0,0][i],latest:i<5?[{thread:i===0?example.id:'g'+(i%2),at,sent:i%2===1}]:[]};
+      days[date]={in:[2,4,2,0,1,0,0][i],out:[3,2,1,2,0,0,0][i],latest:i<5?[{thread:i===0?example.id:'g'+(i%2),at,sent:i%2===1,readerId:i===2?undefined:'<d'+i+'+ui@mx.test>',subject:'Restaurant renovation & millwork'}]:[]};
     });
     const read=()=>prepareFocus({...structuredClone(seed),revision:1+calls.length,...(automatic?{
       inbox:{...seed.inbox,rows:[...rows,example,checkIn],matching:{state:'ready',profiles:4,days,checked:when}}
@@ -126,9 +126,47 @@ try{
     if(colorScheme==='light')assert.equal(await selected.evaluate(b=>getComputedStyle(b).color),colours.title);
     await capture('email-day');
     assert.equal(await page.locator('.exchange').count(),1);
+    const exchange=page.locator('.exchange a').first(),reader=page.getByRole('dialog',{name:'Open email'});
+    await exchange.click();
+    const apple=reader.locator('[data-app=apple]');
+    assert.equal(await apple.getAttribute('href'),'message://%3Cd1%2Bui%40mx.test%3E');
+    await page.keyboard.press('Escape');
+    await reader.waitFor({state:'hidden'});
     await page.getByRole('button',{name:'Clear day'}).click();
     assert.equal(await page.locator('.exchange').count(),3);
     assert.match(await page.locator('.exchange a').first().getAttribute('href'),/only1/);
+    // Exercise actual browser clicks without navigating or launching a mail client.
+    await page.evaluate(()=>document.addEventListener('click',ev=>{
+      if(ev.target.closest('.reader-dialog a,.reader-fallback a'))ev.preventDefault();
+    },true));
+    await exchange.click();
+    const web=reader.locator('[data-app=gmail]');
+    assert.equal(await web.getAttribute('href'),example.link);
+    assert.equal(await apple.getAttribute('href'),'message://%3Cd0%2Bui%40mx.test%3E');
+    await capture('mail-choice');
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.mockCopy=text}}}));
+    await reader.getByRole('button',{name:'Copy subject'}).click();
+    assert.equal(await page.evaluate(()=>window.mockCopy),'Restaurant renovation & millwork');
+    await reader.getByRole('checkbox').check();
+    await apple.click();
+    await reader.waitFor({state:'hidden'});
+    assert.equal(await exchange.getAttribute('href'),'message://%3Cd0%2Bui%40mx.test%3E');
+    assert.equal(await exchange.getAttribute('target'),null);
+    assert.equal(await page.locator('.reader-fallback a').getAttribute('href'),example.link);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('tn-mail-reader')),'apple');
+    await capture('mail-fallback');
+    await page.locator('.reader-fallback button').first().click();
+    assert.equal(await reader.getByRole('checkbox').isChecked(),true);
+    await reader.getByRole('button',{name:'Close'}).click();
+    await page.locator('.exchange a').nth(2).click();
+    assert.equal(await apple.count(),0);
+    await reader.getByText(/No Apple Mail link/).waitFor();
+    await reader.getByRole('checkbox').check();
+    await web.click();
+    await reader.waitFor({state:'hidden'});
+    assert.equal(await exchange.getAttribute('href'),example.link);
+    assert.equal(await exchange.getAttribute('aria-haspopup'),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('tn-mail-reader')),'gmail');
     await pick('thread:auto-one');
     assert.equal(await page.locator('.brief [data-do=interact]').getAttribute('data-id'),'client:'+example.client);
     assert.equal(await page.locator('.brief [data-do=associate]').count(),0);
@@ -187,7 +225,7 @@ try{
     await press('group','Reply');
     const list=page.locator('.work-list');
     assert.equal(await list.locator('[data-do=pick]').count(),2);
-    assert.equal(await list.getByRole('link',{name:'Open Gmail for Fieldstone Studio'}).getAttribute('href'),rows[0].link);
+    assert.equal(await list.getByRole('link',{name:'Open email for Fieldstone Studio'}).getAttribute('href'),rows[0].link);
     assert.equal(await list.getByRole('link',{name:'Open Inquiry for Alder House'}).getAttribute('href'),'/admin/enquiries?request=q');
     await press('group','Follow');
     assert.equal(await list.locator('[data-do=pick]').count(),1);
