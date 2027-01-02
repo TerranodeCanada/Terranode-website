@@ -1,25 +1,41 @@
 .mail-panel{min-width:0;container-type:inline-size;background:var(--paper)}
 .mail-topic{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;font-size:13px;color:var(--quiet);margin-top:2px}
-.week-chart{background:var(--dark-stone);color:#fff9ed;padding:8px clamp(14px,4cqi,28px) 9px}
+/* Use the same stone and ink as the masthead. The key and bars share a palette. */
+.week-chart{
+  --received:var(--warm);--sent:var(--pine);--track:#26352f12;--baseline:#26352f69;
+  --day-hover:var(--paper);--day-active:var(--pine);
+  background:linear-gradient(#fffdf86b,#fffdf86b),var(--light-stone);
+  color:var(--pine);box-shadow:inset 0 -1px var(--rule);
+  padding:8px clamp(14px,4cqi,28px) 9px
+}
+[data-theme=dark] .week-chart{
+  --received:#efbd92;--sent:#acd1bc;--track:#ffffff0d;--baseline:#ffffff60;
+  --day-hover:#ffffff20;--day-active:#fff;
+  background:var(--dark-stone);color:#fff9ed;box-shadow:none
+}
 .week-title,.week-key,.mail-days,#bd .mail-panel .exchange{display:flex;align-items:center}
 .week-title{justify-content:space-between;gap:6px}
 #bd .week-title h2{margin:0;color:inherit;font:400 clamp(25px,5cqi,34px)/1.1 Desk,Georgia,serif;letter-spacing:-.03em}
 #bd .mail-panel button,#bd .mail-panel a{background:transparent;color:inherit;border:0;padding:0;gap:4px;font-size:13px;min-height:44px}
-#bd .week-chart button{color:#f8f3e8}
-#bd .week-title button{color:#dfebdc;font-weight:400;font-size:12px}
-.week-key{gap:16px;color:#e2ece2;font-size:12px}
+#bd .week-title button{color:var(--work-accent);font-weight:600;font-size:12px}
+[data-theme=dark] #bd .week-chart button{color:#f8f3e8}
+[data-theme=dark] #bd .week-title button{color:#dfebdc;font-weight:400}
+.week-key{flex-wrap:wrap;gap:2px 16px;color:var(--stone-quiet);font-size:12px}
+[data-theme=dark] .week-key{color:#e2ece2}
 .week-key b{text-transform:uppercase;letter-spacing:.1em;font-size:10px}
-.week-key span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:#efbd92}
-.week-key span:last-child:before{background:#acd1bc}
+.week-key span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:var(--received)}
+.week-key span:last-child:before{background:var(--sent)}
 .mail-days{gap:5px;margin-top:5px}
-#bd .mail-days button{flex:1;display:grid;grid-template-rows:17px 40px 18px;gap:3px;justify-items:center;align-items:end;min-width:0;font-size:12px;padding:3px 0;transition:background .16s ease}
-#bd .mail-days button[disabled]{opacity:1;color:#c2d1c8;cursor:default}
-#bd .mail-days button[aria-pressed=true],#bd .mail-days button:enabled:hover{background:#ffffff20;color:#fff}
-#bd .mail-days button[aria-pressed=true]{box-shadow:inset 0 -2px #efbd92}
-.mail-bars{width:clamp(13px,5cqi,32px);height:100%;background:#ffffff0d;border-radius:3px;box-shadow:inset 0 -2px #ffffff60;
+#bd .mail-days button{flex:1;display:grid;white-space:nowrap;grid-template-columns:minmax(0,1fr);grid-template-rows:17px 40px 18px;gap:3px;justify-items:center;align-items:end;min-width:0;font-size:12px;padding:3px 0;transition:background .16s ease}
+#bd .mail-days button[disabled]{opacity:1;color:var(--stone-quiet);cursor:default}
+[data-theme=dark] #bd .mail-days button[disabled]{color:#c2d1c8}
+#bd .mail-days button[aria-pressed=true],#bd .mail-days button:enabled:hover{background:var(--day-hover);color:var(--day-active)}
+#bd .mail-days button[aria-pressed=true]{box-shadow:inset 0 -2px var(--received)}
+.mail-bars{width:clamp(13px,5cqi,32px);height:100%;background:var(--track);border-radius:3px;box-shadow:inset 0 -2px var(--baseline);
   display:flex;flex-direction:column-reverse;overflow:hidden}
-.mail-bars i{background:#efbd92}
-.mail-bars i+i{background:#acd1bc}
+.mail-bars i{background:var(--received)}
+.mail-bars i+i{background:var(--sent)}
+[data-theme=light] .mail-bars i+i{z-index:1;box-shadow:0 1px var(--paper)}
 .latest-mail{padding:0 clamp(14px,4cqi,28px) 6px}
 #bd .latest-mail h3{margin:0;font-size:14px;font-weight:700}
 #bd .latest-mail .between button,#bd .latest-mail a{color:var(--work-accent);font-weight:700;display:inline-flex;align-items:center;text-decoration:none}
@@ -32,10 +48,14 @@
 .exchange .icon{color:var(--work-accent)}
 #bd .latest-mail p{font-size:14px;color:var(--quiet);margin:8px 0 12px}
 @container(max-width:420px){
-  .week-key{gap:9px}
-  #bd .week-title button{font-size:11px}
+  .week-key{column-gap:9px}
+  [data-theme=dark] #bd .week-title button{font-size:11px}
   #bd .exchange button{grid-template-columns:auto minmax(0,1fr);row-gap:2px;padding:6px 0}
   .exchange button small{grid-column:2}
+}
+@container(max-width:350px){
+  .mail-days{gap:2px}
+  #bd .mail-days button{font-size:11px}
 }
 @media(max-width:760px){
   #bd .brief-meta .desk-today{display:none}
