@@ -1,0 +1,215 @@
+// Owner-only, derived Gmail index. No mailbox-wide search, message bodies,
+// attachments, draft mutations, client writes or Gmail data in the activity log.
+import {rows} from './database.mjs';
+import {hash,requireThat} from './rules.mjs';
+import {mailLink,threadKey,torontoDate} from './outreach-model.mjs';
+import {classifyMail,idOK,matchable,metadata,team} from './interactions.mjs';
+
+const windowMs=30*86400000,interval=180000,limit=5000;
+const clean=value=>String(value||'').trim().toLowerCase();
+const key=(target,email)=>hash([target.client,target.lead,email].join('|'));
+
+// An explicit relationship and its client can represent one person. Two
+// unrelated profiles sharing an address must never merge by name or domain.
+export function mailDirectory(clients,leads){
+  const directory=new Map(),ambiguous=new Set();
+  const add=(email,target)=>{
+    email=clean(email);
+    if(!matchable(email)||ambiguous.has(email))return;
+    const existing=directory.get(email);
+    if(existing){
+      if(!existing.lead&&target.lead&&existing.client===target.client)target={...target,client:existing.client};
+      else{directory.delete(email);ambiguous.add(email);return}
+    }
+    directory.set(email,{...target,key:key(target,email)});
+  };
+  for(const c of clients)add(c.email,{client:c.id});
+  for(const r of leads){
+    const same=directory.get(clean(r.email));
+    add(r.email,{lead:r.id,client:r.client&&same?.client===r.client?r.client:undefined});
+  }
+  return {directory,ambiguous};
+}
+
+async function savedDirectory(tx){
+  const clients=await rows(tx,"SELECT id,body->>'email' AS email FROM contacts WHERE body->>'kind'='client'");
+  const contacts=await rows(tx,"SELECT id,body->>'email' AS email,body->>'client' AS client FROM bd_relationships");
+  return mailDirectory(clients,contacts).directory;
+}
+
+function filters(directory,after){
+  const batches=[];
+  let part=[];
+  function flush(){
+    if(part.length)batches.push('after:'+after+' -in:drafts -in:spam -in:trash {'+part.join(' ')+'}');
+    part=[];
+  }
+  for(const email of [...directory.keys()].sort()){
+    const filter=`from:"${email}" to:"${email}" cc:"${email}"`;
+    if(encodeURIComponent([...part,filter].join(' ')).length>1450)flush();
+    part.push(filter);
+  }
+  flush();
+  return batches;
+}
+
+// Reconcile the whole time window using cheap ID-only pages. Only unseen
+// messages need a metadata GET. Dropping an ID also handles trash and spam.
+async function matchingIds(get,directory,since){
+  const ids=new Set();
+  for(const q of filters(directory,Math.floor(since/1000))){
+    const params=new URLSearchParams({q,maxResults:'500',fields:'messages(id),nextPageToken'});
+    const seen=new Set();
+    for(;;){
+      const page=await get('messages?'+params);
+      for(const m of page.messages||[])if(idOK(m.id))ids.add(m.id);
+      requireThat(ids.size<=limit,503);
+      if(!page.nextPageToken)break;
+      requireThat(!seen.has(page.nextPageToken)&&seen.size<20,503);
+      seen.add(page.nextPageToken);
+      params.set('pageToken',page.nextPageToken);
+    }
+  }
+  return ids;
+}
+
+function matchMessage(m,directory){
+  const row=classifyMail(m);
+  if(!row)return [];
+  const {sent,from,to,cc,ts,subject,response}=row;
+  const direct=sent?to.filter(s=>!team.test(s)):to.filter(s=>team.test(s));
+  const targets=sent?[...new Set([...to,...cc])]:[from];
+  const events=[];
+  for(const email of targets){
+    const target=directory.get(email);
+    if(!target)continue;
+    // A copied recipient belongs in history, but a CC is not a request
+    // to respond. A group send must not produce individual sales nudges.
+    const actionable=sent?direct.length===1&&direct[0]===email:direct.length>0;
+    events.push({key:target.key,thread:m.threadId,id:m.id,sent,ts,subject,response,actionable});
+  }
+  return events;
+}
+
+function summarizeEvents(events){
+  const threads=new Map();
+  const sorted=events.sort((a,b)=>a.ts-b.ts||a.id.localeCompare(b.id));
+  for(const e of sorted){
+    const id=e.threadKey='auto-'+hash(e.key+':'+e.thread).slice(0,32);
+    e.day=torontoDate(e.ts);
+    const t=threads.get(id)||{id,key:e.key,link:mailLink(e.thread),sends:0};
+    const date=new Date(e.ts).toISOString();
+    // A copy belongs on the timeline but cannot settle a direct question.
+    if(!e.actionable&&t.direct){t.can_remind=false;continue}
+    t.topic=e.subject;t.at=date;
+    if(e.sent){t.sent_at=date;t.sends++}
+    else t.reply_at=date;
+    t.last_event=!e.actionable?'For information':e.sent?'Awaiting reply':'Reply received';
+    t.direct=e.actionable;
+    t.can_remind=e.sent&&e.actionable&&!e.response&&t.sends===1&&!t.reply_at;
+    t.signal=hash(e.id+':'+e.ts);
+    threads.set(id,t);
+  }
+  return [...threads.values()].sort((a,b)=>b.at.localeCompare(a.at));
+}
+
+export function automaticMail(db,grant){
+  let version='',scope='',cache=new Map(),snapshot,attempt=0,failures=0;
+  const clear=()=>{version='';cache=new Map();snapshot=undefined;attempt=failures=0};
+  async function scan(account,get,now=Date.now()){
+    if(account.version!==version){clear();version=account.version}
+    if(now<attempt)return;
+    attempt=now+interval;
+    try{
+      const directory=await db.transaction(savedDirectory);
+      const nextScope=hash([...directory.values()].map(r=>r.key).sort().join(','));
+      if(scope!==nextScope){cache.clear();scope=nextScope}
+      const ids=await matchingIds(get,directory,now-windowMs);
+      for(const id of cache.keys())if(!ids.has(id))cache.delete(id);
+      const pending=[...ids].filter(id=>!cache.has(id));
+      // Yield to manual thread checks during a large initial import. Never
+      // publish a partial mailbox as a completed scan.
+      const batch=Math.min(90,pending.length);
+      for(let i=0;i<batch;i+=3){
+        if(version!==account.version)return;
+        await Promise.all(pending.slice(i,i+3).map(async id=>{
+          const m=await get('messages/'+id+metadata);
+          requireThat(m.id===id,502);
+          if(account.version===version)cache.set(id,matchMessage(m,directory));
+        }));
+      }
+      if(pending.length>batch){attempt=now+20000;return}
+      const current=await db.transaction(grant.sender);
+      if(version!==account.version||current?.version!==version||current.subject!==account.subject)return;
+      const events=[...cache.values()].flat().filter(e=>e.ts>=now-windowMs&&e.ts<=now+60000);
+      const threads=summarizeEvents(events);
+      snapshot={events:events.filter(e=>e.ts>=now-7*86400000),threads,checked:now};
+      failures=0;
+    }catch{
+      if(version!==account.version)return;
+      failures=Math.min(failures+1,5);
+      attempt=now+Math.min(900000,30000*2**(failures-1));
+      console.warn('Automatic Gmail matching deferred.');
+    }
+  }
+  async function apply(tx,p,data){
+    const box=data.inbox;
+    if(!box?.connected||!box.renewed||box.problem||!grant.sender)return;
+    const account=await grant.sender(tx);
+    if(account?.subject!==p.subject||!account)return;
+    if(account.version!==version||!snapshot){
+      box.matching={state:failures?'paused':'checking'};
+      return;
+    }
+    const {directory,ambiguous}=mailDirectory(data.clients,data.leads);
+    const targets=new Map([...directory.values()].map(t=>[t.key,t]));
+    const people=new Map([...data.clients,...data.leads].map(r=>[r.id,r]));
+    const explicit=new Map(data.leads.filter(threadKey).map(r=>[threadKey(r),r]));
+    const existing=new Map(box.rows.map(r=>[r.link,r]));
+    const unassigned=new Map();
+    for(const {key,link} of snapshot.threads){
+      if(existing.has(link)&&targets.has(key))unassigned.set(link,(unassigned.get(link)||0)+1);
+    }
+    const paused=!!failures||Date.now()-snapshot.checked>10*60000;
+    const matched=new Set(),added=[],visible=new Map();
+    for(const {key,sends,...item} of snapshot.threads){
+      const target=targets.get(key);
+      if(!target)continue;
+      const manual=existing.get(item.link);
+      const assigned=manual&&explicit.get(manual.id);
+      if(assigned?assigned.id!==target.lead:unassigned.get(item.link)>1)continue;
+      if(manual&&(manual.held||manual.issue))continue;
+      matched.add(key);
+      visible.set(item.id,manual?.id||item.id);
+      if(assigned){
+        // Preserve the original task ID and decisions on manually tracked mail.
+        // A sent draft can be discovered before its six-hour legacy check.
+        if(!paused&&item.direct&&Date.parse(item.at)>Math.max(Date.parse(manual.sent_at)||0,Date.parse(manual.reply_at)||0)){
+          const {id,link,...update}=item;
+          Object.assign(manual,update);
+        }
+        manual.topic=item.topic;
+        continue;
+      }
+      const title=people.get(target.lead||target.client)?.name||'Client';
+      const update={...item,auto:true,lead:target.lead,client:target.client,title,paused};
+      if(manual)Object.assign(manual,update,{id:manual.id});
+      else added.push(update);
+    }
+    box.rows.push(...added);
+    const days={},seen=new Set();
+    for(const event of snapshot.events){
+      if(!targets.has(event.key)||seen.has(event.id))continue;
+      const thread=visible.get(event.threadKey);
+      if(!thread)continue;
+      seen.add(event.id);
+      const counts=days[event.day]??={in:0,out:0,latest:[]};
+      counts.latest.unshift({thread,at:event.ts,sent:event.sent});
+      counts.latest.length=Math.min(counts.latest.length,3);
+      counts[event.sent?'out':'in']++;
+    }
+    box.matching={state:paused?'paused':'ready',checked:new Date(snapshot.checked).toISOString(),
+      profiles:matched.size,shared:ambiguous.size,days};
+  }
+  return {apply,scan,clear};
+}

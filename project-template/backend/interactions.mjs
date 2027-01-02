@@ -6,8 +6,8 @@ import {header,address,mailboxAddress} from './mail-headers.mjs';
 import {mailLink} from './outreach-model.mjs';
 
 const normalize=s=>String(s||'').trim().toLowerCase();
-const team=/^(info|dp|ms)@terranode\.ca$/;
-const idOK=id=>typeof id==='string'&&/^[a-f0-9]{12,32}$/.test(id);
+export const team=/^(info|dp|ms)@terranode\.ca$/;
+export const idOK=id=>typeof id==='string'&&/^[a-f0-9]{12,32}$/.test(id);
 const pageSize=12;
 
 // Look up the saved primary address. No inbox search string, phone, name
@@ -54,31 +54,40 @@ export async function profileEvents(tx,p,input){
   return {entries};
 }
 
-const metadata='?format=metadata&fields=id,threadId,internalDate,labelIds,payload(headers)'+
-  ['From','To','Cc','Subject','Auto-Submitted','Precedence'].map(name=>'&metadataHeaders='+name).join('');
-const matches=(value,email)=>(value.match(/(?:"[^"]*"|[^",])+/g)||[]).some(part=>normalize(address(part))===email);
+export const metadata='?format=metadata&fields=id,threadId,internalDate,labelIds,payload(headers)'+
+  ['From','To','Cc','Subject','Auto-Submitted','Precedence','List-Id','In-Reply-To'].map(name=>'&metadataHeaders='+name).join('');
+const participants=value=>(value.match(/(?:"[^"]*"|[^",])+/g)||[]).map(part=>normalize(address(part))).filter(Boolean);
+export const matchable=email=>mailboxAddress(email)&&/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(email)&&!email.endsWith('@terranode.ca');
 // Ignore the Hub's own delivery notices. Keep actual replies on those
 // threads, even when the client leaves the original subject unchanged.
 const notice=/^Terranode \| (?:An update from Terranode|(?:Client|Vendor) portal invitation(?: - replacement)?|New (?:message on a )?website inquiry|Email test|Your private quote)(?: \(staging\))?$/i;
 const privateCode=/\b(?:verification|sign[ -]in|one[ -]time|invitation|setup|login|viewing) code\b/i;
 export const systemMessage=(subject,sent)=>privateCode.test(subject)||sent&&notice.test(subject);
-function mailEvent(m,email){
+export function classifyMail(m){
   const labels=m.labelIds||[],ts=Number(m.internalDate);
   if(!Number.isSafeInteger(ts)||ts<=0||ts>8640000000000000||!idOK(m.threadId)||
     labels.some(k=>['DRAFT','SPAM','TRASH'].includes(k)))return;
   const from=normalize(address(header(m,'from')));
   const sent=labels.includes('SENT');
-  if(sent?(!team.test(from)||!['to','cc'].some(h=>matches(header(m,h),email))):from!==email)return;
+  if(!from||team.test(from)!==sent||header(m,'list-id'))return;
   if(!/^(no)?$/i.test(header(m,'auto-submitted'))||/bulk|list|junk/i.test(header(m,'precedence'))||
      /^(?:mailer-daemon|postmaster|no-?reply)@/.test(from))return;
   const subject=header(m,'subject').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
   if(systemMessage(subject,sent))return;
+  const to=participants(header(m,'to')),cc=participants(header(m,'cc'));
+  return {sent,from,to,cc,ts,subject:subject.slice(0,160),
+    response:!!header(m,'in-reply-to')||/^(re|aw|sv)\s*:/i.test(subject)};
+}
+function mailEvent(m,email){
+  const row=classifyMail(m);
+  if(!row||(row.sent?![...row.to,...row.cc].includes(email):row.from!==email))return;
+  const {ts,subject,sent}=row;
   return {id:m.id,at:new Date(ts).toISOString(),source:'Gmail',direction:sent?'out':'in',
     title:subject.slice(0,220)||'No subject',href:mailLink(m.threadId)};
 }
 
 export async function messagePage(request,email,token){
-  requireThat(mailboxAddress(email)&&/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(email)&&!email.endsWith('@terranode.ca'),400);
+  requireThat(matchable(email),400);
   const q=`{from:"${email}" to:"${email}" cc:"${email}"} -in:drafts -in:spam -in:trash`+
     ' -subject:"Your Node login code" -subject:"Your verification code" -subject:"Your viewing code"';
   const params=new URLSearchParams({q,maxResults:String(pageSize),fields:'messages(id),nextPageToken'});
@@ -109,7 +118,7 @@ export function interactionReader(db,grant){
     const lookup=tx=>identity(tx,p,b);
     const {email}=await db.transaction(lookup);
     requireThat(!('email' in b||'query' in b||'pageToken' in b),400);
-    if(!email||email.endsWith('@terranode.ca')||!mailboxAddress(email)||!/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(email))return {entries:[],unavailable:true};
+    if(!matchable(email))return {entries:[],unavailable:true};
     const scope=hash(JSON.stringify([account.version,p.subject,b.kind,b.id,email]));
     trim(pages);trim(cursors);
     const cursor=b.cursor&&cursors.get(b.cursor);

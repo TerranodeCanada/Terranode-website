@@ -45,8 +45,20 @@ try{
     page.setDefaultTimeout(4500);
     const errors=[],calls=[],history=new Map();
     page.on('pageerror',error=>errors.push(error.message));
-    let quiet=false,scheduled=false;
-    const read=()=>prepareFocus({...structuredClone(seed),revision:1+calls.length,...(scheduled?{
+    let quiet=false,scheduled=false,automatic=true;
+    const example={id:'auto-one',auto:true,client:seed.clients[0].id,title:seed.clients[0].name,direct:true,at:when,
+      reply_at:when,last_event:'Reply received',signal:'in',topic:'Furniture selections & site visit',link:'https://mail.google.com/mail/#all/only1'};
+    const checkIn={...example,id:'auto-two',client:seed.clients[1].id,title:seed.clients[1].name,sent_at:'2026-11-27T20:30:00Z',
+      last_event:'Awaiting reply',at:'2026-11-27T20:30:00Z',reply_at:null,signal:'out',can_remind:true,topic:'Proposal for review'};
+    const days={};
+    [0,1,2,3,4,5,6].forEach(i=>{
+      const at=Date.parse(when)-i*86400000;
+      const date=new Date(at).toISOString().slice(0,10);
+      days[date]={in:[2,4,2,0,1,0,0][i],out:[3,2,1,2,0,0,0][i],latest:i<5?[{thread:i===0?example.id:'g'+(i%2),at,sent:i%2===1}]:[]};
+    });
+    const read=()=>prepareFocus({...structuredClone(seed),revision:1+calls.length,...(automatic?{
+      inbox:{...seed.inbox,rows:[...rows,example,checkIn],matching:{state:'ready',profiles:4,days,checked:when}}
+    }:scheduled?{
       inbox:{...seed.inbox,rows:[{...rows[1],sent_at:when}]},leads:[structuredClone(leads[1])],inquiries:[],deals:[]
     }:quiet?{
       inbox:{...seed.inbox,rows:[]},leads:[],inquiries:[],deals:[],projects:[projects[0]].map(p=>({...p,ops:{
@@ -92,6 +104,27 @@ try{
     await page.goto('https://terranode.test/admin');
     await page.locator('.work-list button').first().waitFor();
     await page.locator('body[data-theme="'+colorScheme+'"]').waitFor();
+    await page.locator('.mail-panel').waitFor();
+    await capture('matched');
+    assert.equal(await page.locator('.mail-days button').count(),7);
+    await press('mailDay','2026-12-10');
+    assert.equal(await page.locator('.exchange').count(),1);
+    await page.getByRole('button',{name:'Clear day'}).click();
+    assert.equal(await page.locator('.exchange').count(),3);
+    assert.match(await page.locator('.exchange a').first().getAttribute('href'),/only1/);
+    await pick('thread:auto-one');
+    assert.equal(await page.locator('.brief [data-do=interact]').getAttribute('data-id'),'client:'+example.client);
+    assert.equal(await page.locator('.brief [data-do=associate]').count(),0);
+    await capture('auto-reply');
+    if(width<=760)await press('focusBack');
+    await page.locator('.work-list:visible').waitFor();
+    await pick('follow:auto-two');
+    assert.equal(await page.locator('.brief [data-do=interact]').getAttribute('data-id'),'client:'+checkIn.client);
+    await capture('auto-due');
+    if(width<=760)await press('focusBack');
+    await page.locator('.work-list:visible').waitFor();
+    automatic=false;await page.reload();
+    await page.locator('.work-list button').first().waitFor();
     await capture('today');
     const tabs=page.getByRole('navigation',{name:'Operating Hub',exact:true});
     const checkTabs=async index=>{

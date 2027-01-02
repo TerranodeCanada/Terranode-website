@@ -167,6 +167,16 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
     sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
     tracker:resource(materials.length),
     library:materials.map((m,i)=>({...m,file:deckFiles[i]||resource(i),revision:state.sync?.versions?.[i]}))};
+  await inbox?.match?.(tx,p,data);
+  const addresses=new Map(directory.map(c=>[c.id,c.email]));
+  for(const t of data.inbox?.rows||[]){
+    if(!t.auto)continue;
+    const email=addresses.get(t.client);
+    if(email){
+      t.restricted=!!restriction(email);
+      t.phone=preference(email)==='Phone';
+    }
+  }
   return prepareFocus(data,history,today,chats,conversations);
 }
 const storeLead=async(tx,r,source='manual:'+uuid())=>{
@@ -436,7 +446,7 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
         const kind=choice(input.kind,allowedSteps(contact)),due=date(input.date),time=text(input.time,5);
         check(due&&due>=day()&&(!time||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)),'Choose today or later and a valid Toronto time.');
         const plan={kind,date:due,time,title:text(input.title,160)||kind};
-        r.plan={...plan,id:request,pulse:contact.pulse};r.due='';
+        r.plan={...plan,id:request,pulse:contact.pulse,basePulse:contact.basePulse,plannedAt:Date.now()};r.due='';
         details.plan=plan;
       }
     }else if(action==='clearPlan'){

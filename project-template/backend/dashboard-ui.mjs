@@ -35,7 +35,9 @@ export function overviewCards(data){
   const jobs=data.projects||[],active=data.deals.filter(openDeal),pipeline=totals(active);
   const total=key=>jobs.reduce((n,p)=>n+(p.ops?.[key]||0),0);
   const quotes=jobs.filter(p=>p.ops?.pending).length,late=total('late'),overdue=total('overdue');
-  const card=(key,glyph,title,figure,caption,flag=false)=>`<button data-do="metric" data-id="${key}">
+  const compact={projects:'Projects',quotes:'Quotes',invoices:'Balances',pipeline:'Pipeline'};
+  const card=(key,glyph,title,figure,caption,flag=false)=>`<button data-do="metric" data-id="${key}" aria-label="${e(join([title,String(figure),caption]))}">
+    <span class="metric-short">${compact[key]}</span>
     <span>${icon(glyph,17)}${title}${icon('ArrowUpRight',15)}</span>
     <strong>${e(figure)}</strong><small${flag?' class="attention"':''}>${e(caption)}</small></button>`;
   return `<section class="dash-figures" aria-label="Company overview">

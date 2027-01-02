@@ -24,9 +24,9 @@ export function lastContacts(data,chats,logs){
   }
   for(const t of data.inbox?.rows||[]){
     if(t.issue||t.held||t.blocked||!['Awaiting reply','Reply received'].includes(t.last_event))continue;
-    const r=linked.get(t.id);
-    add(t.sent_at,'Email sent',{thread:t.id},r);
-    add(t.reply_at,'Email received',{thread:t.id},r);
+    const r=linked.get(t.id)||leads.get(t.lead);
+    add(t.sent_at,'Email sent',{thread:t.id},r,t.client);
+    add(t.reply_at,'Email received',{thread:t.id},r,t.client);
   }
   for(const q of data.inquiries){
     const channel=q.author==='owner'?'Inquiry answered':q.latest?'Inquiry message':'Inquiry received';
