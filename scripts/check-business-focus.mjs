@@ -45,8 +45,10 @@ try{
     page.setDefaultTimeout(4500);
     const errors=[],calls=[],history=new Map();
     page.on('pageerror',error=>errors.push(error.message));
-    let quiet=false;
-    const read=()=>prepareFocus({...structuredClone(seed),revision:1+calls.length,...(quiet?{
+    let quiet=false,scheduled=false;
+    const read=()=>prepareFocus({...structuredClone(seed),revision:1+calls.length,...(scheduled?{
+      inbox:{...seed.inbox,rows:[{...rows[1],sent_at:when}]},leads:[structuredClone(leads[1])],inquiries:[],deals:[]
+    }:quiet?{
       inbox:{...seed.inbox,rows:[]},leads:[],inquiries:[],deals:[],projects:[projects[0]].map(p=>({...p,ops:{
         due:0,late:0,bills:0,task:{name:'Site walk',end:'2026-12-15'}}}))}:{})},[...history.values()],day);
     await page.route('**/*',async route=>{
@@ -211,6 +213,24 @@ try{
       await page.locator('.dash-figures').waitFor();
       await page.getByText('Site walk',{exact:true}).waitFor();
       await capture('quiet');
+      scheduled=true;
+      await page.reload();
+      const preview=page.locator('[data-do=upcoming]');
+      await preview.waitFor();
+      assert.match(await preview.innerText(),/Linden Architects/);
+      assert.match(await preview.innerText(),/Next follow-up/);
+      assert.equal(await page.locator('[data-id=Follow] span').innerText(),'0');
+      await capture('upcoming');
+      await preview.click();
+      await brief.getByRole('heading',{name:'Upcoming follow-up'}).waitFor();
+      assert.doesNotMatch(await brief.innerText(),/after 7 business days|overdue/i);
+      await page.goBack();
+      await preview.waitFor();
+      await press('group','Follow');
+      await preview.waitFor();
+      await capture('nothing-due');
+      scheduled=false;
+      await press('group','Today');
       // The primary tabs and dashboard sections have separate history entries.
       const activeTab=id=>tabs.locator('[data-id="'+id+'"][aria-pressed=true]').waitFor();
       const openTab=async(hash,id,index)=>{

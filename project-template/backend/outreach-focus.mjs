@@ -141,16 +141,18 @@ export function prepareFocus(data,history=[],today=day(),chats=[],logs=[]){
       kind==='discovery'?d.discovery:'',kind!=='discovery'&&!(pricing&&missing.length));
   }
   const lastByLead=new Map(recent.filter(x=>x.lead).map(x=>[x.lead,x]));
+  const followUp=a=>['plan','follow','meeting','discovery','commitment'].includes(a.kind);
   const onHold=new Set(leads.filter(contactBlocked).map(r=>r.id));
+  const actionable=a=>!a.restricted&&!a.offline&&!onHold.has(a.lead);
   for(const a of items){
     const t=threads.get(a.thread);
     if(a.kind==='reply'){
       a.updated=t?.reply_at||lastByLead.get(a.lead)?.at;
       if(t&&!connected)a.offline=true;
     }
-    if(a.bucket!=='Today'||a.restricted||a.offline||onHold.has(a.lead))continue;
+    if(a.bucket!=='Today'||!actionable(a))continue;
     if(['reply','message','inquiry','linked','chat'].includes(a.kind))a.lane='reply';
-    else if(['plan','follow','meeting','discovery','commitment'].includes(a.kind))a.lane='follow';
+    else if(followUp(a))a.lane='follow';
   }
   const priority=a=>a.lane==='reply'?-2:a.lane==='follow'?-1:a.rank;
   const due=a=>a.until>today?a.until:a.due;
@@ -159,6 +161,8 @@ export function prepareFocus(data,history=[],today=day(),chats=[],logs=[]){
     (a.lane==='reply'&&b.lane==='reply'?Date.parse(a.updated)-Date.parse(b.updated):0)||
     (a.due||'9999').localeCompare(b.due||'9999'))||
     (a.time||'24:00').localeCompare(b.time||'24:00')||a.id.localeCompare(b.id));
-  data.focus={today,next,items,recent};
+  // A future contact can be previewed without counting it as due.
+  const nextFollow=items.find(a=>a.bucket==='Later'&&followUp(a)&&actionable(a))?.id;
+  data.focus={today,next,items,recent,nextFollow};
   return data;
 }

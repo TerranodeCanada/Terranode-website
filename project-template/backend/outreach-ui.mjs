@@ -592,11 +592,17 @@ function actionClick(button){
     desk={...freshDesk(),group:id};draw();saveDesk();
     $('#bd [data-do="group"][aria-pressed=true]')?.focus({preventScroll:true});return;
   }
+  if(action==='upcoming'){
+    saveDesk();
+    history.pushState({showingTask:true},'',path+'#Overview');
+    desk={...freshDesk(),group:'Later',id,detail:true};
+    draw();return refreshList(true);
+  }
   if(action==='pick'||action==='skip'){
     if(action==='pick'&&!desk.detail&&matchMedia('(max-width:760px)').matches){
       saveDesk();history.pushState({showingTask:true},'',path+'#Overview');
     }
-    desk.id=action==='pick'?id:($('.work-list [aria-current=true]')?.closest('.action-row').nextElementSibling?.querySelector('[data-do=pick]')||$('.work-list button')).dataset.id;
+    desk.id=action==='pick'?id:($('.work-list [aria-current=true]')?.closest('.action-row').nextElementSibling?.querySelector('[data-do=pick]')||$('.work-list [data-do=pick]')).dataset.id;
     desk.detail=true;return refreshList(true);
   }
   if(action==='focusBack'){if(history.state?.showingTask)return history.back();desk.detail=false;return refreshList(true)}
