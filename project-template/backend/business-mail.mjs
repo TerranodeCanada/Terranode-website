@@ -1,5 +1,5 @@
 import {repairLink,matchRecipient} from './mail-contacts.mjs';
-import {interactionReader,messagePage} from './interactions.mjs';
+import {interactionReader,messagePage,systemMessage} from './interactions.mjs';
 import {randomUUID} from 'node:crypto';
 import {one,audit} from './database.mjs';
 import {actor,ownerFresh,requireThat,Problem,hash} from './rules.mjs';
@@ -12,8 +12,8 @@ import {ownerEmail} from '../access-data.mjs';
 export const validThread=id=>typeof id==='string'&&/^[a-f0-9]{12,32}$/.test(id);
 export const validDraft=id=>typeof id==='string'&&/^(?:s:)?[\w-]{4,160}$/.test(id)&&id!=='send';
 const root='https://gmail.googleapis.com/gmail/v1/users/me/';
-const fields='?format=metadata&metadataHeaders=From&metadataHeaders=Auto-Submitted&metadataHeaders=Precedence&fields=id,messages(id,internalDate,labelIds,payload(headers))';
-export function summarize(thread){
+const fields='?format=metadata&metadataHeaders=From&metadataHeaders=Auto-Submitted&metadataHeaders=Precedence&metadataHeaders=Subject&fields=id,messages(id,internalDate,labelIds,payload(headers))';
+export function summarize(thread,expected=''){
   let sent=0,sends=0,reply=0,held='',latest='',draft='';
   const ordered=[...(thread.messages||[])].sort((a,b)=>Number(a.internalDate)-Number(b.internalDate));
   for(const m of ordered){
@@ -21,17 +21,20 @@ export function summarize(thread){
     if(!Number.isSafeInteger(at)||at<=0||at>8640000000000000||labels.some(l=>['SPAM','TRASH'].includes(l)))continue;
     const identity=(m.id||'')+':'+at;
     if(labels.includes('DRAFT')){draft=identity;continue}
-    if(labels.includes('SENT')){sent=at;sends++;latest=identity;continue}
-    if(!sent||at<=sent)continue;
+    const outbound=labels.includes('SENT');
+    if(systemMessage(header(m,'subject').trim(),outbound))continue;
+    if(outbound){sent=at;sends++;latest=identity;held='';continue}
+    if((!sent&&!expected)||at<=sent)continue;
     const from=header(m,'from').toLowerCase();
     if(['info','dp','ms'].some(u=>address(from)===u+'@terranode.ca'))continue;
     latest=identity;
     if(!address(from)){held='Check sender';continue}
     if(/mailer-daemon|postmaster|no-?reply/.test(from)||/bulk|list|junk/i.test(header(m,'precedence'))||
       !/^(no)?$/i.test(header(m,'auto-submitted'))){held='Automated response';continue}
+    if(expected&&address(from)!==expected.toLowerCase()){held='Check sender';continue}
     reply=at;held='';
   }
-  if(!sent&&!draft)held='Check conversation';
+  if(!sent&&!draft&&!reply&&!held)held='Check conversation';
   return {reply:reply?new Date(reply):null,sent:sent?new Date(sent):null,held,
     remind:sends===1&&!reply&&!held,signal:hash(latest||draft),
     event:reply>sent?'Reply received':sent?'Awaiting reply':'Draft only'};
@@ -54,12 +57,12 @@ export function mailbox(grant,version,fetcher=fetch){
     requireThat(validThread(row.thread),400);
     const t=await request('threads/'+row.thread+fields);
     requireThat(t.id===row.thread,409);
-    return summarize(t);
+    return summarize(t,row.expected||'');
   }
   async function replacement(thread,contact){
-    const t=await request('threads/'+thread+fields+'&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=Subject');
+    const t=await request('threads/'+thread+fields+'&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc');
     requireThat(t.id===thread,409);
-    const subject=matchRecipient(t,contact.email),result=summarize(t);
+    const subject=matchRecipient(t,contact.email),result=summarize(t,contact.email);
     requireThat(!result.held&&(!contact.subject||contact.subject===subject),409,'Check the original subject and conversation in Gmail.');
     if(result.event==='Draft only'&&(contact.original||contact.subject)){
       const drafts=t.messages.filter(m=>m.labelIds?.includes('DRAFT'));
@@ -86,7 +89,7 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
   async function status(tx,p){
     const s=await grant.status(tx,p);
     const rows=(await tx.query('SELECT id,title,thread,checked,reply_at,sent_at,can_remind,signal,held,issue,last_event FROM business_threads ORDER BY reply_at DESC NULLS LAST,title')).rows;
-    return {...s,replies:rows.filter(r=>r.last_event==='Reply received').length,
+    return {...s,replies:rows.filter(r=>!r.held&&!r.issue&&r.last_event==='Reply received').length,
       rows:rows.map(({thread,...r})=>({...r,link:mailLink(thread)}))};
   }
   async function check(row,client){
@@ -111,7 +114,13 @@ export function businessMail(db,auth,origin,env,grant=mailAuthorization(db,auth,
         await grant.access(account.version);
         console.info('Business Gmail authorization verified.');
       }
-      const rows=(await query("UPDATE business_threads SET lease=$1,next_check=now()+interval '3 minutes' WHERE id IN (SELECT id FROM business_threads WHERE next_check<=now() ORDER BY next_check,id LIMIT 10 FOR UPDATE SKIP LOCKED) RETURNING id,thread,lease",[randomUUID()])).rows;
+      const rows=(await query(`WITH due AS (
+          UPDATE business_threads SET lease=$1,next_check=now()+interval '3 minutes'
+          WHERE id IN (SELECT id FROM business_threads WHERE next_check<=now()
+            ORDER BY next_check,id LIMIT 10 FOR UPDATE SKIP LOCKED) RETURNING id,thread,lease
+        ) SELECT due.*,(SELECT body->>'email' FROM bd_relationships
+            WHERE coalesce(body->'gmail'->>'link',body->>'conversationId')=due.id LIMIT 1) AS expected
+          FROM due`,[randomUUID()])).rows;
       const client=mailbox(grant,account.version,fetcher);
       for(let i=0;i<rows.length;i+=2)await Promise.all(rows.slice(i,i+2).map(r=>check(r,client)));
     }finally{working=false}

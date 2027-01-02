@@ -1,7 +1,7 @@
 import {e} from '../escape.mjs';
 import {icon} from '../ui.mjs';
 import {jump,link,stamp} from './outreach-elements.mjs';
-import {threadKey,torontoDate} from './outreach-model.mjs';
+import {torontoDate} from './outreach-model.mjs';
 
 const join=items=>items.filter(Boolean).join(' · ');
 const initials=name=>name.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join('').toUpperCase();
@@ -11,13 +11,14 @@ const keyOf=r=>r.kind+':'+r.id;
 const recent=(a,b)=>Date.parse(b.at)-Date.parse(a.at);
 
 function directory(data){
-  const threads=new Map(data.inbox?.rows.map(r=>[r.id,r]));
+  const latest=new Map((data.focus?.recent||[]).map(x=>[x.id,{at:x.at,title:x.channel}]));
   const people=new Map();
   function add(kind,r){
     const client=kind==='client'?r.id:r.client;
     const projects=(data.projects||[]).filter(p=>p.client===client&&client);
     const item={kind,id:r.id,name:r.name,email:r.email||'',person:r.person,projects,role:r.role,
       status:r.suppression||r.stage==='Hold'&&'On hold',client};
+    item.latest=latest.get('recent:'+keyOf(item));
     people.set(keyOf(item),item);
     return item;
   }
@@ -28,23 +29,7 @@ function directory(data){
     item.contact=r.id;
     item.status||=r.suppression||r.stage==='Hold'&&'On hold';
     item.person||=r.person;
-    const t=threads.get(threadKey(r));
-    if(t&&!t.issue&&!t.held&&t.sent_at){
-      const inbound=t.last_event==='Reply received';
-      item.latest={at:inbound?t.reply_at:t.sent_at,title:inbound?'Email received':'Email sent'};
-    }
     if(r.plan&&!r.completed&&!r.paused)item.plan=r.plan;
-  }
-  for(const q of data.inquiries){
-    const item=people.get('client:'+q.profile);
-    const at=q.updated||q.created_at;
-    if(item&&at&&(!item.latest||Date.parse(at)>Date.parse(item.latest.at)))item.latest={at,title:'Inquiry'};
-  }
-  for(const a of data.events||[]){
-    if(a.action!=='log')continue;
-    const item=[...people.values()].find(p=>p.contact===a.resource);
-    if(item&&(!item.latest||Date.parse(a.recorded_at)>Date.parse(item.latest.at)))
-      item.latest={at:a.recorded_at,title:a.details?.activity||'Team note'};
   }
   return [...people.values()].sort((a,b)=>Number(!!b.latest)-Number(!!a.latest)||
     (a.latest&&b.latest?recent(a.latest,b.latest):0)||Number(b.kind==='client')-Number(a.kind==='client')||a.name.localeCompare(b.name));
@@ -78,7 +63,7 @@ function intro(items){
 }
 function profileTop(r){
   return `<header class="feed-head">
-    <div class="feed-path">${jump('← People','people')}<small>${r.kind==='client'?'Client':'Contact'}${r.status?' · '+e(r.status):''}</small>
+    <div class="feed-path">${jump(history.state?.fromDesk?'← Dashboard':'← People','people')}<small>${r.kind==='client'?'Client':'Contact'}${r.status?' · '+e(r.status):''}</small>
       ${r.kind==='client'?link('Client profile','/admin?open=client.'+encodeURIComponent(r.id)):jump('Contact profile','open',r.id)}</div>
     <div class="feed-person"><div><h2 class="hero" tabindex="-1">${e(r.name)}</h2>
     <p>${e(join([r.person&&r.person!==r.name?r.person:'',r.email]))}</p></div><div id="feed-summary"></div></div>

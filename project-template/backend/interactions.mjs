@@ -61,6 +61,7 @@ const matches=(value,email)=>(value.match(/(?:"[^"]*"|[^",])+/g)||[]).some(part=
 // threads, even when the client leaves the original subject unchanged.
 const notice=/^Terranode \| (?:An update from Terranode|(?:Client|Vendor) portal invitation(?: - replacement)?|New (?:message on a )?website inquiry|Email test|Your private quote)(?: \(staging\))?$/i;
 const privateCode=/\b(?:verification|sign[ -]in|one[ -]time|invitation|setup|login|viewing) code\b/i;
+export const systemMessage=(subject,sent)=>privateCode.test(subject)||sent&&notice.test(subject);
 function mailEvent(m,email){
   const labels=m.labelIds||[],ts=Number(m.internalDate);
   if(!Number.isSafeInteger(ts)||ts<=0||ts>8640000000000000||!idOK(m.threadId)||
@@ -71,7 +72,7 @@ function mailEvent(m,email){
   if(!/^(no)?$/i.test(header(m,'auto-submitted'))||/bulk|list|junk/i.test(header(m,'precedence'))||
      /^(?:mailer-daemon|postmaster|no-?reply)@/.test(from))return;
   const subject=header(m,'subject').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
-  if(privateCode.test(subject)||sent&&notice.test(subject))return;
+  if(systemMessage(subject,sent))return;
   return {id:m.id,at:new Date(ts).toISOString(),source:'Gmail',direction:sent?'out':'in',
     title:subject.slice(0,220)||'No subject',href:mailLink(m.threadId)};
 }

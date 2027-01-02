@@ -4,9 +4,9 @@ Open **Dashboard → Interactions** with the Workspace owner account. Staging an
 
 ## Start the day
 
-1. Open **Today** for new replies, website inquiries, meetings, overdue reminders and projects that need details before pricing. Select a row to see the reason and open its source. On a phone, **List** returns to the queue.
+1. Open **Today**. **Needs reply** shows waiting inquiries, project chat and linked Gmail conversations, oldest first. **Follow up** shows due commitments. **Recent** shows the last recorded exchange by person, including calls, meetings and logged emails. Internal notes and drafts never count as contact. Click the channel to open the source directly, or select the name for details. On a phone, **List** returns to the queue.
 2. Search **Interactions** by name, email or project. Select a profile for the latest exchanges. **All**, **Gmail** and **Hub** filter the timeline. Select an email to read the conversation in the company Gmail account. Keep all composing, editing, sending and attachments in Gmail.
-3. Use **Snooze** for the next weekday in Toronto. Find scheduled work in **Later**. **Mark reviewed** moves one item to **Done**. These actions do not send email or mark Gmail messages as read.
+3. Use **Snooze** for the next weekday in Toronto. Find scheduled work in **Later**. Use **Mark handled** after answering. When logging activity from a due item, tick the completion box to close that same item in one save. Find handled items in **Done**. These actions do not send email or mark Gmail messages as read.
 4. For a web inquiry, **Link inquiry** reuses the original client. Check their contact preference before following up.
 5. Choose **Record referral** when another studio introduced the paying client. Each opportunity keeps its own buyer, scope, budget and project. **Pipeline at a glance** separates active and awarded budgets, flags unknown amounts and groups referrals by the actual source record.
 

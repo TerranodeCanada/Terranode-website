@@ -33,7 +33,7 @@ const projects=workspace.projects.map(({id,name,code,clientId,phase,invoices,tas
 const seed={hubCounts:{project:2,client:2,vendor:2,form:0},revision:1,prepared:true,days:7,leads,clients:workspace.contacts.slice(0,2),projects,events:[],library:materials,
   deals:[{id:'d',name:'Queen Street café',relationship:'r0',buyer:'Riverside Coffee',referral:true,role:'Designer',cents:null,
     owner:'Team Terranode',stage:'Estimating',address:'Toronto',scope:'Interior fit-out and custom millwork'}],
-  inquiries:[{id:'q',name:'Alder House',person:'Robin Chen',email:'robin@example.com',space:'Restaurant',idea:'New restaurant fit-out',location:'Toronto',created_at:when}],
+  inquiries:[{id:'q',name:'Alder House',person:'Robin Chen',email:'robin@example.com',preference:'Phone',phone:'(416) 555-0100',space:'Restaurant',idea:'New restaurant fit-out',location:'Toronto',created_at:when}],
   inbox:{rows,connected:true,renewed:when,saved:true,email:'test@example.com',configured:true,replies:1}};
 try{
   const staging=await pages(false,true,true,true,'Staging');
@@ -63,6 +63,15 @@ try{
       const input=req.postDataJSON();
       if(input.action==='read')return route.fulfill({json:read()});
       calls.push(input.action);
+      if(input.action==='log'){
+        assert.equal(input.finish,'on');
+        assert.equal(input.id,'r0');
+        const target=read().focus.items.find(a=>a.id==='reply:r0');
+        assert.equal(input.finishTask.id,target.id);
+        assert.equal(input.finishTask.version,target.version);
+        history.set(target.id,{resource:target.id,details:{choice:'done',version:target.version}});
+        return route.fulfill({json:{revision:calls.length+1}});
+      }
       if(input.action!=='focus')return route.abort();
       const {id,choice,version}=input;
       assert.equal(read().focus.items.find(x=>x.id===id).version,version);
@@ -123,11 +132,31 @@ try{
     assert.equal(await page.locator('.brief').isVisible(),width>760);
     const borders=await page.locator('#bd>nav button').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).borderBottomColor));
     assert.notEqual(borders[0],borders[1]);
+    await press('group','Reply');
+    const list=page.locator('.work-list');
+    assert.equal(await list.locator('[data-do=pick]').count(),2);
+    assert.equal(await list.getByRole('link',{name:'Open Gmail for Fieldstone Studio'}).getAttribute('href'),rows[0].link);
+    assert.equal(await list.getByRole('link',{name:'Open Inquiry for Alder House'}).getAttribute('href'),'/admin/enquiries?request=q');
+    await press('group','Follow');
+    assert.equal(await list.locator('[data-do=pick]').count(),1);
+    assert.match(await list.innerText(),/Linden Architects/);
+    assert.match(await list.innerText(),/overdue/);
+    await press('group','Recent');
+    assert.equal(await list.locator('[data-do=pick]').count(),3);
+    assert.doesNotMatch(await list.innerText(),/Draft only/);
+    await capture('recent');
+    await press('group','Today');
     await pick('reply:r0');
     assert.equal(await page.locator('.work-list').isVisible(),width>760);
     const brief=page.locator('.brief');
     assert.equal(await brief.locator('[data-do=interact]').getAttribute('data-id'),'contact:r0');
     await capture('reply');
+    await press('log');
+    const finish=page.getByRole('checkbox',{name:'Mark this reply handled'});
+    assert.equal(await finish.isChecked(),false);
+    await finish.check();
+    await capture('log');
+    await page.keyboard.press('Escape');
     await press('later');
     await page.locator('[data-do=group][data-id=Later] span').getByText('1',{exact:true}).waitFor();
     await press('group','Later');await pick('reply:r0');await press('reopen');
@@ -135,7 +164,19 @@ try{
     await press('group','Today');await pick('inquiry:q');
     assert.equal(await page.locator('[data-do=prepare],[data-do=letterNew],[data-id=Drafts]').count(),0);
     await capture('inquiry');
-    assert.deepEqual(calls,['focus','focus']);
+    assert.equal(await brief.locator('a[href^="tel:"]').getAttribute('href'),'tel:4165550100');
+    if(width<=760){await press('focusBack');await list.waitFor()}
+    await press('group','Reply');
+    await pick('reply:r0');
+    await press('log');
+    await page.locator('dialog [name=note]').fill('Test only, resolved by phone.');
+    await finish.check();
+    await page.locator('dialog [type=submit]').click();
+    await list.waitFor();
+    await list.locator('[data-id="reply:r0"]').waitFor({state:'detached'});
+    assert.equal(await list.locator('[data-id="inquiry:q"]').count(),1);
+    assert.deepEqual(calls,['focus','focus','log']);
+    await press('group','Today');
     await press('nav','Relationships');
     await page.locator('.record').first().click();
     await capture('focus-contact');

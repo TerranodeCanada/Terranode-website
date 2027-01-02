@@ -122,3 +122,22 @@ test('an owner response cannot restart a paused phone reminder after a visitor w
   await save('plan',id,{kind:'Call',date:day(),pulse:(await lead(id)).pulse});
   assert.equal((await lead(id)).due,day());
 }));
+
+test('log and complete is atomic, rejects stale decisions, and leaves the exchange date alone on a note',()=>fixture(async({save,read,lead})=>{
+  const {id}=await save('new','',contact);
+  const {pulse}=await lead(id);
+  await save('plan',id,{kind:'Meeting',date:day(),pulse});
+  const item=(await read()).focus.items.find(a=>a.id==='plan:'+id);
+  const body={activity:'Meeting',note:'Met today',pulse,finish:'on',finishTask:{id:item.id,version:item.version}};
+  await assert.rejects(save('log',id,{...body,finishTask:{...body.finishTask,version:'stale'}}),{status:409});
+  assert.ok(!(await read()).focus.recent.some(x=>x.lead===id));
+  await save('log',id,body);
+  const {focus}=await read();
+  const entry=focus.recent.find(x=>x.lead===id);
+  assert.equal(entry.channel,'Meeting');
+  assert.equal(focus.items.find(a=>a.id===item.id).bucket,'Done');
+  await save('log',id,{activity:'Note',note:'Internal',pulse});
+  assert.deepEqual((await read()).focus.recent.find(x=>x.lead===id),entry);
+  await save('focus',item.id,{choice:'reopen',version:item.version});
+  assert.equal((await read()).focus.items.find(a=>a.id===item.id).lane,'follow');
+}));

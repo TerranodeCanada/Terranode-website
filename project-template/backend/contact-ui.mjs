@@ -39,14 +39,15 @@ export function contactCard(data,r,t,names){
   const id=r.id,held=contactBlocked(r),broken=linkProblem(r,t),phone=phoneOnly(r);
   const jobs=data.deals.filter(d=>d.relationship===id);
   const referrals=referralTotals(jobs);
-  const reply=t?.last_event==='Reply received';
+  const reply=r.replyState==='Today';
   const call=r.phone&&!held&&r.preference!=='Email';
   const summary=join([r.person?.trim().toLowerCase()!==r.name.trim().toLowerCase()&&r.person,r.role,r.location]);
   const pref=phone?'Phone only':r.preference==='Email'?'Email only':'';
   const active=r.due&&!r.paused&&!held;
   const next=held?r.suppression||'On hold':broken?'Check Gmail link':r.paused?r.paused+' · Reminder paused':
     r.plan&&active?planLabel(r.plan,r.due):reply?'Review their reply':active?join([r.manualDue&&r.action||'Follow up',shortDate(r.due)]):
-    r.completed?'Follow-up completed':r.meeting?'Meeting · '+shortDate(r.meeting):r.action||'Choose a next step';
+    r.completed?'Follow-up completed':r.replyState==='Done'?'Reply handled':r.replyState==='Later'?'Reply snoozed':
+    r.replyState==='Offline'?'Check Gmail access':r.meeting?'Meeting · '+shortDate(r.meeting):r.action||'Choose a next step';
   const primary=held?'':broken?(data.inbox?.connected&&r.email&&!phone&&!t?.held&&!t?.blocked&&!t?.copy?jump('Repair link','repair',id,'primary'):jump('Check Gmail','nav','Gmail')):
     '';
   return `<div class="contact-card">

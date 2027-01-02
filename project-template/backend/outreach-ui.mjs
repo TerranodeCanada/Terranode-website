@@ -37,11 +37,12 @@ const reviewStage=r=>{
   if(!threadKey(r))return r.stage;
   const thread=gmailRow(r);
   if(!thread)return 'Check Gmail link';
-  return thread.issue||thread.held||(thread.last_event==='Draft only'?'No exchange':thread.last_event);
+  return thread.issue||thread.held||({'Draft only':'No exchange','Awaiting reply':'Waiting on contact',
+    'Reply received':r.replyState==='Today'?'Needs reply':r.replyState==='Done'?'Handled':r.replyState==='Later'?'Snoozed':'Reply received'}[thread.last_event]||thread.last_event);
 };
 const segments={
   'Holds':r=>r.stage==='Hold'||r.suppression,
-  'Unverified':r=>!r.verified,'Replies':r=>r.reply||gmailRow(r)?.last_event==='Reply received','Overdue':overdue,'Partners':r=>r.status==='Partner',
+  'Unverified':r=>!r.verified,'Replies':r=>r.reply||(!linkProblem(r,gmailRow(r))&&gmailRow(r)?.last_event==='Reply received'),'Overdue':overdue,'Partners':r=>r.status==='Partner',
   'Introductions':r=>r.meeting||r.status==='Introduction scheduled','Prospects':r=>r.stage==='Prospect',
   'Approved':r=>r.stage==='Approved by user','Sent':r=>r.sent,'Follow-ups':pending,
   'Call first':phoneOnly,'Check links':r=>linkProblem(r,gmailRow(r)),
@@ -76,7 +77,7 @@ function rememberPosition(){
 function go(next,params={}){
   const fromDesk=view==='Overview'&&next!=='Overview'&&!!data.focus;
   if(fromDesk)saveDesk();
-  if(view==='Opportunities')rememberPosition();
+  if(['Relationships','Opportunities','Interactions'].includes(view))rememberPosition();
   view=next;search=params.search??'';filter=params.filter??'';lead=params.lead||'';deal=params.deal||'';
   profile=params.profile||'';
   const url=profile?recordURL(...profile.split(':')):lead?recordURL('lead',lead):deal?recordURL('deal',deal):path+'#'+encodeURIComponent(next);
@@ -98,6 +99,10 @@ function restore(){
   search=saved?.search||'';filter=saved?.filter||'';
   if(lead&&!find(lead)||deal&&!dealById(deal)){lead=deal='';view='Overview';flash('Record unavailable.')}
   draw();
+  if(saved?.desk&&view==='Overview'){
+    if($('.work-list'))$('.work-list').scrollTop=saved.scroll||0;
+    window.scrollTo(0,saved.top||0);
+  }
   if(saved?.position){
     if($('.queue'))$('.queue').scrollTop=saved.position.list;
     if($('.desk article,.feed-shell article'))$('.desk article,.feed-shell article').scrollTop=saved.position.detail||0;
@@ -110,11 +115,11 @@ function tile(title,number,target,sub='',value=''){
 function overview(){
   const mail=data.inbox;
   const problem=mail?.configured&&(!mail.connected||mail.problem||!mail.renewed);
-  return overviewCards(data)+
+  return '<div class="day-view">'+overviewCards(data)+
     (problem?'<div class="between notice"><span>Gmail reminders paused</span>'+jump('Check Gmail','nav','Gmail')+'</div>':'')+
     workbench(data,desk)+
     '<div class="dash-foot">'+link('Inquiries','/admin/enquiries')+jump('Follow-ups','nav','Follow-ups')+
-    jump('Interactions','nav','Interactions')+jump('Gmail','nav','Gmail')+jump('Reports','nav','Reports')+'</div>';
+    jump('Interactions','nav','Interactions')+jump('Gmail','nav','Gmail')+jump('Reports','nav','Reports')+'</div></div>';
 }
 function reports(){
   const within=r=>!recent||Date.now()-Date.parse(r.created_at)<=30*864e5;
@@ -248,7 +253,7 @@ function gmail(){
     {timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'medium'})+' ET':
     box.connected?'Check the connection to verify Gmail access.':query.get('authorization')?'Google did not confirm access. Try connecting again.':'');
   const count=box.rows.filter(r=>r.last_event!=='Draft only'||r.issue||r.held).length;
-  const replies=data.focus?.items.filter(a=>a.kind==='reply'&&a.thread&&a.bucket==='Today').length??box.replies;
+  const replies=data.focus?.items.filter(a=>a.kind==='reply'&&a.thread&&a.lane==='reply').length??box.replies;
   const controls=!box.fresh?link('Confirm sign-in','/login?role=team&next=%2Fadmin%2Foutreach',true):
     (live&&verified?jump('Link conversation','mail.link'):'')+
     (box.connected?jump('Check connection','mail.check'):jump('Connect Gmail','mail.connect','','primary'))+
@@ -375,9 +380,11 @@ function form(action,id){
   switch(action){
     case 'log':{
       const held=contactBlocked(r);
+      const logKind=command.finishTask?.id==='meeting:'+id?'Meeting':command.finishTask?.id==='plan:'+id&&r.plan.kind!=='Task'?r.plan.kind:'';
       const kinds=held?['Note']:['Note',...allowedSteps(r).filter(a=>a!=='Task')];
       return intro([r.name,!held&&r.phone,r.preference==='Phone'&&'Phone only'].filter(Boolean).join(' · '))+
-        menu('activity','Activity',kinds,r.phone||phoneOnly(r)?'Call':'Note')+memo('note','What happened?','',true)+
+        menu('activity','Activity',kinds,logKind||(r.phone||phoneOnly(r)?'Call':'Note'))+memo('note','What happened?','',true)+
+        (command.finishTask?`<label class="wide finish-action"><input type="checkbox" name="finish">${command.finishTask.lane==='reply'?'Mark this reply handled':'Complete this follow-up'}</label>`:'')+
         (canPlan(r,gmailRow(r))?`<details class="wide"><summary>${r.due?'Reschedule follow-up':'Add a follow-up'}</summary>${followFields(r,true)}</details>`:'');
     }
     case 'plan':return intro(r.name+' · Private reminder only. Nothing will be sent.')+followFields(r);
@@ -451,6 +458,11 @@ function ask(action,id,continuation){
   if(action==='award')command.acceptedRef=approved(dealById(id))?.ref||'';
   const contact=['plan','log'].includes(action);
   if(contact)command.pulse=find(id).pulse;
+  if(action==='log'&&view==='Overview'){
+    const current=$('.work-list [aria-current=true]')?.dataset.id;
+    const task=data.focus.items.find(a=>a.id===current&&a.lead===id&&a.lane&&a.version);
+    if(task)command.finishTask={id:task.id,version:task.version,lane:task.lane};
+  }
   modal.innerHTML=`<form class="${contact||opportunityActions.has(action)||action==='choose'?'contact-form':''}"><small>${live?'BUSINESS DEVELOPMENT':'STAGING'} · PRIVATE</small><h2 id="title">${e(names[action]||'Choose a relationship')}</h2>
     <div class="fields">${form(action,id)}</div><p role="alert"></p>
     <footer>${jump('Cancel','cancel')}<button type="submit" class="primary">${saveLabels[action]||'Confirm'}</button></footer></form>`;
@@ -489,13 +501,13 @@ function filtered(){
   $('#results').innerHTML=recordArea();
 }
 function saveDesk(){
-  history.replaceState({view,desk,recent},'',location.href);
+  history.replaceState({view,desk,recent,showingTask:!!history.state?.showingTask&&desk.detail,scroll:$('.work-list')?.scrollTop||0,top:scrollY},'',location.href);
 }
 function alignList(){
   const active=$('.work-list [aria-current=true]');
   if(!active)return;
-  const box=active.parentElement;
-  const top=active.offsetTop;
+  const box=active.closest('.work-list');
+  const top=active.closest('.action-row').offsetTop;
   if(top<box.scrollTop||top+active.offsetHeight>box.scrollTop+box.clientHeight)
     box.scrollTop=Math.max(0,top-60);
 }
@@ -519,7 +531,7 @@ async function decide(button,choice,id,revert=false){
   if(revert&&(!undo||undo.id!==id||undo.version!==task?.version||undo.revision!==data.revision))
     return flash('The queue changed. Refresh before reopening.');
   if(!task?.version)return refresh(false);
-  const next=button.closest('.brief')&&$('.work-list [aria-current=true]')?.nextElementSibling?.dataset.id;
+  const next=button.closest('.brief')&&$('.work-list [aria-current=true]')?.closest('.action-row').nextElementSibling?.querySelector('[data-do=pick]').dataset.id;
   const context=desk;
   const version=button.closest('[data-version]')?.dataset.version||task.version;
   busy=true;button.disabled=true;++fetching;
@@ -531,11 +543,12 @@ async function decide(button,choice,id,revert=false){
     if(view==='Overview'&&desk===context){
       desk.id=revert?id:next||'';
       if(!next&&!revert)desk.detail=false;
-      saveDesk();
+      if(!history.state?.showingTask)saveDesk();
     }
-    draw();
+    if(view==='Overview'&&desk===context&&history.state?.showingTask&&matchMedia('(max-width:760px)').matches)history.back();
+    else draw();
     const canUndo=choice!=='reopen'&&['Today','Review'].includes(task.bucket)&&current.revision===saved.revision;
-    flash(choice==='done'?(task.kind==='plan'?'Follow-up completed':'Marked reviewed'):choice==='later'?'Back on '+shortDate(saved.until||current.focus.next):'Back in your queue',
+    flash(choice==='done'?(['plan','follow'].includes(task.kind)?'Follow-up completed':task.lane==='reply'?'Marked handled':'Marked reviewed'):choice==='later'?'Back on '+shortDate(saved.until||current.focus.next):'Back in your queue',
       canUndo?{id,version,revision:current.revision}:null);
   }catch(err){
     button.disabled=false;
@@ -547,7 +560,6 @@ function actionClick(button){
   if(button.closest?.('.dash-panel'))modal.close();
   if(!modal.open)$('#feedback').textContent='';
   if(action==='interact'){
-    if(view==='Interactions')rememberPosition();
     return go('Interactions',{profile:id,search:view==='Interactions'?search:'',fromList:view==='Interactions'&&!profile});
   }
   if(action==='people')return history.state?.fromList||history.state?.fromDesk?history.back():go('Interactions',{search});
@@ -582,12 +594,12 @@ function actionClick(button){
   }
   if(action==='pick'||action==='skip'){
     if(action==='pick'&&!desk.detail&&matchMedia('(max-width:760px)').matches){
-      saveDesk();history.pushState({},'',path+'#Overview');
+      saveDesk();history.pushState({showingTask:true},'',path+'#Overview');
     }
-    desk.id=action==='pick'?id:($('.work-list [aria-current=true]')?.nextElementSibling||$('.work-list button')).dataset.id;
+    desk.id=action==='pick'?id:($('.work-list [aria-current=true]')?.closest('.action-row').nextElementSibling?.querySelector('[data-do=pick]')||$('.work-list button')).dataset.id;
     desk.detail=true;return refreshList(true);
   }
-  if(action==='focusBack'){desk.detail=false;return refreshList(true)}
+  if(action==='focusBack'){if(history.state?.showingTask)return history.back();desk.detail=false;return refreshList(true)}
   if(action.startsWith('mail.')&&action!=='mail.link')return mailAction(action,id);
   if(action==='cancel')return modal.close();
   if(action==='refresh')return refresh(false);
@@ -666,6 +678,12 @@ modal.addEventListener('submit',async ev=>{
     const result=await post(path,change);
     const next=await post(path,{action:'read'});data=next;
     modal.close();
+    if(change.finish==='on'&&view==='Overview'){
+      if(history.state?.showingTask)history.back();
+      else draw();
+      flash('Activity saved · '+(change.finishTask.lane==='reply'?'Reply handled':'Follow-up completed'));
+      return;
+    }
     if(action==='new'&&afterContact)return ask(afterContact,result.id);
     if(opportunityActions.has(action)){
       if(view==='Opportunities'&&deal===result.id)draw();
@@ -723,11 +741,11 @@ async function refresh(poll){
       const request=query.get('inquiry');
       if(request&&data.inquiries.some(i=>i.id===request))actionClick({dataset:{do:'fromInquiry',id:request}});
     }else if(!poll||changed){
-      const position={page:scrollY,queue:$('.queue')?.scrollTop,detail:$('.desk article,.feed-shell article')?.scrollTop};
+      const position={page:scrollY,queue:$('.queue,.work-list')?.scrollTop,detail:$('.desk article,.feed-shell article,.brief')?.scrollTop};
       draw();
-      if(view==='Relationships'||view==='Opportunities'||view==='Interactions'){
-        if($('.queue'))$('.queue').scrollTop=position.queue||0;
-        if($('.desk article,.feed-shell article'))$('.desk article,.feed-shell article').scrollTop=position.detail||0;
+      if(view==='Overview'||view==='Relationships'||view==='Opportunities'||view==='Interactions'){
+        if($('.queue,.work-list'))$('.queue,.work-list').scrollTop=position.queue||0;
+        if($('.desk article,.feed-shell article,.brief'))$('.desk article,.feed-shell article,.brief').scrollTop=position.detail||0;
         window.scrollTo(0,position.page);
       }
     }else if(data.sync&&!data.pending&&!data.problem){
@@ -744,7 +762,7 @@ async function refresh(poll){
     else $('#sync').textContent='Offline · showing last saved version';
   }
 }
-addEventListener('focus',()=>{if(view==='Gmail')refresh(true)});
+addEventListener('focus',()=>{if(['Gmail','Overview','Interactions','Relationships'].includes(view))refresh(true)});
 addEventListener('popstate',()=>{if(modal.open)modal.close();if(data)restore()});
 addEventListener('online',()=>refresh(true));
 addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});

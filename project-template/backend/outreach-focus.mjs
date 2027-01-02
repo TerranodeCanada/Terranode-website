@@ -1,10 +1,12 @@
 import {nextDay,approved,needsReview} from './pipeline-model.mjs';
+import {lastContacts} from './last-contact.mjs';
 import {hash} from './rules.mjs';
 import {day,reminder,torontoDate,missingDetails,openDeal,threadKey,contactBlocked,linkProblem,phoneOnly,allowedSteps} from './outreach-model.mjs';
 
 // Build the owner's working list from one CRM read. Only the review decisions
 // are stored. Nothing here writes a profile, changes a stage or contacts Gmail.
-export function prepareFocus(data,history=[],today=day(),chats=[]){
+export function prepareFocus(data,history=[],today=day(),chats=[],logs=[]){
+  const recent=lastContacts(data,chats,logs);
   const {leads,inquiries,deals,inbox}=data;
   const threads=new Map(inbox?.rows.map(t=>[t.id,t]));
   const linked=new Map(leads.filter(threadKey).map(r=>[threadKey(r),r]));
@@ -29,15 +31,19 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
   }
 
   for(const q of inquiries){
-    if(['Converted','Declined'].includes(q.status)||q.author==='owner')continue;
+    if(q.status==='Declined'||q.author==='owner'||q.status==='Converted'&&!q.latest)continue;
     const lead=sources.get(q.id);
     if(lead&&!q.latest&&withJobs.has(lead.id))continue;
-    add('inquiry:'+q.id,q.latest?'message':lead?'linked':'inquiry',1,{inquiry:q.id,lead:lead?.id},[q.latest,q.status]);
+    const restricted=q.restricted||lead&&contactBlocked(lead);
+    const task=add('inquiry:'+q.id,q.latest?'message':lead?'linked':'inquiry',restricted?4:0,
+      {inquiry:q.id,lead:lead?.id},[q.latest,q.status]);
+    task.updated=q.updated||q.created_at;
+    if(restricted)task.restricted=true;
   }
 
   const current=new Set(data.projects?.map(p=>p.id));
   for(const c of chats){
-    if(current.has(c.project))add('chat:'+c.id,'chat',0,{project:c.project,chat:c.id,updated:c.updated},[c.latest]);
+    if(c.author==='visitor'&&current.has(c.project))add('chat:'+c.id,'chat',0,{project:c.project,chat:c.id,updated:c.updated},[c.latest]);
   }
   // Project alerts clear at source. A review decision must never hide a
   // missed payment or an unfinished task, or write back to the job.
@@ -50,6 +56,8 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
   }
 
   const connected=inbox?.connected&&inbox.renewed&&!inbox.problem;
+  const waitingClients=new Set(items.filter(a=>a.kind==='chat'&&a.bucket!=='Done')
+    .map(a=>data.projects.find(p=>p.id===a.project)?.client).filter(Boolean));
   for(const r of leads){
     const t=threads.get(threadKey(r));
     const ref={lead:r.id,thread:t?.id};
@@ -87,10 +95,11 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
       continue;
     }
     if(t?.last_event==='Reply received'||!t&&r.reply){
-      add('reply:'+r.id,'reply',0,ref,[t?.signal,t?.reply_at,r.reply]);
+      const request=add('reply:'+r.id,'reply',0,ref,[t?.signal,t?.reply_at,r.reply]);
+      r.replyState=t&&!connected?'Offline':request.bucket;
       continue;
     }
-    if(r.plan&&!r.completed||r.meeting||phoneOnly(r)||q?.author==='visitor')continue;
+    if(r.plan&&!r.completed||r.meeting||phoneOnly(r)||q?.author==='visitor'||waitingClients.has(r.client))continue;
     // An offline mailbox is not evidence that nobody has replied.
     const waiting=t?.last_event==='Awaiting reply'&&t.can_remind&&r.sent;
     const date=!r.plan&&!r.reply&&(!t||connected&&(!r.sent||waiting))&&
@@ -131,9 +140,25 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
     add('deal:'+d.id,kind,kind==='discovery'?2:5,refs,facts,
       kind==='discovery'?d.discovery:'',kind!=='discovery'&&!(pricing&&missing.length));
   }
+  const lastByLead=new Map(recent.filter(x=>x.lead).map(x=>[x.lead,x]));
+  const onHold=new Set(leads.filter(contactBlocked).map(r=>r.id));
+  for(const a of items){
+    const t=threads.get(a.thread);
+    if(a.kind==='reply'){
+      a.updated=t?.reply_at||lastByLead.get(a.lead)?.at;
+      if(t&&!connected)a.offline=true;
+    }
+    if(a.bucket!=='Today'||a.restricted||a.offline||onHold.has(a.lead))continue;
+    if(['reply','message','inquiry','linked','chat'].includes(a.kind))a.lane='reply';
+    else if(['plan','follow','meeting','discovery','commitment'].includes(a.kind))a.lane='follow';
+  }
+  const priority=a=>a.lane==='reply'?-2:a.lane==='follow'?-1:a.rank;
+  const due=a=>a.until>today?a.until:a.due;
   items.sort((a,b)=>a.bucket.localeCompare(b.bucket)||(a.bucket==='Later'?
-    (a.until||a.due).localeCompare(b.until||b.due):a.rank-b.rank||a.due.localeCompare(b.due))||
-    (a.time||'24:00').localeCompare(b.time||'24:00'));
-  data.focus={today,next,items};
+    due(a).localeCompare(due(b)):priority(a)-priority(b)||
+    (a.lane==='reply'&&b.lane==='reply'?Date.parse(a.updated)-Date.parse(b.updated):0)||
+    (a.due||'9999').localeCompare(b.due||'9999'))||
+    (a.time||'24:00').localeCompare(b.time||'24:00')||a.id.localeCompare(b.id));
+  data.focus={today,next,items,recent};
   return data;
 }
