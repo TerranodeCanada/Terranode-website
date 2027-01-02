@@ -56,8 +56,10 @@ const sources = JSON.parse(readFileSync(resolve(root, 'project-sources.json'), '
 if (manifest) assert.equal(manifest.static.directory, 'dist');
 const projectPages = catalogSeed.map(projectFile);
 const prettyFiles=new Set(['projects.html',...projectPages]);
-const publicPath=file=>file==='index.html'?'':prettyFiles.has(file)?file.slice(0,-5):file;
 assert.equal(prettyFiles.size,1+catalogSeed.length,'Distinct project addresses');
+// The About QR opens the nested contact page at its extensionless address.
+prettyFiles.add('contacts/team.html');
+const publicPath=file=>file==='index.html'?'':prettyFiles.has(file)?file.slice(0,-5):file;
 assert.equal(files.length, 17+projectPages.length, 'Shared site pages and current construction projects');
 for (const html of Object.values(pages)) assert.ok(!/chatgpt|openai|siwc/i.test(html), 'Pages have no ChatGPT runtime requirement');
 const shareImage = 'terranode-a-square-of-sun-bb1f2f22.jpg';

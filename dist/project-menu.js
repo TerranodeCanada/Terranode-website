@@ -1,7 +1,7 @@
 // The two directories share the same disclosure, keyboard and photo behaviour.
 // Their original top-level links always open the full pages.
 (() => {
-  const compact = matchMedia('(max-width:940px)');
+  const compact = matchMedia('(max-width:75em)');
   const fine = matchMedia('(hover:hover) and (pointer:fine)');
   const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>';
   const closeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg>';

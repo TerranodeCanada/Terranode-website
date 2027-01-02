@@ -11,8 +11,9 @@ const homes=catalog.filter(row=>row.category==='residential');
 const browser=await chromium.launch({headless:true,args:['--enable-gpu','--enable-unsafe-swiftshader'],
   ...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const errors=[];
+const compactWidth=1200; // 75em at the default text size
 async function open(width,height,route,fixture,offline=false){
-  const mobile=width<=940;
+  const mobile=width<=compactWidth;
   const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,
     colorScheme:fixture||mobile?'dark':'light',reducedMotion:fixture||offline?'reduce':'no-preference'});
   page.setDefaultTimeout(6500);
@@ -30,7 +31,7 @@ async function open(width,height,route,fixture,offline=false){
   return page;
 }
 async function check(width,height,route='',fixture=null){
-  const mobile=width<=940, page=await open(width,height,route,fixture);
+  const mobile=width<=compactWidth, page=await open(width,height,route,fixture);
   const $=s=>page.locator(s);
   const panel=$('#project-menu'),toggle=$('.pm-toggle'),link=$('.project-nav>a'),search=$('#project-menu .pm-search input');
   const items=$('#project-menu .pm-item:visible');
@@ -117,7 +118,7 @@ async function check(width,height,route='',fixture=null){
   await page.close();
 }
 async function checkServices(width,height,offline=false) {
-  const mobile=width<=940;
+  const mobile=width<=compactWidth;
   const page=await open(width,height,mobile?'services.html':'',null,offline);
   const panel=page.locator('#svc-links'), projects=page.locator('#project-menu');
   const toggle=page.locator('.svc-toggle'), search=panel.locator('input');
@@ -192,10 +193,13 @@ try {
   await checkServices(1440,900);
   await checkServices(390,844);
   await checkServices(960,540,true);
+  await checkServices(compactWidth+1,860);
   await check(1440,900);
   await check(390,844,'projects');
   const sample=Array.from({length:90},(_,i)=>({...catalog[0],name:'Expansion '+i,slug:'extra-'+i,path:'extra-'+i}));
-  await check(960,480,'services',[...catalog.filter(row=>row.category!=='residential'),...sample,...homes]);
+  const expanded=[...catalog.filter(row=>row.category!=='residential'),...sample,...homes];
+  await check(960,480,'services',expanded);
+  await check(compactWidth+1,540,'services',expanded);
   assert.deepEqual(errors,[]);
   console.log('PASS: Services, trade search, offline fallback, matching panels, Projects menu order, previews, search, mobile filters, direct links, keyboard and expanded catalog.');
 } finally {

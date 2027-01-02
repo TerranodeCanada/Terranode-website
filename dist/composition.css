@@ -21,7 +21,8 @@
 /* Made as a sign, with the cap height and the second line sized together.
    The lettering inherits the masthead contrast on all project backgrounds. */
 .bar .logo{
-  --logo-width:clamp(14.375rem,21.6vw,25.5rem);
+  /* Reserve room for the longer account links before the session is known. */
+  --logo-width:clamp(14.5rem,min(21.6vw,50vw - 23rem),25.5rem);
   --metal:var(--pine);--glint:var(--terracotta);
   width:var(--logo-width);margin:0;position:relative;container-type:inline-size;flex:0 1 auto
 }
@@ -30,7 +31,11 @@
 .portfolio:has(.nd:not(.nd-past)) .mast:not(.open) .logo {
   --metal:var(--chalk)
 }
-@media(max-width:940px){
+/* Keep the wordmark on the same centre line on every page, also in landscape. */
+@media(max-height:560px) and (min-aspect-ratio:1/1){
+  :root{--top:clamp(3.6rem,5.45vw,6.5rem)}
+}
+@media(max-width:75em){
   .mast .bar .logo{--logo-width:min(51.5vw,14.5rem)}
   .js .mast #main-nav{font-size:clamp(2.35rem,6.6vw,3.5rem)}
 }
@@ -174,7 +179,7 @@
 @media(min-width:761px) and (max-width:900px){
   .home .home-shelf>div{grid-template-columns:repeat(3,auto);justify-content:space-between}
 }
-@media(max-width:940px){
+@media(max-width:75em){
   .mast .tn-line{font-size:5.42cqw;letter-spacing:.115em}
   .mast .logo.is-lit .tn-line{letter-spacing:.15em}
 }
@@ -262,7 +267,8 @@
 :is(.mast,.pm-panel,.hero,.house-story,.invite,.offering,.journal) :focus-visible{
   outline-color:var(--terracotta)
 }
-:root .mast .bar #main-nav>a[aria-current]:after,
+:root .mast .bar #main-nav a[aria-current]:after,
+:root .mast .bar #main-nav .svc:has([aria-current])>a:after,
 :root .mast .bar #main-nav a:not(.menu-ask):is(:hover,:focus-visible):after,
 :root .mast .bar #main-nav .pm-open>a:after,.home .hero .opener .label:before,
 .mineral:before,.home-shelf button:before{background-color:var(--terracotta)}
@@ -273,7 +279,7 @@
 :root .mast .pm-panel .pm-filters [aria-pressed=true]{box-shadow:inset 0 -2px var(--terracotta)}
 .pm-panel .pm-title{font-size:clamp(1.13rem,1.56vw,1.8125rem);overflow-wrap:anywhere}
 .pm-panel .pm-index section+section .pm-list{grid-template-columns:minmax(0,1fr)}
-@media(min-width:941px) and (max-width:1399px){
+@media(width>75em) and (max-width:1399px){
   .pm-panel .pm-label svg{display:none}
   .pm-panel .pm-index .pm-label{gap:.45rem;letter-spacing:.055em}
   .pm-panel .pm-label span{flex:none}

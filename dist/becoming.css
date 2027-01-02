@@ -12,7 +12,6 @@
   --basalt-grain:none;
   --sandstone-grain:none;
 }
-.home .bar{gap:1.5vw}
 .home .mast .ask{transition:background-color .22s}
 .home .sequence{isolation:isolate;position:relative}
 .home .hero{isolation:isolate;min-height:max(40rem,100svh);padding:calc(var(--top) + 2rem) var(--g) calc(var(--tray) + 2rem);background:var(--stage);color:var(--chalk);overflow:hidden}
@@ -248,7 +247,6 @@
  .home .opener .label{letter-spacing:.08em}
 }
 @media(max-height:503px) and (min-aspect-ratio:6/5) {
- :root:has(.home){--top:3.55rem}
  .home .hero,.home .hero.copy-left{padding:3.9rem var(--g) 4.35rem;min-height:max(20rem,100svh);justify-content:center}
  .home .hero-base{bottom:.38rem;padding-top:.22rem}
  .home .hero-base .location a{font-size:.8rem}
