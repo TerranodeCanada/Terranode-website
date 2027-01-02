@@ -242,10 +242,13 @@ test('outreach cards keep distinct identities and one company line',async()=>{
   for(const [person,key,name] of [[dipesh,'dp','Dipesh Patel'],[manjil,'ms','Manjil Sathavara']]){
     assert.equal(person.name,name);
     assert.equal(person.email,key+'@terranode.ca');
-    assert.equal(person.phone,'+1 647 847 6633');
+    assert.equal(person.phone,'647 847 6633(NODE)');
     assert.ok(person.html.includes('href="tel:+16478476633"'));
-    assert.ok(company.html.includes('/admin/outreach/'+key+'.png'));
+    assert.ok(person.html.includes('/admin/outreach/'+key+'.png'));
+    assert.ok(company.html.includes(person.email));
   }
-  assert.equal(company.html.split('href="tel:+16478476633"').length,3);
+  assert.equal(company.html.split('href="tel:+16478476633"').length,2);
+  assert.ok(company.html.includes('/admin/outreach/team.png'));
+  assert.notDeepEqual(contactCards.get('team'),contactCards.get('dp'));
   assert.notDeepEqual(contactCards.get('dp'),contactCards.get('ms'));
 });

@@ -244,15 +244,17 @@ function fileCard(m){
 }
 function teamSignature(d){
   const lines=d.signature.split('\n');
-  const contacts=[['dp',lines[3]],['ms',lines[4]]].map(([id,line])=>{
-    const [name,address,number]=line.split('  ·  ');
-    return `<div><a href="${contactDownloads[id]}"><img width="130" height="130" loading="lazy" src="/admin/outreach/${id}.png" alt="Save ${e(name)} contact"></a>
-      <strong>${e(name)}</strong>${link(address,'mailto:'+address)}${link(number,'tel:+1'+number.replace(/\D/g,''))}</div>`;
-  }).join('');
+  const footer=lines.slice(lines.findIndex(l=>l.startsWith('606-205'))).join('\n');
   return `<details class="sig"><summary>Team signature</summary>
-    <p class="prose">${e(lines.slice(0,3).join('\n'))}</p>
-    <label><input type="checkbox"> Text only</label><div class="cards">${contacts}</div>
-    <p class="prose">${e(lines.slice(5).join('\n'))}</p></details>`;
+    <label><input type="checkbox"> Text only</label>
+    <div class="cards team-contact"><div><strong>Team Terranode</strong>
+      <a href="mailto:info@terranode.ca">info@terranode.ca</a>
+      <a href="tel:+16478476633">647 847 6633(NODE)</a>
+      <a href="mailto:dp@terranode.ca">Dipesh Patel · dp@terranode.ca</a>
+      <a href="mailto:ms@terranode.ca">Manjil Sathavara · ms@terranode.ca</a>
+      <span><a href="https://wa.me/16478476633">WhatsApp</a> · <a href="https://terranode.ca/">Website</a> · <a href="https://www.instagram.com/terranodecanada/">Instagram</a></span></div>
+      <a href="${contactDownloads.team}"><img width="96" height="96" loading="lazy" src="/admin/outreach/team.png" alt="Save Team Terranode contact"></a>
+    </div><p class="prose">${e(footer)}</p></details>`;
 }
 function gmailReview(r){
   const d=r.gmail,m=material(d.pdf),thread=gmailRow(r);

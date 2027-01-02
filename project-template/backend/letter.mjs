@@ -1,6 +1,5 @@
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
-import {outreachSignature} from './outreach.mjs';
 import {ownerEmail} from '../access-data.mjs';
 import {contactCards} from './outreach-cards.mjs';
 import {contactDownloads} from './outreach-model.mjs';
@@ -13,45 +12,44 @@ for(const id of ['website','instagram','logo']){
   signatureImages.set(id,readFileSync(new URL('./outreach-art/'+id+'.png',import.meta.url)));
 }
 
-// Resolve the existing server-side directory only. The renderer has no
-// mailbox records, client addresses, personal signature files or remote images.
+// Only brand-owned assets. letterMime embeds each referenced image by CID.
 const domain=ownerEmail.split('@')[1];
-const directory=outreachSignature.split('\n').map(row=>row.split(/\s+·\s+/));
-function teamMember(key,i){
-  const row=directory.find(([,email])=>email===key+'@'+domain);
-  if(!row||!mailboxAddress(row[1])||!/^\d{3} \d{3} \d{4}$/.test(row[2]))return;
-  const [name,email,local]=row;
-  const title=['Director of Business Development & Strategy','Director of Operations and Project Coordination'][i];
-  return {key,name,email,phone:'+1 '+local,title};
-}
-const members=[...contactCards.keys()].map(teamMember).filter(Boolean);
-const company={key:'info',name:'Terranode Inc.',title:'Bespoke Construction',email:ownerEmail};
+const phone='647 847 6633(NODE)';
+const members=[
+  {key:'dp',name:'Dipesh Patel',title:'Director of Business Development & Strategy',email:'dp@'+domain,phone},
+  {key:'ms',name:'Manjil Sathavara',title:'Director of Operations and Project Coordination',email:'ms@'+domain,phone}
+];
+const company={key:'info',name:'Terranode Inc.',title:'Bespoke Construction',email:ownerEmail,phone};
 const site='https://terranode.ca/',social='https://www.instagram.com/terranodecanada/';
-const ink='#26352f',quiet='#54655b';
-const img=(id,size,label,height=size)=>`<img src="/admin/outreach/${id}.png" width="${size}" height="${height}" alt="${e(label)}" style="border:0">`;
-const link=(href,label)=>`<a href="${e(href)}" style="text-decoration:none;color:${ink}">${label}</a>`;
-const qr=user=>link(contactDownloads[user.key],img(user.key,130,'Save '+user.name+' contact'))+
-  `<div style="font:13px/18px Arial,sans-serif;color:${quiet};padding-top:4px">Scan or tap to save</div>`;
-const details=user=>(user.phone?link('tel:'+user.phone.replaceAll(' ',''),e(user.phone))+'<br>':'')+
-  link('mailto:'+user.email,e(user.email));
+const start=w=>`<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="${w}" style="width:${w}px;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#26352f"><tbody>`;
+const cell=(w,content,style='',align='center')=>`<td width="${w}" valign="middle" align="${align}" style="width:${w}px;padding:0;vertical-align:middle;text-align:${align};${style}">${content}</td>`;
+const link=(url,text)=>`<a href="${e(url)}" style="color:#26352f;text-decoration:none"><span style="color:#26352f;text-decoration:none">${e(text)}</span></a>`;
+function picture(id,url,alt,w,h=w){
+  return `<a href="${url}" style="text-decoration:none;color:transparent;line-height:0;font-size:0"><img src="/admin/outreach/${id}.png" width="${w}" height="${h}" alt="${e(alt)}" style="width:${w}px;height:${h}px;vertical-align:middle;border:0;color:transparent;font-size:0;${id==='logo'?'background-color:#fffffe':''}"></a>`;
+}
 function cardHTML(user){
-  const team=user===company;
-  const names=user.name.split(' '),last=names.pop();
-  const title=e(user.title).replace('Business Development','Business<br>Development').replace('Operations and','Operations<br>and');
-  const main=`<div style="font:normal 28px/34px Georgia,serif;white-space:nowrap">${e(names.join(' '))} <i>${e(last)}</i></div>
-    <div style="font:16px/21px Arial,sans-serif;color:${quiet};padding-top:8px">${title}</div>
-    <div style="font:16px/24px Arial,sans-serif;padding-top:10px">${details(user)}</div>
-    <div style="padding-top:8px">${link(site,img('website',24,'Website'))}&nbsp;&nbsp;${link(social,img('instagram',24,'Instagram'))}</div>`;
-  const people=members.map(person=>`<td width="230" style="vertical-align:top;padding:12px 0 0;font:14px/21px Arial,sans-serif">${qr(person)}
-    <div style="font:bold 15px/22px Arial,sans-serif;padding-top:5px">${e(person.name)}</div>${details(person)}</td>`).join('');
-  const card=team?`<tr><td colspan="2">${main}</td></tr><tr>${people}</tr>`:
-    `<tr><td style="width:310px;vertical-align:top;padding-right:20px">${main}</td>
-    <td style="width:130px;vertical-align:top;text-align:center;padding-top:8px">${qr(user)}</td></tr>`;
-  const table='<table role="presentation" cellpadding="0" cellspacing="0" width="460" style="width:460px;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:'+ink+'">';
-  return `${table}${card}</table>${table}
-    <tr><td colspan="2" style="height:12px;border-bottom:1px solid #c5aa97;font-size:1px;line-height:1px">&nbsp;</td></tr>
-    <tr><td style="padding-top:8px;vertical-align:middle">${link(site,img('logo',320,'Terranode',78))}</td>
-    <td style="padding-top:8px;vertical-align:middle;font:italic 19px/25px Georgia,serif;color:#B66A4E;white-space:nowrap">Keep Becoming.</td></tr></table>`;
+  const team=user===company, key=team?'team':user.key;
+  const name=team?'Team Terranode':user.name;
+  const [first,last]=name.split(' ');
+  const heading=`<div style="font:${team?'22px/28px':'21px/25px'} Georgia,serif;white-space:nowrap">${e(first)} <i>${e(last)}</i></div>`;
+  const title=team?'':`<div style="font-size:12px;line-height:16px;color:#54655b;padding-top:3px">${e(user.title).replace('Business Development','Business<br>Development').replace('Operations and','Operations<br>and')}</div>`;
+  const call=link('tel:+16478476633',phone), mail=link('mailto:'+user.email,user.email);
+  const details=`<div style="font-size:13px;line-height:${team?20:18}px;white-space:nowrap;padding-top:${team?8:9}px">${team?mail+'<br>'+call:call+'<br>'+mail}</div>`;
+  const zero='font-size:0;line-height:0;';
+  const qr=picture(key,contactDownloads[key],'Save '+name+' contact',96);
+  const icons=start(team?58:96)+'<tr>'+cell(team?29:48,picture('website',site,'Website',22),zero,team?'left':'center')+
+    cell(team?29:48,picture('instagram',social,'Instagram',22),zero,team?'right':'center')+'</tr></tbody></table>';
+  const left=heading+title+details+(team?'<div style="padding-top:9px">'+icons+'</div>':'');
+  const right=team?qr:start(96)+'<tr>'+cell(96,qr,zero)+'</tr><tr>'+cell(96,icons,zero+'padding-top:6px;')+'</tr></tbody></table>';
+  const logo=cell(212,picture('logo',site,'TERRANODE — BESPOKE CONSTRUCTION',206,50),zero,'left');
+  const motto=cell(100,'Keep Becoming.','font:italic 13px/18px Georgia,serif;color:#b66a4e;white-space:nowrap;','right');
+  const directory=team?'<tr><td colspan="2">'+start(312)+'<tr>'+members.map((member,index)=>
+    cell(156,'<b>'+e(member.name)+'</b><br>'+link('mailto:'+member.email,member.email),
+      'padding-top:9px;font-size:12px;line-height:16px;white-space:nowrap;',index?'right':'left')
+  ).join('')+'</tr></tbody></table></td></tr>':'';
+  return start(312)+'<tr>'+cell(216,left,'','left')+cell(96,right,zero)+'</tr>'+directory+
+    '<tr><td colspan="2" style="height:7px;font-size:1px;line-height:1px;border-bottom:1px solid #c5aa97">&nbsp;</td></tr>'+
+    '<tr><td colspan="2" style="padding-top:4px">'+start(312)+'<tr>'+logo+motto+'</tr></tbody></table></td></tr></tbody></table>';
 }
 export const identities=[company,...members].map(person=>({...person,html:cardHTML(person)}));
 
@@ -62,8 +60,9 @@ export function ready(letter){
 }
 function plainCard(card){
   if(!card)return '';
-  const people=card.key==='info'?identities.slice(1).map(x=>[x.name,x.phone,x.email].join(' · ')):[];
-  return [card.name,card.title,card.phone,card.email,...people,site,social,'Keep Becoming.'].filter(Boolean).join('\n');
+  const team=card.key==='info';
+  const head=team?['Team Terranode',card.email,card.phone,...members.map(p=>p.name+'  '+p.email)]:[card.name,card.title,card.phone,card.email];
+  return [...head,site,social,'https://wa.me/16478476633',contactDownloads[team?'team':card.key],'Keep Becoming.'].join('\n');
 }
 export function letterMime(letter,files){
   ready(letter);

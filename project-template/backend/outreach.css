@@ -613,3 +613,5 @@ dialog[data-letter] .draft [role=alert]:not(:empty){position:sticky;bottom:72px;
  .letter-line{align-items:end}
  #bd .letter-tools [role=group] button{padding-inline:6px;font-size:13px}
 }
+
+.team-contact{align-items:center;max-width:425px;justify-content:space-between}.team-contact a{color:inherit;text-decoration:none}.team-contact img{width:96px}.team-contact strong{font:22px Georgia,serif}

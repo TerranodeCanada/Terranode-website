@@ -6,6 +6,7 @@ export const roles=['Architect','Designer','Agent','Owner','Operator','Investor'
 export const contactFilters=['Follow-ups','Replies','Call first','Check links','Holds','Partners','Prospects','Unverified','Overdue','Approved','Sent','Introductions'];
 export const contactMethods=['No preference','Phone','Email'];
 export const contactDownloads=Object.freeze({
+  team:'https://terranode.ca/contacts/team.vcf',
   dp:'https://terranode.ca/contacts/dipesh.vcf',
   ms:'https://terranode.ca/contacts/manjil.vcf'
 });

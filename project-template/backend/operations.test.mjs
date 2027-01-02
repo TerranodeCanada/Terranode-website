@@ -3907,11 +3907,11 @@ test('Business Development is owner only and shares neither records nor scripts 
   }
   const result=await call('/admin/outreach',{action:'read'});
   assert.equal(result.body.leads.length,0);
-  for(const key of ['dp','ms']){
+  for(const key of ['dp','ms','team']){
     const png=await call('/admin/outreach/'+key+'.png');
     assert.equal(png.headers['content-type'],'image/png');
     assert.match(png.headers['cache-control'],/no-store/);
-    assert.ok(png.body.length>4000);
+    assert.ok(png.body.length>2000 && png.body.slice(1,4).toString()==='PNG');
   }
   const code=await call('/admin/outreach.js');
   assert.ok(code.body.length>1000);

@@ -6,144 +6,144 @@ export const materials=[
     "audience": "Company",
     "kind": "Full deck",
     "name": "Terranode-Master-Capabilities.pdf",
-    "size": 5079825,
-    "digest": "6e5611df8622452131d218a1b27347ea6f8614c560bc61b26bca106ad25222bb"
+    "size": 4976680,
+    "digest": "877805ef52e443fe523665101677cb87bda8b6d4c197d8814a45ebe3ea04af4b"
   },
   {
     "key": "pdf1",
     "audience": "Design partners",
     "kind": "Full deck",
     "name": "Terranode-Design-Partners-Capabilities.pdf",
-    "size": 2503457,
-    "digest": "94fbc52b85ddc7916e3879910e1ff15fb28d5d272c85daf04b3f3cfc71b10451"
+    "size": 2400037,
+    "digest": "d31428d22a99bbe75a4bf4ab33fe20a3b05a7db51b5fef0c85ceb2c44232e028"
   },
   {
     "key": "pdf2",
     "audience": "Design partners",
     "kind": "One page",
     "name": "Terranode-Design-Partners-One-Page.pdf",
-    "size": 1869397,
-    "digest": "35648bfc5a4ab52471218080884dfd4ff12101f4cea8469fa78c5aa17015fc36"
+    "size": 1850497,
+    "digest": "e379bf653ab86a2020de70f6b55e7bfac90276532fa084d832906281f37eb451"
   },
   {
     "key": "pdf3",
     "audience": "Homes & renovations",
     "kind": "Full deck",
     "name": "Terranode-Homes-Renovations-Capabilities.pdf",
-    "size": 3493706,
-    "digest": "9693a5f74e6d9cf08f1215c42fedfd25a62f175aa29e49bb5e3cf0735e03a799"
+    "size": 3390141,
+    "digest": "0f9a11507268641875fc23fb64f5fecf66c932e32c1f782d41d360aaa01ee348"
   },
   {
     "key": "pdf4",
     "audience": "Homes & renovations",
     "kind": "One page",
     "name": "Terranode-Homes-Renovations-One-Page.pdf",
-    "size": 1262589,
-    "digest": "6e90bf625a45fcaeb948cd43e08c38f5b02a5f07bc8256faa2d9e761e9eeeed0"
+    "size": 1262814,
+    "digest": "00c56962be9c6df127a148459dc3e48172fad7b3e3ffcca1de0e5dc7976eeab5"
   },
   {
     "key": "pdf5",
     "audience": "Residential agents",
     "kind": "One page",
     "name": "Terranode-Residential-Agent-Partnerships.pdf",
-    "size": 1132105,
-    "digest": "9a1ec24243dc158c74b623ae8086e64e82070e5edc66da4bc86a10ce6f858999"
+    "size": 1132180,
+    "digest": "1c54aacb6197d3edb2d2dc0bc221c9023b2fd69dec46d161764a8220c5e7a286"
   },
   {
     "key": "pdf6",
     "audience": "Commercial agents",
     "kind": "One page",
     "name": "Terranode-Commercial-Agent-Partnerships.pdf",
-    "size": 1908060,
-    "digest": "b2c1406e17d4e778d21e8504fd81665c695a7d6efa29a50311f00cdd7bcd31ab"
+    "size": 1908982,
+    "digest": "cd0599502899612b695b676c8f66e02ec2517d4b358bef90d5135ce4fb51210a"
   },
   {
     "key": "pdf7",
     "audience": "Property owners",
     "kind": "Full deck",
     "name": "Terranode-Property-Owners-Capabilities.pdf",
-    "size": 3737616,
-    "digest": "20699267005298097151f44b822f3fd40f457979b1c3f9016827713616444d5b"
+    "size": 3629056,
+    "digest": "12e5f32e25a3fe2ad4bcab8c5d84b570f8351f85a5dc3e13c052f0210028b7c6"
   },
   {
     "key": "pdf8",
     "audience": "Property owners",
     "kind": "One page",
     "name": "Terranode-Property-Owners-One-Page.pdf",
-    "size": 1338148,
-    "digest": "9e6c6f6ada2d526f1205a3bf953c641d7365b6464af585e9235a14a0859153d1"
+    "size": 1339052,
+    "digest": "cac47a1fa29a4b78b1508f68a99e2b596a3b3b0db3ae17681f09f2aba7a7d6f6"
   },
   {
     "key": "pdf9",
     "audience": "Restaurants",
     "kind": "Full deck",
     "name": "Terranode-Restaurants-Capabilities.pdf",
-    "size": 2385306,
-    "digest": "9bcd444f61758f0934db6f21981fbfe6aa5c4ede89ea8b49b58c9241960c2fc2"
+    "size": 2282065,
+    "digest": "cc38ad9ed8e3819dd4d2e91b5d0f734fb4f536930a43945c920453d238ae56ba"
   },
   {
     "key": "pdf10",
     "audience": "Restaurants",
     "kind": "One page",
     "name": "Terranode-Restaurants-One-Page.pdf",
-    "size": 2379901,
-    "digest": "e6f0226f65f4a5b07199ce3b6f252f47556a1dbf8d871bfa61cb796d1a28aa3a"
+    "size": 2379729,
+    "digest": "b5a1e1323980eb49c01a7bcb9ac1ecdb5e28f127d386626b1bf4cf5063907000"
   },
   {
     "key": "pdf11",
     "audience": "Franchisors",
     "kind": "One page",
     "name": "Terranode-Franchisors-One-Page.pdf",
-    "size": 1864728,
-    "digest": "f7c83e85927613476c7885a769f45deb17b01b7149f3230c822605d2257e792c"
+    "size": 1865750,
+    "digest": "4dbdc8fe0b05057e0b1a975f40bc37bb654be1a55a937c50fc20de048c827f08"
   },
   {
     "key": "pdf12",
     "audience": "Retail tenants",
     "kind": "Full deck",
     "name": "Terranode-Retail-Tenants-Capabilities.pdf",
-    "size": 2542617,
-    "digest": "b65e9f095a5478ad33ce2170fe4039b369afe687acb1005371262a89bfc8de68"
+    "size": 2281734,
+    "digest": "fa9157d8681f7c3bc35935518ec7f4599e7a1cbb3e75651f9fa789755d6ca647"
   },
   {
     "key": "pdf13",
     "audience": "Retail tenants",
     "kind": "One page",
     "name": "Terranode-Retail-Tenants-One-Page.pdf",
-    "size": 1391211,
-    "digest": "9c63772e3e4ed0976aa444121ecd03512e6037671be1ab6b468a5925b6a87d4d"
+    "size": 1392095,
+    "digest": "69132fa2ef44bd44f377f53b72ede76c7f800b55b51a47a6f73d52e356fa46ee"
   },
   {
     "key": "pdf14",
     "audience": "Basement suites",
     "kind": "Full deck",
     "name": "Terranode-Basement-Suites-Capabilities.pdf",
-    "size": 1959813,
-    "digest": "6ab00978ca58240f3dbb11b0282b34dedf045af93a75adeefc00ad174193f5ae"
+    "size": 1856322,
+    "digest": "83a854d132656b93ce4e469475e987cd7a2a1afb823ef62140c63d25b3e29640"
   },
   {
     "key": "pdf15",
     "audience": "Basement suites",
     "kind": "One page",
     "name": "Terranode-Basement-Suites-One-Page.pdf",
-    "size": 1036650,
-    "digest": "bc766cdb18ebdfe0c1a322696a7d94578ef765da50de745b3179307cf384bb63"
+    "size": 1036532,
+    "digest": "3f1691dd3e1a91807b21c281f88f8971b302ac06b17ff21eddb67936d32f294e"
   },
   {
     "key": "pdf16",
     "audience": "Industrial",
     "kind": "Full deck",
     "name": "Terranode-Industrial-Capabilities.pdf",
-    "size": 4041062,
-    "digest": "330fc2776a10362d4dbddaedb723d5b66c2f34937acd4f1262915f106059b875"
+    "size": 3930143,
+    "digest": "fc00ac8989672cc234c3007a993bb2e510b0fc838087c047bdc94f84f07f77c8"
   },
   {
     "key": "pdf17",
     "audience": "Industrial",
     "kind": "One page",
     "name": "Terranode-Industrial-One-Page.pdf",
-    "size": 842384,
-    "digest": "9d28bc5120ec85210020de4f234c699ac62d466583d0195687d6dcee304b5feb"
+    "size": 833097,
+    "digest": "727ea887d15170d56a880725be48f0cd2fd7b81a25c37a69d752079b2a18146d"
   }
 ];
 export const bindings=[

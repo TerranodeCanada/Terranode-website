@@ -29,10 +29,17 @@ test('Signatures have embedded artwork and never interpret message text as HTML'
     assert.ok(message.startsWith('From: "'+i.name+'" <'+i.email+'>'));
     const encoded=message.split('Content-Type: text/html;')[1].split('\r\n\r\n')[1].split('\r\n--')[0];
     const html=unpack(encoded);
-    const contacts=i.key==='info'?['dp','ms']:[i.key];
+    const contacts=i.key==='info'?['team']:[i.key];
     assert.deepEqual([...html.matchAll(/href="tel:([^"]+)"/g)].map(m=>m[1]),contacts.map(()=>'+16478476633'));
     assert.deepEqual([...html.matchAll(/href="https:\/\/terranode\.ca\/contacts\/(\w+)\.vcf"[^>]*><img src="cid:(\w+)\./g)]
-      .map(([,file,key])=>[file,key]),contacts.map(key=>[key==='dp'?'dipesh':'manjil',key]));
+      .map(([,file,key])=>[file,key]),contacts.map(key=>[key==='dp'?'dipesh':key==='ms'?'manjil':'team',key]));
+    assert.ok(html.includes('647 847 6633(NODE)') && html.includes('width="312"'));
+    if(i.key==='info'){
+      assert.ok(html.includes('Team <i>Terranode</i>') && html.includes('info@terranode.ca'));
+      assert.ok(html.includes('Dipesh Patel') && html.includes('dp@terranode.ca'));
+      assert.ok(html.includes('Manjil Sathavara') && html.includes('ms@terranode.ca'));
+      assert.equal((html.match(/contacts\/team\.vcf/g)||[]).length,1);
+    }
     assert.doesNotMatch(html,/\{\{/);
     assert.match(html,/Design &amp; &lt;planning&gt;/);
     assert.doesNotMatch(html,/\/admin\/outreach\/|<script/i);
