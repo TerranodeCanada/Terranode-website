@@ -1,4 +1,3 @@
-import {identities} from './letter.mjs';
 import {teamHome} from './team-routes.mjs';
 import {home,lightSwitch,siteNav,teamNav} from './site-nav.mjs';
 import {read} from '../bundle.mjs';
@@ -64,7 +63,6 @@ export async function pages(local,adminOnly=false,googleOwner=false,portals=fals
     <!-- ${licenses} -->${read('icons.svg')}
     <div id="team-nav" class="hub-nav"></div>
     <main id="bd"><p role="status">Opening Dashboard…</p></main><dialog aria-labelledby="title"></dialog>
-    ${identities.map(i=>`<template data-signature="${i.key}" data-email="${i.email}" data-name="${i.name}">${i.html}</template>`).join('')}
     <div id="feedback" role="status"></div><script src="/admin/outreach.js"></script></body></html>`;
   const websitePages={outreach,assets,website:websitePage(),websiteAdmin:websitePage(true)};
   if(!adminOnly)return {...websitePages,login:html('login'),admin:html('admin'),portal:html('portal'),proposal:html('proposal'),scripts:{login,admin,portal,proposal,website,websiteAdmin,outreach:entries.outreach}};

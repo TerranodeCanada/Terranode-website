@@ -2,7 +2,7 @@ import {dashboardPath,dashboardViews,hubHash} from './team-routes.mjs';
 
 // Preserve only typed, same-site record paths across authentication.
 export const driveDestination=value=>/^\/admin\?open=(?:project|vendor|client)\.[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
-export const businessDestination=value=>/^\/admin\/outreach(?:\?(?:lead|review|deal|inquiry)=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/.test(value);
+export const businessDestination=value=>/^\/admin\/outreach(?:\?(?:lead|review|deal|inquiry|contact|client)=[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/.test(value);
 const inbox='/admin/enquiries';
 export function enquiryDestination(id,project){
   if(!id&&driveDestination('/admin?open=project.'+project))return inbox+'?project='+project;
@@ -26,6 +26,7 @@ const sections=new Set([...Object.values(hubHash),'#overview','#estimate','#quot
   '#sourcing','#invoices','#actual-costs','#project-settings','#new-project']);
 export function teamDestination({search,hash},dashboard){
   const target=ownerDestination(search);
+  if(businessDestination(target)&&['#Drafts','#Outreach'].includes(hash))return target+'#Interactions';
   if(businessDestination(target)&&dashboardViews.some(view=>hash==='#'+view))return target+hash;
   if(target!=='/admin'&&!driveDestination(target))return target;
   if(new URLSearchParams(search).has('security'))return target;

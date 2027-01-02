@@ -77,7 +77,7 @@ test('the referring firm never becomes the buyer, closed work stays quiet and ze
   const deals=['Lost','Paused','Awarded','Estimating'].map((stage,i)=>({...d,stage,id:'d'+i}));
   deals.push({...d,id:'converted',stage:'Awarded',project:'job'});
   const list=build({id:'t',last_event:'Draft only'},lead,{deals}).focus.items;
-  assert.deepEqual(list.map(a=>a.kind).sort(),['deck','handoff','qualify']);
+  assert.deepEqual(list.map(a=>a.kind).sort(),['handoff','qualify']);
   assert.equal(list.find(a=>a.kind==='qualify').lead,lead.id);
   assert.equal(list.find(a=>a.kind==='handoff').deal,'d2');
   assert.ok(!JSON.stringify(list).includes('Separate client'));

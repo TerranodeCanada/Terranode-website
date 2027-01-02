@@ -1,0 +1,62 @@
+/* One directory, one reading pane. Keep long names and subjects in their own column. */
+#bd .feed-shell{display:grid;grid-template-columns:minmax(305px,33%) minmax(0,1fr);height:max(385px,calc(100dvh - var(--team-bar) - 199px));background:var(--paper);border:1px solid var(--rule);border-radius:9px;overflow:hidden}
+.feed-shell aside{display:flex;flex-direction:column;min-height:0;background:var(--work-tint);border-right:1px solid var(--rule)}
+.feed-shell aside label{display:flex;align-items:center;position:relative;margin:14px}
+.feed-shell label .icon{position:absolute;left:13px;color:var(--quiet)}
+#bd .feed-shell input{width:100%;min-height:44px;font-size:16px;padding-left:40px;border-color:var(--line)}
+#bd .feed-shell article,#bd .feed-people{min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#bd .feed-shell article{padding:0 clamp(18px,2.6vw,42px) 24px}
+#bd .feed-people.queue{background:transparent;border:0}
+#bd .feed-shell h3,.feed-intro>small{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--work-accent);margin:20px 0 6px}
+#bd .feed-people h3{margin:6px 17px}
+.feed-people h3 span{font-size:12px;letter-spacing:0;margin-left:4px}
+#bd .feed-shell [data-do=interact],#bd .feed-line{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;background:transparent;align-items:center;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--rule);padding:14px 16px;color:var(--ink);font-weight:500;line-height:1.35}
+#bd .feed-shell [data-do=interact][aria-current=true]{background:var(--work-active);box-shadow:inset 3px 0 var(--work-accent)}
+#bd .feed-shell [data-do=interact]:hover,#bd .feed-shell a.feed-line:hover{background:var(--row-hover);color:var(--ink)}
+.feed-shell .monogram,.feed-arrow{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--paper);border:1px solid var(--rule);font-size:12px;color:var(--work-accent);font-weight:700}
+.feed-shell small,.feed-line time,.feed-info,.feed-empty{font-weight:500;color:var(--quiet);font-size:13px;line-height:1.5}
+.feed-shell strong,.feed-shell small{display:block}
+.feed-people :is(strong,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.feed-recent{margin-top:30px}
+.feed-intro{max-width:670px;margin:clamp(24px,4vh,60px) auto}
+.feed-intro>p,.feed-head p,.feed-detail{color:var(--quiet);line-height:1.5;margin:5px 0}
+.feed-head{padding-top:10px}
+#bd .feed-shell .hero{font-size:clamp(32px,3vw,48px);margin:8px 0 4px;text-wrap:pretty}
+.feed-projects,.feed-path,.feed-filter,.feed-filter [role=group]{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.feed-projects{justify-content:flex-start}
+#bd .feed-shell :is(.feed-path,.feed-filter,.feed-info) button,#bd .feed-shell :is(.feed-path,.feed-projects) a{background:transparent;color:var(--work-accent);border:0;font-size:14px;padding:6px 0;font-weight:600;text-decoration:none}
+#bd .feed-path [data-do=people]{display:none}
+#bd .feed-projects a{padding:5px 10px;border-radius:5px;background:var(--work-tint)}
+.feed-stats{display:flex;gap:clamp(18px,3vw,46px);border-top:1px solid var(--rule);padding-top:14px;margin-top:16px}
+.feed-stats strong{font-size:20px;font-variant-numeric:tabular-nums}
+.feed-filter{margin-top:12px;border-bottom:1px solid var(--rule)}
+#bd .feed-filter button[data-do=feedFilter]{min-width:48px;color:var(--quiet);padding:8px;border-radius:0;border-bottom:3px solid transparent}
+#bd .feed-filter button[aria-pressed=true]{color:var(--work-accent);border-bottom-color:currentColor}
+#bd .feed-filter button[data-do=feedRefresh]{width:42px}
+.feed-info{margin-top:8px}
+.feed-empty{padding:14px}
+#bd .feed-line{grid-template-columns:auto minmax(0,1fr) auto 15px;padding:13px 6px;text-decoration:none;line-height:1.45}
+#bd .feed-line time{white-space:nowrap;font-variant-numeric:tabular-nums}
+.feed-arrow{background:var(--work-tint);border:0}
+.feed-arrow.received{background:var(--work-active);color:var(--ink)}
+.feed-detail{display:block;font-size:14px;white-space:pre-wrap}
+#bd .feed-shell button.feed-more{margin:15px auto;display:flex;font-size:14px}
+.feed-shell :is(.feed-head,.feed-line,.feed-intro){overflow-wrap:anywhere}
+@media(min-width:1000px){
+  .feed-person{display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .feed-stats{gap:clamp(16px,1.7vw,32px);border:0;padding:0;margin:0;white-space:nowrap}
+}
+@media(max-width:760px){
+  #bd .feed-shell{display:block;height:auto}
+  #bd .feed-shell.with-person aside,#bd .feed-shell:not(.with-person) article{display:none}
+  #bd .feed-shell aside{border:0;max-height:max(350px,calc(100svh - 230px))}
+  #bd .feed-shell article{padding:0 14px 16px}
+  #bd .feed-path [data-do=people]{display:inline-flex}
+  #bd .feed-line{grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:start;padding:12px 0}
+  .feed-line time{grid-column:2}
+  .feed-line>.icon,.feed-line>span:empty{display:none}
+  .feed-path small{display:none}
+  #bd .feed-shell :is(.feed-path,.feed-filter) button{min-height:44px}
+  #bd .feed-shell [data-do=interact]{padding:12px}
+  .feed-info{font-size:12px}
+}

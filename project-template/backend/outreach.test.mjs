@@ -73,16 +73,9 @@ test('scope-first review, version checks and address suppression cannot be bypas
   await save('approve',r.id,{version});
   const after=async()=> (await state()).leads.find(l=>l.id===r.id);
   assert.equal((await after()).approval.version,version);
-  await save('edit',r.id,{version,subject:'Revision',body:'<img src="https://example.com/track">',pdf:r.draft.pdf});
-  const changed=await after();
-  assert.equal(changed.approval,null);
-  assert.equal(changed.draft.draftId,r.draft.draftId);
-  assert.notEqual(changed.draft.messageId,r.draft.messageId);
-  assert.equal(changed.draft.signature,r.draft.signature);
-  assert.equal(changed.history[0].draft.body,r.draft.body);
-  await assert.rejects(save('approve',r.id,{version}),{status:409});
-  const latest={version:changed.version};
-  await save('approve',r.id,latest);
+  await assert.rejects(save('edit',r.id,{version,subject:'Revision',body:'No changes',pdf:r.draft.pdf}),{status:400});
+  assert.deepEqual((await after()).draft,r.draft);
+  const latest={version};
   await save('simulate',r.id,{...latest,event:'Sent'});
   assert.equal((await after()).due,reminder(day()));
   await save('simulate',r.id,{...latest,event:'Auto-reply'});
@@ -249,6 +242,10 @@ test('outreach cards keep distinct identities and one company line',async()=>{
   }
   assert.equal(company.html.split('href="tel:+16478476633"').length,2);
   assert.ok(company.html.includes('/admin/outreach/team.png'));
+  for(const [card,key,file] of [[company,'team','team'],[dipesh,'dp','dipesh'],[manjil,'ms','manjil']]){
+    assert.ok(card.html.includes('https://terranode.ca/contacts/'+file+'.vcf'));
+    assert.ok(card.html.includes('/admin/outreach/'+key+'.png'));
+  }
   assert.notDeepEqual(contactCards.get('team'),contactCards.get('dp'));
   assert.notDeepEqual(contactCards.get('dp'),contactCards.get('ms'));
 });

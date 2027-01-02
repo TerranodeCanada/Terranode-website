@@ -1,6 +1,6 @@
 import {nextDay,approved,needsReview} from './pipeline-model.mjs';
 import {hash} from './rules.mjs';
-import {day,reminder,torontoDate,needsDeck,missingDetails,openDeal,threadKey,contactBlocked,linkProblem,phoneOnly,allowedSteps} from './outreach-model.mjs';
+import {day,reminder,torontoDate,missingDetails,openDeal,threadKey,contactBlocked,linkProblem,phoneOnly,allowedSteps} from './outreach-model.mjs';
 
 // Build the owner's working list from one CRM read. Only the review decisions
 // are stored. Nothing here writes a profile, changes a stage or contacts Gmail.
@@ -15,7 +15,7 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
   const items=[];
   const next=reminder(today,1);
   function add(id,kind,rank,refs,facts,due='',review=false){
-    // Ignore polling times. A different reply, revised draft or changed project
+    // Ignore polling times. A different reply or changed project
     // needs a fresh review even when its label and date have not changed.
     const version=hash(JSON.stringify([kind,refs,facts,due]));
     const saved=decisions.get(id);
@@ -100,11 +100,7 @@ export function prepareFocus(data,history=[],today=day(),chats=[]){
       if(task.bucket!=='Done')r.due=task.until>today?task.until:date;
       continue;
     }
-    if(!r.sent&&r.stage==='Draft for review'&&(r.gmail&&t||r.draft&&!data.prepared)){
-      const check=needsDeck(r);
-      add('draft:'+r.id,check?'deck':'draft',check?6:r.priority==='High'?7:8,ref,
-        [t?.signal,r.version,r.gmail?.pdf,r.role,r.email],'',true);
-    }else if(!t&&!r.sent&&!r.meeting&&!r.inquiry&&!withJobs.has(r.id)&&['Prospect','Researched'].includes(r.stage)&&r.status==='New'){
+    if(!t&&!r.sent&&!r.meeting&&!r.inquiry&&!withJobs.has(r.id)&&['Prospect','Researched'].includes(r.stage)&&r.status==='New'){
       add('research:'+r.id,'research',9,ref,[r.action,r.notes,r.role],'',true);
     }
   }

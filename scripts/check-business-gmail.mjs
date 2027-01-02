@@ -33,10 +33,6 @@ try{
       return route.fulfill(await result);
     });
     await page.goto('https://terranode.test/admin/outreach#Gmail');
-    const outreach=async()=>{
-      await page.getByRole('button',{name:'More',exact:true}).click();
-      await page.getByRole('dialog').getByRole('button',{name:'Outreach',exact:true}).click();
-    };
     const button=page.locator('[data-do="mail.check"]'),status=page.locator('#gmail-check');
     let resolve;
     result=new Promise(done=>{resolve=done});
@@ -57,24 +53,8 @@ try{
     await page.getByText('Confirm sign-in',{exact:false}).first().waitFor();
     assert.match(await status.textContent(),/Sign in again/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    await outreach();
-    const records=page.locator('.record');
-    assert.equal(await records.count(),2);
-    await records.first().click();
-    const panel=page.locator('#results article');
-    await panel.getByText('<Review> the brief.',{exact:true}).waitFor();
-    assert.equal(await panel.getByText('Check PDF audience').count(),1);
-    assert.match(await panel.getByText('Tracker row 6').getAttribute('href'),/gid=200614060&range=A6:T6/);
-    assert.equal(await panel.getByText('Open in Gmail').getAttribute('href'),inbox.rows[0].link);
-    assert.equal(await panel.locator('[data-do=approve],[data-do="mail.save"],[data-do=edit]').count(),0);
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    await page.reload();
-    await panel.getByText('Design & build 0').waitFor();
-    await outreach();
-    await page.locator('#filter').selectOption('Holds');
-    assert.equal(await records.count(),1);
-    await records.first().click();
-    await panel.getByText('On hold',{exact:true}).waitFor();
+    assert.equal(await page.locator('[data-do=letterNew],[data-id=Drafts],[data-do=compose]').count(),0);
+    assert.doesNotMatch(await page.locator('#bd').innerText(),/Design & build|the brief|Draft only/);
     assert.deepEqual(calls,['mail.check','mail.check','mail.check']);
     assert.deepEqual(errors,[]);
     await page.close();

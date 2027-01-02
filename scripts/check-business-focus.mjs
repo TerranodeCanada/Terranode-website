@@ -126,63 +126,23 @@ try{
     await pick('reply:r0');
     assert.equal(await page.locator('.work-list').isVisible(),width>760);
     const brief=page.locator('.brief');
-    assert.equal(await brief.getByText('Open in Gmail').getAttribute('href'),rows[0].link);
+    assert.equal(await brief.locator('[data-do=interact]').getAttribute('data-id'),'contact:r0');
     await capture('reply');
     await press('later');
     await page.locator('[data-do=group][data-id=Later] span').getByText('1',{exact:true}).waitFor();
     await press('group','Later');await pick('reply:r0');await press('reopen');
     await page.locator('.focus-empty').waitFor();
     await press('group','Today');await pick('inquiry:q');
-    await press('prepare');
-    if(preview){
-      assert.equal(await page.locator('dialog form').count(),0);
-      assert.match(await page.locator('dialog').textContent(),/Private staging[\s\S]*Hi Robin,/);
-    }else{
-      assert.equal(await page.locator('dialog [name=to]').inputValue(),'robin@example.com');
-      assert.match(await page.locator('dialog textarea').inputValue(),/Hi Robin,[\s\S]*when you hope to start/);
-    }
-    await capture('prepare');
-    await page.keyboard.press('Escape');
-    await press('group','Review');
-    await page.locator('#task-search').fill('eastwood');
-    assert.equal(await page.locator('.work-list button').count(),1);
-    await pick('draft:r2');
-    await capture('review');
-    await press('review','r2');
-    await page.locator('#results article .subject').waitFor();
-    await page.locator('#results article [data-do=done]').waitFor();
-    await press('back');
-    await page.locator('.brief:visible').waitFor();
-    assert.equal(await page.locator('#task-search').inputValue(),'eastwood');
-    await press('done');await page.locator('.focus-empty').waitFor();
-    await press('group','Done');await pick('draft:r2');
-    assert.match(await brief.textContent(),/Eastwood/);
-    await press('group','Today');await pick('deal:d');
-    assert.match(await brief.textContent(),/Confirm timing and budget/);
-    assert.match(await brief.textContent(),/Referred by Fieldstone Studio/);
-    await capture('deal');
-    assert.deepEqual(calls,['focus','focus','focus']);
-    await press('group','Review');
-    await press('batch');
-    await page.locator('.session .brief').waitFor();
-    await capture('batch');
-    const batchCount=async n=>page.locator('.session .work-tools').getByText(n+' of 5 left',{exact:false}).waitFor();
-    await batchCount(5);
-    await press('skip');await batchCount(4);
-    const first=await page.locator('.session .hero').textContent();
-    await press('done');await batchCount(3);
-    await press('undo');await batchCount(4);
-    assert.equal(await page.locator('.session .hero').textContent(),first);
-    for(let i=0;i<4;i++)await press('skip');
-    await page.getByText('Review session finished.').waitFor();
-    assert.deepEqual(calls,Array(5).fill('focus'));
-    await press('group','Review');
+    assert.equal(await page.locator('[data-do=prepare],[data-do=letterNew],[data-id=Drafts]').count(),0);
+    await capture('inquiry');
+    assert.deepEqual(calls,['focus','focus']);
     await press('nav','Relationships');
     await page.locator('.record').first().click();
     await capture('focus-contact');
     await press('nav','Opportunities');
     await capture('pipeline');
     await press('nav','Library');
+    assert.equal(await page.locator('.team-contact a[href$=".vcf"]').count(),3);
     await capture('library');
     {
       await press('nav','Overview');
@@ -246,7 +206,7 @@ try{
       await checkTabs(0);
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS',width,colorScheme,'dashboard, search, 125 fictional drafts, skip, undo, inquiry, Back, pipeline',preview?'and staging Team routes':'in production mode');
+    console.log('PASS',width,colorScheme,'dashboard, search, 125 fictional contacts, reminders, inquiry, Back, pipeline',preview?'and staging Team routes':'in production mode');
     await page.close();
   }
 }finally{await browser.close()}

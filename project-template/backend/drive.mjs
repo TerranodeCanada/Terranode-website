@@ -1,4 +1,3 @@
-import {driveFiles,readDriveResponse} from './outreach-files.mjs';
 import {syncPractice} from './outreach-sheet.mjs';
 import {categories} from '../model.mjs';
 import {randomUUID} from 'node:crypto';
@@ -49,19 +48,6 @@ export function driveFiling(db,auth,origin,env,production=false,enableMasters=fa
     });
   }
   const current=g=>access?.version===g.version&&access.expires>now();
-  // Share the filing grant, never its token or a caller-supplied URL.
-  function attachments(p){
-    return driveFiles(async(path,limit)=>{
-      requireThat(grant&&p?.audience==='owner'&&p.email===ownerEmail,403);
-      const g=await db.transaction(tx=>one(tx,grantSQL));
-      requireThat(g&&g.subject===p.subject,412,'Connect Drive in the Operating Hub first.');
-      if(!current(g))access=await grant.renew(g);
-      const result=await fetch('https://www.googleapis.com/drive/v3/'+path,{
-        headers:{Authorization:'Bearer '+access.token},redirect:'error',signal:AbortSignal.timeout(20000)});
-      if(result.status===401)access=null;
-      return readDriveResponse(result,limit);
-    });
-  }
   async function reconcile(signal,check,decision){
     const worker=randomUUID();
     const snapshot=await db.transaction(async tx=>{
@@ -279,5 +265,5 @@ export function driveFiling(db,auth,origin,env,production=false,enableMasters=fa
     }
     return status(p);
   }
-  return {handle,start,schedule,attachments,autoMasters:sheets,capturePracticeBilling:rehearsal?capturePracticeBilling:null,close(){closed=true;clearInterval(poll);reset()}};
+  return {handle,start,schedule,autoMasters:sheets,capturePracticeBilling:rehearsal?capturePracticeBilling:null,close(){closed=true;clearInterval(poll);reset()}};
 }

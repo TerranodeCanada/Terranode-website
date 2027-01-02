@@ -35,12 +35,11 @@ export function historyRows(data,r,t,names,events,limit,sources=true){
   return '<ol class="contact-log">'+points.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,limit).map(p=>`<li>
     <div><strong>${e(p.label)}</strong><small>${e(stamp(p.at))}</small></div>${p.body?'<p>'+e(p.body)+'</p>':''}</li>`).join('')+'</ol>';
 }
-export function contactCard(data,r,t,names,hasDraft,compose){
+export function contactCard(data,r,t,names){
   const id=r.id,held=contactBlocked(r),broken=linkProblem(r,t),phone=phoneOnly(r);
   const jobs=data.deals.filter(d=>d.relationship===id);
   const referrals=referralTotals(jobs);
   const reply=t?.last_event==='Reply received';
-  const draft=hasDraft&&!held&&!phone&&!broken&&r.stage==='Draft for review'&&(!r.gmail||t?.last_event==='Draft only');
   const call=r.phone&&!held&&r.preference!=='Email';
   const summary=join([r.person?.trim().toLowerCase()!==r.name.trim().toLowerCase()&&r.person,r.role,r.location]);
   const pref=phone?'Phone only':r.preference==='Email'?'Email only':'';
@@ -49,8 +48,7 @@ export function contactCard(data,r,t,names,hasDraft,compose){
     r.plan&&active?planLabel(r.plan,r.due):reply?'Review their reply':active?join([r.manualDue&&r.action||'Follow up',shortDate(r.due)]):
     r.completed?'Follow-up completed':r.meeting?'Meeting · '+shortDate(r.meeting):r.action||'Choose a next step';
   const primary=held?'':broken?(data.inbox?.connected&&r.email&&!phone&&!t?.held&&!t?.blocked&&!t?.copy?jump('Repair link','repair',id,'primary'):jump('Check Gmail','nav','Gmail')):
-    reply?link('Read reply',t.link,true):draft?jump('Review draft','review',id,'primary'):
-    compose&&!hasDraft&&r.email&&!phone?jump('Draft email','contactDraft',id):'';
+    '';
   return `<div class="contact-card">
     <div class="between"><span class="tag">${e(join([r.status,r.priority==='High'&&'High priority',pref]))}</span>${jump('Edit contact','profile',id)}</div>
     <h2 class="hero">${e(r.name)}</h2>${summary?'<p>'+e(summary)+'</p>':''}
@@ -60,7 +58,7 @@ export function contactCard(data,r,t,names,hasDraft,compose){
     <div class="pills">${primary}${jump(held?'Add note':call||phone?'Log call':'Log activity','log',id,!primary?'primary':'')}
     ${canPlan(r,t)?jump(active?'Reschedule':'Plan follow-up','plan',id):''}
     ${active?jump('Complete','done',(r.plan?'plan:':'follow:')+id):''}</div></div>
-    <div class="between contact-heading"><h3>History</h3>${jump('Full history','history',id)}</div>
+    <div class="between contact-heading"><h3>History</h3><div class="pills">${jump('Interactions','interact','contact:'+id,'primary')}${jump('Full history','history',id)}</div></div>
     ${r.conversation?'<blockquote>'+e(r.conversation)+'</blockquote>':''}
     ${historyRows(data,r,t,names,undefined,4)}
     ${referrals.count?`<div class="referral-summary"><strong>${referrals.count} referred · ${referrals.won} awarded</strong>
@@ -73,7 +71,7 @@ export function contactCard(data,r,t,names,hasDraft,compose){
       ${r.notes?'<p class="prose">'+e(r.notes)+'</p>':''}<p>${e(join([r.origin,r.sector,r.stage,r.basis||'Contact basis unverified']))}</p>
       ${(r.people||[]).map(p=>'<p>'+e(join([p.name,p.role,p.email]))+'</p>').join('')}
       <div class="pills">${r.inquiry?link('Original inquiry','/admin/enquiries?request='+r.inquiry):''}
-      ${t?.link&&!broken?link('Gmail',t.link,true):''}${hasDraft&&!draft&&!broken?jump('Correspondence','review',id):''}
+      ${t?.link&&!broken&&t.sent_at?link('Gmail',t.link,true):''}
       ${r.conversationId?jump('Unlink conversation','detach',r.conversationId):''}
       ${jump('Add contact','person',id)}${r.status!=='Partner'?jump('Establish partnership','partner',id):''}
       ${r.plan&&!r.completed?jump('Cancel reminder','clearPlan',id):''}

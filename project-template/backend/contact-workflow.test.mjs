@@ -6,8 +6,7 @@ import {migrate,one} from './database.mjs';
 import {seed,localAuth} from './test-data.mjs';
 import {businessMail} from './business-mail.mjs';
 import {changeCRM,readCRM,contactHistory} from './outreach.mjs';
-import {checkContact} from './inquiry-drafts.mjs';
-import {editorSession,reserveEditor} from './mail-contacts.mjs';
+import {checkContact} from './mail-headers.mjs';
 import {day} from './outreach-model.mjs';
 
 async function fixture(run){
@@ -110,23 +109,6 @@ test('repair checks the same recipient twice, refuses stale confirmations, never
   assert.equal(await linked(),thread);
   assert.equal((await read()).events[0].action,'repairLink');
 }));
-test('two Hub windows cannot edit one thread and an expired window cannot save over its replacement',()=>fixture(async({db})=>{
-  const row={thread:'123456789abc'};
-  const open=()=>reserveEditor(db,row,{version:'v'});
-  const session=(action,editor,thread=row.thread)=>db.transaction(tx=>editorSession(tx,action,editor,thread));
-  const a=await open();
-  await assert.rejects(open(),{status:409});
-  await session('mail.renew',a.editor);
-  await assert.rejects(session('mail.save',a.editor,'another'),{status:409});
-  await db.query("UPDATE bd_editors SET expires_at=now()-interval '1 minute'");
-  const b=await open();
-  await assert.rejects(session('mail.save',a.editor),{status:409});
-  await session('mail.release',a.editor);
-  await session('mail.save',b.editor);
-  await session('mail.release',b.editor);
-  assert.ok((await open()).editor);
-}));
-
 test('an owner response cannot restart a paused phone reminder after a visitor writes',()=>fixture(async({db,read,save,lead})=>{
   const profile=(await read()).clients[0].id;
   await db.query("INSERT INTO website_requests(id,email,profile,entry,kind,fields) VALUES('q',$1,$2,'entry','enquiry',$3)",
@@ -139,23 +121,4 @@ test('an owner response cannot restart a paused phone reminder after a visitor w
   assert.equal((await lead(id)).paused,'New reply');
   await save('plan',id,{kind:'Call',date:day(),pulse:(await lead(id)).pulse});
   assert.equal((await lead(id)).due,day());
-}));
-
-test('linked draft windows enforce reservations and reject concurrent edits before any Gmail write',()=>fixture(async({db,gmail,owner})=>{
-  const thread='abcabcabcabc';
-  await db.query("INSERT INTO business_threads(id,title,thread,subject,original,last_event) VALUES('key','Studio',$1,'','r-contact','Draft only')",[thread]);
-  let version='one';
-  const api=businessMail(db,null,null,null,gmail,async(_url,init)=>{
-    assert.equal(init.method,'GET');
-    return {ok:true,json:async()=>({id:'r-contact',message:{id:version,threadId:thread,labelIds:['DRAFT'],
-      payload:{mimeType:'text/plain',headers:[],body:{data:Buffer.from('Test').toString('base64url')}}}})};
-  });
-  const run=(action,extra={})=>api.handle(owner,'',{action,id:'key',...extra});
-  const a=await run('mail.open');
-  await assert.rejects(run('mail.open'),{status:409});
-  await assert.rejects(run('mail.save',{...a,editor:randomUUID()}),{status:409});
-  version='two';
-  await assert.rejects(run('mail.save',a),{status:409});
-  await run('mail.release',{editor:a.editor});
-  assert.equal((await run('mail.open')).version,'two');
 }));

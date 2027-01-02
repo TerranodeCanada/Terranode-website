@@ -6,7 +6,7 @@ export const hubHash={
   form:'#forms',admin:'#private-administration',security:'#security-activity'
 };
 export const hubPath=section=>'/admin'+hubHash[section];
-export const dashboardViews=['Overview','Relationships','Drafts','Outreach','Opportunities','Follow-ups','Library','Gmail','Activity','Reports'];
+export const dashboardViews=['Overview','Relationships','Interactions','Opportunities','Follow-ups','Library','Gmail','Activity','Reports'];
 
 export function opensDashboard({hash,search},state){
   return !search&&(!hash||hash==='#operating-hub'&&!state?.hub);

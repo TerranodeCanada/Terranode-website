@@ -3,7 +3,7 @@ import {contactCards} from './outreach-cards.mjs';
 import {prepareFocus} from './outreach-focus.mjs';
 import {one,rows,loadWorkspace,audit} from './database.mjs';
 import {actor,requireThat,hash,forbidden,stale} from './rules.mjs';
-import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,mailLink,threadKey,
+import {roles,pipeline,relationships,day,blocked,trackEvent,matchClients,threadKey,
   contactFilters,contactMethods,contactBlocked,linkProblem,allowedSteps,inquiryMatches} from './outreach-model.mjs';
 import {materials,bindings} from './outreach-catalog.mjs';
 import {ownerChange} from './operations.mjs';
@@ -142,7 +142,6 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
     WHERE m.author='visitor' AND coalesce(p.body->>'archivedOn','')=''
     ORDER BY m.created_at DESC,r.id`);
   const {deals,milestones}=await pipelineData(tx,projects,today,production,sheets);
-  const cached=new Map((await rows(tx,'SELECT key,digest FROM bd_decks')).map(r=>[r.key,r.digest]));
   const resources=state.sync?.resources||[];
   const resource=i=>typeof resources[i]==='string'&&hash(resources[i])===bindings[i]?resources[i]:'';
   const requests=await inquiries(tx);
@@ -160,8 +159,8 @@ export async function readCRM(tx,p,production=false,sheets=!production,deckFiles
     hubCounts:{project:projects.length,client:directory.length,vendor:state.vendor_count,form:state.form_count},
     deals,milestones,projects,clients:directory,events:await rows(tx,"SELECT action,resource,revision,details,recorded_at FROM bd_activity WHERE revision>=COALESCE((SELECT min(revision) FROM bd_activity WHERE action='import'),0) ORDER BY revision DESC LIMIT 300"),
     sheet:production?null:state.sheet,sync:state.last_sync,retryAt:state.sync?.retryAt,pending:(state.sync?.published??0)<state.revision,problem:state.problem,
-    tracker:resource(materials.length),references:bindings.slice(materials.length+1).map((_,i)=>resource(materials.length+1+i)).filter(Boolean).map(mailLink),
-    library:materials.map((m,i)=>({...m,file:deckFiles[i]||resource(i),cached:cached.get(m.key)===m.digest,revision:state.sync?.versions?.[i]}))};
+    tracker:resource(materials.length),
+    library:materials.map((m,i)=>({...m,file:deckFiles[i]||resource(i),revision:state.sync?.versions?.[i]}))};
   return prepareFocus(data,history,today,chats);
 }
 const storeLead=async(tx,r,source='manual:'+uuid())=>{
@@ -196,8 +195,8 @@ export async function registerOutreachDraft(tx,p,link,name,input){
   const record={...initial(),name,email:address,origin:'Outreach tracker',stage,
     person:text(input.person),role:choice(input.role,roles),priority:choice(input.priority,['High','Normal']),
     location:text(input.location),sector:text(input.sector),notes:text(input.notes,1200),
-    action:stage==='Hold'?'Review hold before contact':'Review Gmail draft',recommended:pdf.key,
-    gmail:{link,sheet:input.sheet,row:input.row,pdf:pdf.key,subject:text(input.subject,250,true),opening:text(input.opening,600)}};
+    action:stage==='Hold'?'Review hold before contact':'Review relationship',recommended:pdf.key,
+    gmail:{link,sheet:input.sheet,row:input.row,pdf:pdf.key,subject:text(input.subject,250,true)}};
   await one(tx,'SELECT revision FROM bd_state WHERE id=1 FOR UPDATE');
   check(!await suppressed(tx,address),'This address is restricted.');
   const existing=await one(tx,"SELECT id FROM bd_relationships WHERE lower(body->>'email')=$1 OR source_key=$2",
@@ -408,7 +407,7 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
     const r=row.body;
     const stop=await suppressed(tx,r.email);
     if(stop)r.suppression=stop;
-    check(['referral','create','convert','partner','person','profile','suppress','clear','edit','verify','approve','hold','revise','simulate','log','plan','clearPlan'].includes(action));
+    check(['referral','create','convert','partner','person','profile','suppress','clear','verify','approve','hold','revise','simulate','log','plan','clearPlan'].includes(action));
     if(action==='log'||action==='plan'){
       const current=await readCRM(tx,p,production,autoMasters,[],inbox);
       const contact=current.leads.find(l=>l.id===id);
@@ -485,15 +484,7 @@ export async function changeCRM(tx,p,input,{production=false,autoMasters=true,in
       const d=r.draft;
       check(d?.practice&&!r.suppression,'Draft unavailable or address restricted.');
       requireThat(input.version===fingerprint(d),409,'The draft changed. Reopen it before reviewing.');
-      if(action==='edit'){
-        check(!r.sent);const pdf=selectedPDF(input.pdf);check(pdf);
-        const body=text(input.body,8000,true),subject=text(input.subject,180,true);
-        check(!subject.includes('\n'));
-        r.history??=[];r.history.push({draft:structuredClone(d),version:fingerprint(d),at:new Date().toISOString()});
-        Object.assign(d,{subject,body,pdf:pdf.key,digest:pdf.digest,messageId:uuid()});
-        r.override=text(input.reason,250);r.approval=null;
-        if(r.stage!=='Hold')r.stage='Draft for review';
-      }else if(action==='verify'){
+      if(action==='verify'){
         check(!r.sent);r.basis=text(input.reason,300,true);r.verified=day();
         if(r.stage==='Hold')r.stage='Draft for review';
       }else if(action==='approve'){
