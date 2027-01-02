@@ -1,39 +1,8 @@
-import {randomUUID} from 'node:crypto';
 import {actor,hash,requireThat,ownerFresh} from './rules.mjs';
 import {one,audit} from './database.mjs';
-import {address,header,checkContact} from './inquiry-drafts.mjs';
+import {address,header,checkContact} from './mail-headers.mjs';
 import {threadKey,contactBlocked} from './outreach-model.mjs';
 import {logEvent} from './outreach.mjs';
-
-export async function checkLinkedContact(tx,id){
-  const contact=await one(tx,`SELECT body FROM bd_relationships
-    WHERE body->'gmail'->>'link'=$1 OR body->>'conversationId'=$1`,[id]);
-  if(!contact)return;
-  requireThat(!contactBlocked(contact.body)&&contact.body.preference!=='Phone',409,'Contact paused. Review communication preferences.');
-  if(contact.body.email)await checkContact(tx,contact.body.email);
-}
-
-// A Hub window owns one short reservation. No draft content is stored.
-// Saving still checks the Gmail message version immediately before the write.
-export async function reserveEditor(db,row,form){
-  const editor=randomUUID();
-  const lock=await db.transaction(tx=>one(tx,`INSERT INTO bd_editors(thread,token,expires_at)
-    VALUES($1,$2,now()+interval '3 minutes') ON CONFLICT(thread) DO UPDATE
-    SET token=excluded.token,expires_at=excluded.expires_at WHERE bd_editors.expires_at<=now() RETURNING thread`,[row.thread,hash(editor)]));
-  requireThat(lock,409,'Another Hub window is editing this draft. Close it or try again in three minutes.');
-  return {...form,editor};
-}
-export async function editorSession(tx,action,editor,thread=null){
-  requireThat(typeof editor==='string'&&editor.length===36,409,'Reopen the draft before saving.');
-  if(action==='mail.release'){
-    await tx.query('DELETE FROM bd_editors WHERE token=$1',[hash(editor)]);
-  }else{
-    const lock=await one(tx,`UPDATE bd_editors SET expires_at=now()+interval '3 minutes'
-      WHERE token=$1 AND expires_at>now() AND ($2::text IS NULL OR thread=$2) RETURNING thread`,[hash(editor),thread]);
-    requireThat(lock,409,'This editing session expired. Copy your changes and reopen the draft.');
-  }
-  return {};
-}
 
 // Only the owner can deliberately check one replacement. Check the same
 // recipient on every message. Do not fetch bodies or enumerate the mailbox.

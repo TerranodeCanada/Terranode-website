@@ -1,11 +1,9 @@
 import {readFileSync} from 'node:fs';
-import {randomUUID} from 'node:crypto';
 import {outreachSignature} from './outreach.mjs';
 import {ownerEmail} from '../access-data.mjs';
 import {contactCards} from './outreach-cards.mjs';
 import {contactDownloads} from './outreach-model.mjs';
-import {part,subjectHeader,message,mailboxAddress} from './draft-mime.mjs';
-import {requireThat} from './rules.mjs';
+import {mailboxAddress} from './mail-headers.mjs';
 import {e} from '../escape.mjs';
 
 export const signatureImages=new Map(contactCards);
@@ -54,42 +52,3 @@ function cardHTML(user){
     <td style="padding-top:8px;vertical-align:middle;font:italic 19px/25px Georgia,serif;color:#B66A4E;white-space:nowrap">Keep Becoming.</td></tr></table>`;
 }
 export const identities=[company,...members].map(person=>({...person,html:cardHTML(person)}));
-
-export function ready(letter){
-  requireThat(identities.some(i=>i.email===letter.from)&&mailboxAddress(letter.to),400,'Choose a sender and one recipient.');
-  subjectHeader(letter.subject);
-  requireThat(letter.text?.trim(),400,'Enter a message before review.');
-}
-function plainCard(card){
-  if(!card)return '';
-  const people=card.key==='info'?identities.slice(1).map(x=>[x.name,x.phone,x.email].join(' · ')):[];
-  return [card.name,card.title,card.phone,card.email,...people,site,social,'Keep Becoming.'].filter(Boolean).join('\n');
-}
-export function letterMime(letter,files){
-  ready(letter);
-  const sender=identities.find(x=>x.email===letter.from);
-  const card=identities.find(x=>x.key===letter.signature);
-  requireThat(card||letter.signature==='none',400);
-  const headers=['From: "'+sender.name+'" <'+sender.email+'>','To: '+letter.to,
-    'Subject: '+subjectHeader(letter.subject),'MIME-Version: 1.0'];
-  const plain=[letter.text,plainCard(card),letter.footer].filter(Boolean).join('\n\n');
-  const text=['Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',part(plain)];
-  if(!card)return message(headers,text,files);
-  // CID images work without a Google login or public Drive sharing.
-  const related=randomUUID(),alt=randomUUID(),images=new Map();
-  const signature=card.html.replace(/\/admin\/outreach\/(\w+)\.png/g,(_,id)=>{
-    requireThat(signatureImages.has(id),409);
-    images.set(id,id+'.'+related+'@'+domain);
-    return 'cid:'+images.get(id);
-  });
-  const lines=value=>e(value).replace(/\r?\n/g,'<br>');
-  const html='<div style="font:16px/1.5 Arial,sans-serif">'+lines(letter.text)+'</div><br>'+signature+
-    (letter.footer?'<p style="font:13px/1.5 Arial,sans-serif">'+lines(letter.footer)+'</p>':'');
-  const body=['Content-Type: multipart/alternative; boundary="'+alt+'"','','--'+alt,...text,
-    '--'+alt,'Content-Type: multipart/related; boundary="'+related+'"','','--'+related,
-    'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',part(html)];
-  for(const [id,cid] of images)body.push('--'+related,'Content-Type: image/png','Content-ID: <'+cid+'>',
-    'Content-Disposition: inline','Content-Transfer-Encoding: base64','',part(signatureImages.get(id)));
-  body.push('--'+related+'--','--'+alt+'--','');
-  return message(headers,body,files);
-}

@@ -57,32 +57,19 @@ test('only linked thread metadata is polled, with no redirects or list calls',as
     await assert.rejects(api.handle(localAuth.local({audience:'owner'},{}),'',{action:'mail.send'}),{status:400});
   }finally{await db.close()}
 });
-test('create a recipient-free plain text draft, edit only our copy, block external edits, never send',async()=>{
-  const writes=[];
-  const copy={...row,draft:'r-copy',version:'new'};
-  const draft=(id,headers=[])=>({id,message:{threadId:row.thread,id:id===copy.draft?'new':'old',labelIds:['DRAFT'],
-    payload:{mimeType:'text/plain',headers,body:{data:Buffer.from('source').toString('base64url')}}}});
-  const changed=draft(copy.draft,[{name:'X-Terranode-Practice',value:copy.id}]);
-  const api=mailbox(grant,'v',async(url,opts)=>{
-    const path=new URL(url).pathname.split('/me/')[1];
-    if(opts.method==='GET')return response(path.endsWith(copy.draft)?changed:draft(row.original,[{name:'To',value:'person@example.org'}]));
-    const raw=Buffer.from(JSON.parse(opts.body).message.raw,'base64url').toString();
-    assert.doesNotMatch(raw,/^(to|cc|bcc|reply-to):/mi);
-    assert.ok(raw.includes('X-Terranode-Practice: test-1'));
-    writes.push([opts.method,path]);return response(changed);
-  });
-  const form={text:'Update\r\nTo: x@example.org',version:'old',to:'person@example.org'};
-  await api.save(row,form,async()=>{});
-  await assert.rejects(api.save(copy,form,async()=>{}),{status:409});
-  form.version='new';
-  await api.save(copy,form,async()=>{});
-  changed.message.payload.headers.push({name:'Cc',value:'someone@example.org'});
-  await assert.rejects(api.save(copy,form,async()=>{}),{status:409});
-  await assert.rejects(api.open({...row,original:'../messages/send'}));
-  assert.equal(validDraft('send'),false);
-  assert.deepEqual(writes,[['POST','drafts'],['PUT','drafts/r-copy']]);
+test('even the owner cannot compose, upload, save, send, import or delete mail in the Hub',async()=>{
+  const owner=localAuth.local({audience:'owner'},{});
+  for(const mode of ['admin-staging','admin-production']){
+    const api=businessMail(null,null,null,{OPERATIONS_MODE:mode,BUSINESS_DRAFT_DELIVERY:'enabled'},grant,()=>assert.fail('Unexpected request'));
+    const reads=mailbox(grant,'v');
+    assert.deepEqual(Object.keys(reads).sort(),['inspect','page','replacement','verifyOriginal']);
+    assert.equal(validDraft('send'),false);
+    for(const action of ['send','compose','inbox','open','save','files','cache','attach','target','renew','release',
+      'draftGmail','draftList','draftOpen','draftImport','draftRemove','draftSave','draftReview','draftSimulate','draftDeliver']){
+      await assert.rejects(api.handle(owner,'',{action:'mail.'+action,id:'x',confirm:true}),{status:400});
+    }
+  }
 });
-
 test('tracker links keep original drafts intact, preserve holds and roll back collisions',async()=>{
   const db=new PGlite();
   try{

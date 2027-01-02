@@ -1300,7 +1300,14 @@ test('vendor search supports old invoice numbers, due status, project address an
   assert.ok(hubMatches(contactSummary(projects,vendor),'millwork NM-064'));
   assert.equal(result.invoices.filter(i=>matchesRecord(i,{type:'Overdue'})).length,1);
   assert.equal(result.invoices.filter(i=>matchesRecord(i,{type:'Outstanding'})).length,2);
-  assert.equal(result.payments.filter(i=>matchesRecord(i,{year:old.archivedOn.slice(0,4),query:'Orillia NM-064'})).length,2);
+  // Both payments can precede the archive year, or straddle New Year's Day.
+  const receipts=old.vendors[0].invoices.find(i=>i.ref==='NM-064').payments;
+  assert.equal(receipts.length,2);
+  const years=new Set([...receipts.map(p=>p.date.slice(0,4)),old.archivedOn.slice(0,4),'1900']);
+  for(const year of years){
+    const matched=result.payments.filter(i=>matchesRecord(i,{year,query:'Orillia NM-064'}));
+    assert.deepEqual(matched.map(i=>i.date).sort(),receipts.filter(p=>p.date.startsWith(year)).map(p=>p.date).sort());
+  }
   assert.equal(result.jobs.filter(j=>matchesRecord(j,{type:'Past',query:'Maple Lane'})).length,1);
 });
 

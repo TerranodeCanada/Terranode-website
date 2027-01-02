@@ -1,16 +1,16 @@
 # Private Business Development
 
-Open **Operating Hub → Business Development → Overview** with the Workspace owner account. Staging and production use [separate switches](LAUNCH.md#private-release-controls), mail grants and records. An invitation-mail connection cannot read replies.
+Open **Dashboard → Interactions** with the Workspace owner account. Staging and production use [separate switches](LAUNCH.md#private-release-controls), mail grants and records. The invitation-mail connection cannot read replies.
 
 ## Start the day
 
 1. Open **Today** for new replies, website inquiries, meetings, overdue reminders and projects that need details before pricing. Select a row to see the reason and open its source. On a phone, **List** returns to the queue.
-2. In **Review**, check the introduction, the recorded attachment and its audience. Use the original Gmail thread and the linked tracker row for the latest evidence. A draft or an imported address does not establish permission to contact someone.
-3. **Snooze** returns the item on the next weekday in Toronto. Find it in **Later** alongside scheduled work. **Mark reviewed** moves this particular item to **Done**. Reopen it there if needed. A new message or changed draft gets a fresh review. These actions never send an email, approve a draft, change a project stage or mark a Gmail message read.
-4. For a web inquiry, **Link inquiry** reuses the original client. **Prepare reply** starts editable text when production Gmail is connected. Review it before explicitly saving a draft. Staging shows a local preview. A phone preference routes you to the original request instead.
+2. Search **Interactions** by name, email or project. Select a profile for the latest exchanges. **All**, **Gmail** and **Hub** filter the timeline. Select an email to read the conversation in the company Gmail account. Keep all composing, editing, sending and attachments in Gmail.
+3. Use **Snooze** for the next weekday in Toronto. Find scheduled work in **Later**. **Mark reviewed** moves one item to **Done**. These actions do not send email or mark Gmail messages as read.
+4. For a web inquiry, **Link inquiry** reuses the original client. Check their contact preference before following up.
 5. Choose **Record referral** when another studio introduced the paying client. Each opportunity keeps its own buyer, scope, budget and project. **Pipeline at a glance** separates active and awarded budgets, flags unknown amounts and groups referrals by the actual source record.
 
-The list uses rules running in the Hub. No CRM subscription, external AI service or new Google permission is required. The Hub reads linked Gmail metadata, not the words of replies. Check opt-outs and delivery notices in Gmail and use **Do not contact** where appropriate.
+The Hub uses the saved external email address for Gmail and explicit relationship, client and project IDs for Hub activity. People sharing a mailbox will have the same Gmail exchanges. Check opt-outs and delivery notices in Gmail and use **Do not contact** where appropriate.
 
 ### Where the reminders come from
 
@@ -19,25 +19,20 @@ The list uses rules running in the Hub. No CRM subscription, external AI service
 - The private activity log stores each review decision against the version seen by the owner. The queue is rebuilt from current records when opened and refreshed while visible. A changed version cannot be cleared by an older tab. Historical entries stay in Activity.
 - Migration `018.sql` adds three derived fields to `business_threads` and an activity index. Deploy using the existing migration command. Earlier builds can ignore these fields. To roll back the interface, redeploy the last known good build and retain the history.
 
-## First production connection
+## Connection and history
 
-At the approved release, sign in with the company account, choose **Connect Gmail** in Business Development and check the connection. Under **Link conversation**, enter the studio name and paste its conversation link from the outreach tracker or its Gmail thread ID. The tracker link ends in `#all/` and the thread ID. Leave the original draft ID empty for reply tracking alone. If you choose to provide a draft ID, the server checks that the draft belongs to this exact conversation before linking it.
-
-Only linked conversations are checked. A Gmail reply does not award work, modify a quote, invite a client or change the activity of another project. Production copies use the label `TN COPY`. Sending stays disabled. The Gmail connection and conversation records are separate in each environment.
-
-## Daily use
-
-- Look for **Connected** and the number of checked conversations. Select a studio name to open its original thread in the signed-in company mailbox.
-- Use **Open draft** to inspect plain text. **Cancel** makes no change. **Save private copy** creates a separate Gmail draft labelled TN STAGING in staging or TN COPY in production with no recipients or attachments. **Edit copy** works only on the version created here. The original and its PDF stay unchanged.
-- When a copy changes in Gmail, the Hub refuses to replace it. If Gmail does not acknowledge a write, stop and compare the mailbox with the record before retrying. A hold is intentional. Check the draft ID, version, recipient fields and practice marker before resolving it.
+- Under **More → Gmail**, connect the company account and use **Check connection**. Profile history works independently of manually tracked threads. Link individual threads for automatic follow-up reminders.
+- The timeline opens on demand. It requests up to 12 messages per page, in batches of three. Only headers, labels, timestamps and message identifiers are requested. It excludes unsent drafts, spam, trash and recognized automated replies. Counts reflect the emails loaded on screen. **Load older emails** continues the search.
+- Recent requests share an in-memory result for up to five minutes. **Refresh** can recheck after 30 seconds. A change of email or mailbox connection invalidates the previous cursor. Email history is not copied into the database. A disconnected mailbox leaves Hub activity available.
+- The Hub shows up to 50 recorded team events and 60 recent inquiries or chat threads with up to 60 related messages. Open a linked entry for details. Times use Toronto local time.
 - Use **Opportunities** for proposals. The imported proposal has a client and a project already. Record an award only with evidence. Awarding that proposal reuses its project and queues a working Master Sheet. Check the original workbook before entering any amount.
 - Never use an imported contact as evidence of permission to contact them. Opening a record grants no portal access.
 
 ## Authorization and reply tracking
 
-Business Development has a separate encrypted authorization with the [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) `gmail.readonly` and `gmail.compose`. Google includes sending capability in the second scope. Business Development has no send operation. Production supports deliberate inbox searches for inquiries, new drafts, reply drafts and explicit attachment edits. The operational invitation sender remains separate. Avoid putting OAuth responses, drafts, personal data or album URLs in tickets, logs or source control.
+New Business Development connections request the [Gmail read-only scope](https://developers.google.com/workspace/gmail/api/auth/scopes) alongside identity. Previously saved authorizations may still include compose permission until replaced. The integration uses only Gmail GET requests. Invitation and notification delivery remain separate. Never paste tokens, personal data or private Gmail links into logs or tickets.
 
-A background task checks up to ten due thread IDs every 25 seconds. Each request checks the current owner grant. The task never searches the entire inbox, loads new message bodies, or marks messages read. A linked conversation is eligible again after five minutes. A later incoming message after a sent item is a reply candidate. Drafts, spam, trash, self messages and known automatic responses do not count. Review the thread before any follow-up. This is a status indicator. An independently composed email on a different Gmail thread is outside the list.
+The background task checks up to ten due linked threads every 25 seconds. Threads with only drafts are eligible every six hours. Sent conversations remain eligible every five minutes. A reply, hold or delivery issue can change a reminder. Opening a profile does not update a project or send anything.
 
 Use **Check connection** to verify renewal without sending anything. **Disconnect** removes the Business Development grant from the current environment and stops new checks. It leaves the invitation grant, source tracker, Gmail messages and saved copies in place. Confirm the Google identity again when prompted. Owner recovery clears saved grants.
 
@@ -48,7 +43,7 @@ Use **Check connection** to verify renewal without sending anything. **Disconnec
 | Contact, inquiry, client, project, invoice, portal access | Operating Hub | Match by record ID. Keep ambiguous contacts separate. Linking a proposal never invites anyone. |
 | Relationships, proposal stage, follow-up and holds | Business Development | Confirm decisions individually. A tracker edit cannot approve a message or establish delivery. |
 | Research and original contact links | Outreach tracker | The Hub reads these references. Resolve missing or conflicting links before matching records. |
-| Mail, recipients and attachments | Gmail | Verify draft changes in Gmail. In staging, edits apply to recipient-free practice copies only. |
+| Mail, recipients and attachments | Gmail | Use the original conversation. The Hub cannot save drafts or send outreach. |
 | Project files and estimates | Project folder and its working Master Sheet | Check the project ID and pending changes before editing. The original template and Operations Hub workbook are references. |
 
 ## Records and rollback
@@ -59,4 +54,4 @@ Database migrations 015 and 016 are additive. Use the existing staging service a
 
 ## Verification
 
-The linked-thread check completed for all 125 matched original drafts in December 2026. They were all unsent. The live check opened and cancelled a single draft in the editor. Automated tests cover synthetic replies and automatic messages, stale versions, recipient exclusion, role isolation, duplicate submissions, workbook creation and lost acknowledgements. An actual incoming reply and a live draft write remain unverified.
+Run the backend tests and `node scripts/check-business-interactions.mjs` with local test browser dependencies. They use synthetic data to check metadata filtering, exact address checks, cursor isolation, disconnected states, browser navigation and small screens. On a release, open a controlled profile and confirm its history without writing to Gmail.

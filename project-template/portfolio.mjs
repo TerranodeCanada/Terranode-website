@@ -106,6 +106,7 @@ export function portfolioArchive({dialog,show,commit,open,refresh,avatar,formsLi
       btn('hubCreateFor','New project','Plus','btn primary');
     return `<div class="hub-profile pf-name">${avatar(owner)}
         <div><small class="pf-kicker">${title} portfolio${vendor&&owner.trade?`<span> · ${e(owner.trade)}</span>`:''}</small><h2 tabindex="-1" title="${e(owner.name)}">${e(owner.name)}</h2>
+        ${!vendor&&document.body.hasAttribute('data-outreach')?`<a class="link pf-interactions" href="/admin/outreach?client=${encodeURIComponent(owner.id)}">${icon('History',15)} Interactions</a>`:''}
         ${link('pfContacts',`<span>${e(contacts)}</span>${icon('ChevronDown',14)}`,'UsersRound')}</div>
         ${vendor?'<section class="vp-totals" aria-label="Vendor billing"></section>':btn('pfDue','','','pf-balance')}
         <section class="pf-controls">${ib('hubAccess','Manage access','ShieldCheck',owner.id)}${ib('hubEdit','Edit '+owner.kind,'Pencil')}</section>

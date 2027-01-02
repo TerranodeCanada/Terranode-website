@@ -22,7 +22,7 @@ export function offlineGrant(db,auth,origin,env,service){
     !productionFeatures(origin,env,true,true).mail)return null;
   const environment=env.OPERATIONS_MODE==='admin-production'?'production':'staging';
   const table=business?'business_grant':mail?'gmail_grant':'drive_grant';
-  const scopesNeeded=(business?['gmail.readonly','gmail.compose']:[mail?'gmail.send':'drive.file']).map(s=>'https://www.googleapis.com/auth/'+s);
+  const scopesNeeded=(business?['gmail.readonly']:[mail?'gmail.send':'drive.file']).map(s=>'https://www.googleapis.com/auth/'+s);
   const scope=scopesNeeded.join(' ');
   const allowed=new Set([...scopesNeeded,'openid','email','https://www.googleapis.com/auth/userinfo.email']);
   const retry=mail?'Google could not renew Gmail access. Try again later.':'Google could not renew Drive access. Filing will retry automatically.';
@@ -32,7 +32,9 @@ export function offlineGrant(db,auth,origin,env,service){
   function verifyTokens(tokens,subject,initial){
     const scopes=new Set((tokens.scope||'').split(' ').filter(Boolean));
     // A refresh response may omit scope only if the grant is unchanged.
-    requireThat((!initial&&tokens.scope===undefined||scopesNeeded.every(s=>scopes.has(s))&&[...scopes].every(s=>allowed.has(s)))&&
+    requireThat((!initial&&tokens.scope===undefined||scopesNeeded.every(s=>scopes.has(s))&&[...scopes].every(s=>allowed.has(s)||
+        // Saved legacy refresh tokens may still report the former consent.
+        !initial&&business&&s==='https://www.googleapis.com/auth/gmail.compose'))&&
       validToken(tokens.access_token)&&tokens.token_type?.toLowerCase()==='bearer'&&
       Number.isInteger(tokens.expires_in)&&tokens.expires_in>90&&
       (!initial&&tokens.refresh_token===undefined||validToken(tokens.refresh_token)),401,reconnect);

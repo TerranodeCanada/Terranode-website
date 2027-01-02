@@ -1208,7 +1208,7 @@ test('Team login script resumes a valid browser or completes Google without prom
     assert.deepEqual((await run('?role=team',signedIn,true)).opened,['/admin/outreach']);
     assert.deepEqual((await run('?next=%2Fadmin',signedIn,true)).opened,['/admin/outreach']);
     assert.deepEqual((await run('?next=%2Fadmin',signedIn,true,'#projects')).opened,['/admin#projects']);
-    assert.deepEqual((await run('?next=%2Fadmin%2Foutreach',signedIn,true,'#Drafts')).opened,['/admin/outreach#Drafts']);
+    assert.deepEqual((await run('?next=%2Fadmin%2Foutreach',signedIn,true,'#Drafts')).opened,['/admin/outreach#Interactions']);
     assert.deepEqual((await run('?next=%2Fadmin%2Fenquiries',signedIn,true)).opened,['/admin/enquiries']);
   }
   const confirm=await run('?next=%2Fadmin%2Fdrive',false,true);
@@ -3905,7 +3905,13 @@ test('Business Development is owner only and shares neither records nor scripts 
     assert.equal((await http('/admin/outreach/dp.png',undefined,cookie)).status,401);
     assert.equal((await http('/admin/outreach',{action:'read'},cookie)).status,401);
   }
+  for(const cookie of ['',signed,trade])for(const action of ['interactions','mail.interactions'])
+    assert.equal((await http('/admin/outreach',{action,kind:'client',id:client.id},cookie)).status,401);
   const result=await call('/admin/outreach',{action:'read'});
+  const poll=await call('/admin/outreach',{action:'read',poll:true,known:result.body.revisionTag});
+  assert.deepEqual(poll.body,{unchanged:true});
+  for(const action of ['mail.compose','mail.draftSave','mail.open','mail.send','mail.draftDeliver','edit'])
+    assert.ok([400,403].includes((await http('/admin/outreach',{action},owner)).status));
   assert.equal(result.body.leads.length,0);
   for(const key of ['dp','ms']){
     const png=await call('/admin/outreach/'+key+'.png');
@@ -3915,6 +3921,7 @@ test('Business Development is owner only and shares neither records nor scripts 
   }
   const code=await call('/admin/outreach.js');
   assert.ok(code.body.length>1000);
+  assert.doesNotMatch(String(code.body),/mail\.draftSave|mail\.draftDeliver|mail\.compose|Edit in Drafts|Prepare reply/);
   assert.ok(!localPages.scripts.portal.includes('bd_relationships'));
   assert.equal((await http('/admin/outreach',{action:'read'},owner,{origin:'https://example.com'})).status,403);
 });

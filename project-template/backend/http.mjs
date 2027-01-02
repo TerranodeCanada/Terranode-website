@@ -1,8 +1,9 @@
 import {portfolio} from './portfolio-catalog.mjs';
 import {readFile} from 'node:fs/promises';
-import {deckIds,cacheDeck} from './outreach-files.mjs';
+import {deckIds} from './outreach-files.mjs';
 import {businessMail} from './business-mail.mjs';
 import {signatureImages} from './letter.mjs';
+import {profileEvents} from './interactions.mjs';
 import {readCRM,changeCRM,contactHistory} from './outreach.mjs';
 import {productionFeatures} from './release.mjs';
 import {dashboardPath} from './team-routes.mjs';
@@ -36,10 +37,10 @@ const mailWrites=new Set(['/admin/mail/connect','/admin/mail/disconnect','/admin
 const driveReads=new Set(['/admin/drive','/admin/drive.js','/admin/drive/status','/admin/drive/folder','/admin/drive/callback']);
 const driveWrites=new Set(['/admin/drive/connect','/admin/drive/disconnect','/admin/drive/sync']);
 
-async function bodyOf(req,attachments=false){
+async function bodyOf(req){
   const chunks=[];
   let size=0;
-  const limit=attachments?14_500_000:req.url==='/draft'?4_000_000:req.url.startsWith('/auth/')?65_536:500_000;
+  const limit=req.url==='/draft'?4_000_000:req.url.startsWith('/auth/')?65_536:500_000;
   for await(const chunk of req){
     size+=chunk.length;
     requireThat(size<=limit,413,'This change is too large.');
@@ -342,16 +343,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       const page=owner?'admin':'portal';
       const script=get&&path==='/'+page+'.js';
       requireThat(owner||viewing||navigation||script||member||path==='/api/decision',404,'Page unavailable.');
-      const upload=outreach&&post&&headers['x-tn-files']==='1';
-      if(upload){
-        requireThat(inbox&&adminOnly&&auth?.google&&headers.origin===origin,403);
-        await db.transaction(async tx=>{
-          const owner=await session(tx,digest('owner'),'owner',false);
-          requireThat(owner.audience==='owner'&&owner.email===ownerEmail&&await auth.accepts(tx,owner),403);
-        });
-      }
-      const body=get?null:await bodyOf(req,upload);
-      if(upload)requireThat(['mail.cache','mail.compose','mail.save','mail.attach','mail.draftSave'].includes(body.action),400);
+      if(outreach)requireThat(!headers['x-tn-files'],400,'File uploads are unavailable.');
+      const body=get?null:await bodyOf(req);
       const revisionCheck=get&&path==='/admin/revision';
       const watching=get&&url.searchParams.has('watch')&&(member||revisionCheck||path==='/draft');
       const observed=revisionCheck?decisionRevision:accessRevision;
@@ -379,12 +372,23 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
           if(outreach){
             if(get)return;
             if(body.action==='history')return contactHistory(tx,principal,body.id,body.before);
-            if(body.action==='read')return readCRM(tx,principal,production,!!drive?.autoMasters,decks,inbox);
-            requireThat((!body.poll||body.action==='mail.renew')&&typeof body.action==='string',400);
-            if(body.action==='mail.cache'){
-              requireThat(upload&&(production||origin===stageOrigin)&&principal.email===ownerEmail&&principal.audience==='owner',403);
-              return cacheDeck(tx,principal,body);
+            if(body.action==='interactions')return profileEvents(tx,principal,body);
+            if(body.action==='read'){
+              const data=await readCRM(tx,principal,production,!!drive?.autoMasters,decks,inbox);
+              // Keep imported drafts and the offline practice tracker out of the browser.
+              data.leads=data.leads.map(({draft,history,signature,version,approval,gmail,...row})=>({
+                ...row,stage:row.stage==='Draft for review'?'Researched':row.stage,
+                action:row.action==='Review Gmail draft'?'Review relationship':row.action,
+                gmail:gmail?{link:gmail.link}:undefined
+              }));
+              // The browser only needs a stable link marker until the first exchange.
+              if(data.inbox)data.inbox.rows=data.inbox.rows.map(t=>
+                t.last_event==='Draft only'&&!t.issue&&!t.held?{id:t.id,last_event:t.last_event}:t);
+              const revision=hash(JSON.stringify(data));
+              return body.poll&&body.known===revision?{unchanged:true}:{...data,revisionTag:revision};
             }
+            requireThat(!body.poll&&typeof body.action==='string'&&
+              !['edit','verify','approve','hold','revise','simulate'].includes(body.action),400);
             if(body.action.startsWith('mail.')){requireThat(inbox,403);return principal}
             const changed=await changeCRM(tx,principal,body,{production,autoMasters:!!drive?.autoMasters,inbox});
             ownerChanged=!!changed.hub;
@@ -450,8 +454,8 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
         await inbox.finish(digest('owner'),url);
         return redirect('/admin/outreach#Gmail');
       }
-      if(outreach&&post&&body.action.startsWith('mail.')&&body.action!=='mail.cache')
-        return reply(200,await inbox.handle(result,digest('owner'),body,{drive:drive?.attachments(result),ids:decks}));
+      if(outreach&&post&&body.action.startsWith('mail.'))
+        return reply(200,await inbox.handle(result,digest('owner'),body));
       if(mailCallback){
         await mail.finish(digest('owner'),url);
         return redirect('/admin/mail');
@@ -477,7 +481,7 @@ export function service({origin,db,auth,pages,adminOnly=false,portals=false,driv
       }
       // Enqueue only committed edits. No Drive outage can roll back a Hub save.
       if(method==='PUT'&&path==='/draft'||post&&['/admin/access','/admin/quotes','/api/decision'].includes(path))drive?.schedule();
-      if(outreach&&post&&!['read','history','saveView','removeView','log','plan','clearPlan'].includes(body.action))drive?.schedule();
+      if(outreach&&post&&!['read','history','interactions','saveView','removeView','log','plan','clearPlan'].includes(body.action))drive?.schedule();
       if(ownerChanged){
         decisionRevision++;
         for(const check of pending)if(check.person===ownerWatch)check.finish();

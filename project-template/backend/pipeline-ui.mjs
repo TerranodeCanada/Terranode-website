@@ -84,7 +84,7 @@ function quoteRows(job){
       <strong>${money(q.total)}</strong></div>`;
   }).join('');
 }
-function opportunity(data,d,r,{timeline,hasDraft}){
+function opportunity(data,d,r,{timeline}){
   const job=data.projects.find(j=>j.id===jobId(d)&&j.client===d.client);
   const signed=approved(d),today=data.focus?.today||day();
   const current=openDeal(d),won=d.stage==='Awarded',review=needsReview(d,today);
@@ -128,7 +128,7 @@ function opportunity(data,d,r,{timeline,hasDraft}){
     <div class="pills">${current&&!signed?jump('Confirm award','award',d.id):''}
       ${!won||client?clientLink:''}
       ${current&&client&&!job&&candidates.length?jump('Track project quote','trackQuote',d.id):''}
-      ${r?jump('Open contact','open',r.id):''}${r&&hasDraft(r)?jump('Correspondence','review',r.id):''}</div>
+      ${r?jump('Open contact','open',r.id):''}${d.client||r?jump('Interactions','interact',d.client?'client:'+d.client:'contact:'+r.id):''}</div>
     <details><summary>Scope &amp; details</summary>
       <p class="prose">${e(d.scope||'Scope to confirm')}</p>
       <p>${e(join([d.timeline,d.discovery&&'Discovery '+shortDate(d.discovery),d.role,d.source]))}</p>
