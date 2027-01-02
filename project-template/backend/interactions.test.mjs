@@ -46,6 +46,23 @@ test('profile history requests only headers and omits drafts, unrelated senders 
   assert.ok(deckIds('arbitrary_file_id').every(v=>!v));
 });
 
+test('portal notices do not count as client exchanges, but a personal reply still counts',async()=>{
+  const notices=['An update from Terranode','An update from Terranode (staging)','Client portal invitation',
+    'Vendor portal invitation - replacement (staging)','Your private quote','Your Node login code (staging)',
+    'Your viewing code','Your verification code','Email test','New message on a website inquiry'];
+  const all=notices.map((s,n)=>msg(n,'SENT',{Subject:'Terranode | '+s}));
+  all.push(msg(10,'INBOX',{Subject:'Re: Terranode | An update from Terranode'}));
+  all.push(msg(11,'SENT',{Subject:'Re: Terranode | An update from Terranode'}));
+  const {entries}=await messagePage(async path=>{
+    if(path.startsWith('messages?')){
+      assert.match(new URLSearchParams(path.split('?')[1]).get('q'),/-subject:"Your Node login code"/);
+      return {messages:all};
+    }
+    return all.find(m=>path.startsWith('messages/'+m.id+'?'));
+  },recipient);
+  assert.deepEqual(entries.map(r=>r.id),[id(11),id(10)]);
+});
+
 test('only the owner can read a saved address. Cache, cursor and grant are bound to that profile',()=>withDb(async db=>{
   await db.query(`INSERT INTO bd_relationships(id,source_key,body) VALUES('r','ref',$1),('s','other',$2)`,
     [JSON.stringify({email:recipient}),JSON.stringify({email:'second@example.com'})]);

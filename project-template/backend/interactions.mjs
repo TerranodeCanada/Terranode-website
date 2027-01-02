@@ -57,6 +57,10 @@ export async function profileEvents(tx,p,input){
 const metadata='?format=metadata&fields=id,threadId,internalDate,labelIds,payload(headers)'+
   ['From','To','Cc','Subject','Auto-Submitted','Precedence'].map(name=>'&metadataHeaders='+name).join('');
 const matches=(value,email)=>(value.match(/(?:"[^"]*"|[^",])+/g)||[]).some(part=>normalize(address(part))===email);
+// Ignore the Hub's own delivery notices. Keep actual replies on those
+// threads, even when the client leaves the original subject unchanged.
+const notice=/^Terranode \| (?:An update from Terranode|(?:Client|Vendor) portal invitation(?: - replacement)?|New (?:message on a )?website inquiry|Email test|Your private quote)(?: \(staging\))?$/i;
+const privateCode=/\b(?:verification|sign[ -]in|one[ -]time|invitation|setup|login|viewing) code\b/i;
 function mailEvent(m,email){
   const labels=m.labelIds||[],ts=Number(m.internalDate);
   if(!Number.isSafeInteger(ts)||ts<=0||ts>8640000000000000||!idOK(m.threadId)||
@@ -67,14 +71,15 @@ function mailEvent(m,email){
   if(!/^(no)?$/i.test(header(m,'auto-submitted'))||/bulk|list|junk/i.test(header(m,'precedence'))||
      /^(?:mailer-daemon|postmaster|no-?reply)@/.test(from))return;
   const subject=header(m,'subject').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
-  if(/\b(?:verification code|sign.in code|one.time code|invitation code|setup code)\b/i.test(subject))return;
+  if(privateCode.test(subject)||sent&&notice.test(subject))return;
   return {id:m.id,at:new Date(ts).toISOString(),source:'Gmail',direction:sent?'out':'in',
     title:subject.slice(0,220)||'No subject',href:mailLink(m.threadId)};
 }
 
 export async function messagePage(request,email,token){
   requireThat(mailboxAddress(email)&&/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(email)&&!email.endsWith('@terranode.ca'),400);
-  const q=`{from:"${email}" to:"${email}" cc:"${email}"} -in:drafts -in:spam -in:trash`;
+  const q=`{from:"${email}" to:"${email}" cc:"${email}"} -in:drafts -in:spam -in:trash`+
+    ' -subject:"Your Node login code" -subject:"Your verification code" -subject:"Your viewing code"';
   const params=new URLSearchParams({q,maxResults:String(pageSize),fields:'messages(id),nextPageToken'});
   if(token)params.set('pageToken',token);
   const page=await request('messages?'+params);

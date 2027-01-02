@@ -117,7 +117,7 @@ function feed(state){
     </div>
     <div class="feed-info" role="status">${pending?'Checking history…':error||notice||
       (checked?`${more?'Counts for loaded emails · ':''}Updated ${e(stamp(checked))} ET`:'Toronto time')}${hubError?' · Hub activity unavailable.':''}</div>
-    ${list||(!pending&&!error&&!hubError?`<p class="feed-empty">${channel==='Gmail'?'No matching email exchanges on this page.':channel==='Hub'?'No recent calls, notes or messages.':'No recent exchanges to show.'}</p>`:'')}
+    ${list||(!pending&&!error&&!hubError?`<p class="feed-empty">${more&&channel!=='Hub'?'No personal emails in this batch.':channel==='Gmail'?'No matching email exchanges.':channel==='Hub'?'No recent calls, notes or messages.':'No recent exchanges to show.'}</p>`:'')}
     ${more&&channel!=='Hub'&&!pending?jump('Load older emails','feedMore','','feed-more'):''}`;
 }
 export function interactionWorkspace(root,post){
