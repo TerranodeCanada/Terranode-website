@@ -448,7 +448,9 @@
     if(e.persisted){
       theme=savedTheme(theme);
       appearance();
+      // Dismiss a restored menu, but respect taps made before first load.
+      menu(false);
     }
-    menu(false);setPosition();
+    setPosition();
   });
 })();

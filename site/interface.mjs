@@ -20,7 +20,7 @@ const wallSwitch = `<button class="wall-switch" ${toggle}><span class="switch-di
 // Keep the normal Projects destination, even without scripting or a catalog.
 const projectMenu = `<div class="project-nav">$1<button type="button" class="pm-toggle" hidden aria-expanded="false" aria-controls="project-menu" aria-label="Browse projects"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><div id="project-menu" hidden></div></div>`;
 const versions = {
-  'rooms.css':19, 'rooms.js':29, 'becoming.css':24, 'becoming.js':17,
+  'rooms.css':19, 'rooms.js':30, 'becoming.css':24, 'becoming.js':17,
   'light-panel.css':2, 'light-panel.js':3, 'services.css':8, 'services.js':3, 'measurement.js':3, 'jabbar.css':5,
   'windsor.css':3, 'markham.js':5, 'raju-omlet.js':6, 'uxbridge.js':6, 'jay-etobicoke.css':2, 'work.css':14,
   'boston.css':3, 'alai.css':4, 'founders-experience.css':8, 'about.css':10
@@ -142,7 +142,7 @@ export function applyInterface(page) {
     .replace(/<link rel="stylesheet" href="composition\.css[^>]*>|<script defer src="wordmark\.js[^>]*><\/script>/g,'')
     .replace(/<link rel="stylesheet" href="project-menu\.css[^>]*>|<script defer src="project-menu\.js[^>]*><\/script>/g,'')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=22"><script defer src="precision.js?v=24"></script><link rel="stylesheet" href="project-menu.css?v=5"><script defer src="project-menu.js?v=4"></script><link rel="stylesheet" href="composition.css?v=7"><script defer src="wordmark.js?v=4"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=22"><script defer src="precision.js?v=24"></script><link rel="stylesheet" href="project-menu.css?v=5"><script defer src="project-menu.js?v=5"></script><link rel="stylesheet" href="composition.css?v=7"><script defer src="wordmark.js?v=4"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace(/(<header class="mast"><div class="bar">).*?(?=<nav )/s, '$1' + logo + '\n')
     .replace(/<div class="themes"[^>]*>.*?<\/div>|<button class="wall-switch".*?<\/button>/s, wallSwitch)
