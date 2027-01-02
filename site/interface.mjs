@@ -44,8 +44,8 @@ const signature = `<div class="maker">
     <button hidden class="stamp" ${toggle}></button>
   </div>`;
 
-const phone = '647-847-6633';
-const international = '+1' + phone.replaceAll('-', '');
+const phone = '647 847 6633(NODE)';
+const international = '+16478476633';
 const phoneLink = style => `<a class="${style}" href="tel:${international}">${phone}</a>`;
 
 function callLink(href) {
@@ -105,12 +105,15 @@ function deferPhotos(block) {
 
 export function applyInterface(page) {
   if (!page.includes('<header class="mast">')) return page;
+  // Drop indentation before tags to keep the home page inside the core size budget.
+  if (page.includes('data-page="index"')) page=page.replace(/^ +(?=<)/gm,'');
   const portal='https://portal.terranode.ca';
   // Keep the immediate dial action separate from a scheduled callback.
   page = page
     .replace(/("email":"info@terranode\.ca")(?:,"telephone":"[^"]*")?/g, `$1,"telephone":"${international}"`)
+    .replace(/<a class="team-save"[^>]*>Team Terranode<\/a>/g, '')
     .replace(/<div>(?:<a class="footer-phone"[^>]*>[^<]*<\/a>)?(?=<a href="mailto:info@terranode\.ca)/,
-      () => '<div>' + phoneLink('footer-phone'));
+      () => '<div><a class="team-save" href="contacts/team.vcf" title="Save contact" download>Team Terranode</a>' + phoneLink('footer-phone'));
   if (page.includes('<div class="contacts">')) page = page.replace(/(?:<a class="text-link direct-phone"[^>]*>[^<]*<\/a>\s*)?(?=<a class="text-link" href="mailto:info@terranode\.ca)/,
       () => phoneLink('text-link direct-phone') + '\n      ');
   const destinations=`<a href="${portal}/connect?inbox=1">My enquiries</a><a href="${portal}/portal/login">Client &amp; vendor portal</a>`;
@@ -139,7 +142,7 @@ export function applyInterface(page) {
     .replace(/<link rel="stylesheet" href="composition\.css[^>]*>|<script defer src="wordmark\.js[^>]*><\/script>/g,'')
     .replace(/<link rel="stylesheet" href="project-menu\.css[^>]*>|<script defer src="project-menu\.js[^>]*><\/script>/g,'')
     .replace(/<link rel="stylesheet" href="precision\.css[^>]*>|<script defer src="precision\.js[^>]*><\/script>/g,'')
-    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=20"><script defer src="precision.js?v=24"></script><link rel="stylesheet" href="project-menu.css?v=4"><script defer src="project-menu.js?v=3"></script><link rel="stylesheet" href="composition.css?v=6"><script defer src="wordmark.js?v=3"></script></head>')
+    .replace('</head>', '<link rel="stylesheet" href="precision.css?v=21"><script defer src="precision.js?v=24"></script><link rel="stylesheet" href="project-menu.css?v=4"><script defer src="project-menu.js?v=3"></script><link rel="stylesheet" href="composition.css?v=6"><script defer src="wordmark.js?v=3"></script></head>')
     .replace(/<button type="button" class="sound-key".*?<\/button>/g, '')
     .replace(/(<header class="mast"><div class="bar">).*?(?=<nav )/s, '$1' + logo + '\n')
     .replace(/<div class="themes"[^>]*>.*?<\/div>|<button class="wall-switch".*?<\/button>/s, wallSwitch)

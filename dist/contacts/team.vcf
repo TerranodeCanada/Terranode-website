@@ -1,0 +1,12 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Team Terranode;;;;
+FN:Team Terranode
+ORG:Terranode Inc.
+X-ABShowAs:COMPANY
+TEL;TYPE=WORK:+16478476633
+EMAIL;TYPE=INTERNET:info@terranode.ca
+URL:https://terranode.ca/
+item1.URL:https://www.instagram.com/terranodecanada/
+item1.X-ABLabel:Instagram
+END:VCARD

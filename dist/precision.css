@@ -601,3 +601,15 @@ body .invite#begin {
   .work-grid.refresh .card:not([hidden]) .frame { animation:tn-frame .32s var(--ease) }
   @keyframes tn-frame { from { opacity:.65; translate:0 4px } }
 }
+
+/* Contact text uses the site palette. Keep keyboard focus visible. */
+.footmain .team-save { font-weight: 700 }
+.contacts a.team-card { display: grid; justify-items: center; gap: .6rem; margin-bottom: 1rem; text-decoration: none; color: inherit }
+.contacts .team-card img { width: 96px; height: 96px; max-width: none }
+.footmain a:is(.team-save,.footer-phone,[href^="mailto:"]),
+.invitation-copy a.direct-phone, .contacts a:is(.direct-phone,[href^="mailto:"]) {
+  text-decoration: none; border-bottom-color: transparent; white-space: nowrap;
+}
+.footmain a:is(.team-save,.footer-phone,[href^="mailto:"]):not(:hover)::after,
+.contacts a:is(.direct-phone,[href^="mailto:"]):not(:hover)::after,
+.invitation-copy a.direct-phone:not(:hover)::after { opacity: 0 }
